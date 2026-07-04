@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { Link, NavLink, useNavigate, useLocation, Navigate } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/app/auth-context";
 import { Logo } from "src/components/yerh/Logo";  
@@ -52,9 +52,8 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
   const [open, setOpen] = useState(false);
 
   if (!user) {
-    // redirect to login on mount
     if (typeof window !== "undefined" && !loc.pathname.startsWith("/login")) {
-      navigate("/login", { replace: true });
+      return <Navigate to="/login" replace />;
     }
     return null;
   }
