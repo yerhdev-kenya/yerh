@@ -15,7 +15,7 @@ import Courses from "@/pages/courses/Courses";
 import CourseDetail from "@/pages/courses/CourseDetail";
 import Mentorship from "@/pages/mentorship/Mentorship";
 import Marketplace from "@/pages/marketplace/Marketplace";
-import ProductDetail from "@/pages/marketplace/ProductDetail";
+import VentureProfile from "@/pages/marketplace/VentureProfile";
 import Events from "@/pages/events/Events";
 import Network from "@/pages/network/Network";
 import Resources from "@/pages/resources/Resources";
@@ -61,7 +61,7 @@ export function YerhApp() {
           <Route path="/courses/:id" element={<CourseDetail />} />
           <Route path="/mentorship" element={<Mentorship />} />
           <Route path="/marketplace" element={<Marketplace />} />
-          <Route path="/marketplace/:id" element={<ProductDetail />} />
+          <Route path="/marketplace/venture/:id" element={<VentureProfile />} />
           <Route path="/events" element={<Events />} />
           <Route path="/network" element={<Network />} />
           <Route path="/resources" element={<Resources />} />
