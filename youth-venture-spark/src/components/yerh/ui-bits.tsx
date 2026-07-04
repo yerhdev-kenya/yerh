@@ -79,6 +79,7 @@ export function DynamicActionButton({ children, loading, className, variant = "d
     
   return (
     <Button 
+      variant={variant}
       className={cn(baseClasses, className)} 
       disabled={loading || props.disabled}
       {...props}

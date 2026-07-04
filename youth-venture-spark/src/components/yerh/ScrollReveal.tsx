@@ -27,11 +27,7 @@ export function ScrollReveal({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // Once visible, trigger animation and unobserve
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(currentRef);
-        }
+        setIsVisible(entry.isIntersecting);
       },
       {
         root: null,

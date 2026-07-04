@@ -283,9 +283,9 @@ export default function Landing() {
       </ScrollReveal>
 
       {/* ═══════════════════ ECOSYSTEM MARKETPLACE ═══════════════════ */}
-      <section id="marketplace" className="border-t border-border bg-background">
+      <section id="marketplace" className="border-t border-border bg-background overflow-hidden">
         <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
-          <ScrollReveal>
+          <ScrollReveal direction="left" distance="60px">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <Pill tone="gold">
@@ -308,7 +308,7 @@ export default function Landing() {
 
           <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {PRODUCTS.slice(0, 4).map((product, idx) => (
-              <ScrollReveal key={product.id} delay={idx * 150}>
+              <ScrollReveal key={product.id} delay={idx * 150} direction="left" distance="80px">
                 <PremiumCard className="p-0 flex flex-col h-full group cursor-pointer hover:border-gold/30 transition-colors">
                   <div className={`aspect-square bg-gradient-to-br ${product.imageGradient || 'from-navy to-navy/80'} p-5 text-white flex flex-col justify-end relative overflow-hidden`}>
                     <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
