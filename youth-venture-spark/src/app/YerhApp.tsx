@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/app/auth-context";
+import { CmsProvider } from "@/app/CmsContext";
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
 import Login from "@/pages/Login";
@@ -14,6 +15,7 @@ import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
 import Courses from "@/pages/courses/Courses";
 import CourseDetail from "@/pages/courses/CourseDetail";
+import AdminCms from "@/pages/admin/AdminCms";
 import Mentorship from "@/pages/mentorship/Mentorship";
 import Marketplace from "@/pages/marketplace/Marketplace";
 import VentureProfile from "@/pages/marketplace/VentureProfile";
@@ -49,14 +51,17 @@ export function YerhApp() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/about" element={<AboutUs />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/onboarding" element={<Onboarding />} />
+      <CmsProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/about" element={<AboutUs />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+
+            <Route path="/admin/cms" element={<AdminCms />} />
 
           <Route path="/dashboard" element={<EntrepreneurDashboard />} />
           <Route path="/mentor" element={<MentorDashboard />} />
@@ -78,9 +83,10 @@ export function YerhApp() {
           <Route path="/network" element={<Network />} />
           <Route path="/opportunities" element={<OpportunitiesDirectory />} />
           <Route path="/resources" element={<Resources />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </AuthProvider>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
+      </CmsProvider>
     </BrowserRouter>
   );
 }

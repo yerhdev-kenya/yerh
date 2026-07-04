@@ -3,6 +3,8 @@ import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { Pill, PremiumCard, DynamicActionButton } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
+import { useCms } from "@/app/CmsContext";
+import { DynamicSectionRenderer } from "@/components/yerh/DynamicSectionRenderer";
 import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA, PRODUCTS } from "@/app/mock-data";
 
 import {
@@ -40,6 +42,7 @@ const MARQUEE_PARTNERS = [...PARTNERS_LIST, ...PARTNERS_LIST, ...PARTNERS_LIST, 
 /* ------------------------------------------------------------------ */
 
 export default function Landing() {
+  const { data } = useCms();
   const { hero, stats, floatingCards, partners } = LANDING_PAGE_DATA;
 
   // Icon mapping for floating cards (to avoid storing React components in mock data)
@@ -80,12 +83,8 @@ export default function Landing() {
             
 
             <h1 className="mt-6 font-display text-4xl font-bold leading-[1.05] tracking-tight text-navy sm:text-5xl md:text-6xl">
-              {hero.titleLine1}
-              <br />
-              {hero.titleLine2}
-              <br />
               <span className="relative inline-block">
-                {hero.titleLine3}
+                {data.landing.heroTitle}
                 <svg
                   viewBox="0 0 300 12"
                   className="absolute -bottom-2 left-0 h-2.5 w-full"
@@ -102,8 +101,8 @@ export default function Landing() {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              {hero.subtitle}
+            <p className="mt-8 max-w-xl text-lg text-muted-foreground sm:text-xl">
+              {data.landing.heroSubtitle}
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -217,11 +216,11 @@ export default function Landing() {
           {/* Right Side: Content & Arched Cards */}
           <div>
               <ScrollReveal direction="left" distance="60px">
-                <h2 className="font-display text-4xl font-bold tracking-tight text-navy md:text-5xl mb-4">
-                  What is YERH?
-                </h2>
-                <p className="text-muted-foreground text-lg leading-relaxed mb-10">
-                YERH connects brilliant young minds with world-class education, dedicated mentorship, and real market opportunities. We don't just teach entrepreneurship—we fund, build, and scale it.
+                <h2 className="font-display text-3xl font-bold tracking-tight text-navy md:text-5xl">
+                {data.landing.aboutHeading}
+              </h2>
+              <p className="mt-6 text-lg text-muted-foreground leading-relaxed">
+                {data.landing.aboutBody}
               </p>
             </ScrollReveal>
 
@@ -365,7 +364,7 @@ export default function Landing() {
             <div className="flex flex-wrap items-end justify-between gap-4 mb-12">
               <div>
                 <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-5xl">
-                  Our Marketplace
+                  {data.landing.marketplaceHeading}
                 </h2>
               </div>
               <Link
@@ -573,6 +572,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <DynamicSectionRenderer targetPage="landing" />
 
       <PublicFooter />
 

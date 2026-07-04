@@ -4,8 +4,11 @@ import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { Pill, PremiumCard } from "@/components/yerh/ui-bits";
 import { Logo } from "@/components/yerh/Logo";
 import { Globe, Users, Trophy } from "lucide-react";
+import { useCms } from "@/app/CmsContext";
+import { DynamicSectionRenderer } from "@/components/yerh/DynamicSectionRenderer";
 
 export default function AboutUs() {
+  const { data } = useCms();
   return (
     <div className="min-h-screen bg-background">
       <PublicNav />
@@ -19,10 +22,10 @@ export default function AboutUs() {
               <Logo size={150} withWordmark={false} />
             </Link>
             <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto">
-              Building the future of African entrepreneurship.
+              {data.about.heroTitle}
             </h1>
             <p className="mt-6 max-w-2xl mx-auto text-lg text-white/70">
-              YERH is a digital innovation ecosystem empowering the next generation of founders through education, mentorship, and market access.
+              {data.about.heroSubtitle}
             </p>
           </ScrollReveal>
         </div>
@@ -42,10 +45,10 @@ export default function AboutUs() {
           </ScrollReveal>
 
           <ScrollReveal delay={150}>
-            <h2 className="font-display text-3xl font-bold text-navy mb-6">Mission Statement</h2>
+            <h2 className="font-display text-3xl font-bold text-navy mb-6">{data.about.missionHeading}</h2>
             <PremiumCard className="p-8 bg-surface border-l-4 border-l-gold border-y-0 border-r-0 rounded-l-none">
-              <p className="text-xl font-display font-medium text-navy leading-relaxed italic">
-                "To democratize access to world-class entrepreneurial education, mentorship, and market opportunities for African youth, transforming raw potential into scalable, investable ventures."
+              <p className="text-xl font-display font-medium text-navy leading-relaxed italic whitespace-pre-wrap">
+                "{data.about.missionBody}"
               </p>
             </PremiumCard>
           </ScrollReveal>
@@ -77,6 +80,8 @@ export default function AboutUs() {
           </div>
         </div>
       </section>
+
+      <DynamicSectionRenderer targetPage="about" />
 
       <PublicFooter />
     </div>
