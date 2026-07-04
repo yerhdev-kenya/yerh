@@ -1,7 +1,7 @@
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/app/auth-context";
-import { Logo } from "src/components/yerh/Logo";  
+import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import {
   LayoutDashboard,
@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   Bell,
+  Award,
 } from "lucide-react";
 
 const entrepreneurNav = [
@@ -28,6 +29,7 @@ const entrepreneurNav = [
   { to: "/events", label: "Events", icon: CalendarDays },
   { to: "/network", label: "Network", icon: NetIcon },
   { to: "/resources", label: "Resources", icon: BookOpen },
+  { to: "/certificates", label: "Certificates", icon: Award },
 ];
 
 const mentorNav = [

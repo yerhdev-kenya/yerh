@@ -19,6 +19,10 @@ import ProductDetail from "@/pages/marketplace/ProductDetail";
 import Events from "@/pages/events/Events";
 import Network from "@/pages/network/Network";
 import Resources from "@/pages/resources/Resources";
+import MyCertificates from "@/pages/certificates/MyCertificates";
+import CertificateView from "@/pages/certificates/CertificateView";
+import VerifyCertificate from "@/pages/verify/VerifyCertificate";
+import { Toaster } from "@/components/ui/sonner";
 import AdminUsers from "@/pages/admin/AdminUsers";
 import AdminCourses from "@/pages/admin/AdminCourses";
 import AdminMarketplace from "@/pages/admin/AdminMarketplace";
@@ -65,9 +69,13 @@ export function YerhApp() {
           <Route path="/events" element={<Events />} />
           <Route path="/network" element={<Network />} />
           <Route path="/resources" element={<Resources />} />
+          <Route path="/certificates" element={<MyCertificates />} />
+          <Route path="/certificates/:id" element={<CertificateView />} />
+          <Route path="/verify/:id" element={<VerifyCertificate />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>
+      <Toaster position="top-center" />
     </BrowserRouter>
   );
 }

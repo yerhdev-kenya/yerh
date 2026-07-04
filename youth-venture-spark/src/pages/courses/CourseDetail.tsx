@@ -2,12 +2,13 @@ import { Link, useParams } from "react-router-dom";
 import { AppShell } from "@/components/yerh/AppShell";
 import { Pill, Progress } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
-import { COURSES } from "@/app/mock-data";
-import { ArrowLeft, PlayCircle, FileText, CheckCircle2, Lock } from "lucide-react";
+import { COURSES, CERTIFICATES } from "@/app/mock-data";
+import { ArrowLeft, PlayCircle, FileText, CheckCircle2, Lock, Award } from "lucide-react";
 
 export default function CourseDetail() {
   const { id } = useParams();
   const course = COURSES.find((c) => c.id === id) ?? COURSES[0];
+  const certificate = CERTIFICATES.find((c) => c.type === "Course" && c.refId === course.id);
   const lessons = Array.from({ length: course.lessons }).map((_, i) => ({
     title: `Lesson ${i + 1} · ${
       ["Intro & framing", "Worksheet walkthrough", "Founder interview", "Case study", "Practice exercise"][i % 5]
@@ -72,6 +73,13 @@ export default function CourseDetail() {
             </div>
             <div className="mt-3"><Progress value={course.progress ?? 0} tone="gold" /></div>
             <Button className="mt-4 w-full bg-navy text-navy-foreground hover:bg-navy/90">{course.progress ? "Continue learning" : "Enroll now"}</Button>
+            {certificate && (
+              <Link to={`/certificates/${certificate.id}`}>
+                <Button variant="outline" className="mt-2 w-full border-gold/60 text-navy hover:bg-gold/10">
+                  <Award className="size-4 text-gold" /> View certificate
+                </Button>
+              </Link>
+            )}
           </div>
           <div className="card-soft p-5">
             <h4 className="font-display font-semibold text-navy">Resources</h4>

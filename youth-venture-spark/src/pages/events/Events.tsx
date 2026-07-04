@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/yerh/AppShell";
 import { Pill, SectionTitle } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
-import { EVENTS } from "@/app/mock-data";
-import { Calendar, MapPin, Users, Trophy } from "lucide-react";
+import { EVENTS, CERTIFICATES } from "@/app/mock-data";
+import { Calendar, MapPin, Users, Trophy, Award } from "lucide-react";
 
 const SHOWCASE = [
   { n: "Mavuno Pure", c: "Manufacturing", q: "From kitchen to 800 retail outlets in 18 months." },
@@ -22,6 +23,7 @@ export default function Events() {
       <div className="grid gap-4 md:grid-cols-2">
         {EVENTS.map((e) => {
           const isRegistered = registered.includes(e.id);
+          const certificate = CERTIFICATES.find((c) => c.type === "Bootcamp" && c.refId === e.id);
           return (
             <div key={e.id} className="card-soft overflow-hidden">
               <div className="bg-navy p-5 text-navy-foreground">
@@ -41,9 +43,18 @@ export default function Events() {
                   <div className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <Users className="size-3.5" /> {Math.round((e.registered / e.spots) * 100)}% full
                   </div>
-                  <Button onClick={() => toggle(e.id)} className={isRegistered ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-navy text-navy-foreground hover:bg-navy/90"}>
-                    {isRegistered ? "Registered ✓" : "Register"}
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    {certificate && (
+                      <Link to={`/certificates/${certificate.id}`}>
+                        <Button size="sm" variant="outline" className="border-gold/60 text-navy hover:bg-gold/10">
+                          <Award className="size-4 text-gold" /> Certificate
+                        </Button>
+                      </Link>
+                    )}
+                    <Button onClick={() => toggle(e.id)} className={isRegistered ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-navy text-navy-foreground hover:bg-navy/90"}>
+                      {isRegistered ? "Registered ✓" : "Register"}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

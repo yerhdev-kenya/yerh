@@ -180,6 +180,43 @@ export const KANBAN_TASKS: KanbanTask[] = [
   { id: "t7", title: "Onboarding email sequence", column: "Development", assignee: "Mary K.", due: "Jun 23" },
 ];
 
+export interface Certificate {
+  id: string;
+  recipientName: string;
+  type: "Course" | "Bootcamp" | "Incubation";
+  refId: string;
+  refTitle: string;
+  refSubtitle: string;
+  issueDate: string;
+  signatoryName: string;
+  signatoryTitle: string;
+}
+
+export const CERTIFICATES: Certificate[] = [
+  {
+    id: "YERH-2026-000142",
+    recipientName: "Cynthia Wanjiru",
+    type: "Course",
+    refId: "c1",
+    refTitle: "From Idea to Business",
+    refSubtitle: "Entrepreneurship Fundamentals · 6 modules",
+    issueDate: "May 28, 2026",
+    signatoryName: "Alexander Njuguna",
+    signatoryTitle: "Manager, EITT · KCA University",
+  },
+  {
+    id: "YERH-2026-000098",
+    recipientName: "Cynthia Wanjiru",
+    type: "Bootcamp",
+    refId: "e5",
+    refTitle: "Pitch Deck Workshop",
+    refSubtitle: "Live 2-hour workshop",
+    issueDate: "Jun 18, 2026",
+    signatoryName: "Alexander Njuguna",
+    signatoryTitle: "Manager, EITT · KCA University",
+  },
+];
+
 export const ENTREPRENEUR_CATEGORIES = [
   "Student Founder",
   "Side-Hustler",
