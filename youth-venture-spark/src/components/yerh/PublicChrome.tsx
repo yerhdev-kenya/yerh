@@ -35,23 +35,42 @@ export function PublicNav() {
         </button>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Menu Backdrop */}
+      {mobileMenuOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-navy/20 backdrop-blur-sm md:hidden transition-opacity duration-300"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Mobile Menu Side Drawer */}
       <div 
-        className={`md:hidden absolute top-full left-0 w-full bg-navy border-b border-white/10 shadow-elevated transition-all duration-300 overflow-hidden ${
-          mobileMenuOpen ? "max-h-[400px] opacity-100 py-6" : "max-h-0 opacity-0 py-0"
+        className={`fixed top-0 right-0 z-50 h-screen w-2/3 max-w-sm bg-navy border-l border-white/10 shadow-2xl transition-transform duration-300 ease-in-out md:hidden overflow-y-auto ${
+          mobileMenuOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <nav className="flex flex-col items-center gap-6 text-base font-medium text-white/90">
-          <a href="/#about" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">About</a>
-          <a href="/#how" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">How it works</a>
-          <a href="/#programs" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Programs</a>
-          <a href="/#marketplace" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Marketplace</a>
-          <a href="/#partners" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Partners</a>
-          <div className="flex flex-col gap-3 w-full px-8 mt-2">
-            <Link to="/login" onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full text-navy border-white/20 bg-white hover:bg-white/90">Sign in</Button></Link>
-            <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
+        <div className="flex flex-col h-full p-6">
+          <div className="flex justify-end mb-8">
+            <button 
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-white/80 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
+            >
+              <X size={24} />
+            </button>
           </div>
-        </nav>
+          <nav className="flex flex-col gap-6 text-base font-medium text-white/90 px-2">
+            <a href="/#about" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">About</a>
+            <a href="/#how" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">How it works</a>
+            <a href="/#programs" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Programs</a>
+            <a href="/#marketplace" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Marketplace</a>
+            <a href="/#partners" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Partners</a>
+            
+            <div className="flex flex-col gap-4 w-full mt-8 pt-8 border-t border-white/10">
+              <Link to="/login" onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full text-navy border-white/20 bg-white hover:bg-white/90">Sign in</Button></Link>
+              <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
+            </div>
+          </nav>
+        </div>
       </div>
     </header>
   );

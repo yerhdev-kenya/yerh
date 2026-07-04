@@ -412,7 +412,7 @@ export default function Landing() {
                 <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col justify-end z-30 transition-all duration-1000">
                   <div className="translate-y-0 transition-transform duration-1000 ease-in-out">
                     <div className="flex items-center gap-3 mb-3">
-                      <span className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-navy bg-gold rounded-full whitespace-nowrap shadow-sm">
+                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-gold/90 whitespace-nowrap">
                         {product.category}
                       </span>
                       <div className="flex items-center gap-1 text-xs text-white/90 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-1000 delay-300">
