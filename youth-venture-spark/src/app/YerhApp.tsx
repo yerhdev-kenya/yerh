@@ -24,6 +24,7 @@ import AdminCourses from "@/pages/admin/AdminCourses";
 import AdminMarketplace from "@/pages/admin/AdminMarketplace";
 import AdminEvents from "@/pages/admin/AdminEvents";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
+import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
 import NotFound from "@/pages/NotFound";
 
 export function YerhApp() {
@@ -64,6 +65,7 @@ export function YerhApp() {
           <Route path="/marketplace/:id" element={<ProductDetail />} />
           <Route path="/events" element={<Events />} />
           <Route path="/network" element={<Network />} />
+          <Route path="/opportunities" element={<OpportunitiesDirectory />} />
           <Route path="/resources" element={<Resources />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
