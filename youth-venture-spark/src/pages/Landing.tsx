@@ -196,78 +196,71 @@ export default function Landing() {
       </section>
       </ScrollReveal>
 
-      {/* ═══════════════════ ABOUT PLATFORM (BENTO GRID) ═══════════════════ */}
+      {/* ═══════════════════ ABOUT PLATFORM (SCREENSHOT STYLE) ═══════════════════ */}
       <section id="about" className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
-        <ScrollReveal>
-          <div className="mb-12">
-            <Pill tone="gold">
-              <Lightbulb className="mr-1 size-3" />
-              The YERH Vision
-            </Pill>
-            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-5xl max-w-2xl">
-              More than an incubator. A complete innovation economy.
-            </h2>
+        <div className="grid lg:grid-cols-2 gap-16 items-center">
+          
+          {/* Left Side: Curved Image Container */}
+          <ScrollReveal direction="right" distance="60px">
+            <div className="relative h-[500px] lg:h-[650px] w-full bg-navy rounded-3xl lg:rounded-l-3xl lg:rounded-r-[180px] overflow-hidden shadow-elevated group">
+              <div className="absolute inset-0 bg-gradient-to-br from-navy to-[#004466] opacity-90" />
+              <img 
+                src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1000&auto=format&fit=crop" 
+                alt="Cityscape" 
+                className="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-50 transition-transform duration-700 group-hover:scale-110"
+              />
+              <div className="absolute inset-0 shadow-[inset_-20px_0_40px_rgba(255,255,255,0.1)] pointer-events-none" />
+            </div>
+          </ScrollReveal>
+
+          {/* Right Side: Content & Arched Cards */}
+          <div>
+            <ScrollReveal direction="left" distance="60px">
+              <h2 className="font-display text-4xl font-bold tracking-tight text-navy md:text-5xl mb-4">
+                Platform Overview
+              </h2>
+              <p className="text-muted-foreground text-lg leading-relaxed mb-10">
+                YERH connects brilliant young minds with world-class education, dedicated mentorship, and real market opportunities. We don't just teach entrepreneurship—we fund, build, and scale it.
+              </p>
+            </ScrollReveal>
+
+            <div className="grid sm:grid-cols-2 gap-6 mb-12">
+              {/* Arched Card 1 */}
+              <ScrollReveal delay={150} direction="up" distance="40px">
+                <div className="bg-navy text-white flex flex-col items-center text-center px-6 pt-10 pb-8 rounded-t-[100px] rounded-b-3xl shadow-elevated h-full group transition-transform hover:-translate-y-2 cursor-default border border-navy-foreground/10">
+                  <div className="grid size-16 place-items-center rounded-full bg-white/10 text-gold mb-6 border border-white/20 shadow-inner group-hover:bg-gold group-hover:text-navy transition-colors">
+                    <Globe className="size-8" />
+                  </div>
+                  <h3 className="font-display text-xl font-bold mb-4">Background</h3>
+                  <p className="text-sm text-white/80 leading-relaxed">
+                    Bridging the gap between brilliant ideas and market-ready enterprises for millions of African youth.
+                  </p>
+                </div>
+              </ScrollReveal>
+
+              {/* Arched Card 2 */}
+              <ScrollReveal delay={300} direction="up" distance="40px">
+                <div className="bg-navy text-white flex flex-col items-center text-center px-6 pt-10 pb-8 rounded-t-[100px] rounded-b-3xl shadow-elevated h-full group transition-transform hover:-translate-y-2 cursor-default border border-navy-foreground/10">
+                  <div className="grid size-16 place-items-center rounded-full bg-white/10 text-gold mb-6 border border-white/20 shadow-inner group-hover:bg-gold group-hover:text-navy transition-colors">
+                    <Lightbulb className="size-8" />
+                  </div>
+                  <h3 className="font-display text-xl font-bold mb-4">Mission Statement</h3>
+                  <p className="text-sm text-white/80 leading-relaxed">
+                    To democratize access to world-class entrepreneurial education, transforming potential into investable ventures.
+                  </p>
+                </div>
+              </ScrollReveal>
+            </div>
+
+            <ScrollReveal delay={450} direction="left" distance="60px">
+              <Link to="/about">
+                <DynamicActionButton size="lg" className="rounded-full px-8 font-semibold">
+                  See more about our journey
+                  <ArrowRight className="ml-2 size-4" />
+                </DynamicActionButton>
+              </Link>
+            </ScrollReveal>
           </div>
-        </ScrollReveal>
-
-        <div className="grid gap-6 md:grid-cols-3 md:grid-rows-2">
-          {/* Main Card - Spans 2 columns, 2 rows */}
-          <ScrollReveal className="md:col-span-2 md:row-span-2 h-full">
-            <PremiumCard className="h-full bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] text-white p-8 md:p-12 flex flex-col justify-between overflow-hidden relative group">
-              <div className="absolute -right-20 -top-20 size-[300px] rounded-full bg-gold/10 blur-[80px] transition-transform duration-700 group-hover:scale-150" />
-              
-              <div className="relative z-10">
-                <div className="grid size-12 place-items-center rounded-xl bg-gold/20 text-gold mb-6">
-                  <Globe className="size-6" />
-                </div>
-                <h3 className="font-display text-3xl font-bold md:text-4xl leading-tight max-w-md">
-                  Empowering the next generation of African founders.
-                </h3>
-                <p className="mt-6 text-white/70 text-lg leading-relaxed max-w-md">
-                  YERH connects brilliant young minds with world-class education, dedicated mentorship, and real market opportunities. We don't just teach entrepreneurship—we fund, build, and scale it.
-                </p>
-              </div>
-
-              <div className="relative z-10 mt-12 flex items-center gap-4 border-t border-white/10 pt-6">
-                <div className="flex -space-x-3">
-                  {[1,2,3,4].map(i => (
-                    <div key={i} className="size-10 rounded-full border-2 border-navy bg-surface grid place-items-center overflow-hidden">
-                      <Users className="size-4 text-navy/40" />
-                    </div>
-                  ))}
-                </div>
-                <div className="text-sm font-medium text-white/80">
-                  Join <span className="text-gold font-bold">5,000+</span> innovators
-                </div>
-              </div>
-            </PremiumCard>
-          </ScrollReveal>
-
-          {/* Small Card 1 */}
-          <ScrollReveal delay={150} className="h-full">
-            <PremiumCard className="h-full p-8 flex flex-col justify-center group bg-surface">
-              <div className="grid size-12 place-items-center rounded-xl bg-blue-100 text-blue-600 mb-6 transition-transform group-hover:-translate-y-1">
-                <BookOpen className="size-6" />
-              </div>
-              <h4 className="font-display text-xl font-bold text-navy">Learn & Grow</h4>
-              <p className="mt-3 text-muted-foreground text-sm leading-relaxed">
-                Master the mechanics of business with expert-led courses and personalized mentorship.
-              </p>
-            </PremiumCard>
-          </ScrollReveal>
-
-          {/* Small Card 2 */}
-          <ScrollReveal delay={300} className="h-full">
-            <PremiumCard className="h-full p-8 flex flex-col justify-center group bg-surface">
-              <div className="grid size-12 place-items-center rounded-xl bg-emerald-100 text-emerald-600 mb-6 transition-transform group-hover:-translate-y-1">
-                <Rocket className="size-6" />
-              </div>
-              <h4 className="font-display text-xl font-bold text-navy">Build & Scale</h4>
-              <p className="mt-3 text-muted-foreground text-sm leading-relaxed">
-                Turn your ideas into reality using our integrated project management and venture tools.
-              </p>
-            </PremiumCard>
-          </ScrollReveal>
         </div>
       </section>
 
