@@ -8,11 +8,11 @@ export function PublicNav() {
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 py-3 lg:px-8">
         <Link to="/"><Logo /></Link>
         <nav className="hidden items-center gap-8 text-sm text-foreground/80 md:flex">
-          <a href="#about" className="hover:text-navy">About</a>
-          <a href="#how" className="hover:text-navy">How it works</a>
-          <a href="#programs" className="hover:text-navy">Programs</a>
-          <a href="#marketplace" className="hover:text-navy">Marketplace</a>
-          <a href="#partners" className="hover:text-navy">Partners</a>
+          <a href="/#about" className="transition-all hover:text-navy hover:scale-110 inline-block">About</a>
+          <a href="/#how" className="transition-all hover:text-navy hover:scale-110 inline-block">How it works</a>
+          <a href="/#programs" className="transition-all hover:text-navy hover:scale-110 inline-block">Programs</a>
+          <a href="/#marketplace" className="transition-all hover:text-navy hover:scale-110 inline-block">Marketplace</a>
+          <a href="/#partners" className="transition-all hover:text-navy hover:scale-110 inline-block">Partners</a>
         </nav>
         <div className="flex items-center gap-2">
           <Link to="/login"><Button variant="ghost" size="sm">Sign in</Button></Link>
@@ -42,18 +42,19 @@ export function PublicFooter() {
         <div>
           <h4 className="mb-3 text-sm font-semibold text-gold">Platform</h4>
           <ul className="space-y-2 text-sm text-navy-foreground/75">
-            <li><Link to="/courses">Courses</Link></li>
-            <li><Link to="/mentorship">Mentorship</Link></li>
-            <li><Link to="/marketplace">Marketplace</Link></li>
-            <li><Link to="/events">Events</Link></li>
+            <li><Link to="/courses" className="hover:text-gold transition-colors">Courses</Link></li>
+            <li><Link to="/mentorship" className="hover:text-gold transition-colors">Mentorship</Link></li>
+            <li><Link to="/marketplace" className="hover:text-gold transition-colors">Marketplace</Link></li>
+            <li><Link to="/events" className="hover:text-gold transition-colors">Events</Link></li>
           </ul>
         </div>
         <div>
           <h4 className="mb-3 text-sm font-semibold text-gold">Resources</h4>
           <ul className="space-y-2 text-sm text-navy-foreground/75">
-            <li><Link to="/resources">Library</Link></li>
-            <li><Link to="/network">Community</Link></li>
-            <li><a href="#partners">Partners</a></li>
+            <li><Link to="/about" className="hover:text-gold transition-colors">About Us</Link></li>
+            <li><Link to="/resources" className="hover:text-gold transition-colors">Library</Link></li>
+            <li><Link to="/network" className="hover:text-gold transition-colors">Community</Link></li>
+            <li><a href="/#partners" className="hover:text-gold transition-colors">Partners</a></li>
           </ul>
         </div>
         <div>

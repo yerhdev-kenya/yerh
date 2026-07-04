@@ -215,11 +215,11 @@ export default function Landing() {
 
           {/* Right Side: Content & Arched Cards */}
           <div>
-            <ScrollReveal direction="left" distance="60px">
-              <h2 className="font-display text-4xl font-bold tracking-tight text-navy md:text-5xl mb-4">
-                Platform Overview
-              </h2>
-              <p className="text-muted-foreground text-lg leading-relaxed mb-10">
+              <ScrollReveal direction="left" distance="60px">
+                <h2 className="font-display text-4xl font-bold tracking-tight text-navy md:text-5xl mb-4">
+                  What is YERH?
+                </h2>
+                <p className="text-muted-foreground text-lg leading-relaxed mb-10">
                 YERH connects brilliant young minds with world-class education, dedicated mentorship, and real market opportunities. We don't just teach entrepreneurship—we fund, build, and scale it.
               </p>
             </ScrollReveal>
@@ -265,18 +265,14 @@ export default function Landing() {
       </section>
 
       {/* ═══════════════════ HOW IT WORKS ═══════════════════ */}
-      <section id="how" className="border-t border-border bg-surface/30">
-        <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
-          <ScrollReveal>
-            <div className="text-center max-w-2xl mx-auto">
-              <Pill>
-                <Sparkles className="mr-1 size-3" />
-                How It Works
-              </Pill>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
-                Your journey from idea to scale.
-              </h2>
-            </div>
+        <section id="how" className="border-t border-border bg-surface/30">
+          <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
+            <ScrollReveal>
+              <div className="text-center max-w-2xl mx-auto">
+                <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
+                  Your journey from idea to scale.
+                </h2>
+              </div>
           </ScrollReveal>
 
           <div className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-4 relative">
@@ -312,16 +308,13 @@ export default function Landing() {
       {/* ═══════════════════ COURSERA STYLE FEATURED COURSES ═══════════════════ */}
       <ScrollReveal>
       <section id="courses" className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Pill tone="gold">
-              <GraduationCap className="mr-1 size-3" />
-              Featured Programs
-            </Pill>
-            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
-              Learn the mechanics of business.
-            </h2>
-          </div>
+        <ScrollReveal>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
+                Learn the mechanics of business.
+              </h2>
+            </div>
           <Link
             to="/courses"
             className="group flex items-center gap-1 text-sm font-medium text-navy hover:text-gold transition-colors"
@@ -360,6 +353,7 @@ export default function Landing() {
             </PremiumCard>
           ))}
         </div>
+      </ScrollReveal>
       </section>
       </ScrollReveal>
 
@@ -367,14 +361,10 @@ export default function Landing() {
       <section id="marketplace" className="border-t border-border bg-background overflow-hidden">
         <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
           <ScrollReveal direction="left" distance="60px">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-12">
               <div>
-                <Pill tone="gold">
-                  <ShoppingBag className="mr-1 size-3" />
+                <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-5xl">
                   Ecosystem Marketplace
-                </Pill>
-                <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
-                  Built by youth. Backed by YERH.
                 </h2>
               </div>
               <Link
@@ -492,16 +482,9 @@ export default function Landing() {
       {/* ═══════════════════ CTA ═══════════════════ */}
       <ScrollReveal>
       <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] text-navy-foreground">
-        {/* Decorative orbs */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-20 -right-20 size-[300px] rounded-full bg-gold/10 blur-[80px]" />
-          <div className="absolute -bottom-20 -left-20 size-[300px] rounded-full bg-gold/5 blur-[80px]" />
-        </div>
-
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5" />
+        
         <div className="relative mx-auto max-w-5xl px-4 py-24 text-center lg:px-8">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gold/15 text-gold">
-            <Sparkles className="size-7" />
-          </div>
           <h2 className="mt-6 font-display text-3xl font-bold md:text-5xl">
             Your enterprise. Our ecosystem.
           </h2>
