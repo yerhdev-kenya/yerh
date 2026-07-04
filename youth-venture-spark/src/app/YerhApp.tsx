@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/app/auth-context";
+import { ProgressProvider } from "@/app/progress-context";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -13,6 +14,7 @@ import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
 import Courses from "@/pages/courses/Courses";
 import CourseDetail from "@/pages/courses/CourseDetail";
+import CourseQuiz from "@/pages/courses/CourseQuiz";
 import Mentorship from "@/pages/mentorship/Mentorship";
 import Marketplace from "@/pages/marketplace/Marketplace";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
@@ -43,6 +45,7 @@ export function YerhApp() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ProgressProvider>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -63,6 +66,7 @@ export function YerhApp() {
           <Route path="/projects/:id" element={<ProjectDetail />} />
           <Route path="/courses" element={<Courses />} />
           <Route path="/courses/:id" element={<CourseDetail />} />
+          <Route path="/courses/:id/quiz" element={<CourseQuiz />} />
           <Route path="/mentorship" element={<Mentorship />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/marketplace/:id" element={<ProductDetail />} />
@@ -74,6 +78,7 @@ export function YerhApp() {
           <Route path="/verify/:id" element={<VerifyCertificate />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ProgressProvider>
       </AuthProvider>
       <Toaster position="top-center" />
     </BrowserRouter>
