@@ -378,29 +378,29 @@ export default function Landing() {
             </div>
           </ScrollReveal>
 
-          <div className="mt-12 flex flex-col md:flex-row h-[500px] lg:h-[600px] w-full gap-4">
+          <div className="mt-12 flex flex-col md:flex-row h-[400px] lg:h-[450px] w-full gap-4">
             {PRODUCTS.slice(0, 4).map((product, idx) => (
               <ScrollReveal 
                 key={product.id} 
                 delay={idx * 150} 
                 direction="up" 
                 distance="40px" 
-                className="group relative flex-1 min-w-0 transition-[flex] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:flex-[4] rounded-3xl overflow-hidden shadow-elevated cursor-pointer"
+                className="group relative flex-1 min-w-0 transition-[flex] duration-1000 ease-in-out hover:flex-[4] rounded-3xl overflow-hidden shadow-elevated cursor-pointer"
               >
                 {/* Background Base */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${product.imageGradient || 'from-navy to-navy/80'}`} />
                 
                 {/* Simulated Video Overlay (Only visible on hover) */}
-                <div className="absolute inset-0 bg-navy opacity-0 group-hover:opacity-100 transition-opacity duration-700 z-10 flex items-center justify-center overflow-hidden">
+                <div className="absolute inset-0 bg-navy opacity-0 group-hover:opacity-100 transition-opacity duration-1000 z-10 flex items-center justify-center overflow-hidden">
                    <img 
                      src={`https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1000&auto=format&fit=crop&sig=${idx}`} 
                      alt="Video Placeholder"
-                     className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay scale-100 group-hover:scale-110 transition-transform duration-[10s] ease-linear"
+                     className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay scale-100 group-hover:scale-110 transition-transform duration-[15s] ease-linear"
                    />
                    <div className="absolute inset-0 bg-black/40" />
                    
                    {/* Play button icon in center */}
-                   <div className="size-20 rounded-full border border-white/30 bg-white/10 backdrop-blur-md flex items-center justify-center z-20 group-hover:scale-100 scale-50 opacity-0 group-hover:opacity-100 transition-all duration-700 delay-100">
+                   <div className="size-20 rounded-full border border-white/30 bg-white/10 backdrop-blur-md flex items-center justify-center z-20 group-hover:scale-100 scale-50 opacity-0 group-hover:opacity-100 transition-all duration-1000 delay-150">
                       <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[16px] border-l-white border-b-[10px] border-b-transparent ml-1" />
                    </div>
                 </div>
@@ -409,13 +409,13 @@ export default function Landing() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent z-20" />
                 
                 {/* Content Container */}
-                <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col justify-end z-30 transition-all duration-500">
-                  <div className="translate-y-12 group-hover:translate-y-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]">
+                <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col justify-end z-30 transition-all duration-1000">
+                  <div className="translate-y-0 transition-transform duration-1000 ease-in-out">
                     <div className="flex items-center gap-3 mb-3">
                       <span className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-navy bg-gold rounded-full whitespace-nowrap shadow-sm">
                         {product.category}
                       </span>
-                      <div className="flex items-center gap-1 text-xs text-white/90 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-200">
+                      <div className="flex items-center gap-1 text-xs text-white/90 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-1000 delay-300">
                         <Star className="size-3 fill-gold text-gold" />
                         <span className="font-medium">{product.rating}</span>
                         <span className="opacity-75 mx-1">•</span>
@@ -423,12 +423,13 @@ export default function Landing() {
                       </div>
                     </div>
                     
-                    <h3 className="font-display font-bold text-2xl md:text-3xl text-white leading-tight mb-2 truncate">
+                    {/* Fixed title text to not truncate aggressively, just line-clamp and use smaller base text */}
+                    <h3 className="font-display font-bold text-xl md:text-2xl text-white leading-tight mb-2 line-clamp-2 group-hover:line-clamp-none transition-all duration-500">
                       {product.name}
                     </h3>
                     
                     {/* Expanded Content details */}
-                    <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden opacity-0 group-hover:opacity-100">
+                    <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-all duration-1000 ease-in-out overflow-hidden opacity-0 group-hover:opacity-100">
                       <div className="min-h-0">
                         <p className="text-sm text-white/80 line-clamp-2 mt-2 mb-6 max-w-lg">
                           {product.description}
