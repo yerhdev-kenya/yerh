@@ -1,6 +1,8 @@
+import { Link } from "react-router-dom";
 import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { Pill, PremiumCard } from "@/components/yerh/ui-bits";
+import { Logo } from "@/components/yerh/Logo";
 import { Globe, Users, Trophy } from "lucide-react";
 
 export default function AboutUs() {
@@ -13,8 +15,10 @@ export default function AboutUs() {
         <div className="absolute -top-32 -left-32 size-[600px] rounded-full bg-gold/10 blur-[100px]" />
         <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
           <ScrollReveal>
-            <Pill tone="gold">Our Journey</Pill>
-            <h1 className="mt-6 font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto">
+            <Link to="/" className="inline-block transition-transform duration-300 hover:scale-125 mb-8">
+              <Logo size={80} withWordmark={false} />
+            </Link>
+            <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto">
               Building the future of African entrepreneurship.
             </h1>
             <p className="mt-6 max-w-2xl mx-auto text-lg text-white/70">

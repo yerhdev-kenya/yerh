@@ -364,7 +364,7 @@ export default function Landing() {
             <div className="flex flex-wrap items-end justify-between gap-4 mb-12">
               <div>
                 <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-5xl">
-                  Ecosystem Marketplace
+                  Our Marketplace
                 </h2>
               </div>
               <Link
