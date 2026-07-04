@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function StatCard({ label, value, hint, icon, accent }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode; accent?: boolean }) {
   return (
@@ -53,4 +55,84 @@ export function Progress({ value, tone = "navy" }: { value: number; tone?: "navy
 
 export function EmptyHint({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{children}</div>;
+}
+
+export function PremiumCard({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
+  return (
+    <div 
+      onClick={onClick}
+      className={cn(
+        "card-soft group relative overflow-hidden transition-all duration-300 hover:shadow-elevated hover:-translate-y-1",
+        onClick && "cursor-pointer",
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function DynamicActionButton({ children, loading, className, variant = "default", ...props }: { children: ReactNode; loading?: boolean; className?: string; variant?: "default" | "outline" } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const baseClasses = variant === "default" 
+    ? "bg-gold text-gold-foreground hover:bg-gold/90 shadow-elevated transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5" 
+    : "border-navy/20 text-navy hover:bg-navy/5 transition-all duration-300";
+    
+  return (
+    <Button 
+      className={cn(baseClasses, className)} 
+      disabled={loading || props.disabled}
+      {...props}
+    >
+      {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
+      {children}
+    </Button>
+  );
+}
+
+export function FilterPillGroup({ options, selected, onChange }: { options: string[]; selected: string[]; onChange: (selected: string[]) => void }) {
+  const toggle = (opt: string) => {
+    if (selected.includes(opt)) onChange(selected.filter(s => s !== opt));
+    else onChange([...selected, opt]);
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(opt => {
+        const isActive = selected.includes(opt);
+        return (
+          <button
+            key={opt}
+            onClick={() => toggle(opt)}
+            className={cn(
+              "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors",
+              isActive ? "bg-navy text-navy-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+            )}
+          >
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ContentTabList({ tabs, activeTab, onChange }: { tabs: { id: string; label: string }[]; activeTab: string; onChange: (id: string) => void }) {
+  return (
+    <div className="flex items-center gap-6 border-b border-border">
+      {tabs.map(tab => (
+        <button
+          key={tab.id}
+          onClick={() => onChange(tab.id)}
+          className={cn(
+            "relative pb-3 text-sm font-medium transition-colors",
+            activeTab === tab.id ? "text-navy" : "text-muted-foreground hover:text-navy/80"
+          )}
+        >
+          {tab.label}
+          {activeTab === tab.id && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t-full bg-gold" />
+          )}
+        </button>
+      ))}
+    </div>
+  );
 }

@@ -191,3 +191,137 @@ export const ENTREPRENEUR_CATEGORIES = [
 ];
 
 export const AGE_GROUPS = ["16-20", "21-25", "26-30", "31-35"];
+
+/* ------------------------------------------------------------------ */
+/*  DECOUPLED DATA FOR LANDING PAGE, VENTURES, AND COMPLEMENTORS      */
+/* ------------------------------------------------------------------ */
+
+// LANDING PAGE STRINGS
+export const LANDING_PAGE_DATA = {
+  hero: {
+    badge: \"Africa's Youth Innovation Ecosystem\",
+    titleLine1: \"Empowering Youth.\",
+    titleLine2: \"Building Enterprises.\",
+    titleLine3: \"Creating the Future.\",
+    subtitle: \"A digital hub connecting young innovators with skills, mentorship, markets and opportunities — backed by KCA University, built for founders.\",
+    primaryCta: \"Join the hub\",
+    secondaryCta: \"How it works\"
+  },
+  stats: [
+    { value: \"12k+\", label: \"Young founders\" },
+    { value: \"240+\", label: \"Active mentors\" },
+    { value: \"38\", label: \"Partner institutions\" }
+  ],
+  floatingCards: [
+    { text: \"New cohort opens Jun 24\", icon: \"Lightbulb\", color: \"gold\" },
+    { text: \"47 startups funded\", icon: \"Trophy\", color: \"emerald\" },
+    { text: \"240+ mentors online\", icon: \"Network\", color: \"blue\" },
+    { text: \"4.9? mentor rating\", icon: \"Star\", color: \"amber\" }
+  ],
+  partners: [\"KCA University\", \"Ministry of ICT\", \"KCB Foundation\", \"UN Habitat\", \"GIZ\"]
+};
+
+// VENTURE DIRECTORY DATA (LinkedIn Company Page Model)
+export interface VentureProfile {
+  id: string;
+  name: string;
+  logoInitial: string;
+  tagline: string;
+  sector: string;
+  stage: JourneyStage;
+  location: string;
+  founded: string;
+  about: string;
+  team: { name: string; role: string; avatarUrl?: string }[];
+  featuredProducts: Product[];
+  metrics: { label: string; value: string }[];
+}
+
+export const VENTURE_PROFILES: VentureProfile[] = [
+  {
+    id: \"v1\",
+    name: \"AgriLink\",
+    logoInitial: \"A\",
+    tagline: \"Connecting smallholder farmers directly to urban buyers.\",
+    sector: \"Agriculture\",
+    stage: \"Validation\",
+    location: \"Nairobi, Kenya\",
+    founded: \"2025\",
+    about: \"AgriLink is revolutionizing the agricultural supply chain by eliminating middlemen. Our platform empowers smallholder farmers by giving them direct access to urban grocers, increasing their revenue by up to 30% while ensuring fresh produce delivery.\",
+    team: [
+      { name: \"Mary K.\", role: \"Founder & CEO\" },
+      { name: \"Joseph M.\", role: \"CTO\" }
+    ],
+    featuredProducts: PRODUCTS.filter(p => p.seller === \"AgriLink\"),
+    metrics: [{ label: \"Farmers Onboarded\", value: \"450+\" }, { label: \"Monthly GMV\", value: \"KES 1.2M\" }]
+  },
+  {
+    id: \"v2\",
+    name: \"Mwendo Bikes\",
+    logoInitial: \"M\",
+    tagline: \"Sustainable mobility through bamboo bicycles.\",
+    sector: \"Manufacturing\",
+    stage: \"Growth\",
+    location: \"Kisumu, Kenya\",
+    founded: \"2024\",
+    about: \"Mwendo Bikes manufactures high-quality, lightweight bicycles using locally sourced bamboo. We blend traditional craftsmanship with modern engineering to create sustainable transport solutions that create local jobs and reduce carbon footprint.\",
+    team: [
+      { name: \"Faith N.\", role: \"COO\" }
+    ],
+    featuredProducts: PRODUCTS.filter(p => p.seller === \"Mwendo Bikes\"),
+    metrics: [{ label: \"Bikes Sold\", value: \"120+\" }, { label: \"CO2 Saved\", value: \"4.5 Tons\" }]
+  }
+];
+
+// COMPLEMENTORS / OPPORTUNITIES DATA (LinkedIn Jobs-Board Style)
+export interface Opportunity {
+  id: string;
+  title: string;
+  provider: string;
+  type: \"Grant\" | \"Incubation\" | \"Competition\" | \"Debt\" | \"Equity\";
+  deadline: string;
+  amount: string;
+  location: string;
+  description: string;
+  requirements: string[];
+  status: \"Open\" | \"Closed\" | \"Reviewing\";
+}
+
+export const OPPORTUNITIES: Opportunity[] = [
+  {
+    id: \"opp1\",
+    title: \"Youth Enterprise Fund — Cohort 5\",
+    provider: \"KCB Foundation\",
+    type: \"Grant\",
+    deadline: \"Jul 30, 2026\",
+    amount: \"KES 500K – 2M\",
+    location: \"Kenya (Nationwide)\",
+    description: \"A non-dilutive grant aimed at early-stage youth-led enterprises demonstrating scalable impact in agriculture, manufacturing, or technology.\",
+    requirements: [\"Founder under 35\", \"Registered business in Kenya\", \"MVP launched\"],
+    status: \"Open\"
+  },
+  {
+    id: \"opp2\",
+    title: \"Climate Innovation Accelerator\",
+    provider: \"GIZ East Africa\",
+    type: \"Incubation\",
+    deadline: \"Aug 15, 2026\",
+    amount: \"6-month programme + KES 1M\",
+    location: \"Nairobi (Hybrid)\",
+    description: \"Intensive 6-month accelerator providing technical assistance, mentorship, and seed capital to climate-tech startups.\",
+    requirements: [\"Focus on sustainability/climate\", \"Post-revenue\", \"Dedicated full-time team\"],
+    status: \"Open\"
+  },
+  {
+    id: \"opp3\",
+    title: \"Africa Young Innovator Award 2026\",
+    provider: \"UN Habitat\",
+    type: \"Competition\",
+    deadline: \"Sep 1, 2026\",
+    amount: \"USD 10,000 prize\",
+    location: \"Online\",
+    description: \"Annual competition recognizing outstanding urban innovations improving city living conditions in Africa.\",
+    requirements: [\"Urban development focus\", \"Demonstrated impact\"],
+    status: \"Open\"
+  }
+];
