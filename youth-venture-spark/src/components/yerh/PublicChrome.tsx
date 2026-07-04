@@ -1,12 +1,18 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
 
 export function PublicNav() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 py-3 lg:px-8">
         <Link to="/"><Logo /></Link>
+        
+        {/* Desktop Nav */}
         <nav className="hidden items-center gap-8 text-sm text-foreground/80 md:flex">
           <a href="/#about" className="transition-all hover:text-navy hover:scale-110 inline-block">About</a>
           <a href="/#how" className="transition-all hover:text-navy hover:scale-110 inline-block">How it works</a>
@@ -14,10 +20,38 @@ export function PublicNav() {
           <a href="/#marketplace" className="transition-all hover:text-navy hover:scale-110 inline-block">Marketplace</a>
           <a href="/#partners" className="transition-all hover:text-navy hover:scale-110 inline-block">Partners</a>
         </nav>
-        <div className="flex items-center gap-2">
+        
+        <div className="hidden items-center gap-2 md:flex">
           <Link to="/login"><Button variant="ghost" size="sm">Sign in</Button></Link>
           <Link to="/register"><Button size="sm" className="bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
         </div>
+
+        {/* Mobile Nav Toggle */}
+        <button 
+          className="md:hidden text-navy p-2 rounded-md hover:bg-navy/5 transition-colors"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        >
+          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
+      </div>
+
+      {/* Mobile Menu Dropdown */}
+      <div 
+        className={`md:hidden absolute top-full left-0 w-full bg-navy border-b border-white/10 shadow-elevated transition-all duration-300 overflow-hidden ${
+          mobileMenuOpen ? "max-h-[400px] opacity-100 py-6" : "max-h-0 opacity-0 py-0"
+        }`}
+      >
+        <nav className="flex flex-col items-center gap-6 text-base font-medium text-white/90">
+          <a href="/#about" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">About</a>
+          <a href="/#how" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">How it works</a>
+          <a href="/#programs" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Programs</a>
+          <a href="/#marketplace" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Marketplace</a>
+          <a href="/#partners" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Partners</a>
+          <div className="flex flex-col gap-3 w-full px-8 mt-2">
+            <Link to="/login" onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full text-navy border-white/20 bg-white hover:bg-white/90">Sign in</Button></Link>
+            <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
+          </div>
+        </nav>
       </div>
     </header>
   );

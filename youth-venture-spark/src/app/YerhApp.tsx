@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/app/auth-context";
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
@@ -28,6 +28,14 @@ import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
 import NotFound from "@/pages/NotFound";
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export function YerhApp() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -40,6 +48,7 @@ export function YerhApp() {
   }
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Landing />} />

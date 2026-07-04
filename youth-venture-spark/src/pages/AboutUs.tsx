@@ -15,8 +15,8 @@ export default function AboutUs() {
         <div className="absolute -top-32 -left-32 size-[600px] rounded-full bg-gold/10 blur-[100px]" />
         <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
           <ScrollReveal>
-            <Link to="/" className="inline-block transition-transform duration-300 hover:scale-125 mb-8">
-              <Logo size={80} withWordmark={false} />
+            <Link to="/" className="inline-block transition-transform duration-500 hover:scale-150 mb-10">
+              <Logo size={150} withWordmark={false} />
             </Link>
             <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto">
               Building the future of African entrepreneurship.
