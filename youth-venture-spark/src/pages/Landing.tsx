@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { Pill, PremiumCard, DynamicActionButton } from "@/components/yerh/ui-bits";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA } from "@/app/mock-data";
+import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA, PRODUCTS } from "@/app/mock-data";
 
 import {
   GraduationCap,
@@ -281,6 +281,74 @@ export default function Landing() {
         </div>
       </section>
       </ScrollReveal>
+
+      {/* ═══════════════════ ECOSYSTEM MARKETPLACE ═══════════════════ */}
+      <section id="marketplace" className="border-t border-border bg-background">
+        <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
+          <ScrollReveal>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Pill tone="gold">
+                  <ShoppingBag className="mr-1 size-3" />
+                  Ecosystem Marketplace
+                </Pill>
+                <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
+                  Built by youth. Backed by YERH.
+                </h2>
+              </div>
+              <Link
+                to="/marketplace"
+                className="group flex items-center gap-1 text-sm font-medium text-navy hover:text-gold transition-colors"
+              >
+                Explore all products
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
+          </ScrollReveal>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {PRODUCTS.slice(0, 4).map((product, idx) => (
+              <ScrollReveal key={product.id} delay={idx * 150}>
+                <PremiumCard className="p-0 flex flex-col h-full group cursor-pointer hover:border-gold/30 transition-colors">
+                  <div className={`aspect-square bg-gradient-to-br ${product.imageGradient || 'from-navy to-navy/80'} p-5 text-white flex flex-col justify-end relative overflow-hidden`}>
+                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <span className="inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-wider bg-white/20 rounded-md backdrop-blur-sm w-fit mb-auto relative z-10">
+                      {product.category}
+                    </span>
+                    <div className="relative z-10">
+                      <h3 className="font-display font-bold text-xl leading-tight drop-shadow-md">
+                        {product.name}
+                      </h3>
+                      <div className="flex items-center gap-1 mt-1 text-xs text-white/90">
+                        <Star className="size-3 fill-gold text-gold" />
+                        <span className="font-medium">{product.rating}</span>
+                        <span className="opacity-75 mx-1">•</span>
+                        <span>By {product.seller}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-5 flex flex-col flex-1">
+                    <p className="text-sm text-muted-foreground line-clamp-2 flex-1">
+                      {product.description}
+                    </p>
+                    <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
+                      <div className="font-display font-bold text-lg text-navy">
+                        KES {product.price.toLocaleString()}
+                      </div>
+                      <Link to="/marketplace">
+                        <div className="grid size-8 place-items-center rounded-full bg-gold/10 text-gold transition-colors group-hover:bg-gold group-hover:text-gold-foreground">
+                          <ShoppingBag className="size-4" />
+                        </div>
+                      </Link>
+                    </div>
+                  </div>
+                </PremiumCard>
+              </ScrollReveal>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ═══════════════════ TOP STARTUPS SHOWCASE ═══════════════════ */}
       <section className="border-y border-border bg-surface">
