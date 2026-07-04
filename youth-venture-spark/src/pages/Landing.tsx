@@ -63,10 +63,7 @@ export default function Landing() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 md:py-28 lg:grid-cols-2 lg:px-8">
           {/* Left column */}
           <div>
-            <Pill tone="gold">
-              <Sparkles className="mr-1 size-3" />
-              {hero.badge}
-            </Pill>
+            
 
             <h1 className="mt-6 font-display text-4xl font-bold leading-[1.05] tracking-tight text-navy sm:text-5xl md:text-6xl">
               {hero.titleLine1}
@@ -300,6 +297,7 @@ export default function Landing() {
             <p className="mt-4 text-muted-foreground leading-relaxed">
               Explore some of the most promising ventures that started their journey within the YERH incubator and are now scaling across the region.
             </p>
+            </div>
           </ScrollReveal>
 
           <div className="mt-14 grid gap-8 lg:grid-cols-2">
