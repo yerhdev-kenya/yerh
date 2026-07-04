@@ -16,6 +16,33 @@ export const MARKET_CATEGORIES = [
   "Services",
 ];
 
+export const HOW_IT_WORKS_DATA = [
+  {
+    step: 1,
+    title: "Join the Ecosystem",
+    description: "Create your profile as an aspiring entrepreneur or scale-up founder. Set your goals and instantly connect with the vibrant KCA University innovation community.",
+    icon: "UserPlus"
+  },
+  {
+    step: 2,
+    title: "Learn & Build",
+    description: "Access premium, Coursera-style foundational courses. Validate your ideas, develop lean business models, and acquire practical technical skills.",
+    icon: "BookOpen"
+  },
+  {
+    step: 3,
+    title: "Launch & Connect",
+    description: "Publish your venture to the ecosystem marketplace. Match with mentors, find skilled co-founders, and showcase your products to potential buyers.",
+    icon: "Rocket"
+  },
+  {
+    step: 4,
+    title: "Scale with Capital",
+    description: "Leverage the Complementors Gateway to apply directly for grants, seed funding, and high-impact incubator programs.",
+    icon: "TrendingUp"
+  }
+];
+
 export const JOURNEY_STAGES = ["Idea", "Prototype", "Validation", "Growth", "Scaling"] as const;
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
 

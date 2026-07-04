@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { Pill, PremiumCard, DynamicActionButton } from "@/components/yerh/ui-bits";
-import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES } from "@/app/mock-data";
+import { ScrollReveal } from "@/components/yerh/ScrollReveal";
+import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA } from "@/app/mock-data";
 
 import {
   GraduationCap,
@@ -16,6 +17,8 @@ import {
   Star,
   Play,
   TrendingUp,
+  UserPlus,
+  BookOpen,
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -48,7 +51,8 @@ export default function Landing() {
       <PublicNav />
 
       {/* ═══════════════════ HERO ═══════════════════ */}
-      <section className="relative overflow-hidden">
+      <ScrollReveal>
+        <section className="relative overflow-hidden">
         {/* Background decorations */}
         <div className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute -top-32 left-1/4 size-[600px] rounded-full bg-gold/8 blur-[100px] animate-pulse" />
@@ -180,8 +184,55 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </ScrollReveal>
+
+      {/* ═══════════════════ HOW IT WORKS ═══════════════════ */}
+      <section id="how" className="border-t border-border bg-surface/30">
+        <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto">
+              <Pill>
+                <Sparkles className="mr-1 size-3" />
+                How It Works
+              </Pill>
+              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
+                Your journey from idea to scale.
+              </h2>
+            </div>
+          </ScrollReveal>
+
+          <div className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-4 relative">
+            {/* Connecting Line for large screens */}
+            <div className="hidden lg:block absolute top-12 left-24 right-24 h-0.5 bg-gradient-to-r from-gold/10 via-gold/40 to-gold/10" />
+            
+            {HOW_IT_WORKS_DATA.map((step, idx) => {
+              const Icon = 
+                step.icon === "UserPlus" ? UserPlus :
+                step.icon === "BookOpen" ? BookOpen :
+                step.icon === "Rocket" ? Rocket : TrendingUp;
+
+              return (
+                <ScrollReveal key={step.step} delay={idx * 150} className="relative z-10 flex flex-col items-center text-center">
+                  <div className="grid size-24 place-items-center rounded-full bg-background border-4 border-surface shadow-sm">
+                    <div className="grid size-16 place-items-center rounded-full bg-navy text-white shadow-elevated transition-transform hover:scale-110">
+                      <Icon className="size-6" />
+                    </div>
+                  </div>
+                  <h3 className="mt-6 font-display text-xl font-bold text-navy">
+                    {step.step}. {step.title}
+                  </h3>
+                  <p className="mt-3 text-sm text-muted-foreground leading-relaxed px-2">
+                    {step.description}
+                  </p>
+                </ScrollReveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* ═══════════════════ COURSERA STYLE FEATURED COURSES ═══════════════════ */}
+      <ScrollReveal>
       <section id="courses" className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -232,11 +283,13 @@ export default function Landing() {
           ))}
         </div>
       </section>
+      </ScrollReveal>
 
       {/* ═══════════════════ TOP STARTUPS SHOWCASE ═══════════════════ */}
       <section className="border-y border-border bg-surface">
         <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto">
             <Pill>
               <TrendingUp className="mr-1 size-3" />
               Venture Spotlight
@@ -247,11 +300,12 @@ export default function Landing() {
             <p className="mt-4 text-muted-foreground leading-relaxed">
               Explore some of the most promising ventures that started their journey within the YERH incubator and are now scaling across the region.
             </p>
-          </div>
+          </ScrollReveal>
 
           <div className="mt-14 grid gap-8 lg:grid-cols-2">
-            {VENTURE_PROFILES.map((venture) => (
-              <PremiumCard key={venture.id} className="p-6 md:p-8 flex flex-col sm:flex-row gap-6 items-start">
+            {VENTURE_PROFILES.map((venture, idx) => (
+              <ScrollReveal key={venture.id} delay={idx * 200}>
+              <PremiumCard className="p-6 md:p-8 flex flex-col sm:flex-row gap-6 items-start h-full">
                 <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-navy to-navy/70 text-2xl font-bold text-white shadow-md">
                   {venture.logoInitial}
                 </div>
@@ -282,12 +336,14 @@ export default function Landing() {
                   </div>
                 </div>
               </PremiumCard>
+              </ScrollReveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* ═══════════════════ CTA ═══════════════════ */}
+      <ScrollReveal>
       <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] text-navy-foreground">
         {/* Decorative orbs */}
         <div className="pointer-events-none absolute inset-0">
@@ -317,6 +373,7 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </ScrollReveal>
 
       <PublicFooter />
 
