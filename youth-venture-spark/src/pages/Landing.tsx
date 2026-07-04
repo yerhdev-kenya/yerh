@@ -377,44 +377,79 @@ export default function Landing() {
             </div>
           </ScrollReveal>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 flex flex-col md:flex-row h-[500px] lg:h-[600px] w-full gap-4">
             {PRODUCTS.slice(0, 4).map((product, idx) => (
-              <ScrollReveal key={product.id} delay={idx * 150} direction="left" distance="80px">
-                <PremiumCard className="p-0 flex flex-col h-full group cursor-pointer hover:border-gold/30 transition-colors">
-                  <div className={`aspect-square bg-gradient-to-br ${product.imageGradient || 'from-navy to-navy/80'} p-5 text-white flex flex-col justify-end relative overflow-hidden`}>
-                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <span className="inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-wider bg-white/20 rounded-md backdrop-blur-sm w-fit mb-auto relative z-10">
-                      {product.category}
-                    </span>
-                    <div className="relative z-10">
-                      <h3 className="font-display font-bold text-xl leading-tight drop-shadow-md">
-                        {product.name}
-                      </h3>
-                      <div className="flex items-center gap-1 mt-1 text-xs text-white/90">
+              <ScrollReveal 
+                key={product.id} 
+                delay={idx * 150} 
+                direction="up" 
+                distance="40px" 
+                className="group relative flex-1 min-w-0 transition-[flex] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:flex-[4] rounded-3xl overflow-hidden shadow-elevated cursor-pointer"
+              >
+                {/* Background Base */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${product.imageGradient || 'from-navy to-navy/80'}`} />
+                
+                {/* Simulated Video Overlay (Only visible on hover) */}
+                <div className="absolute inset-0 bg-navy opacity-0 group-hover:opacity-100 transition-opacity duration-700 z-10 flex items-center justify-center overflow-hidden">
+                   <img 
+                     src={`https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1000&auto=format&fit=crop&sig=${idx}`} 
+                     alt="Video Placeholder"
+                     className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay scale-100 group-hover:scale-110 transition-transform duration-[10s] ease-linear"
+                   />
+                   <div className="absolute inset-0 bg-black/40" />
+                   
+                   {/* Play button icon in center */}
+                   <div className="size-20 rounded-full border border-white/30 bg-white/10 backdrop-blur-md flex items-center justify-center z-20 group-hover:scale-100 scale-50 opacity-0 group-hover:opacity-100 transition-all duration-700 delay-100">
+                      <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[16px] border-l-white border-b-[10px] border-b-transparent ml-1" />
+                   </div>
+                </div>
+
+                {/* Persistent Gradient for text readability */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent z-20" />
+                
+                {/* Content Container */}
+                <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col justify-end z-30 transition-all duration-500">
+                  <div className="translate-y-12 group-hover:translate-y-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-navy bg-gold rounded-full whitespace-nowrap shadow-sm">
+                        {product.category}
+                      </span>
+                      <div className="flex items-center gap-1 text-xs text-white/90 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-200">
                         <Star className="size-3 fill-gold text-gold" />
                         <span className="font-medium">{product.rating}</span>
                         <span className="opacity-75 mx-1">•</span>
-                        <span>By {product.seller}</span>
+                        <span>{product.seller}</span>
                       </div>
                     </div>
-                  </div>
-                  
-                  <div className="p-5 flex flex-col flex-1">
-                    <p className="text-sm text-muted-foreground line-clamp-2 flex-1">
-                      {product.description}
-                    </p>
-                    <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
-                      <div className="font-display font-bold text-lg text-navy">
-                        KES {product.price.toLocaleString()}
-                      </div>
-                      <Link to="/marketplace">
-                        <div className="grid size-8 place-items-center rounded-full bg-gold/10 text-gold transition-colors group-hover:bg-gold group-hover:text-gold-foreground">
-                          <ShoppingBag className="size-4" />
+                    
+                    <h3 className="font-display font-bold text-2xl md:text-3xl text-white leading-tight mb-2 truncate">
+                      {product.name}
+                    </h3>
+                    
+                    {/* Expanded Content details */}
+                    <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden opacity-0 group-hover:opacity-100">
+                      <div className="min-h-0">
+                        <p className="text-sm text-white/80 line-clamp-2 mt-2 mb-6 max-w-lg">
+                          {product.description}
+                        </p>
+                        <div className="flex items-center justify-between pt-4 border-t border-white/20">
+                          <div className="flex flex-col">
+                            <span className="text-xs text-white/60 mb-1">Asking Price</span>
+                            <span className="font-display font-bold text-xl text-gold">
+                              KES {product.price.toLocaleString()}
+                            </span>
+                          </div>
+                          <Link to="/marketplace">
+                            <Button size="sm" className="rounded-full bg-white text-navy hover:bg-gold hover:text-navy group/btn">
+                              Explore Listing <ArrowRight className="ml-2 size-4 transition-transform group-hover/btn:translate-x-1" />
+                            </Button>
+                          </Link>
                         </div>
-                      </Link>
+                      </div>
                     </div>
+
                   </div>
-                </PremiumCard>
+                </div>
               </ScrollReveal>
             ))}
           </div>
