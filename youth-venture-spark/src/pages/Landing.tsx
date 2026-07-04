@@ -196,6 +196,81 @@ export default function Landing() {
       </section>
       </ScrollReveal>
 
+      {/* ═══════════════════ ABOUT PLATFORM (BENTO GRID) ═══════════════════ */}
+      <section id="about" className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
+        <ScrollReveal>
+          <div className="mb-12">
+            <Pill tone="gold">
+              <Lightbulb className="mr-1 size-3" />
+              The YERH Vision
+            </Pill>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-5xl max-w-2xl">
+              More than an incubator. A complete innovation economy.
+            </h2>
+          </div>
+        </ScrollReveal>
+
+        <div className="grid gap-6 md:grid-cols-3 md:grid-rows-2">
+          {/* Main Card - Spans 2 columns, 2 rows */}
+          <ScrollReveal className="md:col-span-2 md:row-span-2 h-full">
+            <PremiumCard className="h-full bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] text-white p-8 md:p-12 flex flex-col justify-between overflow-hidden relative group">
+              <div className="absolute -right-20 -top-20 size-[300px] rounded-full bg-gold/10 blur-[80px] transition-transform duration-700 group-hover:scale-150" />
+              
+              <div className="relative z-10">
+                <div className="grid size-12 place-items-center rounded-xl bg-gold/20 text-gold mb-6">
+                  <Globe className="size-6" />
+                </div>
+                <h3 className="font-display text-3xl font-bold md:text-4xl leading-tight max-w-md">
+                  Empowering the next generation of African founders.
+                </h3>
+                <p className="mt-6 text-white/70 text-lg leading-relaxed max-w-md">
+                  YERH connects brilliant young minds with world-class education, dedicated mentorship, and real market opportunities. We don't just teach entrepreneurship—we fund, build, and scale it.
+                </p>
+              </div>
+
+              <div className="relative z-10 mt-12 flex items-center gap-4 border-t border-white/10 pt-6">
+                <div className="flex -space-x-3">
+                  {[1,2,3,4].map(i => (
+                    <div key={i} className="size-10 rounded-full border-2 border-navy bg-surface grid place-items-center overflow-hidden">
+                      <Users className="size-4 text-navy/40" />
+                    </div>
+                  ))}
+                </div>
+                <div className="text-sm font-medium text-white/80">
+                  Join <span className="text-gold font-bold">5,000+</span> innovators
+                </div>
+              </div>
+            </PremiumCard>
+          </ScrollReveal>
+
+          {/* Small Card 1 */}
+          <ScrollReveal delay={150} className="h-full">
+            <PremiumCard className="h-full p-8 flex flex-col justify-center group bg-surface">
+              <div className="grid size-12 place-items-center rounded-xl bg-blue-100 text-blue-600 mb-6 transition-transform group-hover:-translate-y-1">
+                <BookOpen className="size-6" />
+              </div>
+              <h4 className="font-display text-xl font-bold text-navy">Learn & Grow</h4>
+              <p className="mt-3 text-muted-foreground text-sm leading-relaxed">
+                Master the mechanics of business with expert-led courses and personalized mentorship.
+              </p>
+            </PremiumCard>
+          </ScrollReveal>
+
+          {/* Small Card 2 */}
+          <ScrollReveal delay={300} className="h-full">
+            <PremiumCard className="h-full p-8 flex flex-col justify-center group bg-surface">
+              <div className="grid size-12 place-items-center rounded-xl bg-emerald-100 text-emerald-600 mb-6 transition-transform group-hover:-translate-y-1">
+                <Rocket className="size-6" />
+              </div>
+              <h4 className="font-display text-xl font-bold text-navy">Build & Scale</h4>
+              <p className="mt-3 text-muted-foreground text-sm leading-relaxed">
+                Turn your ideas into reality using our integrated project management and venture tools.
+              </p>
+            </PremiumCard>
+          </ScrollReveal>
+        </div>
+      </section>
+
       {/* ═══════════════════ HOW IT WORKS ═══════════════════ */}
       <section id="how" className="border-t border-border bg-surface/30">
         <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
