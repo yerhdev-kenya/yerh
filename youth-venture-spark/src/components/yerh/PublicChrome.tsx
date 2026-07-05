@@ -23,9 +23,17 @@ export function PublicNav() {
           <a href="/#partners" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Partners</a>
         </nav>
         
-        <div className="hidden items-center gap-2 md:flex">
-          <Link to="/login"><Button variant="ghost" size="sm">Sign in</Button></Link>
-          <Link to="/register"><Button size="sm" className="bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
+        <div className="hidden items-center gap-4 md:flex">
+          <Link to="/login">
+            <Button variant="ghost" className="text-base font-medium px-5 py-5 hover:bg-navy/5">
+              Sign in
+            </Button>
+          </Link>
+          <Link to="/register" className="relative group animate-[heartbeat_2.5s_ease-in-out_infinite]">
+            <Button className="bg-gold text-navy text-base font-bold px-7 py-5 hover:bg-gold/90 transition-all hover:scale-105 shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.7)]">
+              Join YERH
+            </Button>
+          </Link>
         </div>
 
         {/* Mobile Nav Toggle */}
@@ -123,6 +131,15 @@ export function PublicFooter() {
           © {new Date().getFullYear()} Youth Entrepreneurship Resource Hub. All rights reserved.
         </div>
       </div>
+      <style>{`
+        @keyframes heartbeat {
+          0%, 100% { transform: scale(1); }
+          5% { transform: scale(1.05); }
+          10% { transform: scale(1); }
+          15% { transform: scale(1.05); }
+          30% { transform: scale(1); }
+        }
+      `}</style>
     </footer>
   );
 }
