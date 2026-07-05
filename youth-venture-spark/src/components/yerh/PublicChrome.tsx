@@ -15,7 +15,7 @@ export function PublicNav() {
         </Link>
         
         {/* Desktop Nav (iPhone Notch Style) */}
-        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 items-center gap-10 bg-navy px-16 pt-4 pb-6 rounded-b-[2.5rem] shadow-[0_10px_30px_rgba(26,42,82,0.3)] text-sm font-semibold text-white/90 md:flex z-50 whitespace-nowrap">
+        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 w-[70%] max-w-[1200px] justify-between items-center bg-navy px-16 pt-4 pb-6 rounded-b-[2.5rem] shadow-[0_10px_30px_rgba(26,42,82,0.3)] text-sm font-semibold text-white/90 md:flex z-50 whitespace-nowrap">
           <a href="/#about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About</a>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
           <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
