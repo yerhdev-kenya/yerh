@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   Bell,
+  FileText,
 } from "lucide-react";
 
 const entrepreneurNav = [
@@ -43,6 +44,7 @@ const adminNav = [
   { to: "/admin/courses", label: "Courses", icon: GraduationCap },
   { to: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
   { to: "/admin/events", label: "Events", icon: CalendarDays },
+  { to: "/admin/cms", label: "CMS Content", icon: FileText },
 ];
 
 export function AppShell({ children, title, subtitle, actions }: { children: ReactNode; title?: string; subtitle?: string; actions?: ReactNode }) {
