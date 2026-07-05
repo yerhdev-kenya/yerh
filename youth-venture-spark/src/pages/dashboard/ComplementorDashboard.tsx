@@ -17,7 +17,7 @@ export default function ComplementorDashboard() {
       subtitle="Manage your opportunities, track applications, and discover high-potential youth ventures."
     >
       <div className="flex flex-col lg:flex-row gap-6 mb-8">
-        <PremiumCard className="flex-1 bg-navy text-white border-transparent">
+        <PremiumCard className="flex-1 p-6 lg:p-8 bg-navy text-white border-transparent shadow-lg">
           <div className="flex items-center gap-4 mb-4">
             <div className="grid size-12 place-items-center rounded-xl bg-white/10">
               <Briefcase className="size-6 text-gold" />
@@ -29,7 +29,7 @@ export default function ComplementorDashboard() {
           </div>
         </PremiumCard>
         
-        <PremiumCard className="flex-1">
+        <PremiumCard className="flex-1 p-6 lg:p-8 shadow-sm border-border/50">
           <div className="flex items-center gap-4 mb-4">
             <div className="grid size-12 place-items-center rounded-xl bg-emerald-50">
               <Users className="size-6 text-emerald-600" />
@@ -41,7 +41,7 @@ export default function ComplementorDashboard() {
           </div>
         </PremiumCard>
 
-        <PremiumCard className="flex-1">
+        <PremiumCard className="flex-1 p-6 lg:p-8 shadow-sm border-border/50">
           <div className="flex items-center gap-4 mb-4">
             <div className="grid size-12 place-items-center rounded-xl bg-gold/10">
               <Target className="size-6 text-gold-foreground" />
@@ -54,25 +54,33 @@ export default function ComplementorDashboard() {
         </PremiumCard>
       </div>
 
-      <div className="flex items-center gap-4 mb-6 border-b border-border pb-4">
-        <button 
-          onClick={() => setActiveTab("opportunities")}
-          className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "opportunities" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
-        >
-          My Opportunities
-        </button>
-        <button 
-          onClick={() => setActiveTab("applications")}
-          className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "applications" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
-        >
-          Incoming Applications
-        </button>
-        <button 
-          onClick={() => setActiveTab("profile")}
-          className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "profile" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
-        >
-          Organization Profile
-        </button>
+      <div className="flex items-center justify-between mb-6 border-b border-border pb-4">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => setActiveTab("opportunities")}
+            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "opportunities" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+          >
+            My Opportunities
+          </button>
+          <button 
+            onClick={() => setActiveTab("applications")}
+            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "applications" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+          >
+            Incoming Applications
+          </button>
+          <button 
+            onClick={() => setActiveTab("profile")}
+            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "profile" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+          >
+            Organization Profile
+          </button>
+        </div>
+        <Link to="/venture-discovery">
+          <Button variant="outline" className="border-gold text-navy hover:bg-gold/10 gap-2 font-semibold">
+            <Search className="size-4" />
+            Discover Ventures
+          </Button>
+        </Link>
       </div>
 
       {activeTab === "opportunities" && (
@@ -87,27 +95,27 @@ export default function ComplementorDashboard() {
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {myOpportunities.map(opp => (
-              <PremiumCard key={opp.id} className="flex flex-col">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <Pill className="mb-2 bg-navy/5 text-navy">{opp.type}</Pill>
-                    <h4 className="font-display text-lg font-bold text-navy">{opp.title}</h4>
+              <PremiumCard key={opp.id} className="flex flex-col p-6 lg:p-8 border-border/60 shadow-sm">
+                <div className="flex justify-between items-start gap-4 mb-5">
+                  <div className="flex-1 min-w-0">
+                    <Pill className="mb-3 bg-navy/5 text-navy font-semibold">{opp.type}</Pill>
+                    <h4 className="font-display text-xl font-bold text-navy leading-tight break-words">{opp.title}</h4>
                   </div>
-                  <div className={`text-xs font-bold px-2 py-1 rounded-sm ${opp.status === "Open" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                  <div className={`shrink-0 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-sm ${opp.status === "Open" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
                     {opp.status}
                   </div>
                 </div>
                 
-                <div className="space-y-2 text-sm text-muted-foreground mb-6">
-                  <div className="flex items-center gap-2"><MapPin className="size-4" /> {opp.location}</div>
-                  <div className="flex items-center gap-2"><Calendar className="size-4" /> Deadline: {opp.deadline}</div>
+                <div className="space-y-3 text-sm font-medium text-muted-foreground mb-8">
+                  <div className="flex items-center gap-2"><MapPin className="size-4 text-gold" /> {opp.location}</div>
+                  <div className="flex items-center gap-2"><Calendar className="size-4 text-gold" /> Deadline: {opp.deadline}</div>
                 </div>
                 
-                <div className="mt-auto pt-4 border-t border-border flex justify-between items-center">
-                  <div className="text-sm font-medium text-navy">
+                <div className="mt-auto pt-5 border-t border-border flex justify-between items-center">
+                  <div className="text-sm font-bold text-navy bg-navy/5 px-3 py-1 rounded-full">
                     {APPLICATIONS.filter(a => a.opportunityId === opp.id).length} Applicants
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setActiveTab("applications")}>
+                  <Button variant="outline" size="sm" className="font-semibold hover:bg-navy/5" onClick={() => setActiveTab("applications")}>
                     View Candidates
                   </Button>
                 </div>
