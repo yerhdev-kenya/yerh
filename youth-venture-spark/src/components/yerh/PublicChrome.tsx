@@ -9,13 +9,13 @@ export function PublicNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center justify-between px-4 py-3 lg:px-16">
+      <div className="mx-auto flex h-20 w-full max-w-full items-center justify-between px-4 py-3 lg:px-6">
         <Link to="/" className="group inline-block">
           <Logo size={55} />
         </Link>
         
         {/* Desktop Nav (iPhone Notch Style) */}
-        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 items-center gap-8 bg-navy px-10 pt-4 pb-5 rounded-b-[2rem] shadow-[0_10px_30px_rgba(26,42,82,0.3)] text-sm font-semibold text-white/90 md:flex z-50">
+        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 items-center gap-10 bg-navy px-16 pt-4 pb-6 rounded-b-[2.5rem] shadow-[0_10px_30px_rgba(26,42,82,0.3)] text-sm font-semibold text-white/90 md:flex z-50">
           <a href="/#about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About</a>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
           <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
