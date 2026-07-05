@@ -10,7 +10,7 @@ export function PublicNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 py-3 lg:px-8">
-        <Link to="/" className="inline-block transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.35] origin-left">
+        <Link to="/" className="group inline-block -ml-2 lg:-ml-6">
           <Logo size={55} />
         </Link>
         
