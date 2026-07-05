@@ -4,8 +4,7 @@ import { AuthProvider } from "@/app/auth-context";
 import { CmsProvider } from "@/app/CmsContext";
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
+import AuthScreen from "@/pages/AuthScreen";
 import ForgotPassword from "@/pages/ForgotPassword";
 import Onboarding from "@/pages/Onboarding";
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
@@ -58,8 +57,8 @@ export function YerhApp() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<AboutUs />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/login" element={<AuthScreen />} />
+            <Route path="/register" element={<AuthScreen />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/onboarding" element={<Onboarding />} />
 
