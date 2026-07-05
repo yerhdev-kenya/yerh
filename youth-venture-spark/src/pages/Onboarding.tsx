@@ -13,8 +13,23 @@ const STEPS = [
   { title: "All set", body: "You're ready to start." },
 ];
 
-const INTERESTS = ["AgriTech", "FinTech", "Creative", "EdTech", "HealthTech", "Manufacturing", "Services", "Climate"];
-const GOALS = ["Launch an MVP", "Find a co-founder", "Get my first customers", "Raise funding", "Find a mentor"];
+const INTERESTS = [
+  "AgriTech",
+  "FinTech",
+  "Creative",
+  "EdTech",
+  "HealthTech",
+  "Manufacturing",
+  "Services",
+  "Climate",
+];
+const GOALS = [
+  "Launch an MVP",
+  "Find a co-founder",
+  "Get my first customers",
+  "Raise funding",
+  "Find a mentor",
+];
 
 export default function Onboarding() {
   const { updateUser, user } = useAuth();
@@ -30,7 +45,13 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) setStep(step + 1);
     else {
       updateUser({ onboarded: true });
-      navigate(user?.role === "admin" ? "/admin/analytics" : user?.role === "mentor" ? "/mentor" : "/dashboard");
+      navigate(
+        user?.role === "admin"
+          ? "/admin/analytics"
+          : user?.role === "mentor"
+            ? "/mentor"
+            : "/dashboard",
+      );
     }
   }
 
@@ -40,8 +61,12 @@ export default function Onboarding() {
     <div className="min-h-screen bg-surface">
       <header className="border-b border-border bg-background">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 lg:px-8">
-          <Link to="/"><Logo /></Link>
-          <div className="text-xs text-muted-foreground">Step {step + 1} of {STEPS.length}</div>
+          <Link to="/">
+            <Logo />
+          </Link>
+          <div className="text-xs text-muted-foreground">
+            Step {step + 1} of {STEPS.length}
+          </div>
         </div>
       </header>
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -52,26 +77,39 @@ export default function Onboarding() {
 
           {step === 0 && (
             <div className="mt-6 text-sm text-muted-foreground">
-              Welcome, <b className="text-navy">{user?.name}</b>. We'll personalize your hub based on the next few questions.
+              Welcome, <b className="text-navy">{user?.name}</b>. We'll personalize your hub based
+              on the next few questions.
             </div>
           )}
           {step === 1 && (
             <div className="mt-6 flex flex-wrap gap-2">
               {INTERESTS.map((i) => (
-                <button key={i} onClick={() => toggle(interests, setInterests, i)}
+                <button
+                  key={i}
+                  onClick={() => toggle(interests, setInterests, i)}
                   className={`rounded-full border px-4 py-2 text-sm transition ${
-                    interests.includes(i) ? "border-gold bg-gold/15 text-navy" : "border-border text-muted-foreground hover:border-navy/30"
-                  }`}>{i}</button>
+                    interests.includes(i)
+                      ? "border-gold bg-gold/15 text-navy"
+                      : "border-border text-muted-foreground hover:border-navy/30"
+                  }`}
+                >
+                  {i}
+                </button>
               ))}
             </div>
           )}
           {step === 2 && (
             <div className="mt-6 space-y-2">
               {GOALS.map((g) => (
-                <button key={g} onClick={() => toggle(goals, setGoals, g)}
+                <button
+                  key={g}
+                  onClick={() => toggle(goals, setGoals, g)}
                   className={`flex w-full items-center justify-between rounded-md border px-4 py-3 text-left text-sm transition ${
-                    goals.includes(g) ? "border-gold bg-gold/10 text-navy" : "border-border hover:border-navy/30"
-                  }`}>
+                    goals.includes(g)
+                      ? "border-gold bg-gold/10 text-navy"
+                      : "border-border hover:border-navy/30"
+                  }`}
+                >
                   {g}
                   {goals.includes(g) && <CheckCircle2 className="size-4 text-gold" />}
                 </button>
@@ -81,13 +119,23 @@ export default function Onboarding() {
           {step === 3 && (
             <div className="mt-6 rounded-lg bg-gold/10 p-6 text-center">
               <CheckCircle2 className="mx-auto size-10 text-gold" />
-              <p className="mt-3 font-display text-lg font-semibold text-navy">Your hub is ready.</p>
-              <p className="mt-1 text-sm text-muted-foreground">We'll surface courses, mentors and opportunities matched to your goals.</p>
+              <p className="mt-3 font-display text-lg font-semibold text-navy">
+                Your hub is ready.
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                We'll surface courses, mentors and opportunities matched to your goals.
+              </p>
             </div>
           )}
 
           <div className="mt-8 flex items-center justify-between">
-            <button disabled={step === 0} onClick={() => setStep(step - 1)} className="text-sm text-muted-foreground disabled:opacity-40">← Back</button>
+            <button
+              disabled={step === 0}
+              onClick={() => setStep(step - 1)}
+              className="text-sm text-muted-foreground disabled:opacity-40"
+            >
+              ← Back
+            </button>
             <Button onClick={next} className="bg-navy text-navy-foreground hover:bg-navy/90">
               {step === STEPS.length - 1 ? "Enter YERH" : "Continue"}
             </Button>

@@ -1,10 +1,18 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { AppShell } from "@/components/yerh/AppShell";
 import { Pill, Progress } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
+import { SurveyModal } from "@/components/yerh/SurveyModal";
+import { QuizDialog } from "@/components/yerh/QuizDialog";
 import { useProgress } from "@/app/progress-context";
-import { COURSES } from "@/app/mock-data";
+import {
+  COURSES,
+  MENTORS,
+  getLessonContent,
+  DEFAULT_PRE_SURVEY,
+  DEFAULT_POST_SURVEY,
+} from "@/app/mock-data";
 import {
   ArrowLeft,
   PlayCircle,
@@ -14,21 +22,20 @@ import {
   Award,
   Star,
   ClipboardCheck,
+  Video,
+  GraduationCap,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 
-const LESSON_TITLES = [
-  "Intro & framing",
-  "Worksheet walkthrough",
-  "Founder interview",
-  "Case study",
-  "Practice exercise",
-];
-
 export default function CourseDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const location = useLocation();
   const course = COURSES.find((c) => c.id === id) ?? COURSES[0];
+  const facilitator = MENTORS.find((m) => m.id === course.facilitatorId);
+  const preSurvey = course.preSurvey ?? DEFAULT_PRE_SURVEY;
+  const postSurvey = course.postSurvey ?? DEFAULT_POST_SURVEY;
+
   const {
     getCourseState,
     getCourseProgress,
@@ -36,23 +43,45 @@ export default function CourseDetail() {
     completeLesson,
     rateCourse,
     getCertificatesFor,
+    submitCoursePreSurvey,
+    submitCoursePostSurvey,
   } = useProgress();
 
   const state = getCourseState(course.id);
   const progressPct = getCourseProgress(course);
   const certificate = getCertificatesFor("Course", course.id)[0];
 
-  const lessons = Array.from({ length: course.lessons }).map((_, i) => ({
-    title: `Lesson ${i + 1} · ${LESSON_TITLES[i % LESSON_TITLES.length]}`,
-    done: state.completedLessons.includes(i),
-    locked:
-      !state.enrolled ||
-      (i > 0 && !state.completedLessons.includes(i - 1) && !state.completedLessons.includes(i)),
-  }));
+  const lessons = Array.from({ length: course.lessons }).map((_, i) => {
+    const content = getLessonContent(course, i);
+    return {
+      ...content,
+      done: state.completedLessons.includes(i),
+      locked:
+        !state.enrolled ||
+        (i > 0 && !state.completedLessons.includes(i - 1) && !state.completedLessons.includes(i)),
+    };
+  });
 
   const firstIncomplete = lessons.findIndex((l) => !l.done);
   const [activeLesson, setActiveLesson] = useState<number | null>(null);
+  const [preSurveyOpen, setPreSurveyOpen] = useState(false);
+  const [postSurveyOpen, setPostSurveyOpen] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
   const allLessonsDone = state.enrolled && state.completedLessons.length >= course.lessons;
+
+  // Old /courses/:id/quiz route redirects here with this flag to keep the link working.
+  useEffect(() => {
+    if ((location.state as { openQuiz?: boolean } | null)?.openQuiz && allLessonsDone) {
+      setQuizOpen(true);
+    }
+  }, [location.state, allLessonsDone]);
+
+  // Prompt the post-survey once, right after the learner passes the quiz.
+  useEffect(() => {
+    if (state.quizPassed && !state.postSurveyDone) {
+      setPostSurveyOpen(true);
+    }
+  }, [state.quizPassed, state.postSurveyDone]);
 
   const openLesson = (index: number) => {
     if (!state.enrolled) {
@@ -68,17 +97,25 @@ export default function CourseDetail() {
     setActiveLesson(index);
   };
 
+  const beginEnrollment = () => {
+    if (!state.preSurveyDone) {
+      setPreSurveyOpen(true);
+      return;
+    }
+    enrollCourse(course);
+    toast.success("Enrolled!", {
+      description: `You're in — start with Lesson 1 of ${course.title}.`,
+    });
+    setActiveLesson(0);
+  };
+
   const handlePrimaryCta = () => {
     if (!state.enrolled) {
-      enrollCourse(course);
-      toast.success("Enrolled!", {
-        description: `You're in — start with Lesson 1 of ${course.title}.`,
-      });
-      setActiveLesson(0);
+      beginEnrollment();
       return;
     }
     if (allLessonsDone) {
-      navigate(`/courses/${course.id}/quiz`);
+      setQuizOpen(true);
       return;
     }
     const target = firstIncomplete === -1 ? 0 : firstIncomplete;
@@ -119,6 +156,34 @@ export default function CourseDetail() {
         </Link>
       }
     >
+      <SurveyModal
+        open={preSurveyOpen}
+        onOpenChange={setPreSurveyOpen}
+        title="Before you begin"
+        description="A quick pre-course survey — this helps us measure your progress and confidence over time."
+        questions={preSurvey}
+        onSubmit={() => {
+          submitCoursePreSurvey(course.id);
+          enrollCourse(course);
+          toast.success("Enrolled!", {
+            description: `You're in — start with Lesson 1 of ${course.title}.`,
+          });
+          setActiveLesson(0);
+        }}
+      />
+      <SurveyModal
+        open={postSurveyOpen}
+        onOpenChange={setPostSurveyOpen}
+        title="You made it — one last thing"
+        description="A short post-course survey so we can measure what changed."
+        questions={postSurvey}
+        onSubmit={() => {
+          submitCoursePostSurvey(course.id);
+          toast.success("Thanks for your feedback!");
+        }}
+      />
+      <QuizDialog open={quizOpen} onOpenChange={setQuizOpen} course={course} />
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           <div className="card-soft overflow-hidden">
@@ -145,11 +210,27 @@ export default function CourseDetail() {
               </div>
               <h2 className="mt-4 font-display text-2xl font-bold text-navy">About this course</h2>
               <p className="mt-2 text-sm text-muted-foreground">{course.description}</p>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Taught by <b className="text-navy">{course.instructor}</b>. Includes weekly live
-                Q&amp;A, downloadable worksheets, and a final capstone project reviewed by a YERH
-                mentor.
-              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-accent/40 p-3">
+                <div className="grid size-9 place-items-center rounded-full bg-gold/20 font-display text-sm font-bold text-navy">
+                  {facilitator?.name.charAt(0) ?? course.instructor.charAt(0)}
+                </div>
+                <div className="text-sm">
+                  <span className="text-navy">Facilitated by </span>
+                  <b className="text-navy">{facilitator?.name ?? course.instructor}</b>
+                  {facilitator && <Pill tone="gold">Mentor</Pill>}
+                </div>
+                {state.enrolled && course.meetingLink && (
+                  <a href={course.meetingLink} target="_blank" rel="noreferrer" className="ml-auto">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-gold/60 text-navy hover:bg-gold/10"
+                    >
+                      <Video className="size-4 text-gold" /> Join live session
+                    </Button>
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 
@@ -178,21 +259,46 @@ export default function CourseDetail() {
                         {l.title}
                       </span>
                     </div>
-                    <span className="text-xs text-muted-foreground">12 min</span>
+                    <span className="text-xs text-muted-foreground">{l.videoDuration}</span>
                   </button>
                   {activeLesson === i && (
-                    <div className="mb-4 ml-8 rounded-md border border-border bg-muted/30 p-4">
+                    <div className="mb-4 ml-8 space-y-3 rounded-md border border-border bg-muted/30 p-4">
                       <div className="flex aspect-video items-center justify-center rounded bg-navy/90 text-navy-foreground/70">
-                        <PlayCircle className="size-10" />
+                        <div className="text-center">
+                          <PlayCircle className="mx-auto size-10" />
+                          <div className="mt-2 text-xs">{l.videoTitle}</div>
+                        </div>
                       </div>
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        Lesson preview content for <b className="text-navy">{l.title}</b>. In the
-                        full build this streams the actual video and worksheet.
-                      </p>
+                      <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <FileText className="mt-0.5 size-4 shrink-0 text-gold" />
+                        <span>
+                          Reading: <b className="text-navy">{l.document}</b>
+                        </span>
+                      </div>
+                      <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <ClipboardList className="mt-0.5 size-4 shrink-0 text-gold" />
+                        <span>Assignment: {l.assignment}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {l.resources.map((r) => (
+                          <button
+                            key={r.name}
+                            onClick={() =>
+                              toast(r.name, {
+                                description:
+                                  "Prototype only — file downloads connect once storage is in place.",
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-navy hover:border-gold/60"
+                          >
+                            <FileText className="size-3.5 text-gold" /> {r.name}
+                          </button>
+                        ))}
+                      </div>
                       {!l.done && (
                         <Button
                           size="sm"
-                          className="mt-3 bg-navy text-navy-foreground hover:bg-navy/90"
+                          className="bg-navy text-navy-foreground hover:bg-navy/90"
                           onClick={() => markLessonComplete(i)}
                         >
                           <CheckCircle2 className="size-4" /> Mark complete & continue
@@ -207,7 +313,7 @@ export default function CourseDetail() {
             {allLessonsDone && (
               <div className="mt-4 rounded-md bg-accent/40 p-4">
                 {state.quizPassed ? (
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm font-medium text-navy">
                       <Award className="size-4 text-gold" /> You've completed this course and passed
                       the final quiz.
@@ -230,11 +336,13 @@ export default function CourseDetail() {
                       <ClipboardCheck className="size-4 text-gold" /> All lessons complete — take
                       the final quiz to earn your certificate.
                     </div>
-                    <Link to={`/courses/${course.id}/quiz`}>
-                      <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
-                        Take final quiz
-                      </Button>
-                    </Link>
+                    <Button
+                      size="sm"
+                      className="bg-navy text-navy-foreground hover:bg-navy/90"
+                      onClick={() => setQuizOpen(true)}
+                    >
+                      Take final quiz
+                    </Button>
                   </div>
                 )}
               </div>
@@ -268,6 +376,16 @@ export default function CourseDetail() {
                   </span>
                 )}
               </div>
+              {!state.postSurveyDone && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-4 border-gold/60 text-navy hover:bg-gold/10"
+                  onClick={() => setPostSurveyOpen(true)}
+                >
+                  <GraduationCap className="size-4 text-gold" /> Complete post-course survey
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -304,23 +422,21 @@ export default function CourseDetail() {
           <div className="card-soft p-5">
             <h4 className="font-display font-semibold text-navy">Resources</h4>
             <ul className="mt-3 space-y-2 text-sm">
-              {["Lean Canvas template.pdf", "Pricing worksheet.xlsx", "Reading list.md"].map(
-                (r) => (
-                  <li key={r}>
-                    <button
-                      onClick={() =>
-                        toast(r, {
-                          description:
-                            "Prototype only — file downloads connect once the resource library backend is in place.",
-                        })
-                      }
-                      className="flex items-center gap-2 text-navy hover:underline"
-                    >
-                      <FileText className="size-4 text-gold" /> {r}
-                    </button>
-                  </li>
-                ),
-              )}
+              {(course.resources ?? []).map((r) => (
+                <li key={r.name}>
+                  <button
+                    onClick={() =>
+                      toast(r.name, {
+                        description:
+                          "Prototype only — file downloads connect once storage is in place.",
+                      })
+                    }
+                    className="flex items-center gap-2 text-navy hover:underline"
+                  >
+                    <FileText className="size-4 text-gold" /> {r.name}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
         </aside>

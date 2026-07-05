@@ -19,6 +19,46 @@ export const MARKET_CATEGORIES = [
 export const JOURNEY_STAGES = ["Idea", "Prototype", "Validation", "Growth", "Scaling"] as const;
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
 
+export interface SurveyQuestion {
+  id: string;
+  prompt: string;
+  type: "rating" | "text";
+}
+
+export function makeSurvey(prompts: string[]): SurveyQuestion[] {
+  return prompts.map((prompt, i) => ({
+    id: `q${i + 1}`,
+    prompt,
+    type: prompt.trim().endsWith("?") && prompt.length > 60 ? "text" : "rating",
+  }));
+}
+
+export const DEFAULT_PRE_SURVEY = makeSurvey([
+  "How confident do you feel about this topic today?",
+  "How would you rate your current business/entrepreneurial skills?",
+  "What's the one outcome you most want from this course?",
+]);
+
+export const DEFAULT_POST_SURVEY = makeSurvey([
+  "How confident do you feel about this topic now?",
+  "How would you rate the quality of this learning experience?",
+  "What will you do differently as a result of this course?",
+]);
+
+export interface LessonResource {
+  name: string;
+  type: "PDF" | "Slides" | "Spreadsheet" | "Video" | "Template";
+}
+
+export interface LessonContent {
+  title: string;
+  videoTitle: string;
+  videoDuration: string;
+  document: string;
+  assignment: string;
+  resources: LessonResource[];
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -31,6 +71,11 @@ export interface Course {
   enrolled: number;
   progress?: number;
   instructor: string;
+  facilitatorId?: string;
+  meetingLink?: string;
+  preSurvey?: SurveyQuestion[];
+  postSurvey?: SurveyQuestion[];
+  resources?: LessonResource[];
 }
 
 export const COURSES: Course[] = [
@@ -46,6 +91,15 @@ export const COURSES: Course[] = [
     enrolled: 1240,
     progress: 62,
     instructor: "Aisha Mwangi",
+    facilitatorId: "m1",
+    meetingLink: "https://meet.google.com/idea-to-biz-c1",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
   {
     id: "c2",
@@ -59,6 +113,15 @@ export const COURSES: Course[] = [
     enrolled: 980,
     progress: 30,
     instructor: "Daniel Otieno",
+    facilitatorId: "m2",
+    meetingLink: "https://zoom.us/j/lean-planning-c2",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
   {
     id: "c3",
@@ -71,6 +134,15 @@ export const COURSES: Course[] = [
     level: "Intermediate",
     enrolled: 612,
     instructor: "Grace Wanjiru",
+    facilitatorId: "m2",
+    meetingLink: "https://zoom.us/j/fin-literacy-c3",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
   {
     id: "c4",
@@ -84,6 +156,15 @@ export const COURSES: Course[] = [
     enrolled: 1532,
     progress: 12,
     instructor: "Brian Kiplagat",
+    facilitatorId: "m3",
+    meetingLink: "https://meet.google.com/digital-marketing-c4",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
   {
     id: "c5",
@@ -96,6 +177,15 @@ export const COURSES: Course[] = [
     level: "Intermediate",
     enrolled: 421,
     instructor: "Linda Achieng",
+    facilitatorId: "m4",
+    meetingLink: "https://teams.microsoft.com/l/meetup-join/product-c5",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
   {
     id: "c6",
@@ -108,6 +198,15 @@ export const COURSES: Course[] = [
     level: "Advanced",
     enrolled: 188,
     instructor: "Samuel Karanja",
+    facilitatorId: "m5",
+    meetingLink: "https://zoom.us/j/leadership-c6",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
   {
     id: "c7",
@@ -120,6 +219,15 @@ export const COURSES: Course[] = [
     level: "Beginner",
     enrolled: 870,
     instructor: "Faith Njeri",
+    facilitatorId: "m4",
+    meetingLink: "https://meet.google.com/tech-skills-c7",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Lean Canvas Template.pdf", type: "PDF" },
+      { name: "Pricing Worksheet.xlsx", type: "Spreadsheet" },
+      { name: "Course Slide Deck.pptx", type: "Slides" },
+    ],
   },
 ];
 
@@ -134,6 +242,7 @@ export interface Project {
   progress: number;
   team: string[];
   updatedAt: string;
+  featured?: boolean;
 }
 
 export const PROJECTS: Project[] = [
@@ -148,6 +257,7 @@ export const PROJECTS: Project[] = [
     progress: 64,
     team: ["You", "Mary K.", "Joseph M."],
     updatedAt: "2 days ago",
+    featured: true,
   },
   {
     id: "p2",
@@ -346,6 +456,11 @@ export interface EventItem {
   description: string;
   spots: number;
   registered: number;
+  facilitatorId?: string;
+  meetingLink?: string;
+  preSurvey?: SurveyQuestion[];
+  postSurvey?: SurveyQuestion[];
+  resources?: LessonResource[];
 }
 
 export const EVENTS: EventItem[] = [
@@ -358,6 +473,14 @@ export const EVENTS: EventItem[] = [
     description: "Four-week intensive: idea to MVP with weekly mentor reviews.",
     spots: 60,
     registered: 47,
+    facilitatorId: "m1",
+    meetingLink: "https://zoom.us/j/founders-bootcamp-c7",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Slide deck: MVP Fundamentals.pptx", type: "Slides" },
+      { name: "Weekly review checklist.pdf", type: "PDF" },
+    ],
   },
   {
     id: "e2",
@@ -368,6 +491,14 @@ export const EVENTS: EventItem[] = [
     description: "Africa's youth innovation summit, 1,200+ attendees.",
     spots: 1200,
     registered: 740,
+    facilitatorId: "m4",
+    meetingLink: "https://teams.microsoft.com/l/meetup-join/innovation-summit",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "Summit agenda.pdf", type: "PDF" },
+      { name: "Speaker bios.pdf", type: "PDF" },
+    ],
   },
   {
     id: "e3",
@@ -378,6 +509,11 @@ export const EVENTS: EventItem[] = [
     description: "12 startups pitch to a panel of investors and partners.",
     spots: 500,
     registered: 312,
+    facilitatorId: "m3",
+    meetingLink: "https://zoom.us/j/demo-day-spring",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [{ name: "Pitch scoring rubric.pdf", type: "PDF" }],
   },
   {
     id: "e4",
@@ -388,6 +524,11 @@ export const EVENTS: EventItem[] = [
     description: "Public exhibition of products built by YERH alumni.",
     spots: 300,
     registered: 102,
+    facilitatorId: "m6",
+    meetingLink: "https://meet.google.com/youth-exhibition",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [{ name: "Exhibitor floor plan.pdf", type: "PDF" }],
   },
   {
     id: "e5",
@@ -398,6 +539,14 @@ export const EVENTS: EventItem[] = [
     description: "Live 2-hour workshop on writing a 10-slide deck.",
     spots: 200,
     registered: 156,
+    facilitatorId: "m5",
+    meetingLink: "https://zoom.us/j/pitch-deck-workshop",
+    preSurvey: DEFAULT_PRE_SURVEY,
+    postSurvey: DEFAULT_POST_SURVEY,
+    resources: [
+      { name: "10-slide pitch template.pptx", type: "Slides" },
+      { name: "Investor Q&A cheat sheet.pdf", type: "PDF" },
+    ],
   },
 ];
 
@@ -616,3 +765,138 @@ export const ENTREPRENEUR_CATEGORIES = [
 ];
 
 export const AGE_GROUPS = ["16-20", "21-25", "26-30", "31-35"];
+
+// ---- Lesson content (Module 1: E-learning) ----
+
+const VIDEO_TOPICS = [
+  {
+    video: "Framing the problem",
+    doc: "Lesson worksheet.pdf",
+    assignment: "Write a 3-sentence problem statement for your own idea.",
+  },
+  {
+    video: "Walkthrough & live example",
+    doc: "Annotated example.pdf",
+    assignment: "Apply the framework to your venture and submit a screenshot.",
+  },
+  {
+    video: "Founder interview: lessons learned",
+    doc: "Interview transcript.pdf",
+    assignment: "Note 3 takeaways relevant to your stage.",
+  },
+  {
+    video: "Case study breakdown",
+    doc: "Case study.pdf",
+    assignment: "Identify what you'd do differently in this case.",
+  },
+  {
+    video: "Practice exercise & review",
+    doc: "Practice exercise.xlsx",
+    assignment: "Complete the exercise and self-grade against the rubric.",
+  },
+];
+
+export function getLessonContent(course: Course, index: number): LessonContent {
+  const t = VIDEO_TOPICS[index % VIDEO_TOPICS.length];
+  return {
+    title: `Lesson ${index + 1} · ${t.video}`,
+    videoTitle: `${course.title} — ${t.video}`,
+    videoDuration: `${8 + (index % 5) * 2} min`,
+    document: t.doc,
+    assignment: t.assignment,
+    resources: [
+      { name: t.doc, type: t.doc.endsWith("xlsx") ? "Spreadsheet" : "PDF" },
+      { name: `${t.video} — slides.pptx`, type: "Slides" },
+    ],
+  };
+}
+
+// ---- Attendance rosters (Module 3: Bootcamps & Events) ----
+
+export interface Registrant {
+  name: string;
+  email: string;
+  attended: boolean;
+}
+
+const NAME_POOL = [
+  "Cynthia Wanjiru",
+  "Brian Kiplagat",
+  "Mary Kamau",
+  "Joseph Mwangi",
+  "Naomi Chebet",
+  "Peter Omondi",
+  "Faith Njeri",
+  "Samuel Karanja",
+  "Grace Wanjiru",
+  "Ahmed Yusuf",
+  "Linda Achieng",
+  "James Mutuku",
+  "Sarah Lemayian",
+  "Daniel Otieno",
+  "Aisha Mwangi",
+];
+
+function makeRoster(count: number, attendedRatio: number): Registrant[] {
+  return Array.from({ length: count }, (_, i) => {
+    const name = NAME_POOL[i % NAME_POOL.length];
+    return {
+      name: count > NAME_POOL.length ? `${name} ${Math.floor(i / NAME_POOL.length) + 1}` : name,
+      email: `${name.toLowerCase().replace(/\s+/g, ".")}@example.com`,
+      attended: i / count < attendedRatio,
+    };
+  });
+}
+
+export const EVENT_REGISTRANTS: Record<string, Registrant[]> = {
+  e1: makeRoster(18, 0.7),
+  e2: makeRoster(14, 0.5),
+  e3: makeRoster(12, 0.9),
+  e4: makeRoster(10, 0.4),
+  e5: makeRoster(16, 0.85),
+};
+
+// ---- Cohort completion data (M&E reporting) ----
+
+export interface CohortRecord {
+  learnerName: string;
+  courseId: string;
+  progress: number;
+  quizPassed: boolean;
+  preSurveyDone: boolean;
+  postSurveyDone: boolean;
+  attended: boolean;
+  certificateIssued: boolean;
+  gender: "Female" | "Male";
+}
+
+function buildCohort(): CohortRecord[] {
+  const learners = NAME_POOL.slice(0, 12);
+  const genders: CohortRecord["gender"][] = ["Female", "Male"];
+  const records: CohortRecord[] = [];
+  let seed = 7;
+  const rand = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  for (const course of COURSES.slice(0, 4)) {
+    for (const learner of learners) {
+      const progress = Math.round(rand() * 100);
+      const quizPassed = progress === 100 && rand() > 0.15;
+      records.push({
+        learnerName: learner,
+        courseId: course.id,
+        progress,
+        quizPassed,
+        preSurveyDone: progress > 0,
+        postSurveyDone: quizPassed && rand() > 0.2,
+        attended: rand() > 0.1,
+        certificateIssued: quizPassed,
+        gender: genders[Math.floor(rand() * 2)],
+      });
+    }
+  }
+  return records;
+}
+
+export const COHORT_RECORDS: CohortRecord[] = buildCohort();

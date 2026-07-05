@@ -1,70 +1,33 @@
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import type { Certificate } from "@/app/mock-data";
 import { Logo } from "@/components/yerh/Logo";
 import { Award } from "lucide-react";
 
-/**
- * Deterministic fake QR code — purely visual for the prototype.
- * Renders a stable pixel pattern seeded from the certificate id so the
- * same certificate always renders the same "code".
- */
-function FakeQr({ seed, size = 96 }: { seed: string; size?: number }) {
-  const grid = 9;
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+function CertQr({ verifyUrl, size = 96 }: { verifyUrl: string; size?: number }) {
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
 
-  const cells: boolean[] = [];
-  for (let i = 0; i < grid * grid; i++) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    cells.push((h >>> 16) % 100 < 46);
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(`https://${verifyUrl}`, { margin: 1, width: size * 2 }).then((url) => {
+      if (!cancelled) setDataUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [verifyUrl, size]);
+
+  if (!dataUrl) {
+    return <div className="rounded-sm bg-white p-1" style={{ width: size, height: size }} />;
   }
-  const cell = size / grid;
-
   return (
-    <svg
+    <img
+      src={dataUrl}
       width={size}
       height={size}
-      viewBox={`0 0 ${size} ${size}`}
       className="rounded-sm bg-white p-1"
-      role="img"
-      aria-label="Certificate verification code"
-    >
-      {cells.map((on, i) => {
-        if (!on) return null;
-        const x = (i % grid) * cell;
-        const y = Math.floor(i / grid) * cell;
-        return <rect key={i} x={x} y={y} width={cell} height={cell} fill="oklch(0.2 0.02 264)" />;
-      })}
-      {/* corner finder squares, like a real QR */}
-      {[
-        [0, 0],
-        [grid - 3, 0],
-        [0, grid - 3],
-      ].map(([cx, cy], idx) => (
-        <g key={idx}>
-          <rect
-            x={cx * cell}
-            y={cy * cell}
-            width={cell * 3}
-            height={cell * 3}
-            fill="oklch(0.2 0.02 264)"
-          />
-          <rect
-            x={cx * cell + cell * 0.6}
-            y={cy * cell + cell * 0.6}
-            width={cell * 1.8}
-            height={cell * 1.8}
-            fill="white"
-          />
-          <rect
-            x={cx * cell + cell * 1.1}
-            y={cy * cell + cell * 1.1}
-            width={cell * 0.8}
-            height={cell * 0.8}
-            fill="oklch(0.2 0.02 264)"
-          />
-        </g>
-      ))}
-    </svg>
+      alt="Certificate verification QR code"
+    />
   );
 }
 
@@ -117,7 +80,7 @@ export function CertificateCard({
         </div>
 
         <div className="flex items-center gap-4">
-          <FakeQr seed={c.id} />
+          <CertQr verifyUrl={verifyUrl} />
           <div className="text-left text-xs text-muted-foreground">
             <div>Certificate No.</div>
             <div className="font-mono font-semibold text-navy">{c.id}</div>

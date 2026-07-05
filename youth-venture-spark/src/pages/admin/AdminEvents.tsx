@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/yerh/AppShell";
-import { Pill } from "@/components/yerh/ui-bits";
+import { Pill, SectionTitle } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -29,8 +31,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { EVENTS as INITIAL_EVENTS, type EventItem } from "@/app/mock-data";
-import { Plus, Pencil, Trash2, Calendar, MapPin } from "lucide-react";
+import {
+  EVENTS as INITIAL_EVENTS,
+  MENTORS,
+  PROJECTS,
+  makeSurvey,
+  type EventItem,
+  type LessonResource,
+} from "@/app/mock-data";
+import { useProgress } from "@/app/progress-context";
+import { Plus, Pencil, Trash2, Calendar, MapPin, ClipboardList, Trophy } from "lucide-react";
 import { toast } from "sonner";
 
 const EVENT_TYPES: EventItem["type"][] = [
@@ -41,7 +51,19 @@ const EVENT_TYPES: EventItem["type"][] = [
   "Workshop",
 ];
 
-type EventFormState = Omit<EventItem, "id" | "registered"> & { id?: string };
+const RESOURCE_TYPES: LessonResource["type"][] = [
+  "PDF",
+  "Slides",
+  "Spreadsheet",
+  "Video",
+  "Template",
+];
+
+type EventFormState = Omit<EventItem, "id" | "registered" | "preSurvey" | "postSurvey"> & {
+  id?: string;
+  preSurveyText: string;
+  postSurveyText: string;
+};
 
 const emptyForm: EventFormState = {
   name: "",
@@ -50,15 +72,60 @@ const emptyForm: EventFormState = {
   location: "",
   description: "",
   spots: 50,
+  facilitatorId: undefined,
+  meetingLink: "",
+  resources: [],
+  preSurveyText: "How confident do you feel about this topic today?",
+  postSurveyText: "How would you rate this event overall?",
 };
+
+function toForm(event: EventItem): EventFormState {
+  return {
+    ...event,
+    preSurveyText: (event.preSurvey ?? []).map((q) => q.prompt).join("\n"),
+    postSurveyText: (event.postSurvey ?? []).map((q) => q.prompt).join("\n"),
+  };
+}
+
+function fromForm(form: EventFormState, id: string, registered: number): EventItem {
+  const { preSurveyText, postSurveyText, ...rest } = form;
+  return {
+    ...rest,
+    id,
+    registered,
+    preSurvey: makeSurvey(
+      preSurveyText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+    postSurvey: makeSurvey(
+      postSurveyText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  };
+}
 
 export default function AdminEvents() {
   const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<EventFormState>(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
+  const { isProjectFeatured, toggleFeaturedProject } = useProgress();
 
   const isEditing = !!form.id;
+
+  const addResource = () =>
+    setForm((f) => ({ ...f, resources: [...(f.resources ?? []), { name: "", type: "PDF" }] }));
+  const updateResource = (i: number, patch: Partial<LessonResource>) =>
+    setForm((f) => ({
+      ...f,
+      resources: (f.resources ?? []).map((r, ri) => (ri === i ? { ...r, ...patch } : r)),
+    }));
+  const removeResource = (i: number) =>
+    setForm((f) => ({ ...f, resources: (f.resources ?? []).filter((_, ri) => ri !== i) }));
 
   const openCreate = () => {
     setForm(emptyForm);
@@ -66,7 +133,7 @@ export default function AdminEvents() {
   };
 
   const openEdit = (event: EventItem) => {
-    setForm({ ...event });
+    setForm(toForm(event));
     setDialogOpen(true);
   };
 
@@ -76,10 +143,12 @@ export default function AdminEvents() {
       return;
     }
     if (isEditing) {
-      setEvents((es) => es.map((e) => (e.id === form.id ? { ...e, ...form, id: form.id! } : e)));
+      const existing = events.find((e) => e.id === form.id)!;
+      const updated = fromForm(form, existing.id, existing.registered);
+      setEvents((es) => es.map((e) => (e.id === form.id ? updated : e)));
       toast.success("Event updated", { description: form.name });
     } else {
-      const newEvent: EventItem = { ...form, id: `e${Date.now()}`, registered: 0 };
+      const newEvent = fromForm(form, `e${Date.now()}`, 0);
       setEvents((es) => [newEvent, ...es]);
       toast.success("Event created", { description: "It's now open for registration." });
     }
@@ -96,7 +165,7 @@ export default function AdminEvents() {
   return (
     <AppShell
       title="Admin · Events"
-      subtitle="Manage bootcamps, summits and exhibitions."
+      subtitle="Manage bootcamps, summits and exhibitions. Admins and mentors can both manage content here."
       actions={
         <Button
           size="sm"
@@ -108,57 +177,106 @@ export default function AdminEvents() {
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        {events.map((e) => (
-          <div key={e.id} className="card-soft p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <Pill tone="gold">{e.type}</Pill>
-                <h3 className="mt-2 font-display text-lg font-semibold text-navy">{e.name}</h3>
-                <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="size-3.5" /> {e.date}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="size-3.5" /> {e.location}
-                  </span>
+        {events.map((e) => {
+          const facilitator = MENTORS.find((m) => m.id === e.facilitatorId);
+          return (
+            <div key={e.id} className="card-soft p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <Pill tone="gold">{e.type}</Pill>
+                  <h3 className="mt-2 font-display text-lg font-semibold text-navy">{e.name}</h3>
+                  <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="size-3.5" /> {e.date}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3.5" /> {e.location}
+                    </span>
+                  </div>
+                  {facilitator && (
+                    <div className="mt-2 text-xs text-navy">
+                      Facilitated by <b>{facilitator.name}</b> <Pill tone="gold">Mentor</Pill>
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => openEdit(e)}
+                    aria-label={`Edit ${e.name}`}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setDeleteTarget(e)}
+                    aria-label={`Delete ${e.name}`}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-1">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => openEdit(e)}
-                  aria-label={`Edit ${e.name}`}
-                >
-                  <Pencil className="size-4" />
+              <div className="mt-4 flex items-center gap-3">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full bg-gold"
+                    style={{ width: `${Math.min(100, (e.registered / e.spots) * 100)}%` }}
+                  />
+                </div>
+                <div className="text-xs font-medium text-navy">
+                  {e.registered}/{e.spots}
+                </div>
+              </div>
+              <Link to={`/admin/events/${e.id}/attendance`}>
+                <Button size="sm" variant="outline" className="mt-4 w-full">
+                  <ClipboardList className="size-4" /> Manage attendance
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setDeleteTarget(e)}
-                  aria-label={`Delete ${e.name}`}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
+              </Link>
             </div>
-            <div className="mt-4 flex items-center gap-3">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full bg-gold"
-                  style={{ width: `${Math.min(100, (e.registered / e.spots) * 100)}%` }}
-                />
-              </div>
-              <div className="text-xs font-medium text-navy">
-                {e.registered}/{e.spots}
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
+      <section className="mt-10">
+        <SectionTitle
+          title="Summits & Exhibitions — Showcase"
+          subtitle="Feature participant ventures in the public Events showcase."
+        />
+        <div className="grid gap-3 md:grid-cols-2">
+          {PROJECTS.map((p) => {
+            const featured = p.featured || isProjectFeatured(p.id);
+            return (
+              <div key={p.id} className="card-soft flex items-center justify-between p-4">
+                <div className="flex items-center gap-3">
+                  <div className="grid size-9 place-items-center rounded-md bg-gold/15 text-gold-foreground">
+                    <Trophy className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-navy">{p.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {p.stage} · {p.team[0]}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {p.featured && <Pill tone="gold">Default featured</Pill>}
+                  <Switch
+                    checked={featured}
+                    disabled={p.featured}
+                    onCheckedChange={() => toggleFeaturedProject(p.id)}
+                    aria-label={`Feature ${p.name}`}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{isEditing ? "Edit event" : "New event"}</DialogTitle>
           </DialogHeader>
@@ -231,6 +349,112 @@ export default function AdminEvents() {
                 rows={3}
               />
             </div>
+
+            <div className="rounded-md border border-border p-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                Facilitation
+              </div>
+              <div className="mt-3">
+                <Label>Facilitator (Mentor)</Label>
+                <Select
+                  value={form.facilitatorId ?? "none"}
+                  onValueChange={(v) =>
+                    setForm((f) => ({ ...f, facilitatorId: v === "none" ? undefined : v }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a mentor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No mentor assigned</SelectItem>
+                    {MENTORS.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.name} · {m.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="mt-3">
+                <Label htmlFor="meetingLink">Meeting link (Zoom, Google Meet, Teams…)</Label>
+                <Input
+                  id="meetingLink"
+                  value={form.meetingLink ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, meetingLink: e.target.value }))}
+                  placeholder="https://zoom.us/j/…"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-md border border-border p-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                Surveys
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="preSurvey">Pre-survey questions (one per line)</Label>
+                  <Textarea
+                    id="preSurvey"
+                    rows={4}
+                    value={form.preSurveyText}
+                    onChange={(e) => setForm((f) => ({ ...f, preSurveyText: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="postSurvey">Post-survey questions (one per line)</Label>
+                  <Textarea
+                    id="postSurvey"
+                    rows={4}
+                    value={form.postSurveyText}
+                    onChange={(e) => setForm((f) => ({ ...f, postSurveyText: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-md border border-border p-4">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                Learning resources
+              </div>
+              <Button size="sm" variant="outline" onClick={addResource}>
+                <Plus className="size-3.5" /> Add resource
+              </Button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {(form.resources ?? []).map((r, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input
+                    value={r.name}
+                    onChange={(e) => updateResource(i, { name: e.target.value })}
+                    placeholder="e.g. Slide deck: MVP Fundamentals.pptx"
+                    className="flex-1"
+                  />
+                  <Select
+                    value={r.type}
+                    onValueChange={(v) => updateResource(i, { type: v as LessonResource["type"] })}
+                  >
+                    <SelectTrigger className="w-36">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RESOURCE_TYPES.map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button size="sm" variant="ghost" onClick={() => removeResource(i)}>
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              ))}
+              {(form.resources ?? []).length === 0 && (
+                <p className="text-xs text-muted-foreground">No resources added yet.</p>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
@@ -248,8 +472,7 @@ export default function AdminEvents() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the event from the schedule for this prototype session. This action can't
-              be undone here.
+              This removes the event from the schedule for this prototype session.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,21 +1,30 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/yerh/AppShell";
 import { Pill, SectionTitle } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
+import { SurveyModal } from "@/components/yerh/SurveyModal";
 import { useProgress } from "@/app/progress-context";
-import { EVENTS } from "@/app/mock-data";
-import { Calendar, MapPin, Users, Trophy, Award, CheckCircle2, ClipboardCheck } from "lucide-react";
+import {
+  EVENTS,
+  MENTORS,
+  PROJECTS,
+  DEFAULT_PRE_SURVEY,
+  DEFAULT_POST_SURVEY,
+  type EventItem,
+} from "@/app/mock-data";
+import {
+  Calendar,
+  MapPin,
+  Users,
+  Trophy,
+  Award,
+  CheckCircle2,
+  ClipboardCheck,
+  Video,
+  CalendarCheck,
+} from "lucide-react";
 import { toast } from "sonner";
-
-const SHOWCASE = [
-  { n: "Mavuno Pure", c: "Manufacturing", q: "From kitchen to 800 retail outlets in 18 months." },
-  { n: "Pesa Labs", c: "Technology", q: "Cloud POS now in 5 East African countries." },
-  {
-    n: "Mwendo Bikes",
-    c: "Manufacturing",
-    q: "Handcrafted bamboo bicycles, exported to 4 markets.",
-  },
-];
 
 export default function Events() {
   const {
@@ -24,11 +33,64 @@ export default function Events() {
     unregisterEvent,
     markAttended,
     submitEventFeedback,
+    submitEventPreSurvey,
+    submitEventPostSurvey,
     getCertificatesFor,
+    isProjectFeatured,
   } = useProgress();
 
+  const [surveyEvent, setSurveyEvent] = useState<{
+    event: EventItem;
+    stage: "pre" | "post";
+  } | null>(null);
+
+  const featuredProjects = PROJECTS.filter((p) => p.featured || isProjectFeatured(p.id));
+
   return (
-    <AppShell title="Events & Showcase" subtitle="Bootcamps, summits, demo days and exhibitions.">
+    <AppShell
+      title="Events & Showcase"
+      subtitle="Bootcamps, summits, demo days and exhibitions."
+      actions={
+        <Link to="/events/mine">
+          <Button size="sm" variant="outline">
+            <CalendarCheck className="size-4" /> My Events
+          </Button>
+        </Link>
+      }
+    >
+      {surveyEvent && (
+        <SurveyModal
+          open={!!surveyEvent}
+          onOpenChange={(open) => !open && setSurveyEvent(null)}
+          title={surveyEvent.stage === "pre" ? "Before you register" : "Thanks for attending"}
+          description={
+            surveyEvent.stage === "pre"
+              ? "A quick survey before you register."
+              : "A short survey to help us improve future events."
+          }
+          questions={
+            (surveyEvent.stage === "pre"
+              ? surveyEvent.event.preSurvey
+              : surveyEvent.event.postSurvey) ??
+            (surveyEvent.stage === "pre" ? DEFAULT_PRE_SURVEY : DEFAULT_POST_SURVEY)
+          }
+          onSubmit={() => {
+            const ev = surveyEvent.event;
+            if (surveyEvent.stage === "pre") {
+              submitEventPreSurvey(ev.id);
+              registerEvent(ev);
+              toast.success("You're registered!", { description: `See you at ${ev.name}.` });
+            } else {
+              submitEventPostSurvey(ev.id);
+              submitEventFeedback(ev);
+              toast.success("Thanks for your feedback!", {
+                description: "Your certificate has been issued.",
+              });
+            }
+          }}
+        />
+      )}
+
       <SectionTitle title="Upcoming events" />
       <div className="grid gap-4 md:grid-cols-2">
         {EVENTS.map((e) => {
@@ -38,6 +100,7 @@ export default function Events() {
             feedbackSubmitted: false,
           };
           const certificate = getCertificatesFor("Bootcamp", e.id)[0];
+          const facilitator = MENTORS.find((m) => m.id === e.facilitatorId);
 
           return (
             <div key={e.id} className="card-soft overflow-hidden">
@@ -60,71 +123,84 @@ export default function Events() {
               </div>
               <div className="p-5">
                 <p className="text-sm text-muted-foreground">{e.description}</p>
-                <div className="mt-4 flex items-center justify-between">
+                {facilitator && (
+                  <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="grid size-6 place-items-center rounded-full bg-gold/20 text-[10px] font-bold text-navy">
+                      {facilitator.name.charAt(0)}
+                    </div>
+                    Facilitated by <b className="text-navy">{facilitator.name}</b>
+                    <Pill tone="gold">Mentor</Pill>
+                  </div>
+                )}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <Users className="size-3.5" /> {Math.round((e.registered / e.spots) * 100)}%
                     full
                   </div>
 
-                  {certificate ? (
-                    <Link to={`/certificates/${certificate.id}`}>
+                  <div className="flex items-center gap-2">
+                    {es.registered && !es.attended && e.meetingLink && (
+                      <a href={e.meetingLink} target="_blank" rel="noreferrer">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gold/60 text-navy hover:bg-gold/10"
+                        >
+                          <Video className="size-4 text-gold" /> Join
+                        </Button>
+                      </a>
+                    )}
+
+                    {certificate ? (
+                      <Link to={`/certificates/${certificate.id}`}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gold/60 text-navy hover:bg-gold/10"
+                        >
+                          <Award className="size-4 text-gold" /> View certificate
+                        </Button>
+                      </Link>
+                    ) : es.attended ? (
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="border-gold/60 text-navy hover:bg-gold/10"
+                        className="bg-navy text-navy-foreground hover:bg-navy/90"
+                        onClick={() => setSurveyEvent({ event: e, stage: "post" })}
                       >
-                        <Award className="size-4 text-gold" /> View certificate
+                        <ClipboardCheck className="size-4" /> Submit feedback
                       </Button>
-                    </Link>
-                  ) : es.attended ? (
-                    <Button
-                      size="sm"
-                      className="bg-navy text-navy-foreground hover:bg-navy/90"
-                      onClick={() => {
-                        submitEventFeedback(e);
-                        toast.success("Thanks for your feedback!", {
-                          description: "Your certificate has been issued.",
-                        });
-                      }}
-                    >
-                      <ClipboardCheck className="size-4" /> Submit feedback
-                    </Button>
-                  ) : es.registered ? (
-                    <div className="flex items-center gap-2">
+                    ) : es.registered ? (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            markAttended(e);
+                            toast.success("Attendance recorded", {
+                              description: "Submit feedback to receive your certificate.",
+                            });
+                          }}
+                        >
+                          <CheckCircle2 className="size-4" /> Check in
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-muted-foreground"
+                          onClick={() => unregisterEvent(e.id)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
                       <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          markAttended(e);
-                          toast.success("Attendance recorded", {
-                            description: "Submit feedback to receive your certificate.",
-                          });
-                        }}
+                        onClick={() => setSurveyEvent({ event: e, stage: "pre" })}
+                        className="bg-navy text-navy-foreground hover:bg-navy/90"
                       >
-                        <CheckCircle2 className="size-4" /> Check in
+                        Register
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-muted-foreground"
-                        onClick={() => unregisterEvent(e.id)}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      onClick={() => {
-                        registerEvent(e);
-                        toast.success("You're registered!", {
-                          description: `See you at ${e.name}.`,
-                        });
-                      }}
-                      className="bg-navy text-navy-foreground hover:bg-navy/90"
-                    >
-                      Register
-                    </Button>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -137,18 +213,24 @@ export default function Events() {
           title="Showcase — featured startups"
           subtitle="Built by young founders, scaled with YERH."
         />
-        <div className="grid gap-4 md:grid-cols-3">
-          {SHOWCASE.map((s) => (
-            <div key={s.n} className="card-soft p-5">
-              <div className="grid size-10 place-items-center rounded-md bg-gold text-gold-foreground">
-                <Trophy className="size-5" />
+        {featuredProjects.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+            No ventures featured yet. Admins can feature ventures from the Events admin panel.
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {featuredProjects.map((p) => (
+              <div key={p.id} className="card-soft p-5">
+                <div className="grid size-10 place-items-center rounded-md bg-gold text-gold-foreground">
+                  <Trophy className="size-5" />
+                </div>
+                <div className="mt-4 text-xs uppercase tracking-widest text-gold">{p.stage}</div>
+                <h3 className="mt-1 font-display text-lg font-semibold text-navy">{p.name}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
               </div>
-              <div className="mt-4 text-xs uppercase tracking-widest text-gold">{s.c}</div>
-              <h3 className="mt-1 font-display text-lg font-semibold text-navy">{s.n}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.q}</p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </AppShell>
   );

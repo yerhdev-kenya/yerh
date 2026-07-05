@@ -18,6 +18,8 @@ import {
   X,
   Bell,
   Award,
+  CalendarCheck,
+  BarChart3,
 } from "lucide-react";
 
 const entrepreneurNav = [
@@ -27,6 +29,7 @@ const entrepreneurNav = [
   { to: "/mentorship", label: "Mentorship", icon: Users },
   { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
   { to: "/events", label: "Events", icon: CalendarDays },
+  { to: "/events/mine", label: "My Events", icon: CalendarCheck },
   { to: "/network", label: "Network", icon: NetIcon },
   { to: "/resources", label: "Resources", icon: BookOpen },
   { to: "/certificates", label: "Certificates", icon: Award },
@@ -35,6 +38,8 @@ const entrepreneurNav = [
 const mentorNav = [
   { to: "/mentor", label: "Mentor Hub", icon: LayoutDashboard },
   { to: "/mentorship", label: "Directory", icon: Users },
+  { to: "/admin/courses", label: "Courses I Facilitate", icon: GraduationCap },
+  { to: "/admin/events", label: "Events I Facilitate", icon: CalendarDays },
   { to: "/network", label: "Network", icon: NetIcon },
   { to: "/resources", label: "Resources", icon: BookOpen },
 ];
@@ -45,9 +50,20 @@ const adminNav = [
   { to: "/admin/courses", label: "Courses", icon: GraduationCap },
   { to: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
   { to: "/admin/events", label: "Events", icon: CalendarDays },
+  { to: "/admin/reports", label: "Reports", icon: BarChart3 },
 ];
 
-export function AppShell({ children, title, subtitle, actions }: { children: ReactNode; title?: string; subtitle?: string; actions?: ReactNode }) {
+export function AppShell({
+  children,
+  title,
+  subtitle,
+  actions,
+}: {
+  children: ReactNode;
+  title?: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
@@ -61,7 +77,8 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
     return null;
   }
 
-  const nav = user.role === "admin" ? adminNav : user.role === "mentor" ? mentorNav : entrepreneurNav;
+  const nav =
+    user.role === "admin" ? adminNav : user.role === "mentor" ? mentorNav : entrepreneurNav;
 
   return (
     <div className="min-h-screen bg-surface">
@@ -73,10 +90,14 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
       >
         <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-5">
           <Link to="/" className="flex items-center gap-2">
-            <div className="grid size-9 place-items-center rounded-md bg-gold text-gold-foreground font-bold">Y</div>
+            <div className="grid size-9 place-items-center rounded-md bg-gold text-gold-foreground font-bold">
+              Y
+            </div>
             <div>
               <div className="font-display text-base font-bold text-sidebar-foreground">YERH</div>
-              <div className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60">{user.role}</div>
+              <div className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60">
+                {user.role}
+              </div>
             </div>
           </Link>
           <button onClick={() => setOpen(false)} className="lg:hidden text-sidebar-foreground/70">
@@ -134,7 +155,9 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
         </div>
       </aside>
 
-      {open && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && (
+        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
+      )}
 
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
@@ -143,12 +166,18 @@ export function AppShell({ children, title, subtitle, actions }: { children: Rea
               <Menu className="size-5" />
             </button>
             <div className="flex-1">
-              {title && <h1 className="font-display text-xl font-semibold tracking-tight text-navy">{title}</h1>}
+              {title && (
+                <h1 className="font-display text-xl font-semibold tracking-tight text-navy">
+                  {title}
+                </h1>
+              )}
               {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
             </div>
             <div className="flex items-center gap-2">
               {actions}
-              <Button variant="ghost" size="icon"><Bell className="size-4" /></Button>
+              <Button variant="ghost" size="icon">
+                <Bell className="size-4" />
+              </Button>
             </div>
           </div>
         </header>

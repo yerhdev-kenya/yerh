@@ -15,19 +15,37 @@ interface CourseState {
   quizAttempts: number;
   quizPassed: boolean;
   rating?: number;
+  preSurveyDone?: boolean;
+  postSurveyDone?: boolean;
 }
 
 interface EventState {
   registered: boolean;
   attended: boolean;
   feedbackSubmitted: boolean;
+  preSurveyDone?: boolean;
+  postSurveyDone?: boolean;
 }
 
 interface ProgressData {
   courses: Record<string, CourseState>;
   events: Record<string, EventState>;
   dynamicCertificates: Certificate[];
+  featuredProjectIds: string[];
 }
+
+const BLANK_COURSE_STATE: CourseState = {
+  enrolled: false,
+  completedLessons: [],
+  quizAttempts: 0,
+  quizPassed: false,
+};
+
+const BLANK_EVENT_STATE: EventState = {
+  registered: false,
+  attended: false,
+  feedbackSubmitted: false,
+};
 
 interface ProgressCtx {
   data: ProgressData;
@@ -42,12 +60,18 @@ interface ProgressCtx {
   unregisterEvent: (eventId: string) => void;
   markAttended: (event: EventItem) => void;
   submitEventFeedback: (event: EventItem) => Certificate | null;
+  submitCoursePreSurvey: (courseId: string) => void;
+  submitCoursePostSurvey: (courseId: string) => void;
+  submitEventPreSurvey: (eventId: string) => void;
+  submitEventPostSurvey: (eventId: string) => void;
   getCertificatesFor: (type: Certificate["type"], refId: string) => Certificate[];
   allCertificates: Certificate[];
+  isProjectFeatured: (projectId: string) => boolean;
+  toggleFeaturedProject: (projectId: string) => void;
 }
 
 const Ctx = createContext<ProgressCtx | null>(null);
-const KEY = "yerh_progress_v1";
+const KEY = "yerh_progress_v2";
 
 function seedCourses(): Record<string, CourseState> {
   const seed: Record<string, CourseState> = {};
@@ -55,10 +79,10 @@ function seedCourses(): Record<string, CourseState> {
     if (c.progress != null) {
       const completedCount = Math.floor((c.progress / 100) * c.lessons);
       seed[c.id] = {
+        ...BLANK_COURSE_STATE,
         enrolled: true,
         completedLessons: Array.from({ length: completedCount }, (_, i) => i),
-        quizAttempts: 0,
-        quizPassed: false,
+        preSurveyDone: true,
       };
     }
   }
@@ -74,12 +98,20 @@ function loadInitial(): ProgressData {
       /* fall through to seed */
     }
   }
-  return { courses: seedCourses(), events: {}, dynamicCertificates: [] };
+  return { courses: seedCourses(), events: {}, dynamicCertificates: [], featuredProjectIds: [] };
 }
 
 function genCertId() {
   const n = Math.floor(100000 + Math.random() * 899999);
   return `YERH-2026-${n}`;
+}
+
+function todayLabel() {
+  return new Date().toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
@@ -93,12 +125,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const recipientName = user?.name ?? "YERH Member";
 
   const getCourseState = (courseId: string): CourseState =>
-    data.courses[courseId] ?? {
-      enrolled: false,
-      completedLessons: [],
-      quizAttempts: 0,
-      quizPassed: false,
-    };
+    data.courses[courseId] ?? BLANK_COURSE_STATE;
 
   const getCourseProgress = (course: Course) => {
     const s = getCourseState(course.id);
@@ -108,24 +135,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   };
 
   const enrollCourse = (course: Course) =>
-    setData((d) => ({
-      ...d,
-      courses: {
-        ...d.courses,
-        [course.id]: getCourseState(course.id).enrolled
-          ? getCourseState(course.id)
-          : { enrolled: true, completedLessons: [], quizAttempts: 0, quizPassed: false },
-      },
-    }));
+    setData((d) => {
+      const existing = d.courses[course.id] ?? BLANK_COURSE_STATE;
+      return { ...d, courses: { ...d.courses, [course.id]: { ...existing, enrolled: true } } };
+    });
 
   const completeLesson = (course: Course, lessonIndex: number) =>
     setData((d) => {
-      const s = d.courses[course.id] ?? {
-        enrolled: true,
-        completedLessons: [],
-        quizAttempts: 0,
-        quizPassed: false,
-      };
+      const s = d.courses[course.id] ?? { ...BLANK_COURSE_STATE, enrolled: true };
       if (s.completedLessons.includes(lessonIndex)) return d;
       return {
         ...d,
@@ -145,33 +162,23 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       (c) => c.type === "Course" && c.refId === course.id,
     );
     if (existing) return existing;
-    const cert: Certificate = {
+    return {
       id: genCertId(),
       recipientName,
       type: "Course",
       refId: course.id,
       refTitle: course.title,
       refSubtitle: `${course.category} · ${course.modules} modules`,
-      issueDate: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
+      issueDate: todayLabel(),
       signatoryName: "Alexander Njuguna",
       signatoryTitle: "Manager, EITT · KCA University",
     };
-    return cert;
   };
 
   const recordQuizAttempt = (course: Course, passed: boolean): Certificate | null => {
     let issued: Certificate | null = null;
     setData((d) => {
-      const s = d.courses[course.id] ?? {
-        enrolled: true,
-        completedLessons: [],
-        quizAttempts: 0,
-        quizPassed: false,
-      };
+      const s = d.courses[course.id] ?? { ...BLANK_COURSE_STATE, enrolled: true };
       const nextState: CourseState = {
         ...s,
         quizAttempts: s.quizAttempts + 1,
@@ -194,64 +201,64 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const rateCourse = (courseId: string, rating: number) =>
     setData((d) => {
-      const s = d.courses[courseId] ?? {
-        enrolled: true,
-        completedLessons: [],
-        quizAttempts: 0,
-        quizPassed: false,
-      };
+      const s = d.courses[courseId] ?? { ...BLANK_COURSE_STATE, enrolled: true };
       return { ...d, courses: { ...d.courses, [courseId]: { ...s, rating } } };
+    });
+
+  const submitCoursePreSurvey = (courseId: string) =>
+    setData((d) => {
+      const s = d.courses[courseId] ?? BLANK_COURSE_STATE;
+      return { ...d, courses: { ...d.courses, [courseId]: { ...s, preSurveyDone: true } } };
+    });
+
+  const submitCoursePostSurvey = (courseId: string) =>
+    setData((d) => {
+      const s = d.courses[courseId] ?? BLANK_COURSE_STATE;
+      return { ...d, courses: { ...d.courses, [courseId]: { ...s, postSurveyDone: true } } };
     });
 
   const isEventRegistered = (eventId: string) => !!data.events[eventId]?.registered;
 
   const registerEvent = (event: EventItem) =>
-    setData((d) => ({
-      ...d,
-      events: {
-        ...d.events,
-        [event.id]: {
-          registered: true,
-          attended: d.events[event.id]?.attended ?? false,
-          feedbackSubmitted: d.events[event.id]?.feedbackSubmitted ?? false,
-        },
-      },
-    }));
+    setData((d) => {
+      const existing = d.events[event.id] ?? BLANK_EVENT_STATE;
+      return { ...d, events: { ...d.events, [event.id]: { ...existing, registered: true } } };
+    });
 
   const unregisterEvent = (eventId: string) =>
-    setData((d) => ({
-      ...d,
-      events: {
-        ...d.events,
-        [eventId]: {
-          registered: false,
-          attended: false,
-          feedbackSubmitted: d.events[eventId]?.feedbackSubmitted ?? false,
-        },
-      },
-    }));
+    setData((d) => {
+      const existing = d.events[eventId] ?? BLANK_EVENT_STATE;
+      return {
+        ...d,
+        events: { ...d.events, [eventId]: { ...existing, registered: false, attended: false } },
+      };
+    });
 
   const markAttended = (event: EventItem) =>
-    setData((d) => ({
-      ...d,
-      events: {
-        ...d.events,
-        [event.id]: {
-          registered: true,
-          attended: true,
-          feedbackSubmitted: d.events[event.id]?.feedbackSubmitted ?? false,
-        },
-      },
-    }));
+    setData((d) => {
+      const existing = d.events[event.id] ?? BLANK_EVENT_STATE;
+      return {
+        ...d,
+        events: { ...d.events, [event.id]: { ...existing, registered: true, attended: true } },
+      };
+    });
+
+  const submitEventPreSurvey = (eventId: string) =>
+    setData((d) => {
+      const existing = d.events[eventId] ?? BLANK_EVENT_STATE;
+      return { ...d, events: { ...d.events, [eventId]: { ...existing, preSurveyDone: true } } };
+    });
+
+  const submitEventPostSurvey = (eventId: string) =>
+    setData((d) => {
+      const existing = d.events[eventId] ?? BLANK_EVENT_STATE;
+      return { ...d, events: { ...d.events, [eventId]: { ...existing, postSurveyDone: true } } };
+    });
 
   const submitEventFeedback = (event: EventItem): Certificate | null => {
     let issued: Certificate | null = null;
     setData((d) => {
-      const es = d.events[event.id] ?? {
-        registered: true,
-        attended: true,
-        feedbackSubmitted: false,
-      };
+      const es = d.events[event.id] ?? { ...BLANK_EVENT_STATE, registered: true, attended: true };
       let dynamicCertificates = d.dynamicCertificates;
       const alreadyHas = [...CERTIFICATES, ...d.dynamicCertificates].some(
         (c) => c.type === "Bootcamp" && c.refId === event.id,
@@ -264,11 +271,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           refId: event.id,
           refTitle: event.name,
           refSubtitle: event.type,
-          issueDate: new Date().toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }),
+          issueDate: todayLabel(),
           signatoryName: "Alexander Njuguna",
           signatoryTitle: "Manager, EITT · KCA University",
         };
@@ -293,6 +296,16 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [data.dynamicCertificates],
   );
 
+  const isProjectFeatured = (projectId: string) => data.featuredProjectIds.includes(projectId);
+
+  const toggleFeaturedProject = (projectId: string) =>
+    setData((d) => ({
+      ...d,
+      featuredProjectIds: d.featuredProjectIds.includes(projectId)
+        ? d.featuredProjectIds.filter((id) => id !== projectId)
+        : [...d.featuredProjectIds, projectId],
+    }));
+
   return (
     <Ctx.Provider
       value={{
@@ -308,8 +321,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         unregisterEvent,
         markAttended,
         submitEventFeedback,
+        submitCoursePreSurvey,
+        submitCoursePostSurvey,
+        submitEventPreSurvey,
+        submitEventPostSurvey,
         getCertificatesFor,
         allCertificates,
+        isProjectFeatured,
+        toggleFeaturedProject,
       }}
     >
       {children}

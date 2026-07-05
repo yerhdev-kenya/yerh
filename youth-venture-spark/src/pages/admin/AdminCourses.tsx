@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/yerh/AppShell";
 import { Pill } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -29,11 +30,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { COURSES as INITIAL_COURSES, COURSE_CATEGORIES, type Course } from "@/app/mock-data";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import {
+  COURSES as INITIAL_COURSES,
+  COURSE_CATEGORIES,
+  MENTORS,
+  makeSurvey,
+  type Course,
+  type LessonResource,
+} from "@/app/mock-data";
+import { Plus, Pencil, Trash2, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 
-type CourseFormState = Omit<Course, "id" | "enrolled" | "progress"> & { id?: string };
+type CourseFormState = Omit<Course, "id" | "enrolled" | "progress" | "preSurvey" | "postSurvey"> & {
+  id?: string;
+  preSurveyText: string;
+  postSurveyText: string;
+};
 
 const emptyForm: CourseFormState = {
   title: "",
@@ -44,7 +56,52 @@ const emptyForm: CourseFormState = {
   duration: "4 weeks",
   level: "Beginner",
   instructor: "",
+  facilitatorId: undefined,
+  meetingLink: "",
+  resources: [],
+  preSurveyText:
+    "How confident do you feel about this topic today?\nHow would you rate your current skills?",
+  postSurveyText:
+    "How confident do you feel about this topic now?\nHow would you rate this learning experience?",
 };
+
+const RESOURCE_TYPES: LessonResource["type"][] = [
+  "PDF",
+  "Slides",
+  "Spreadsheet",
+  "Video",
+  "Template",
+];
+
+function toForm(course: Course): CourseFormState {
+  return {
+    ...course,
+    preSurveyText: (course.preSurvey ?? []).map((q) => q.prompt).join("\n"),
+    postSurveyText: (course.postSurvey ?? []).map((q) => q.prompt).join("\n"),
+  };
+}
+
+function fromForm(form: CourseFormState, id: string, enrolled: number, progress?: number): Course {
+  const { preSurveyText, postSurveyText, ...rest } = form;
+  return {
+    ...rest,
+    id,
+    enrolled,
+    progress,
+    preSurvey: makeSurvey(
+      preSurveyText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+    postSurvey: makeSurvey(
+      postSurveyText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  };
+}
 
 export default function AdminCourses() {
   const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
@@ -60,20 +117,32 @@ export default function AdminCourses() {
   };
 
   const openEdit = (course: Course) => {
-    setForm({ ...course });
+    setForm(toForm(course));
     setDialogOpen(true);
   };
 
+  const addResource = () =>
+    setForm((f) => ({ ...f, resources: [...(f.resources ?? []), { name: "", type: "PDF" }] }));
+  const updateResource = (i: number, patch: Partial<LessonResource>) =>
+    setForm((f) => ({
+      ...f,
+      resources: (f.resources ?? []).map((r, ri) => (ri === i ? { ...r, ...patch } : r)),
+    }));
+  const removeResource = (i: number) =>
+    setForm((f) => ({ ...f, resources: (f.resources ?? []).filter((_, ri) => ri !== i) }));
+
   const handleSave = () => {
-    if (!form.title.trim() || !form.instructor.trim()) {
-      toast.error("Course title and instructor are required.");
+    if (!form.title.trim()) {
+      toast.error("Course title is required.");
       return;
     }
     if (isEditing) {
-      setCourses((cs) => cs.map((c) => (c.id === form.id ? { ...c, ...form, id: form.id! } : c)));
+      const existing = courses.find((c) => c.id === form.id)!;
+      const updated = fromForm(form, existing.id, existing.enrolled, existing.progress);
+      setCourses((cs) => cs.map((c) => (c.id === form.id ? updated : c)));
       toast.success("Course updated", { description: form.title });
     } else {
-      const newCourse: Course = { ...form, id: `c${Date.now()}`, enrolled: 0 };
+      const newCourse = fromForm(form, `c${Date.now()}`, 0);
       setCourses((cs) => [newCourse, ...cs]);
       toast.success("Course created", { description: "It's now visible in the catalog." });
     }
@@ -90,15 +159,22 @@ export default function AdminCourses() {
   return (
     <AppShell
       title="Admin · Courses"
-      subtitle="Create, edit and track enrollments."
+      subtitle="Create, edit and track enrollments. Admins and mentors can both manage content here."
       actions={
-        <Button
-          size="sm"
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-          onClick={openCreate}
-        >
-          <Plus className="size-4" /> New course
-        </Button>
+        <div className="flex gap-2">
+          <Link to="/admin/reports">
+            <Button size="sm" variant="outline">
+              <BarChart3 className="size-4" /> Reports
+            </Button>
+          </Link>
+          <Button
+            size="sm"
+            className="bg-navy text-navy-foreground hover:bg-navy/90"
+            onClick={openCreate}
+          >
+            <Plus className="size-4" /> New course
+          </Button>
+        </div>
       }
     >
       <div className="card-soft overflow-x-auto">
@@ -106,7 +182,7 @@ export default function AdminCourses() {
           <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-4 py-3 text-left">Course</th>
-              <th className="px-4 py-3 text-left">Category</th>
+              <th className="px-4 py-3 text-left">Facilitator</th>
               <th className="px-4 py-3 text-left">Level</th>
               <th className="px-4 py-3 text-left">Modules</th>
               <th className="px-4 py-3 text-left">Enrolled</th>
@@ -114,46 +190,57 @@ export default function AdminCourses() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {courses.map((c) => (
-              <tr key={c.id} className="hover:bg-muted/30">
-                <td className="px-4 py-3">
-                  <div className="font-medium text-navy">{c.title}</div>
-                  <div className="text-xs text-muted-foreground">by {c.instructor}</div>
-                </td>
-                <td className="px-4 py-3 text-navy">{c.category}</td>
-                <td className="px-4 py-3">
-                  <Pill tone="gold">{c.level}</Pill>
-                </td>
-                <td className="px-4 py-3 text-navy">{c.modules}</td>
-                <td className="px-4 py-3 text-navy">{c.enrolled.toLocaleString()}</td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEdit(c)}
-                      aria-label={`Edit ${c.title}`}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setDeleteTarget(c)}
-                      aria-label={`Delete ${c.title}`}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {courses.map((c) => {
+              const mentor = MENTORS.find((m) => m.id === c.facilitatorId);
+              return (
+                <tr key={c.id} className="hover:bg-muted/30">
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-navy">{c.title}</div>
+                    <div className="text-xs text-muted-foreground">{c.category}</div>
+                  </td>
+                  <td className="px-4 py-3 text-navy">
+                    {mentor ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {mentor.name} <Pill tone="gold">Mentor</Pill>
+                      </span>
+                    ) : (
+                      c.instructor
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Pill tone="gold">{c.level}</Pill>
+                  </td>
+                  <td className="px-4 py-3 text-navy">{c.modules}</td>
+                  <td className="px-4 py-3 text-navy">{c.enrolled.toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openEdit(c)}
+                        aria-label={`Edit ${c.title}`}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDeleteTarget(c)}
+                        aria-label={`Delete ${c.title}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{isEditing ? "Edit course" : "New course"}</DialogTitle>
           </DialogHeader>
@@ -243,14 +330,124 @@ export default function AdminCourses() {
                 />
               </div>
             </div>
-            <div>
-              <Label htmlFor="instructor">Instructor</Label>
-              <Input
-                id="instructor"
-                value={form.instructor}
-                onChange={(e) => setForm((f) => ({ ...f, instructor: e.target.value }))}
-                placeholder="e.g. Grace Wanjiru"
-              />
+
+            <div className="rounded-md border border-border p-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                Facilitation
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Facilitator (Mentor)</Label>
+                  <Select
+                    value={form.facilitatorId ?? "none"}
+                    onValueChange={(v) =>
+                      setForm((f) => ({ ...f, facilitatorId: v === "none" ? undefined : v }))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a mentor" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No mentor assigned</SelectItem>
+                      {MENTORS.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.name} · {m.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="instructor">Display name (fallback)</Label>
+                  <Input
+                    id="instructor"
+                    value={form.instructor}
+                    onChange={(e) => setForm((f) => ({ ...f, instructor: e.target.value }))}
+                    placeholder="Used if no mentor selected"
+                  />
+                </div>
+              </div>
+              <div className="mt-3">
+                <Label htmlFor="meetingLink">Meeting link (Zoom, Google Meet, Teams…)</Label>
+                <Input
+                  id="meetingLink"
+                  value={form.meetingLink ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, meetingLink: e.target.value }))}
+                  placeholder="https://zoom.us/j/…"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-md border border-border p-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                Surveys
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="preSurvey">Pre-survey questions (one per line)</Label>
+                  <Textarea
+                    id="preSurvey"
+                    rows={4}
+                    value={form.preSurveyText}
+                    onChange={(e) => setForm((f) => ({ ...f, preSurveyText: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="postSurvey">Post-survey questions (one per line)</Label>
+                  <Textarea
+                    id="postSurvey"
+                    rows={4}
+                    value={form.postSurveyText}
+                    onChange={(e) => setForm((f) => ({ ...f, postSurveyText: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-md border border-border p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                  Learning resources
+                </div>
+                <Button size="sm" variant="outline" onClick={addResource}>
+                  <Plus className="size-3.5" /> Add resource
+                </Button>
+              </div>
+              <div className="mt-3 space-y-2">
+                {(form.resources ?? []).map((r, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Input
+                      value={r.name}
+                      onChange={(e) => updateResource(i, { name: e.target.value })}
+                      placeholder="e.g. Pricing Worksheet.xlsx"
+                      className="flex-1"
+                    />
+                    <Select
+                      value={r.type}
+                      onValueChange={(v) =>
+                        updateResource(i, { type: v as LessonResource["type"] })
+                      }
+                    >
+                      <SelectTrigger className="w-36">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RESOURCE_TYPES.map((t) => (
+                          <SelectItem key={t} value={t}>
+                            {t}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button size="sm" variant="ghost" onClick={() => removeResource(i)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+                {(form.resources ?? []).length === 0 && (
+                  <p className="text-xs text-muted-foreground">No resources added yet.</p>
+                )}
+              </div>
             </div>
           </div>
           <DialogFooter>
@@ -269,8 +466,7 @@ export default function AdminCourses() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete "{deleteTarget?.title}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the course from the catalog for this prototype session. This action can't
-              be undone here.
+              This removes the course from the catalog for this prototype session.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

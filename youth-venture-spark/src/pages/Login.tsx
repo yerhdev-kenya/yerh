@@ -23,7 +23,9 @@ export default function Login() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col bg-background p-8 lg:p-12">
-        <Link to="/"><Logo /></Link>
+        <Link to="/">
+          <Logo />
+        </Link>
         <div className="my-auto mx-auto w-full max-w-sm">
           <Pill tone="gold">Welcome back</Pill>
           <h1 className="mt-4 font-display text-3xl font-bold text-navy">Sign in to YERH</h1>
@@ -32,31 +34,56 @@ export default function Login() {
           <form onSubmit={submit} className="mt-8 space-y-4">
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
             </div>
             <div>
               <div className="flex items-center justify-between">
                 <Label htmlFor="pwd">Password</Label>
-                <Link to="/forgot-password" className="text-xs text-navy hover:underline">Forgot password?</Link>
+                <Link to="/forgot-password" className="text-xs text-navy hover:underline">
+                  Forgot password?
+                </Link>
               </div>
-              <Input id="pwd" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} required />
+              <Input
+                id="pwd"
+                type="password"
+                value={pwd}
+                onChange={(e) => setPwd(e.target.value)}
+                required
+              />
             </div>
             <div>
               <Label>Sign in as (demo)</Label>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {(["entrepreneur", "mentor", "admin"] as UserRole[]).map((r) => (
-                  <button key={r} type="button" onClick={() => setRole(r)}
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRole(r)}
                     className={`rounded-md border px-3 py-2 text-xs font-medium capitalize transition ${
-                      role === r ? "border-gold bg-gold/10 text-navy" : "border-border text-muted-foreground hover:border-navy/30"
-                    }`}>
+                      role === r
+                        ? "border-gold bg-gold/10 text-navy"
+                        : "border-border text-muted-foreground hover:border-navy/30"
+                    }`}
+                  >
                     {r}
                   </button>
                 ))}
               </div>
             </div>
-            <Button type="submit" className="w-full bg-navy text-navy-foreground hover:bg-navy/90">Sign in</Button>
+            <Button type="submit" className="w-full bg-navy text-navy-foreground hover:bg-navy/90">
+              Sign in
+            </Button>
             <p className="text-center text-sm text-muted-foreground">
-              No account? <Link to="/register" className="font-medium text-navy hover:underline">Create one</Link>
+              No account?{" "}
+              <Link to="/register" className="font-medium text-navy hover:underline">
+                Create one
+              </Link>
             </p>
           </form>
         </div>
@@ -66,7 +93,9 @@ export default function Login() {
         <div className="relative z-10 flex h-full flex-col justify-between p-12">
           <div className="text-sm uppercase tracking-widest text-gold">YERH · Member Portal</div>
           <div>
-            <h2 className="font-display text-4xl font-bold">Built for founders. Backed by institutions.</h2>
+            <h2 className="font-display text-4xl font-bold">
+              Built for founders. Backed by institutions.
+            </h2>
             <p className="mt-4 max-w-md text-navy-foreground/70">
               Pick up where you left off — your courses, your projects, your mentor sessions.
             </p>

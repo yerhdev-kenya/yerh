@@ -19,6 +19,7 @@ import Mentorship from "@/pages/mentorship/Mentorship";
 import Marketplace from "@/pages/marketplace/Marketplace";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
 import Events from "@/pages/events/Events";
+import MyEvents from "@/pages/events/MyEvents";
 import Network from "@/pages/network/Network";
 import Resources from "@/pages/resources/Resources";
 import MyCertificates from "@/pages/certificates/MyCertificates";
@@ -29,6 +30,8 @@ import AdminUsers from "@/pages/admin/AdminUsers";
 import AdminCourses from "@/pages/admin/AdminCourses";
 import AdminMarketplace from "@/pages/admin/AdminMarketplace";
 import AdminEvents from "@/pages/admin/AdminEvents";
+import EventAttendance from "@/pages/admin/EventAttendance";
+import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import NotFound from "@/pages/NotFound";
 
@@ -46,38 +49,41 @@ export function YerhApp() {
     <BrowserRouter>
       <AuthProvider>
         <ProgressProvider>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/onboarding" element={<Onboarding />} />
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/onboarding" element={<Onboarding />} />
 
-          <Route path="/dashboard" element={<EntrepreneurDashboard />} />
-          <Route path="/mentor" element={<MentorDashboard />} />
-          <Route path="/admin" element={<Navigate to="/admin/analytics" replace />} />
-          <Route path="/admin/analytics" element={<AdminAnalytics />} />
-          <Route path="/admin/users" element={<AdminUsers />} />
-          <Route path="/admin/courses" element={<AdminCourses />} />
-          <Route path="/admin/marketplace" element={<AdminMarketplace />} />
-          <Route path="/admin/events" element={<AdminEvents />} />
+            <Route path="/dashboard" element={<EntrepreneurDashboard />} />
+            <Route path="/mentor" element={<MentorDashboard />} />
+            <Route path="/admin" element={<Navigate to="/admin/analytics" replace />} />
+            <Route path="/admin/analytics" element={<AdminAnalytics />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/courses" element={<AdminCourses />} />
+            <Route path="/admin/marketplace" element={<AdminMarketplace />} />
+            <Route path="/admin/events" element={<AdminEvents />} />
+            <Route path="/admin/events/:id/attendance" element={<EventAttendance />} />
+            <Route path="/admin/reports" element={<Reports />} />
 
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/projects/:id" element={<ProjectDetail />} />
-          <Route path="/courses" element={<Courses />} />
-          <Route path="/courses/:id" element={<CourseDetail />} />
-          <Route path="/courses/:id/quiz" element={<CourseQuiz />} />
-          <Route path="/mentorship" element={<Mentorship />} />
-          <Route path="/marketplace" element={<Marketplace />} />
-          <Route path="/marketplace/:id" element={<ProductDetail />} />
-          <Route path="/events" element={<Events />} />
-          <Route path="/network" element={<Network />} />
-          <Route path="/resources" element={<Resources />} />
-          <Route path="/certificates" element={<MyCertificates />} />
-          <Route path="/certificates/:id" element={<CertificateView />} />
-          <Route path="/verify/:id" element={<VerifyCertificate />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/:id" element={<ProjectDetail />} />
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/courses/:id" element={<CourseDetail />} />
+            <Route path="/courses/:id/quiz" element={<CourseQuiz />} />
+            <Route path="/mentorship" element={<Mentorship />} />
+            <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/marketplace/:id" element={<ProductDetail />} />
+            <Route path="/events" element={<Events />} />
+            <Route path="/events/mine" element={<MyEvents />} />
+            <Route path="/network" element={<Network />} />
+            <Route path="/resources" element={<Resources />} />
+            <Route path="/certificates" element={<MyCertificates />} />
+            <Route path="/certificates/:id" element={<CertificateView />} />
+            <Route path="/verify/:id" element={<VerifyCertificate />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </ProgressProvider>
       </AuthProvider>
       <Toaster position="top-center" />
