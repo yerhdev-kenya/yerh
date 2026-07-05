@@ -15,12 +15,12 @@ export function PublicNav() {
         </Link>
         
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-8 text-sm text-foreground/80 md:flex">
-          <a href="/#about" className="transition-all hover:text-navy hover:scale-110 inline-block">About</a>
-          <a href="/#how" className="transition-all hover:text-navy hover:scale-110 inline-block">How it works</a>
-          <a href="/#programs" className="transition-all hover:text-navy hover:scale-110 inline-block">Programs</a>
-          <a href="/#marketplace" className="transition-all hover:text-navy hover:scale-110 inline-block">Marketplace</a>
-          <a href="/#partners" className="transition-all hover:text-navy hover:scale-110 inline-block">Partners</a>
+        <nav className="hidden items-center gap-8 text-base font-medium text-foreground/80 md:flex">
+          <a href="/#about" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">About</a>
+          <a href="/#how" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">How it works</a>
+          <a href="/#programs" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Programs</a>
+          <a href="/#marketplace" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Marketplace</a>
+          <a href="/#partners" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Partners</a>
         </nav>
         
         <div className="hidden items-center gap-2 md:flex">
