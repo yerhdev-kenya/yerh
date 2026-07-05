@@ -18,9 +18,10 @@ export function PublicNav() {
         <nav className="hidden items-center gap-8 text-base font-medium text-foreground/80 md:flex">
           <a href="/#about" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">About</a>
           <a href="/#how" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">How it works</a>
-          <a href="/#programs" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Programs</a>
+          <Link to="/opportunities" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Opportunities</Link>
           <a href="/#marketplace" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Marketplace</a>
           <a href="/#partners" className="transition-all duration-300 hover:text-navy hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(26,42,82,0.8)] inline-block">Partners</a>
+          <Link to="/register" className="transition-all duration-300 text-gold hover:text-gold/80 hover:scale-110 hover:drop-shadow-[0_0_12px_rgba(212,175,55,0.8)] inline-block font-bold">For Investors</Link>
         </nav>
         
         <div className="hidden items-center gap-4 md:flex">

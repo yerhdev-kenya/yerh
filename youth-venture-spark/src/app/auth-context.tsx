@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type UserRole = "entrepreneur" | "mentor" | "admin";
+export type UserRole = "entrepreneur" | "mentor" | "admin" | "complementor";
 
 export interface MockUser {
   id: string;

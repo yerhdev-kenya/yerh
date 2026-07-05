@@ -17,7 +17,7 @@ export default function Login() {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     signIn(email, role);
-    navigate(role === "admin" ? "/admin/analytics" : role === "mentor" ? "/mentor" : "/dashboard");
+    navigate(role === "admin" ? "/admin/analytics" : role === "mentor" ? "/mentor" : role === "complementor" ? "/complementor" : "/dashboard");
   }
 
   return (
@@ -43,8 +43,8 @@ export default function Login() {
             </div>
             <div>
               <Label>Sign in as (demo)</Label>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {(["entrepreneur", "mentor", "admin"] as UserRole[]).map((r) => (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {(["entrepreneur", "mentor", "complementor", "admin"] as UserRole[]).map((r) => (
                   <button key={r} type="button" onClick={() => setRole(r)}
                     className={`rounded-md border px-3 py-2 text-xs font-medium capitalize transition ${
                       role === r ? "border-gold bg-gold/10 text-navy" : "border-border text-muted-foreground hover:border-navy/30"

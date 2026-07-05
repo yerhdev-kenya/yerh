@@ -65,13 +65,13 @@ export default function Register() {
             </select>
           </Field>
           <Field label="I'm joining as" full>
-            <div className="grid grid-cols-3 gap-2">
-              {(["entrepreneur", "mentor", "admin"] as UserRole[]).map((r) => (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              {(["entrepreneur", "mentor", "complementor", "admin"] as UserRole[]).map((r) => (
                 <button key={r} type="button" onClick={() => set("role", r)}
-                  className={`rounded-md border px-3 py-2 text-sm font-medium capitalize transition ${
+                  className={`rounded-md border px-3 py-2 text-sm font-medium transition ${
                     form.role === r ? "border-gold bg-gold/10 text-navy" : "border-border text-muted-foreground hover:border-navy/30"
                   }`}>
-                  {r === "entrepreneur" ? "Youth / Student" : r}
+                  {r === "entrepreneur" ? "Youth/Student" : r === "complementor" ? "Investor/Partner" : r.charAt(0).toUpperCase() + r.slice(1)}
                 </button>
               ))}
             </div>
