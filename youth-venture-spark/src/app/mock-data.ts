@@ -352,3 +352,56 @@ export const OPPORTUNITIES: Opportunity[] = [
     status: "Open"
   }
 ];
+
+export interface ComplementorProfile {
+  id: string;
+  organization: string;
+  type: "Investor" | "Incubator" | "Government" | "Corporate" | "NGO";
+  focusSectors: string[];
+  website: string;
+  supportOffered: string[];
+  contactEmail: string;
+}
+
+export const COMPLEMENTOR_PROFILES: ComplementorProfile[] = [
+  {
+    id: "comp1",
+    organization: "KCB Foundation",
+    type: "NGO",
+    focusSectors: ["Agriculture", "Manufacturing", "Technology"],
+    website: "https://kcbgroup.com/foundation",
+    supportOffered: ["Grants", "Mentorship", "Market Access"],
+    contactEmail: "partnerships@kcbfoundation.co.ke"
+  }
+];
+
+export interface Application {
+  id: string;
+  opportunityId: string;
+  ventureId: string;
+  ventureName: string;
+  applicantName: string;
+  status: "Pending" | "Shortlisted" | "Matched" | "Rejected";
+  appliedDate: string;
+}
+
+export const APPLICATIONS: Application[] = [
+  {
+    id: "app1",
+    opportunityId: "opp1",
+    ventureId: "v1",
+    ventureName: "AgriLink",
+    applicantName: "Mary K.",
+    status: "Pending",
+    appliedDate: "2 days ago"
+  },
+  {
+    id: "app2",
+    opportunityId: "opp1",
+    ventureId: "v2",
+    ventureName: "Mwendo Bikes",
+    applicantName: "Faith N.",
+    status: "Shortlisted",
+    appliedDate: "1 week ago"
+  }
+];

@@ -10,6 +10,7 @@ import ForgotPassword from "@/pages/ForgotPassword";
 import Onboarding from "@/pages/Onboarding";
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
+import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
 
 import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
@@ -28,6 +29,7 @@ import AdminMarketplace from "@/pages/admin/AdminMarketplace";
 import AdminEvents from "@/pages/admin/AdminEvents";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
+import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import NotFound from "@/pages/NotFound";
 
 function ScrollToTop() {
@@ -65,6 +67,7 @@ export function YerhApp() {
 
           <Route path="/dashboard" element={<EntrepreneurDashboard />} />
           <Route path="/mentor" element={<MentorDashboard />} />
+          <Route path="/complementor" element={<ComplementorDashboard />} />
           <Route path="/admin" element={<Navigate to="/admin/analytics" replace />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/users" element={<AdminUsers />} />
@@ -82,6 +85,7 @@ export function YerhApp() {
           <Route path="/events" element={<Events />} />
           <Route path="/network" element={<Network />} />
           <Route path="/opportunities" element={<OpportunitiesDirectory />} />
+          <Route path="/venture-discovery" element={<VentureDiscovery />} />
           <Route path="/resources" element={<Resources />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
