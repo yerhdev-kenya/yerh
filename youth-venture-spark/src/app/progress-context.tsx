@@ -4,10 +4,13 @@ import {
   COURSES,
   EVENTS,
   CERTIFICATES,
+  getTotalLessons,
   type Certificate,
   type Course,
   type EventItem,
 } from "@/app/mock-data";
+
+type SurveyAnswers = Record<string, string | number | string[]>;
 
 interface CourseState {
   enrolled: boolean;
@@ -17,6 +20,8 @@ interface CourseState {
   rating?: number;
   preSurveyDone?: boolean;
   postSurveyDone?: boolean;
+  preSurveyAnswers?: SurveyAnswers;
+  postSurveyAnswers?: SurveyAnswers;
 }
 
 interface EventState {
@@ -25,6 +30,8 @@ interface EventState {
   feedbackSubmitted: boolean;
   preSurveyDone?: boolean;
   postSurveyDone?: boolean;
+  preSurveyAnswers?: SurveyAnswers;
+  postSurveyAnswers?: SurveyAnswers;
 }
 
 interface ProgressData {
@@ -60,10 +67,10 @@ interface ProgressCtx {
   unregisterEvent: (eventId: string) => void;
   markAttended: (event: EventItem) => void;
   submitEventFeedback: (event: EventItem) => Certificate | null;
-  submitCoursePreSurvey: (courseId: string) => void;
-  submitCoursePostSurvey: (courseId: string) => void;
-  submitEventPreSurvey: (eventId: string) => void;
-  submitEventPostSurvey: (eventId: string) => void;
+  submitCoursePreSurvey: (courseId: string, answers?: SurveyAnswers) => void;
+  submitCoursePostSurvey: (courseId: string, answers?: SurveyAnswers) => void;
+  submitEventPreSurvey: (eventId: string, answers?: SurveyAnswers) => void;
+  submitEventPostSurvey: (eventId: string, answers?: SurveyAnswers) => void;
   getCertificatesFor: (type: Certificate["type"], refId: string) => Certificate[];
   allCertificates: Certificate[];
   isProjectFeatured: (projectId: string) => boolean;
@@ -77,7 +84,7 @@ function seedCourses(): Record<string, CourseState> {
   const seed: Record<string, CourseState> = {};
   for (const c of COURSES) {
     if (c.progress != null) {
-      const completedCount = Math.floor((c.progress / 100) * c.lessons);
+      const completedCount = Math.floor((c.progress / 100) * getTotalLessons(c));
       seed[c.id] = {
         ...BLANK_COURSE_STATE,
         enrolled: true,
@@ -131,7 +138,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     const s = getCourseState(course.id);
     if (!s.enrolled) return 0;
     if (s.quizPassed) return 100;
-    return Math.round((s.completedLessons.length / course.lessons) * 100);
+    return Math.round((s.completedLessons.length / getTotalLessons(course)) * 100);
   };
 
   const enrollCourse = (course: Course) =>
@@ -205,16 +212,28 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       return { ...d, courses: { ...d.courses, [courseId]: { ...s, rating } } };
     });
 
-  const submitCoursePreSurvey = (courseId: string) =>
+  const submitCoursePreSurvey = (courseId: string, answers?: SurveyAnswers) =>
     setData((d) => {
       const s = d.courses[courseId] ?? BLANK_COURSE_STATE;
-      return { ...d, courses: { ...d.courses, [courseId]: { ...s, preSurveyDone: true } } };
+      return {
+        ...d,
+        courses: {
+          ...d.courses,
+          [courseId]: { ...s, preSurveyDone: true, preSurveyAnswers: answers },
+        },
+      };
     });
 
-  const submitCoursePostSurvey = (courseId: string) =>
+  const submitCoursePostSurvey = (courseId: string, answers?: SurveyAnswers) =>
     setData((d) => {
       const s = d.courses[courseId] ?? BLANK_COURSE_STATE;
-      return { ...d, courses: { ...d.courses, [courseId]: { ...s, postSurveyDone: true } } };
+      return {
+        ...d,
+        courses: {
+          ...d.courses,
+          [courseId]: { ...s, postSurveyDone: true, postSurveyAnswers: answers },
+        },
+      };
     });
 
   const isEventRegistered = (eventId: string) => !!data.events[eventId]?.registered;
@@ -243,16 +262,28 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       };
     });
 
-  const submitEventPreSurvey = (eventId: string) =>
+  const submitEventPreSurvey = (eventId: string, answers?: SurveyAnswers) =>
     setData((d) => {
       const existing = d.events[eventId] ?? BLANK_EVENT_STATE;
-      return { ...d, events: { ...d.events, [eventId]: { ...existing, preSurveyDone: true } } };
+      return {
+        ...d,
+        events: {
+          ...d.events,
+          [eventId]: { ...existing, preSurveyDone: true, preSurveyAnswers: answers },
+        },
+      };
     });
 
-  const submitEventPostSurvey = (eventId: string) =>
+  const submitEventPostSurvey = (eventId: string, answers?: SurveyAnswers) =>
     setData((d) => {
       const existing = d.events[eventId] ?? BLANK_EVENT_STATE;
-      return { ...d, events: { ...d.events, [eventId]: { ...existing, postSurveyDone: true } } };
+      return {
+        ...d,
+        events: {
+          ...d.events,
+          [eventId]: { ...existing, postSurveyDone: true, postSurveyAnswers: answers },
+        },
+      };
     });
 
   const submitEventFeedback = (event: EventItem): Certificate | null => {

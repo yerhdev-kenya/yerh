@@ -19,35 +19,98 @@ export const MARKET_CATEGORIES = [
 export const JOURNEY_STAGES = ["Idea", "Prototype", "Validation", "Growth", "Scaling"] as const;
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
 
+export const SURVEY_QUESTION_TYPES = [
+  "short",
+  "paragraph",
+  "mcq",
+  "checkbox",
+  "dropdown",
+  "rating",
+  "yesno",
+] as const;
+export type SurveyQuestionType = (typeof SURVEY_QUESTION_TYPES)[number];
+
 export interface SurveyQuestion {
   id: string;
   prompt: string;
-  type: "rating" | "text";
+  type: SurveyQuestionType;
+  options?: string[];
+  required?: boolean;
 }
 
 export function makeSurvey(prompts: string[]): SurveyQuestion[] {
   return prompts.map((prompt, i) => ({
     id: `q${i + 1}`,
     prompt,
-    type: prompt.trim().endsWith("?") && prompt.length > 60 ? "text" : "rating",
+    type: prompt.trim().endsWith("?") && prompt.length > 60 ? "paragraph" : "rating",
+    required: true,
   }));
 }
 
-export const DEFAULT_PRE_SURVEY = makeSurvey([
-  "How confident do you feel about this topic today?",
-  "How would you rate your current business/entrepreneurial skills?",
-  "What's the one outcome you most want from this course?",
-]);
+export const DEFAULT_PRE_SURVEY: SurveyQuestion[] = [
+  {
+    id: "q1",
+    prompt: "How confident do you feel about this topic today?",
+    type: "rating",
+    required: true,
+  },
+  {
+    id: "q2",
+    prompt: "How would you rate your current business/entrepreneurial skills?",
+    type: "rating",
+    required: true,
+  },
+  {
+    id: "q3",
+    prompt: "Have you started a business or venture before?",
+    type: "yesno",
+    required: true,
+  },
+  {
+    id: "q4",
+    prompt: "What's the one outcome you most want from this course?",
+    type: "paragraph",
+    required: false,
+  },
+];
 
-export const DEFAULT_POST_SURVEY = makeSurvey([
-  "How confident do you feel about this topic now?",
-  "How would you rate the quality of this learning experience?",
-  "What will you do differently as a result of this course?",
-]);
+export const DEFAULT_POST_SURVEY: SurveyQuestion[] = [
+  {
+    id: "q1",
+    prompt: "How confident do you feel about this topic now?",
+    type: "rating",
+    required: true,
+  },
+  {
+    id: "q2",
+    prompt: "How would you rate the quality of this learning experience?",
+    type: "rating",
+    required: true,
+  },
+  {
+    id: "q3",
+    prompt: "Which part of the course was most valuable?",
+    type: "mcq",
+    options: [
+      "The lessons/videos",
+      "The mentor sessions",
+      "The final quiz",
+      "The resources/templates",
+    ],
+    required: true,
+  },
+  {
+    id: "q4",
+    prompt: "What will you do differently as a result of this course?",
+    type: "paragraph",
+    required: false,
+  },
+];
 
 export interface LessonResource {
   name: string;
-  type: "PDF" | "Slides" | "Spreadsheet" | "Video" | "Template";
+  type: "PDF" | "Slides" | "Spreadsheet" | "Video" | "Template" | "Link";
+  url?: string;
 }
 
 export interface LessonContent {
@@ -57,6 +120,33 @@ export interface LessonContent {
   document: string;
   assignment: string;
   resources: LessonResource[];
+}
+
+export type ModuleLessonType = "video" | "reading" | "pdf" | "link" | "quiz" | "assignment";
+
+export interface ModuleLesson {
+  id: string;
+  index: number; // flat index, kept for backward-compatible progress tracking
+  title: string;
+  type: ModuleLessonType;
+  videoTitle?: string;
+  videoDuration?: string;
+  richText?: string;
+  document?: string;
+  externalUrl?: string;
+  assignment?: string;
+  quizPrompt?: string;
+  quizOptions?: string[];
+  quizAnswerIndex?: number;
+  resources: LessonResource[];
+}
+
+export interface CourseModule {
+  id: string;
+  title: string;
+  summary: string;
+  lessons: ModuleLesson[];
+  resources?: LessonResource[];
 }
 
 export interface Course {
@@ -73,9 +163,12 @@ export interface Course {
   instructor: string;
   facilitatorId?: string;
   meetingLink?: string;
+  startDate?: string;
+  endDate?: string;
   preSurvey?: SurveyQuestion[];
   postSurvey?: SurveyQuestion[];
   resources?: LessonResource[];
+  courseModules?: CourseModule[];
 }
 
 export const COURSES: Course[] = [
@@ -84,8 +177,8 @@ export const COURSES: Course[] = [
     title: "From Idea to Business",
     category: "Entrepreneurship Fundamentals",
     description: "Validate an idea, find your first customers, and design a scalable model.",
-    modules: 6,
-    lessons: 28,
+    modules: 4,
+    lessons: 14,
     duration: "4 weeks",
     level: "Beginner",
     enrolled: 1240,
@@ -106,8 +199,8 @@ export const COURSES: Course[] = [
     title: "Lean Business Planning",
     category: "Business Planning",
     description: "Build a one-page lean canvas that investors actually read.",
-    modules: 5,
-    lessons: 22,
+    modules: 3,
+    lessons: 9,
     duration: "3 weeks",
     level: "Beginner",
     enrolled: 980,
@@ -243,6 +336,8 @@ export interface Project {
   team: string[];
   updatedAt: string;
   featured?: boolean;
+  imageGradient?: string;
+  relatedCourseId?: string;
 }
 
 export const PROJECTS: Project[] = [
@@ -258,6 +353,8 @@ export const PROJECTS: Project[] = [
     team: ["You", "Mary K.", "Joseph M."],
     updatedAt: "2 days ago",
     featured: true,
+    imageGradient: "from-emerald-500 to-teal-700",
+    relatedCourseId: "c1",
   },
   {
     id: "p2",
@@ -270,6 +367,8 @@ export const PROJECTS: Project[] = [
     progress: 32,
     team: ["You", "Cynthia W."],
     updatedAt: "5 days ago",
+    imageGradient: "from-blue-600 to-indigo-800",
+    relatedCourseId: "c2",
   },
   {
     id: "p3",
@@ -282,6 +381,7 @@ export const PROJECTS: Project[] = [
     progress: 14,
     team: ["You"],
     updatedAt: "Today",
+    imageGradient: "from-amber-500 to-orange-700",
   },
 ];
 
@@ -452,6 +552,10 @@ export interface EventItem {
   name: string;
   type: "Bootcamp" | "Summit" | "Demo Day" | "Exhibition" | "Workshop";
   date: string;
+  startDate?: string;
+  endDate?: string;
+  startTime?: string;
+  endTime?: string;
   location: string;
   description: string;
   spots: number;
@@ -811,6 +915,360 @@ export function getLessonContent(course: Course, index: number): LessonContent {
   };
 }
 
+// ---- Course Modules (structured module-based learning) ----
+
+export const COURSE_MODULES: Record<string, CourseModule[]> = {
+  c1: [
+    {
+      id: "c1-m1",
+      title: "Finding the Real Problem",
+      summary: "Learn to separate assumptions from evidence before you build anything.",
+      lessons: [
+        {
+          id: "c1-m1-l1",
+          index: 0,
+          title: "Why most startups solve the wrong problem",
+          type: "reading",
+          richText:
+            "Most failed ventures didn't fail because of execution — they failed because the founder fell in love with a solution before confirming anyone had the problem. In this reading, we break down the difference between a 'felt' problem (one you assume exists) and a 'validated' problem (one you've confirmed with evidence: time lost, money spent, workarounds people already pay for).\n\nBefore you write a single line of a business plan, you should be able to answer: who specifically has this problem, how are they solving it today, and what does it cost them not to have a better solution? If you can't answer these with real conversations rather than guesses, you're still in assumption territory — and that's fine, as long as you know it.",
+          resources: [{ name: "Problem Statement Worksheet.pdf", type: "PDF" }],
+        },
+        {
+          id: "c1-m1-l2",
+          index: 1,
+          title: "Customer discovery, done right",
+          type: "video",
+          videoTitle: "From Idea to Business — Customer discovery interviews",
+          videoDuration: "12 min",
+          resources: [{ name: "Interview Question Bank.pdf", type: "PDF" }],
+        },
+        {
+          id: "c1-m1-l3",
+          index: 2,
+          title: "Checkpoint: spotting a validated problem",
+          type: "quiz",
+          quizPrompt: "Which of these is the strongest evidence of a validated problem?",
+          quizOptions: [
+            "Three friends said the idea 'sounds great'",
+            "A potential customer is currently paying for a manual workaround",
+            "You personally find the problem frustrating",
+            "A competitor exists in an adjacent market",
+          ],
+          quizAnswerIndex: 1,
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: "c1-m2",
+      title: "Talking to Customers",
+      summary: "Turn conversations into a repeatable discovery process.",
+      lessons: [
+        {
+          id: "c1-m2-l1",
+          index: 3,
+          title: "The 5-question interview framework",
+          type: "video",
+          videoTitle: "From Idea to Business — The 5-question interview",
+          videoDuration: "10 min",
+          resources: [{ name: "5-Question Framework — slides.pptx", type: "Slides" }],
+        },
+        {
+          id: "c1-m2-l2",
+          index: 4,
+          title: "Interview notes template",
+          type: "pdf",
+          document: "Customer Interview Notes Template.pdf",
+          resources: [{ name: "Customer Interview Notes Template.pdf", type: "PDF" }],
+        },
+        {
+          id: "c1-m2-l3",
+          index: 5,
+          title: "Further reading: Mom Test principles",
+          type: "link",
+          externalUrl: "https://www.momtestbook.com/",
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: "c1-m3",
+      title: "Designing Your Business Model",
+      summary: "Translate what you've learned into a one-page business model.",
+      lessons: [
+        {
+          id: "c1-m3-l1",
+          index: 6,
+          title: "Introducing the Lean Canvas",
+          type: "reading",
+          richText:
+            "The Lean Canvas condenses a business plan into nine boxes you can fill in an afternoon: problem, customer segments, unique value proposition, solution, channels, revenue streams, cost structure, key metrics, and unfair advantage. It isn't meant to be perfect on day one — it's meant to be a living document you revise every time you learn something new from a customer conversation.\n\nAs you work through this module, keep your canvas open in a second tab and update it after every lesson. By the end of this module you should have a full first draft.",
+          resources: [{ name: "Lean Canvas Template.pdf", type: "PDF" }],
+        },
+        {
+          id: "c1-m3-l2",
+          index: 7,
+          title: "Walkthrough: filling in your canvas",
+          type: "video",
+          videoTitle: "From Idea to Business — Lean Canvas walkthrough",
+          videoDuration: "14 min",
+          resources: [{ name: "Course Slide Deck.pptx", type: "Slides" }],
+        },
+        {
+          id: "c1-m3-l3",
+          index: 8,
+          title: "Revenue model options",
+          type: "pdf",
+          document: "Revenue Model Cheatsheet.pdf",
+          resources: [{ name: "Revenue Model Cheatsheet.pdf", type: "PDF" }],
+        },
+        {
+          id: "c1-m3-l4",
+          index: 9,
+          title: "Checkpoint: business model basics",
+          type: "quiz",
+          quizPrompt: "On a Lean Canvas, 'unfair advantage' refers to:",
+          quizOptions: [
+            "Something competitors can't easily copy or buy",
+            "Your total marketing budget",
+            "The number of features your product has",
+            "Your personal motivation to succeed",
+          ],
+          quizAnswerIndex: 0,
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: "c1-m4",
+      title: "Pricing & Getting to Market",
+      summary: "Set a price you can defend and plan your first 90 days of sales.",
+      lessons: [
+        {
+          id: "c1-m4-l1",
+          index: 10,
+          title: "Pricing strategies for early-stage ventures",
+          type: "video",
+          videoTitle: "From Idea to Business — Pricing strategies",
+          videoDuration: "11 min",
+          resources: [{ name: "Pricing Worksheet.xlsx", type: "Spreadsheet" }],
+        },
+        {
+          id: "c1-m4-l2",
+          index: 11,
+          title: "Positioning: why customers choose you",
+          type: "reading",
+          richText:
+            "Positioning isn't a tagline — it's the answer to 'why you, and why now?' in the customer's own words. A strong position names the alternative (including 'doing nothing'), names the specific customer it's for, and names the one thing you're better at than every alternative combined. Weak positioning tries to be good at everything for everyone; strong positioning is happy to be irrelevant to people who aren't your customer.",
+          resources: [],
+        },
+        {
+          id: "c1-m4-l3",
+          index: 12,
+          title: "Case study: a Nairobi-based pricing pivot",
+          type: "link",
+          externalUrl: "https://hbr.org/topic/pricing",
+          resources: [],
+        },
+        {
+          id: "c1-m4-l4",
+          index: 13,
+          title: "Assignment: your 90-day go-to-market plan",
+          type: "assignment",
+          assignment:
+            "Draft a one-page, 90-day plan covering your first 10 customers: where you'll find them, what you'll say, and what 'success' looks like at day 30, 60 and 90.",
+          resources: [{ name: "90-Day Plan Template.pdf", type: "PDF" }],
+        },
+      ],
+    },
+  ],
+  c2: [
+    {
+      id: "c2-m1",
+      title: "The One-Page Canvas",
+      summary: "Get your entire business logic onto a single page.",
+      lessons: [
+        {
+          id: "c2-m1-l1",
+          index: 0,
+          title: "Why investors prefer one page over 40",
+          type: "reading",
+          richText:
+            "A 40-page business plan signals effort, not clarity. Investors and partners want to see that you understand your business well enough to explain it in one page — because if you can't, you probably haven't stress-tested it enough yet. This module rebuilds the traditional business plan as a single, living canvas you can update in minutes, not weeks.",
+          resources: [{ name: "Lean Canvas Template.pdf", type: "PDF" }],
+        },
+        {
+          id: "c2-m1-l2",
+          index: 1,
+          title: "Filling in your canvas, box by box",
+          type: "video",
+          videoTitle: "Lean Business Planning — Canvas walkthrough",
+          videoDuration: "13 min",
+          resources: [{ name: "Course Slide Deck.pptx", type: "Slides" }],
+        },
+        {
+          id: "c2-m1-l3",
+          index: 2,
+          title: "Checkpoint: canvas fundamentals",
+          type: "quiz",
+          quizPrompt: "Which canvas box should typically be filled in last?",
+          quizOptions: ["Problem", "Key metrics", "Unfair advantage", "Cost structure"],
+          quizAnswerIndex: 2,
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: "c2-m2",
+      title: "Financial Basics for Planners",
+      summary: "Build numbers you can actually defend in a meeting.",
+      lessons: [
+        {
+          id: "c2-m2-l1",
+          index: 3,
+          title: "Cashflow basics for first-time founders",
+          type: "video",
+          videoTitle: "Lean Business Planning — Cashflow basics",
+          videoDuration: "12 min",
+          resources: [{ name: "Pricing Worksheet.xlsx", type: "Spreadsheet" }],
+        },
+        {
+          id: "c2-m2-l2",
+          index: 4,
+          title: "Break-even calculator template",
+          type: "pdf",
+          document: "Break-even Calculator.pdf",
+          resources: [{ name: "Break-even Calculator.pdf", type: "PDF" }],
+        },
+        {
+          id: "c2-m2-l3",
+          index: 5,
+          title: "Further reading: unit economics",
+          type: "link",
+          externalUrl: "https://a16z.com/tag/unit-economics/",
+          resources: [],
+        },
+      ],
+    },
+    {
+      id: "c2-m3",
+      title: "Pitching Your Plan",
+      summary: "Turn your canvas into a plan people fund.",
+      lessons: [
+        {
+          id: "c2-m3-l1",
+          index: 6,
+          title: "Structuring a 10-minute plan walkthrough",
+          type: "video",
+          videoTitle: "Lean Business Planning — Pitching the plan",
+          videoDuration: "10 min",
+          resources: [],
+        },
+        {
+          id: "c2-m3-l2",
+          index: 7,
+          title: "Anticipating investor questions",
+          type: "reading",
+          richText:
+            "Every reviewer asks some version of the same five questions: why this problem, why you, why now, how big could this get, and how will you make money. Draft one clear paragraph answering each before you ever present — it forces the clarity a slide deck can hide.",
+          resources: [],
+        },
+        {
+          id: "c2-m3-l3",
+          index: 8,
+          title: "Assignment: record your plan walkthrough",
+          type: "assignment",
+          assignment:
+            "Record a 5-minute video walking through your one-page plan and submit it for mentor review.",
+          resources: [{ name: "Course Slide Deck.pptx", type: "Slides" }],
+        },
+      ],
+    },
+  ],
+};
+
+export function buildModulesFromTitles(
+  course: Course,
+  titles: { title: string; summary: string }[],
+): CourseModule[] {
+  if (titles.length === 0) return getCourseModules(course);
+  const perModule = Math.max(1, Math.ceil(course.lessons / titles.length));
+  const modules: CourseModule[] = [];
+  let cursor = 0;
+  for (let m = 0; m < titles.length; m++) {
+    const start = cursor;
+    const end =
+      m === titles.length - 1 ? course.lessons : Math.min(course.lessons, start + perModule);
+    if (start >= end && start >= course.lessons) break;
+    const lessons: ModuleLesson[] = [];
+    for (let i = start; i < Math.max(end, start + 1) && i < course.lessons; i++) {
+      const lc = getLessonContent(course, i);
+      lessons.push({
+        id: `${course.id}-m${m}-l${i}`,
+        index: i,
+        title: lc.title,
+        type: i % 4 === 3 ? "reading" : "video",
+        videoTitle: lc.videoTitle,
+        videoDuration: lc.videoDuration,
+        richText: lc.assignment,
+        document: lc.document,
+        resources: lc.resources,
+      });
+    }
+    modules.push({
+      id: `${course.id}-m${m}`,
+      title: titles[m].title || `Module ${m + 1}`,
+      summary: titles[m].summary,
+      lessons,
+    });
+    cursor = end;
+  }
+  return modules;
+}
+
+export function getTotalLessons(course: Course): number {
+  const modules = course.courseModules ?? COURSE_MODULES[course.id];
+  if (modules) return modules.reduce((sum, m) => sum + m.lessons.length, 0);
+  return course.lessons;
+}
+
+export function getCourseModules(course: Course): CourseModule[] {
+  const authored = course.courseModules ?? COURSE_MODULES[course.id];
+  if (authored) return authored;
+
+  // Synthesize modules from the generic lesson generator for courses without
+  // hand-authored content, grouping the flat lesson list into even module chunks.
+  const perModule = Math.max(1, Math.ceil(course.lessons / Math.max(1, course.modules)));
+  const modules: CourseModule[] = [];
+  for (let m = 0; m < course.modules; m++) {
+    const start = m * perModule;
+    const end = Math.min(course.lessons, start + perModule);
+    if (start >= end) break;
+    const lessons: ModuleLesson[] = [];
+    for (let i = start; i < end; i++) {
+      const lc = getLessonContent(course, i);
+      lessons.push({
+        id: `${course.id}-m${m}-l${i}`,
+        index: i,
+        title: lc.title,
+        type: "video",
+        videoTitle: lc.videoTitle,
+        videoDuration: lc.videoDuration,
+        document: lc.document,
+        assignment: lc.assignment,
+        resources: lc.resources,
+      });
+    }
+    modules.push({
+      id: `${course.id}-m${m}`,
+      title: `Module ${m + 1}`,
+      summary: `Lessons ${start + 1}–${end} of ${course.title}.`,
+      lessons,
+    });
+  }
+  return modules;
+}
+
 // ---- Attendance rosters (Module 3: Bootcamps & Events) ----
 
 export interface Registrant {
@@ -865,6 +1323,9 @@ export interface CohortRecord {
   quizPassed: boolean;
   preSurveyDone: boolean;
   postSurveyDone: boolean;
+  preConfidence: number | null;
+  postConfidence: number | null;
+  satisfaction: number | null;
   attended: boolean;
   certificateIssued: boolean;
   gender: "Female" | "Male";
@@ -883,13 +1344,18 @@ function buildCohort(): CohortRecord[] {
     for (const learner of learners) {
       const progress = Math.round(rand() * 100);
       const quizPassed = progress === 100 && rand() > 0.15;
+      const preSurveyDone = progress > 0;
+      const postSurveyDone = quizPassed && rand() > 0.2;
       records.push({
         learnerName: learner,
         courseId: course.id,
         progress,
         quizPassed,
-        preSurveyDone: progress > 0,
-        postSurveyDone: quizPassed && rand() > 0.2,
+        preSurveyDone,
+        postSurveyDone,
+        preConfidence: preSurveyDone ? Math.round(1 + rand() * 2.5) : null,
+        postConfidence: postSurveyDone ? Math.round(3 + rand() * 2) : null,
+        satisfaction: postSurveyDone ? Math.round(3 + rand() * 2) : null,
         attended: rand() > 0.1,
         certificateIssued: quizPassed,
         gender: genders[Math.floor(rand() * 2)],
@@ -900,3 +1366,27 @@ function buildCohort(): CohortRecord[] {
 }
 
 export const COHORT_RECORDS: CohortRecord[] = buildCohort();
+
+export const FEEDBACK_THEMES: Record<string, { theme: string; mentions: number }[]> = {
+  c1: [
+    { theme: "Mentor support", mentions: 9 },
+    { theme: "Pricing worksheet", mentions: 7 },
+    { theme: "Wanted more live Q&A", mentions: 5 },
+    { theme: "Pacing felt right", mentions: 4 },
+  ],
+  c2: [
+    { theme: "Canvas template", mentions: 8 },
+    { theme: "Cashflow basics", mentions: 6 },
+    { theme: "Wanted more examples", mentions: 5 },
+  ],
+  c3: [
+    { theme: "Financial modeling", mentions: 10 },
+    { theme: "Mentor feedback", mentions: 6 },
+    { theme: "Too fast in places", mentions: 4 },
+  ],
+  c4: [
+    { theme: "Practical templates", mentions: 8 },
+    { theme: "Facilitator engagement", mentions: 7 },
+    { theme: "Wanted more case studies", mentions: 5 },
+  ],
+};

@@ -5,16 +5,18 @@ import { SectionTitle, Pill, Progress } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
 import {
   PROJECTS,
+  COURSES,
   KANBAN_COLUMNS,
   KANBAN_TASKS,
   type KanbanColumn,
   type KanbanTask,
 } from "@/app/mock-data";
-import { ArrowLeft, Calendar, FileText, MessageSquare, Plus } from "lucide-react";
+import { ArrowLeft, Calendar, FileText, MessageSquare, Plus, GraduationCap } from "lucide-react";
 
 export default function ProjectDetail() {
   const { id } = useParams();
   const project = PROJECTS.find((p) => p.id === id) ?? PROJECTS[0];
+  const relatedCourse = COURSES.find((c) => c.id === project.relatedCourseId);
   const [tasks, setTasks] = useState<KanbanTask[]>(KANBAN_TASKS);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [tab, setTab] = useState<"board" | "details" | "docs" | "discussion">("board");
@@ -37,6 +39,14 @@ export default function ProjectDetail() {
         </Link>
       }
     >
+      {project.imageGradient && (
+        <div
+          className={`mb-6 flex h-28 items-center justify-center rounded-lg bg-gradient-to-br text-white ${project.imageGradient}`}
+        >
+          <span className="font-display text-2xl font-bold tracking-tight">{project.name}</span>
+        </div>
+      )}
+
       <div className="card-soft mb-6 grid gap-4 p-5 md:grid-cols-4">
         <div>
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Stage</div>
@@ -58,6 +68,21 @@ export default function ProjectDetail() {
           </div>
         </div>
       </div>
+
+      {relatedCourse && (
+        <Link
+          to={`/courses/${relatedCourse.id}`}
+          className="card-soft mb-6 flex items-center gap-3 p-4 transition hover:border-gold/60"
+        >
+          <div className="grid size-9 shrink-0 place-items-center rounded-md bg-gold/15 text-gold-foreground">
+            <GraduationCap className="size-5 text-gold" />
+          </div>
+          <div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Related course / cohort</div>
+            <div className="text-sm font-medium text-navy">{relatedCourse.title}</div>
+          </div>
+        </Link>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {(

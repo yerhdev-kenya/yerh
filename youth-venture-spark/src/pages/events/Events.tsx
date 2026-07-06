@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SurveyModal } from "@/components/yerh/SurveyModal";
 import { useProgress } from "@/app/progress-context";
 import {
+  COURSES,
   EVENTS,
   MENTORS,
   PROJECTS,
@@ -74,14 +75,14 @@ export default function Events() {
               : surveyEvent.event.postSurvey) ??
             (surveyEvent.stage === "pre" ? DEFAULT_PRE_SURVEY : DEFAULT_POST_SURVEY)
           }
-          onSubmit={() => {
+          onSubmit={(answers) => {
             const ev = surveyEvent.event;
             if (surveyEvent.stage === "pre") {
-              submitEventPreSurvey(ev.id);
+              submitEventPreSurvey(ev.id, answers);
               registerEvent(ev);
               toast.success("You're registered!", { description: `See you at ${ev.name}.` });
             } else {
-              submitEventPostSurvey(ev.id);
+              submitEventPostSurvey(ev.id, answers);
               submitEventFeedback(ev);
               toast.success("Thanks for your feedback!", {
                 description: "Your certificate has been issued.",
@@ -219,16 +220,34 @@ export default function Events() {
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-3">
-            {featuredProjects.map((p) => (
-              <div key={p.id} className="card-soft p-5">
-                <div className="grid size-10 place-items-center rounded-md bg-gold text-gold-foreground">
-                  <Trophy className="size-5" />
+            {featuredProjects.map((p) => {
+              const relatedCourse = COURSES.find((c) => c.id === p.relatedCourseId);
+              return (
+                <div key={p.id} className="card-soft overflow-hidden">
+                  <div
+                    className={`flex h-24 items-center justify-center bg-gradient-to-br text-white ${p.imageGradient ?? "from-navy to-navy/70"}`}
+                  >
+                    <Trophy className="size-8" />
+                  </div>
+                  <div className="p-5">
+                    <div className="text-xs uppercase tracking-widest text-gold">{p.stage}</div>
+                    <h3 className="mt-1 font-display text-lg font-semibold text-navy">{p.name}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
+                    <div className="mt-3 text-xs text-muted-foreground">
+                      Team: <span className="text-navy">{p.team.join(", ")}</span>
+                    </div>
+                    {relatedCourse && (
+                      <Link
+                        to={`/courses/${relatedCourse.id}`}
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-navy hover:underline"
+                      >
+                        From cohort: {relatedCourse.title}
+                      </Link>
+                    )}
+                  </div>
                 </div>
-                <div className="mt-4 text-xs uppercase tracking-widest text-gold">{p.stage}</div>
-                <h3 className="mt-1 font-display text-lg font-semibold text-navy">{p.name}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
