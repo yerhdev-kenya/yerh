@@ -98,7 +98,7 @@ export default function ComplementorDashboard() {
               <PremiumCard key={opp.id} className="flex flex-col p-6 lg:p-8 border-border/60 shadow-sm">
                 <div className="flex justify-between items-start gap-4 mb-5">
                   <div className="flex-1 min-w-0">
-                    <Pill className="mb-3 bg-navy/5 text-navy font-semibold">{opp.type}</Pill>
+                    <Pill className="mb-3 bg-slate-100 text-navy font-semibold">{opp.type}</Pill>
                     <h4 className="font-display text-xl font-bold text-navy leading-tight break-words">{opp.title}</h4>
                   </div>
                   <div className={`shrink-0 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-sm ${opp.status === "Open" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
@@ -112,10 +112,10 @@ export default function ComplementorDashboard() {
                 </div>
                 
                 <div className="mt-auto pt-5 border-t border-border flex justify-between items-center">
-                  <div className="text-sm font-bold text-navy bg-navy/5 px-3 py-1 rounded-full">
+                  <div className="text-sm font-bold text-navy bg-slate-100 px-3 py-1 rounded-full">
                     {APPLICATIONS.filter(a => a.opportunityId === opp.id).length} Applicants
                   </div>
-                  <Button variant="outline" size="sm" className="font-semibold hover:bg-navy/5" onClick={() => setActiveTab("applications")}>
+                  <Button variant="outline" size="sm" className="font-semibold hover:bg-slate-100" onClick={() => setActiveTab("applications")}>
                     View Candidates
                   </Button>
                 </div>

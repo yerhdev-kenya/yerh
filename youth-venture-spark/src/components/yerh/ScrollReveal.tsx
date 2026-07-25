@@ -27,12 +27,14 @@ export function ScrollReveal({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsVisible(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
       },
       {
         root: null,
-        rootMargin: "0px 0px -10% 0px", // Trigger slightly before it completely enters
-        threshold: 0.1,
+        rootMargin: "50px", // Trigger slightly before it completely enters, works better on mobile
+        threshold: 0,
       }
     );
 
