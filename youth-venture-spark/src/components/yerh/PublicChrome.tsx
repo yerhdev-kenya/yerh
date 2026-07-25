@@ -9,15 +9,15 @@ export function PublicNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-full items-center justify-between px-4 py-3 lg:px-8">
-        <div className="flex shrink-0">
+      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between px-4 py-3 lg:px-8">
+        <div className="flex shrink-0 mr-4">
           <Link to="/" className="group inline-block">
-            <Logo size={55} />
+            <Logo size={45} />
           </Link>
         </div>
         
         {/* Desktop Nav */}
-        <nav className="hidden items-center justify-center gap-4 lg:gap-8 px-4 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap">
+        <nav className="hidden flex-1 items-center justify-center gap-4 lg:gap-6 px-2 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap overflow-hidden">
           <a href="/#about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About</a>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
           <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
@@ -26,14 +26,14 @@ export function PublicNav() {
           <Link to="/register" className="transition-all duration-300 text-gold hover:text-gold/80 hover:scale-110 inline-block font-bold">For Investors</Link>
         </nav>
         
-        <div className="hidden shrink-0 items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:flex ml-4">
           <Link to="/login">
-            <Button variant="ghost" className="text-base font-medium px-5 py-5 hover:bg-navy/5">
+            <Button variant="ghost" className="text-sm font-medium px-3 py-2 hover:bg-navy/5">
               Sign in
             </Button>
           </Link>
           <Link to="/register" className="relative group animate-[heartbeat_2.5s_ease-in-out_infinite]">
-            <Button className="bg-gold text-navy text-base font-bold px-7 py-5 hover:bg-gold/90 transition-all hover:scale-105 shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.7)]">
+            <Button className="bg-gold text-navy text-sm font-bold px-5 py-2 hover:bg-gold/90 transition-all hover:scale-105 shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.7)]">
               Join YERH
             </Button>
           </Link>
