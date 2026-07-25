@@ -6,6 +6,7 @@ import { Logo } from "@/components/yerh/Logo";
 import { Globe, Users, Trophy } from "lucide-react";
 import { useCms } from "@/app/CmsContext";
 import { DynamicSectionRenderer } from "@/components/yerh/DynamicSectionRenderer";
+import { TeamSection } from "@/components/yerh/TeamSection";
 
 export default function AboutUs() {
   const { data } = useCms();
@@ -80,6 +81,8 @@ export default function AboutUs() {
           </div>
         </div>
       </section>
+
+      <TeamSection />
 
       <DynamicSectionRenderer targetPage="about" />
 
