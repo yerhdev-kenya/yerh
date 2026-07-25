@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import logoAsset from "@/assets/yerh-logo (2).png";
 import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { Pill, PremiumCard, DynamicActionButton } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -144,7 +145,7 @@ export default function Landing() {
               <div className="absolute inset-4 rounded-3xl bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] shadow-elevated" />
               <div className="absolute inset-8 grid place-items-center">
                 <img
-                  src="/src/assets/yerh-logo (2).png"
+                  src={logoAsset}
                   alt="YERH"
                   className="h-full w-full object-contain p-6"
                 />
