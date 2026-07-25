@@ -263,3 +263,4 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
 ])
 WHERE r.name = 'platform_admin'
 ON CONFLICT DO NOTHING;
+
