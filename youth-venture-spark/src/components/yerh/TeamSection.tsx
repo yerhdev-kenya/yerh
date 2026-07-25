@@ -120,8 +120,8 @@ export function TeamSection() {
 
         {/* Tree Structure Container */}
         <div className="relative">
-          {/* Central Animated Trunk Line */}
-          <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-transparent via-gold/40 to-transparent -translate-x-1/2 rounded-full hidden sm:block animate-pulse duration-1000" />
+          {/* Central Animated Trunk Line (Always Visible) */}
+          <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 rounded-full hidden sm:block z-0" />
 
           <div className="space-y-32">
             {TIERS.map((tier, tierIdx) => (
@@ -132,12 +132,12 @@ export function TeamSection() {
                   <div className="size-2 bg-navy rounded-full animate-pulse" />
                 </div>
 
-                <ScrollReveal>
+                <ScrollReveal distance="60px" duration={1000}>
                   <div className="flex flex-col items-start sm:items-center text-center mb-16 relative">
                     {/* Header connecting line for desktop */}
-                    <div className="hidden md:block absolute top-1/2 left-1/2 w-32 h-[1px] bg-gold/30 -translate-x-1/2 -translate-y-1/2 -z-10" />
+                    <div className="hidden md:block absolute top-1/2 left-1/2 w-32 h-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 -translate-y-1/2 -z-10" />
                     
-                    <div className="bg-white px-8 py-4 rounded-2xl shadow-elevated border border-border/50 inline-flex flex-col items-center">
+                    <div className="bg-white px-8 py-4 rounded-2xl shadow-elevated border border-gold/50 inline-flex flex-col items-center">
                       <div className="size-14 rounded-2xl bg-gradient-to-br from-navy to-[#004466] flex items-center justify-center text-white mb-4 shadow-lg transform -translate-y-8 absolute">
                         <tier.icon className="size-7" />
                       </div>
@@ -161,14 +161,14 @@ export function TeamSection() {
                       : "md:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto"
                 }`}>
                   {tier.members.map((member, idx) => (
-                    <ScrollReveal key={idx} delay={idx * 150} direction="up" className="relative group">
+                    <ScrollReveal key={idx} delay={idx * 200} distance="80px" duration={1000} direction="up" className="relative group">
                       
                       {/* Branching lines connecting cards to trunk (desktop only) */}
                       {tier.members.length > 1 && (
-                        <div className="hidden md:block absolute top-8 left-1/2 w-full h-[1px] bg-border/40 -z-10 -translate-x-1/2" />
+                        <div className="hidden md:block absolute top-28 left-1/2 w-full h-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -z-10 -translate-x-1/2" />
                       )}
 
-                      <PremiumCard className={`h-full relative overflow-hidden bg-white hover:border-gold/30 hover:shadow-[0_20px_40px_-15px_rgba(212,175,55,0.15)] hover:-translate-y-2 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] p-6 flex flex-col items-center text-center ${tier.members.length === 1 ? 'md:flex-row md:text-left md:p-10 gap-8' : ''}`}>
+                      <PremiumCard className={`h-full relative overflow-hidden bg-white hover:border-gold hover:shadow-[0_20px_40px_-15px_rgba(212,175,55,0.3)] hover:-translate-y-3 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] p-6 flex flex-col items-center text-center ${tier.members.length === 1 ? 'md:flex-row md:text-left md:p-10 gap-8' : ''}`}>
                         
                         {/* Avatar */}
                         <div className={`relative shrink-0 overflow-hidden rounded-full bg-muted shadow-lg ${tier.members.length === 1 ? "size-40 md:size-56" : "size-32 mb-6"}`}>
