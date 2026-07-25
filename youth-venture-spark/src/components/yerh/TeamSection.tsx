@@ -121,21 +121,21 @@ export function TeamSection() {
         {/* Tree Structure Container */}
         <div className="relative">
           {/* Central Animated Trunk Line (Always Visible) */}
-          <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 rounded-full hidden sm:block z-0" />
+          <div className="absolute left-1/2 top-0 bottom-0 w-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 rounded-full z-0" />
 
           <div className="space-y-32">
             {TIERS.map((tier, tierIdx) => (
               <div key={tierIdx} className="relative z-10">
                 
                 {/* Node Connection Point (The glowing dot on the trunk) */}
-                <div className="absolute left-8 md:left-1/2 -top-12 size-6 rounded-full bg-surface border-4 border-gold shadow-[0_0_30px_rgba(212,175,55,0.5)] -translate-x-1/2 z-20 hidden sm:flex items-center justify-center transition-transform duration-700 hover:scale-125">
+                <div className="absolute left-1/2 -top-12 size-6 rounded-full bg-surface border-4 border-gold shadow-[0_0_30px_rgba(212,175,55,0.5)] -translate-x-1/2 z-20 flex items-center justify-center transition-transform duration-700 hover:scale-125">
                   <div className="size-2 bg-navy rounded-full animate-pulse" />
                 </div>
 
                 <ScrollReveal distance="60px" duration={1000}>
                   <div className="flex flex-col items-start sm:items-center text-center mb-16 relative">
-                    {/* Header connecting line for desktop */}
-                    <div className="hidden md:block absolute top-1/2 left-1/2 w-32 h-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 -translate-y-1/2 -z-10" />
+                    {/* Header connecting line */}
+                    <div className="absolute top-1/2 left-1/2 w-16 md:w-32 h-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 -translate-y-1/2 -z-10" />
                     
                     <div className="bg-white px-8 py-4 rounded-2xl shadow-elevated border border-gold/50 inline-flex flex-col items-center">
                       <div className="size-14 rounded-2xl bg-gradient-to-br from-navy to-[#004466] flex items-center justify-center text-white mb-4 shadow-lg transform -translate-y-8 absolute">
