@@ -6,7 +6,10 @@ import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { useCms } from "@/app/CmsContext";
 import { DynamicSectionRenderer } from "@/components/yerh/DynamicSectionRenderer";
 import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA, PRODUCTS } from "@/app/mock-data";
-
+import { TrendingNetworkPreview } from "@/components/landing/TrendingNetworkPreview";
+import { LiveFeedTicker } from "@/components/landing/LiveFeedTicker";
+import { HeroFloatingAvatars } from "@/components/landing/HeroFloatingAvatars";
+import { CommunityPulseDrawer } from "@/components/landing/CommunityPulseDrawer";
 import {
   GraduationCap,
   Users,
@@ -171,6 +174,7 @@ export default function Landing() {
                   </div>
                 );
               })}
+              <HeroFloatingAvatars />
             </div>
           </div>
         </div>
@@ -263,6 +267,9 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* ═══════════════════ TRENDING NETWORK PREVIEW ═══════════════════ */}
+      <TrendingNetworkPreview />
 
       {/* ═══════════════════ HOW IT WORKS ═══════════════════ */}
         <section id="how" className="border-t border-border bg-surface/30">
@@ -575,7 +582,9 @@ export default function Landing() {
 
       <DynamicSectionRenderer targetPage="landing" />
 
+      <LiveFeedTicker />
       <PublicFooter />
+      <CommunityPulseDrawer />
 
       {/* Float animation keyframes */}
       <style>{`
