@@ -92,12 +92,12 @@ export default function AdminAnalytics() {
           <div className="h-72">
             <ResponsiveContainer>
               <BarChart data={monthly}>
-                <CartesianGrid stroke="oklch(0.92 0.01 255)" strokeDasharray="4 4" />
-                <XAxis dataKey="m" stroke="oklch(0.5 0.03 258)" fontSize={12} />
-                <YAxis stroke="oklch(0.5 0.03 258)" fontSize={12} />
+                <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
+                <XAxis dataKey="m" stroke="#6b6b80" fontSize={12} />
+                <YAxis stroke="#6b6b80" fontSize={12} />
                 <Tooltip />
-                <Bar dataKey="users" fill="oklch(0.24 0.08 264)" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="courses" fill="oklch(0.74 0.13 78)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="users" fill="#02112C" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="courses" fill="#D4AF37" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -108,16 +108,16 @@ export default function AdminAnalytics() {
           <div className="h-72">
             <ResponsiveContainer>
               <LineChart data={revenue}>
-                <CartesianGrid stroke="oklch(0.92 0.01 255)" strokeDasharray="4 4" />
-                <XAxis dataKey="m" fontSize={12} stroke="oklch(0.5 0.03 258)" />
-                <YAxis fontSize={12} stroke="oklch(0.5 0.03 258)" />
+                <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
+                <XAxis dataKey="m" fontSize={12} stroke="#6b6b80" />
+                <YAxis fontSize={12} stroke="#6b6b80" />
                 <Tooltip />
                 <Line
                   type="monotone"
                   dataKey="v"
-                  stroke="oklch(0.74 0.13 78)"
+                  stroke="#D4AF37"
                   strokeWidth={3}
-                  dot={{ r: 4, fill: "oklch(0.24 0.08 264)" }}
+                  dot={{ r: 4, fill: "#02112C" }}
                 />
               </LineChart>
             </ResponsiveContainer>

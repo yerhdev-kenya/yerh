@@ -185,7 +185,7 @@ export default function AuthScreen() {
           <div className={`bg-navy relative left-0 h-full w-[200%] transform transition-transform duration-700 ease-in-out ${isLogin ? '-translate-x-1/2' : 'translate-x-0'}`}>
             
             {/* Background gradient pattern */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.74_0.13_78_/_0.2),transparent_60%)] pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(212,175,55,0.2),transparent_60%)] pointer-events-none" />
             
             {/* Overlay Left Panel (Welcome Back - visible when on Sign Up mode) */}
             <div className={`absolute w-1/2 h-full flex flex-col items-center justify-center px-16 text-center text-white transition-transform duration-700 ease-in-out ${!isLogin ? 'translate-x-0 opacity-100' : '-translate-x-[20%] opacity-0 pointer-events-none'}`}>

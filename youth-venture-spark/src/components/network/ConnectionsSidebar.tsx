@@ -72,7 +72,7 @@ export function ConnectionsSidebar() {
       </div>
 
       {/* Partners / Complementors */}
-      <div className="bg-gradient-to-br from-navy to-[oklch(0.18_0.07_264)] rounded-2xl shadow-md overflow-hidden text-white p-6 relative">
+      <div className="bg-gradient-to-br from-navy to-[#0a1628] rounded-2xl shadow-md overflow-hidden text-white p-6 relative">
         <div className="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full blur-2xl -mr-10 -mt-10" />
         <Handshake className="w-8 h-8 text-gold mb-4" />
         <h3 className="font-display font-bold text-lg mb-2">Looking for Funding?</h3>

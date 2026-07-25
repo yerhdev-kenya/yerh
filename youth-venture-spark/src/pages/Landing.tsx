@@ -142,7 +142,7 @@ export default function Landing() {
           {/* Right column — hero visual */}
           <div className="relative hidden lg:block">
             <div className="relative mx-auto aspect-square w-full max-w-md">
-              <div className="absolute inset-4 rounded-3xl bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] shadow-elevated" />
+              <div className="absolute inset-4 rounded-3xl bg-gradient-to-br from-navy via-navy to-[#0a1628] shadow-elevated" />
               <div className="absolute inset-8 grid place-items-center">
                 <img
                   src={logoAsset}
@@ -525,7 +525,7 @@ export default function Landing() {
 
       {/* ═══════════════════ CTA ═══════════════════ */}
       <ScrollReveal>
-      <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[oklch(0.18_0.07_264)] text-navy-foreground">
+      <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[#0a1628] text-navy-foreground">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5" />
         
         <div className="relative mx-auto max-w-5xl px-4 py-24 text-center lg:px-8">
