@@ -9,13 +9,15 @@ export function PublicNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-full items-center justify-between px-4 py-3 lg:px-6">
-        <Link to="/" className="group inline-block">
-          <Logo size={55} />
-        </Link>
+      <div className="mx-auto flex h-20 w-full max-w-full items-center justify-between px-4 py-3 lg:px-8">
+        <div className="flex shrink-0">
+          <Link to="/" className="group inline-block">
+            <Logo size={55} />
+          </Link>
+        </div>
         
         {/* Desktop Nav */}
-        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 h-20 items-center gap-8 lg:gap-12 px-10 lg:px-16 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap">
+        <nav className="hidden items-center justify-center gap-4 lg:gap-8 px-4 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap">
           <a href="/#about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About</a>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
           <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
@@ -24,7 +26,7 @@ export function PublicNav() {
           <Link to="/register" className="transition-all duration-300 text-gold hover:text-gold/80 hover:scale-110 inline-block font-bold">For Investors</Link>
         </nav>
         
-        <div className="hidden items-center gap-4 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           <Link to="/login">
             <Button variant="ghost" className="text-base font-medium px-5 py-5 hover:bg-navy/5">
               Sign in
