@@ -895,7 +895,7 @@ export const ENTREPRENEUR_CATEGORIES = [
   "Agripreneur",
 ];
 
-export const AGE_GROUPS = ["16-20", "21-25", "26-30", "31-35"];
+export const AGE_GROUPS = ["18-24", "25-30", "31-35", "above_35"];
 
 
 /* ------------------------------------------------------------------ */
