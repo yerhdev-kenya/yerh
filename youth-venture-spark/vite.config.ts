@@ -9,5 +9,6 @@ export default defineConfig({
     host: "::",
     port: 8080,
     strictPort: true,
+    allowedHosts: true,
   },
 });

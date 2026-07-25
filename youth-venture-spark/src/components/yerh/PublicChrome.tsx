@@ -14,8 +14,8 @@ export function PublicNav() {
           <Logo size={55} />
         </Link>
         
-        {/* Desktop Nav (iPhone Notch Style) */}
-        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 h-20 items-center gap-8 lg:gap-12 bg-navy px-10 lg:px-16 rounded-b-[2.5rem] shadow-[0_10px_30px_rgba(26,42,82,0.3)] text-sm font-semibold text-white/90 md:flex z-50 whitespace-nowrap">
+        {/* Desktop Nav */}
+        <nav className="hidden absolute top-0 left-1/2 -translate-x-1/2 h-20 items-center gap-8 lg:gap-12 px-10 lg:px-16 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap">
           <a href="/#about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About</a>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
           <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
