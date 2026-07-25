@@ -123,7 +123,7 @@ export function TeamSection() {
           {/* Central Animated Trunk Line (Always Visible) */}
           <div className="absolute left-1/2 top-0 bottom-0 w-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 rounded-full z-0" />
 
-          <div className="space-y-32">
+          <div className="space-y-64">
             {TIERS.map((tier, tierIdx) => (
               <div key={tierIdx} className="relative z-10">
                 
