@@ -9,7 +9,11 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:push": "npx supabase db push",
+    "db:reset": "npx supabase db reset",
+    "db:seed": "npx supabase seed --local",
+    "db:seed:remote": "npx supabase seed --linked"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
