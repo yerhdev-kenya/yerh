@@ -1,7 +1,28 @@
 import { AppShell } from "@/components/yerh/AppShell";
 import { StatCard, SectionTitle } from "@/components/yerh/ui-bits";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend } from "recharts";
-import { Users, GraduationCap, FolderKanban, ShoppingBag, TrendingUp, Calendar } from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+} from "recharts";
+import {
+  Users,
+  GraduationCap,
+  FolderKanban,
+  ShoppingBag,
+  TrendingUp,
+  Calendar,
+} from "lucide-react";
 
 const monthly = [
   { m: "Jan", users: 240, courses: 180 },
@@ -35,11 +56,33 @@ export default function AdminAnalytics() {
   return (
     <AppShell title="Admin · Analytics" subtitle="Platform-wide performance and growth.">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <StatCard label="Total users" value="12,480" hint="+8.2% MoM" icon={<Users className="size-5" />} accent />
-        <StatCard label="Active entrepreneurs" value="4,210" icon={<TrendingUp className="size-5" />} />
-        <StatCard label="Courses completed" value="6,940" icon={<GraduationCap className="size-5" />} />
-        <StatCard label="Projects created" value="1,002" icon={<FolderKanban className="size-5" />} />
-        <StatCard label="Marketplace listings" value="384" icon={<ShoppingBag className="size-5" />} />
+        <StatCard
+          label="Total users"
+          value="12,480"
+          hint="+8.2% MoM"
+          icon={<Users className="size-5" />}
+          accent
+        />
+        <StatCard
+          label="Active entrepreneurs"
+          value="4,210"
+          icon={<TrendingUp className="size-5" />}
+        />
+        <StatCard
+          label="Courses completed"
+          value="6,940"
+          icon={<GraduationCap className="size-5" />}
+        />
+        <StatCard
+          label="Projects created"
+          value="1,002"
+          icon={<FolderKanban className="size-5" />}
+        />
+        <StatCard
+          label="Marketplace listings"
+          value="384"
+          icon={<ShoppingBag className="size-5" />}
+        />
         <StatCard label="Sessions delivered" value="2,160" icon={<Calendar className="size-5" />} />
       </div>
 
@@ -69,7 +112,13 @@ export default function AdminAnalytics() {
                 <XAxis dataKey="m" fontSize={12} stroke="oklch(0.5 0.03 258)" />
                 <YAxis fontSize={12} stroke="oklch(0.5 0.03 258)" />
                 <Tooltip />
-                <Line type="monotone" dataKey="v" stroke="oklch(0.74 0.13 78)" strokeWidth={3} dot={{ r: 4, fill: "oklch(0.24 0.08 264)" }} />
+                <Line
+                  type="monotone"
+                  dataKey="v"
+                  stroke="oklch(0.74 0.13 78)"
+                  strokeWidth={3}
+                  dot={{ r: 4, fill: "oklch(0.24 0.08 264)" }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -81,7 +130,9 @@ export default function AdminAnalytics() {
             <ResponsiveContainer>
               <PieChart>
                 <Pie data={projectsByStage} dataKey="value" nameKey="name" outerRadius={100} label>
-                  {projectsByStage.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
+                  {projectsByStage.map((_, i) => (
+                    <Cell key={i} fill={PIE_COLORS[i]} />
+                  ))}
                 </Pie>
                 <Legend />
                 <Tooltip />

@@ -7,7 +7,9 @@ export default function NotFound() {
       <div>
         <div className="font-display text-7xl font-bold text-navy">404</div>
         <p className="mt-2 text-muted-foreground">This page hasn't been built yet.</p>
-        <Link to="/" className="mt-6 inline-block"><Button className="bg-navy text-navy-foreground hover:bg-navy/90">Back home</Button></Link>
+        <Link to="/" className="mt-6 inline-block">
+          <Button className="bg-navy text-navy-foreground hover:bg-navy/90">Back home</Button>
+        </Link>
       </div>
     </div>
   );

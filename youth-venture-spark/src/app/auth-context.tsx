@@ -42,7 +42,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const signIn: AuthCtx["signIn"] = (email, role = "entrepreneur") => {
-    const name = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const name = email
+      .split("@")[0]
+      .replace(/[._-]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
     const u: MockUser = {
       id: crypto.randomUUID(),
       email,
@@ -55,8 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = () => setUser(null);
-  const updateUser: AuthCtx["updateUser"] = (patch) =>
-    setUser((u) => (u ? { ...u, ...patch } : u));
+  const updateUser: AuthCtx["updateUser"] = (patch) => setUser((u) => (u ? { ...u, ...patch } : u));
 
   return <Ctx.Provider value={{ user, signIn, signOut, updateUser }}>{children}</Ctx.Provider>;
 }
