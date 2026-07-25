@@ -397,18 +397,18 @@ export default function Landing() {
                 {/* Background Base */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${product.imageGradient || 'from-navy to-navy/80'}`} />
                 
-                {/* Simulated Video Overlay (Only visible on hover) */}
-                <div className="absolute inset-0 bg-navy opacity-0 group-hover:opacity-100 transition-opacity duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex items-center justify-center overflow-hidden">
+                {/* Image Overlay */}
+                <div className="absolute inset-0 bg-navy z-10 flex items-center justify-center overflow-hidden">
                    <img 
                      src={`https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1000&auto=format&fit=crop&sig=${idx}`} 
                      alt="Video Placeholder"
-                     className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay scale-100 group-hover:scale-110 transition-transform duration-[15s] ease-linear"
+                     className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-60 mix-blend-overlay scale-100 group-hover:scale-110 transition-all duration-[8s] ease-linear"
                    />
-                   <div className="absolute inset-0 bg-black/40" />
+                   <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors duration-500" />
                    
                    {/* Play button icon in center */}
-                   <div className="size-20 rounded-full border border-white/30 bg-white/10 backdrop-blur-md flex items-center justify-center z-20 group-hover:scale-100 scale-50 opacity-0 group-hover:opacity-100 transition-all duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] delay-150">
-                      <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[16px] border-l-white border-b-[10px] border-b-transparent ml-1" />
+                   <div className="size-16 md:size-20 rounded-full border border-white/30 bg-white/10 backdrop-blur-md flex items-center justify-center z-20 group-hover:scale-110 transition-all duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
+                      <div className="w-0 h-0 border-t-[8px] md:border-t-[10px] border-t-transparent border-l-[12px] md:border-l-[16px] border-l-white border-b-[8px] md:border-b-[10px] border-b-transparent ml-1" />
                    </div>
                 </div>
 
