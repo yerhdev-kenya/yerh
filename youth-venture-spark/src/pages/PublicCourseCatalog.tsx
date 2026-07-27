@@ -29,7 +29,7 @@ export default function PublicCourseCatalog() {
               </Link>
             </div>
             <h1 className="text-center font-display text-2xl font-bold tracking-tight md:text-4xl max-w-4xl mx-auto leading-relaxed">
-              Explore our comprehensive 40-module learning path. From validating your first idea to securing venture capital, we provide the exact blueprint needed to succeed in the African market.
+              Explore our 40-module learning path to build and scale your venture.
             </h1>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/register">
