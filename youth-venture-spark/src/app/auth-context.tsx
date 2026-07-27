@@ -1,66 +1,168 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/client";
 
 export type UserRole = "entrepreneur" | "mentor" | "admin" | "complementor";
 
-export interface MockUser {
+export interface AppUser {
   id: string;
   name: string;
   email: string;
   role: UserRole;
-  avatar?: string;
-  category?: string;
-  institution?: string;
-  ageGroup?: string;
+  onboarded: boolean;
+}
+
+interface ProfilePatch {
+  full_name?: string;
   phone?: string;
+  age_range?: string;
   onboarded?: boolean;
 }
 
 interface AuthCtx {
-  user: MockUser | null;
-  signIn: (email: string, role?: UserRole) => MockUser;
-  signOut: () => void;
-  updateUser: (patch: Partial<MockUser>) => void;
+  user: AppUser | null;
+  loading: boolean;
+  signInWithPassword: (email: string, password: string) => Promise<AppUser>;
+  signUpWithPassword: (email: string, password: string, fullName: string) => Promise<AppUser | null>;
+  signInWithGoogle: () => Promise<void>;
+  signOut: () => Promise<void>;
+  updateProfile: (patch: ProfilePatch) => Promise<void>;
 }
 
+// Maps the app's simplified role to the seeded `roles.name` values (see supabase/seed.sql).
+const DB_TO_ROLE: Record<string, UserRole> = {
+  youth_entrepreneur: "entrepreneur",
+  incubation_participant: "entrepreneur",
+  guest_public: "entrepreneur",
+  mentor: "mentor",
+  complementor: "complementor",
+  platform_admin: "admin",
+  moderator: "admin",
+  me_officer: "admin",
+  trainer_facilitator: "admin",
+};
+
 const Ctx = createContext<AuthCtx | null>(null);
-const KEY = "yerh_user_v1";
+
+async function loadAppUser(session: Session): Promise<AppUser> {
+  const [{ data: profile }, { data: roleRows }] = await Promise.all([
+    supabase.from("profiles").select("full_name, onboarded").eq("id", session.user.id).single(),
+    supabase
+      .from("user_roles")
+      .select("roles(name)")
+      .eq("user_id", session.user.id)
+      .returns<{ roles: { name: string } | null }[]>(),
+  ]);
+
+  const dbRoleName = roleRows?.[0]?.roles?.name;
+
+  return {
+    id: session.user.id,
+    email: session.user.email ?? "",
+    name: profile?.full_name ?? session.user.email ?? "YERH Member",
+    role: DB_TO_ROLE[dbRoleName ?? ""] ?? "entrepreneur",
+    onboarded: profile?.onboarded ?? false,
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<MockUser | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = localStorage.getItem(KEY);
-      return raw ? (JSON.parse(raw) as MockUser) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user) localStorage.setItem(KEY, JSON.stringify(user));
-    else localStorage.removeItem(KEY);
-  }, [user]);
+    let active = true;
 
-  const signIn: AuthCtx["signIn"] = (email, role = "entrepreneur") => {
-    const name = email
-      .split("@")[0]
-      .replace(/[._-]+/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-    const u: MockUser = {
-      id: crypto.randomUUID(),
-      email,
-      name: name || "YERH Member",
-      role,
-      onboarded: true,
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      const appUser = session ? await loadAppUser(session) : null;
+      if (active) {
+        setUser(appUser);
+        setLoading(false);
+      }
+    });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const appUser = session ? await loadAppUser(session) : null;
+      if (active) setUser(appUser);
+    });
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
     };
-    setUser(u);
-    return u;
+  }, []);
+
+  const signInWithPassword: AuthCtx["signInWithPassword"] = async (email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    const appUser = await loadAppUser(data.session);
+    setUser(appUser);
+    return appUser;
   };
 
-  const signOut = () => setUser(null);
-  const updateUser: AuthCtx["updateUser"] = (patch) => setUser((u) => (u ? { ...u, ...patch } : u));
+  const signUpWithPassword: AuthCtx["signUpWithPassword"] = async (email, password, fullName) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } },
+    });
+    if (error) throw error;
+    if (!data.session) return null; // email confirmation required
+    const appUser = await loadAppUser(data.session);
+    setUser(appUser);
+    return appUser;
+  };
 
-  return <Ctx.Provider value={{ user, signIn, signOut, updateUser }}>{children}</Ctx.Provider>;
+  const signInWithGoogle: AuthCtx["signInWithGoogle"] = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/onboarding` },
+    });
+    if (error) throw error;
+  };
+
+  const signOut: AuthCtx["signOut"] = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+  };
+
+  const updateProfile: AuthCtx["updateProfile"] = async (patch) => {
+    // Resolve the current user from Supabase directly rather than the `user` state
+    // closure, which can still be stale (e.g. right after signUpWithPassword resolves
+    // but before this component re-renders with the freshly-set user).
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    if (!authUser) return;
+
+    const { error } = await supabase.from("profiles").update(patch).eq("id", authUser.id);
+    if (error) throw error;
+
+    setUser((u) =>
+      u
+        ? {
+            ...u,
+            name: patch.full_name ?? u.name,
+            onboarded: patch.onboarded ?? u.onboarded,
+          }
+        : u,
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="size-10 animate-pulse rounded-full bg-gold" />
+      </div>
+    );
+  }
+
+  return (
+    <Ctx.Provider
+      value={{ user, loading, signInWithPassword, signUpWithPassword, signInWithGoogle, signOut, updateProfile }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth() {

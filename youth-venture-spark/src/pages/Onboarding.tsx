@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "@/app/auth-context";
+import { useAuth, type UserRole } from "@/app/auth-context";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/yerh/ui-bits";
@@ -31,12 +31,24 @@ const GOALS = [
   "Find a mentor",
 ];
 
+const ROLE_HOME: Record<UserRole, string> = {
+  admin: "/admin/analytics",
+  mentor: "/mentor",
+  complementor: "/complementor",
+  entrepreneur: "/dashboard",
+};
+
 export default function Onboarding() {
-  const { updateUser, user } = useAuth();
+  const { updateProfile, user } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [interests, setInterests] = useState<string[]>([]);
   const [goals, setGoals] = useState<string[]>([]);
+
+  // Returning users (e.g. Google OAuth) who already finished onboarding shouldn't see the wizard again.
+  useEffect(() => {
+    if (user?.onboarded) navigate(ROLE_HOME[user.role], { replace: true });
+  }, [user, navigate]);
 
   const toggle = (arr: string[], set: (s: string[]) => void, v: string) =>
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -44,14 +56,8 @@ export default function Onboarding() {
   function next() {
     if (step < STEPS.length - 1) setStep(step + 1);
     else {
-      updateUser({ onboarded: true });
-      navigate(
-        user?.role === "admin"
-          ? "/admin/analytics"
-          : user?.role === "mentor"
-            ? "/mentor"
-            : "/dashboard",
-      );
+      updateProfile({ onboarded: true }).catch(() => {});
+      navigate(user ? ROLE_HOME[user.role] : "/dashboard");
     }
   }
 
