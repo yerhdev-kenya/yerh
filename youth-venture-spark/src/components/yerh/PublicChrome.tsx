@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
-import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram, Phone, Mail, ArrowRight } from "lucide-react";
+import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram, Phone, Mail, ArrowRight, MessageSquare } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
 
 export function PublicNav() {
@@ -29,6 +29,24 @@ export function PublicNav() {
         </nav>
         
         <div className="hidden shrink-0 items-center gap-2 md:flex ml-4">
+          <div className="relative group/phone cursor-pointer flex items-center h-full mr-1">
+            <div className="flex items-center justify-center size-11 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
+              <Phone className="size-5 stroke-[1.5]" />
+            </div>
+            
+            <div className="absolute right-0 top-full mt-2 w-14 rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover/phone:opacity-100 group-hover/phone:visible transition-all duration-300 translate-y-2 group-hover/phone:translate-y-0 z-50 overflow-hidden flex flex-col items-center py-2 gap-2">
+              <a href="https://wa.me/254768980297" target="_blank" rel="noreferrer" className="p-2 rounded-full text-navy hover:bg-[#25D366] hover:text-white transition-all" title="WhatsApp">
+                <Phone className="size-5" />
+              </a>
+              <a href="mailto:yerhdev@gmail.com" className="p-2 rounded-full text-navy hover:bg-gold hover:text-white transition-all" title="Email Us">
+                <Mail className="size-5" />
+              </a>
+              <a href="sms:+254768980297" className="p-2 rounded-full text-navy hover:bg-blue-500 hover:text-white transition-all" title="SMS">
+                <MessageSquare className="size-5" />
+              </a>
+            </div>
+          </div>
+
           <div className="relative group cursor-pointer flex items-center h-full">
             {user ? (
               <div className="flex items-center justify-center size-11 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/10 hover:bg-navy/20 overflow-hidden shadow-sm">
@@ -41,7 +59,7 @@ export function PublicNav() {
             ) : (
               <Link to="/login" className="flex items-center justify-center h-11 px-1.5 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
                 <UserCircle className="size-8 stroke-[1.5] shrink-0" />
-                <span className="max-w-0 opacity-0 ml-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1 font-bold text-sm uppercase tracking-wide">
+                <span className="max-w-0 opacity-0 ml-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1 font-bold text-sm uppercase tracking-wide text-navy" style={{ textShadow: '0 0 8px rgba(212,175,55,0.7)' }}>
                   SIGN
                 </span>
               </Link>
@@ -59,10 +77,6 @@ export function PublicNav() {
                     <LayoutDashboard className="size-4" />
                     Dashboard
                   </Link>
-                  <Link to="/contact" className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors">
-                    <Mail className="size-4" />
-                    Contact Us
-                  </Link>
                   <button onClick={signOut} className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors text-left w-full">
                     <LogOut className="size-4" />
                     Sign Out
@@ -70,11 +84,6 @@ export function PublicNav() {
                 </div>
               ) : (
                 <div className="flex flex-col p-2 gap-1">
-                  <Link to="/contact" className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors">
-                    <Mail className="size-4" />
-                    Contact Us
-                  </Link>
-                  <div className="h-px bg-border my-1"></div>
                   <Link to="/login" className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors">
                     Sign In
                   </Link>
