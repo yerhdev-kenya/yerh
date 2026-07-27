@@ -1,6 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/client";
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 
 export type UserRole = "entrepreneur" | "mentor" | "admin" | "complementor";
 
@@ -10,6 +8,7 @@ export interface AppUser {
   email: string;
   role: UserRole;
   onboarded: boolean;
+  avatar_url?: string;
 }
 
 interface ProfilePatch {
@@ -29,144 +28,67 @@ interface AuthCtx {
   updateProfile: (patch: ProfilePatch) => Promise<void>;
 }
 
-// Maps the app's simplified role to the seeded `roles.name` values (see supabase/seed.sql).
-const DB_TO_ROLE: Record<string, UserRole> = {
-  youth_entrepreneur: "entrepreneur",
-  incubation_participant: "entrepreneur",
-  guest_public: "entrepreneur",
-  mentor: "mentor",
-  complementor: "complementor",
-  platform_admin: "admin",
-  moderator: "admin",
-  me_officer: "admin",
-  trainer_facilitator: "admin",
-};
-
 const Ctx = createContext<AuthCtx | null>(null);
-
-async function loadAppUser(session: Session): Promise<AppUser> {
-  const [{ data: profile }, { data: roleRows }] = await Promise.all([
-    supabase.from("profiles").select("full_name, onboarded").eq("id", session.user.id).single(),
-    supabase
-      .from("user_roles")
-      .select("roles(name)")
-      .eq("user_id", session.user.id)
-      .returns<{ roles: { name: string } | null }[]>(),
-  ]);
-
-  const dbRoleName = roleRows?.[0]?.roles?.name;
-
-  return {
-    id: session.user.id,
-    email: session.user.email ?? "",
-    name: profile?.full_name ?? session.user.email ?? "YERH Member",
-    role: DB_TO_ROLE[dbRoleName ?? ""] ?? "entrepreneur",
-    onboarded: profile?.onboarded ?? false,
-  };
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let active = true;
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      const appUser = session ? await loadAppUser(session) : null;
-      if (active) {
-        setUser(appUser);
-        setLoading(false);
-      }
-    });
-
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      const appUser = session ? await loadAppUser(session) : null;
-      if (active) setUser(appUser);
-    });
-
-    return () => {
-      active = false;
-      subscription.subscription.unsubscribe();
-    };
+    const saved = localStorage.getItem("mock_user");
+    if (saved) {
+      setUser(JSON.parse(saved));
+    }
+    setLoading(false);
   }, []);
 
   const signInWithPassword: AuthCtx["signInWithPassword"] = async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    const appUser = await loadAppUser(data.session);
-    setUser(appUser);
-    return appUser;
+    const rolePrefix = email.split("@")[0];
+    const validRoles = ["entrepreneur", "mentor", "admin", "complementor"];
+    const role = validRoles.includes(rolePrefix) ? (rolePrefix as UserRole) : "entrepreneur";
+    
+    const mockUser: AppUser = {
+      id: "mock-123",
+      email,
+      name: role.charAt(0).toUpperCase() + role.slice(1) + " Demo",
+      role: role,
+      onboarded: true,
+    };
+    setUser(mockUser);
+    localStorage.setItem("mock_user", JSON.stringify(mockUser));
+    return mockUser;
   };
 
   const signUpWithPassword: AuthCtx["signUpWithPassword"] = async (email, password, fullName) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName } },
-    });
-    if (error) throw error;
-    if (!data.session) return null; // email confirmation required
-    const appUser = await loadAppUser(data.session);
-    setUser(appUser);
-    return appUser;
+    return signInWithPassword(email, password);
   };
 
   const signInWithGoogle: AuthCtx["signInWithGoogle"] = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/onboarding` },
-    });
-    if (error) throw error;
+    await signInWithPassword("entrepreneur@yerh.africa", "demo");
   };
 
   const signOut: AuthCtx["signOut"] = async () => {
-    await supabase.auth.signOut();
     setUser(null);
+    localStorage.removeItem("mock_user");
   };
 
   const updateProfile: AuthCtx["updateProfile"] = async (patch) => {
-    // Resolve the current user from Supabase directly rather than the `user` state
-    // closure, which can still be stale (e.g. right after signUpWithPassword resolves
-    // but before this component re-renders with the freshly-set user).
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
-    if (!authUser) return;
-
-    const { error } = await supabase.from("profiles").update(patch).eq("id", authUser.id);
-    if (error) throw error;
-
-    setUser((u) =>
-      u
-        ? {
-            ...u,
-            name: patch.full_name ?? u.name,
-            onboarded: patch.onboarded ?? u.onboarded,
-          }
-        : u,
-    );
+    if (user) {
+      const updated = { ...user, ...patch, name: patch.full_name || user.name, onboarded: patch.onboarded ?? user.onboarded };
+      setUser(updated);
+      localStorage.setItem("mock_user", JSON.stringify(updated));
+    }
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="size-10 animate-pulse rounded-full bg-gold" />
-      </div>
-    );
-  }
-
   return (
-    <Ctx.Provider
-      value={{ user, loading, signInWithPassword, signUpWithPassword, signInWithGoogle, signOut, updateProfile }}
-    >
+    <Ctx.Provider value={{ user, loading, signInWithPassword, signUpWithPassword, signInWithGoogle, signOut, updateProfile }}>
       {children}
     </Ctx.Provider>
   );
 }
 
 export function useAuth() {
-  const v = useContext(Ctx);
-  if (!v) throw new Error("useAuth must be inside AuthProvider");
-  return v;
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
 }
