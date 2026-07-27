@@ -4,7 +4,6 @@ import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { Pill, PremiumCard } from "@/components/yerh/ui-bits";
 import { Logo } from "@/components/yerh/Logo";
 import { Globe, Users, Trophy } from "lucide-react";
-import { Globe, Users, Trophy } from "lucide-react";
 import { TeamSection } from "@/components/yerh/TeamSection";
 
 export default function AboutUs() {
