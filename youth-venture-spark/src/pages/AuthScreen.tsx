@@ -27,7 +27,7 @@ export default function AuthScreen() {
   const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [showRegPwd, setShowRegPwd] = useState(false);
 
-  const { signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } = useAuth();
+  const { signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile, demoLogin } = useAuth();
   const navigate = useNavigate();
 
   const [submitting, setSubmitting] = useState(false);
@@ -54,6 +54,18 @@ export default function AuthScreen() {
     try {
       const user = await signInWithPassword(loginEmail, loginPwd);
       navigate(ROLE_HOME[user.role]);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDemo(role: UserRole) {
+    setSubmitting(true);
+    try {
+      await demoLogin(role);
+      navigate(ROLE_HOME[role]);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -129,6 +141,16 @@ export default function AuthScreen() {
               </Button>
             </form>
 
+            <div className="mt-6 pt-4 border-t border-border">
+              <p className="text-[10px] text-center text-muted-foreground font-semibold uppercase tracking-wider mb-3">Or Quick Demo Login</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" onClick={() => handleDemo("entrepreneur")} className="text-xs h-9" disabled={submitting}>Youth</Button>
+                <Button type="button" variant="outline" onClick={() => handleDemo("mentor")} className="text-xs h-9" disabled={submitting}>Mentor</Button>
+                <Button type="button" variant="outline" onClick={() => handleDemo("complementor")} className="text-xs h-9" disabled={submitting}>Partner/Investor</Button>
+                <Button type="button" variant="outline" onClick={() => handleDemo("admin")} className="text-xs h-9" disabled={submitting}>Admin</Button>
+              </div>
+            </div>
+
             <div className="mt-6 text-center lg:hidden">
               <p className="text-sm text-muted-foreground">Don't have an account? <button type="button" onClick={() => setIsLogin(false)} className="text-navy font-bold underline">Sign up</button></p>
             </div>
@@ -170,6 +192,16 @@ export default function AuthScreen() {
                 {submitting ? "Creating account..." : "Sign Up"}
               </Button>
             </form>
+
+            <div className="mt-4 pt-4 border-t border-border">
+              <p className="text-[10px] text-center text-muted-foreground font-semibold uppercase tracking-wider mb-2">Or Quick Demo Login</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" onClick={() => handleDemo("entrepreneur")} className="text-xs h-8" disabled={submitting}>Youth</Button>
+                <Button type="button" variant="outline" onClick={() => handleDemo("mentor")} className="text-xs h-8" disabled={submitting}>Mentor</Button>
+                <Button type="button" variant="outline" onClick={() => handleDemo("complementor")} className="text-xs h-8" disabled={submitting}>Partner/Investor</Button>
+                <Button type="button" variant="outline" onClick={() => handleDemo("admin")} className="text-xs h-8" disabled={submitting}>Admin</Button>
+              </div>
+            </div>
 
             <div className="mt-4 pb-8 text-center lg:hidden">
               <p className="text-sm text-muted-foreground">Already have an account? <button type="button" onClick={() => setIsLogin(true)} className="text-navy font-bold underline">Sign in</button></p>
