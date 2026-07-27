@@ -130,15 +130,15 @@ export function AppShell({
               </div>
             </div>
           </Link>
-          <div className="flex items-center gap-1">
+          <div className={`flex items-center gap-1 overflow-hidden transition-all duration-300 ${isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}`}>
             <button 
               onClick={toggleCollapse} 
-              className={`hidden lg:grid place-items-center size-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all duration-300 ${isCollapsed ? "hidden" : "grid"}`}
+              className="hidden lg:grid shrink-0 place-items-center size-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors duration-300"
               title={timerCollapsed || manualCollapsed ? "Pin sidebar" : "Collapse sidebar"}
             >
               {timerCollapsed || manualCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
             </button>
-            <button onClick={() => setOpen(false)} className={`lg:hidden text-sidebar-foreground/70 ${isCollapsed ? "hidden" : "block"}`}>
+            <button onClick={() => setOpen(false)} className="lg:hidden shrink-0 text-sidebar-foreground/70">
               <X className="size-5" />
             </button>
           </div>
