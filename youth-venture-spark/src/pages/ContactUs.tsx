@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Mail, Phone, MapPin, Twitter, Linkedin, Instagram, ArrowLeft } from "lucide-react";
+import { Mail, Phone, MapPin, Twitter, Linkedin, Instagram, ArrowLeft, UserCircle } from "lucide-react";
 import { Logo } from "@/components/yerh/Logo";
 
 export default function ContactUs() {
@@ -12,11 +12,13 @@ export default function ContactUs() {
             <Logo size={45} withWordmark={true} />
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-navy">
+            <Link to="/" className="hover:text-gold transition-colors">Home</Link>
             <Link to="/about" className="hover:text-gold transition-colors">About Us</Link>
             <Link to="/curriculum" className="hover:text-gold transition-colors">Courses</Link>
             <Link to="/hub-opportunities" className="hover:text-gold transition-colors">Opportunities</Link>
           </div>
-          <Link to="/login" className="px-6 py-2.5 rounded-full bg-navy text-white text-sm font-bold uppercase tracking-wide hover:bg-navy/90 hover:shadow-lg hover:shadow-navy/20 transition-all">
+          <Link to="/login" className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-navy text-white text-sm font-bold uppercase tracking-wide hover:bg-navy/90 hover:shadow-lg hover:shadow-navy/20 transition-all">
+            <UserCircle className="size-5" />
             Sign In
           </Link>
         </div>

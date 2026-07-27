@@ -13,6 +13,7 @@ import ContactUs from "@/pages/ContactUs";
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
 import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
+import { ScrollToTopButton } from "@/components/yerh/ScrollToTopButton";
 
 import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
@@ -66,6 +67,7 @@ export function YerhApp() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <ScrollToTopButton />
       <CmsProvider>
         <AuthProvider>
           <ProgressProvider>
