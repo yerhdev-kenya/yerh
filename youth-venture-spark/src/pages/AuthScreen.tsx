@@ -185,7 +185,7 @@ export default function AuthScreen() {
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(212,175,55,0.2),transparent_60%)] pointer-events-none" />
             {/* Overlay Left Panel (Welcome Back - visible when on Sign Up mode) */}
             <div className={`absolute w-1/2 h-full flex flex-col items-center justify-center px-16 text-center text-white transition-transform duration-700 ease-in-out ${!isLogin ? 'translate-x-0 opacity-100' : '-translate-x-[20%] opacity-0 pointer-events-none'}`}>
-              <Link to="/" className="mb-8 transform transition-transform duration-300 hover:scale-95 inline-block">
+              <Link to="/" className="mb-8 group inline-block">
                 <Logo size={150} withWordmark={false} />
               </Link>
               <h2 className="text-4xl font-display font-bold mb-6">Welcome Back!</h2>
@@ -195,7 +195,7 @@ export default function AuthScreen() {
 
             {/* Overlay Right Panel (Hello World - visible when on Sign In mode) */}
             <div className={`absolute right-0 w-1/2 h-full flex flex-col items-center justify-center px-16 text-center text-white transition-transform duration-700 ease-in-out ${isLogin ? 'translate-x-0 opacity-100' : 'translate-x-[20%] opacity-0 pointer-events-none'}`}>
-              <Link to="/" className="mb-8 transform transition-transform duration-300 hover:scale-95 inline-block">
+              <Link to="/" className="mb-8 group inline-block">
                 <Logo size={150} withWordmark={false} />
               </Link>
               <h2 className="text-4xl font-display font-bold mb-6">Hello, Innovator!</h2>

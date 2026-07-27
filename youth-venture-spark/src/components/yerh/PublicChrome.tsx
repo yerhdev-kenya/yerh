@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram } from "lucide-react";
+import { useAuth } from "@/app/auth-context";
 
 export function PublicNav() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, signOut } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
@@ -18,7 +20,7 @@ export function PublicNav() {
         
         {/* Desktop Nav */}
         <nav className="hidden flex-1 items-center justify-center gap-4 lg:gap-6 px-2 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap overflow-hidden">
-          <a href="/#about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About</a>
+          <Link to="/about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About Us</Link>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
           <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
           <a href="/#marketplace" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Marketplace</a>
@@ -27,16 +29,44 @@ export function PublicNav() {
         </nav>
         
         <div className="hidden shrink-0 items-center gap-2 md:flex ml-4">
-          <Link to="/login">
-            <Button variant="ghost" className="text-sm font-medium px-3 py-2 hover:bg-navy/5">
-              Sign in
-            </Button>
-          </Link>
-          <Link to="/register" className="relative group animate-[heartbeat_2.5s_ease-in-out_infinite]">
-            <Button className="bg-gold text-navy text-sm font-bold px-5 py-2 hover:bg-gold/90 transition-all hover:scale-105 shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.7)]">
-              Join YERH
-            </Button>
-          </Link>
+          <div className="relative group cursor-pointer">
+            <div className="flex items-center justify-center size-10 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden">
+              {user?.avatar_url ? (
+                <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                <UserCircle className="size-6 stroke-[1.5]" />
+              )}
+            </div>
+            
+            {/* Hover Dropdown */}
+            <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0 z-50 overflow-hidden">
+              {user ? (
+                <div className="flex flex-col">
+                  <div className="px-4 py-3 border-b border-border/50 bg-navy/5">
+                    <p className="font-bold text-navy truncate text-sm">{user.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  </div>
+                  <Link to="/dashboard" className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors">
+                    <LayoutDashboard className="size-4" />
+                    Dashboard
+                  </Link>
+                  <button onClick={signOut} className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors text-left w-full">
+                    <LogOut className="size-4" />
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col p-2 gap-1">
+                  <Link to="/login" className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors">
+                    Sign In
+                  </Link>
+                  <Link to="/register" className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold rounded-lg bg-gold text-white hover:bg-gold/90 transition-colors">
+                    Join YERH
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Mobile Nav Toggle */}
@@ -72,15 +102,24 @@ export function PublicNav() {
             </button>
           </div>
           <nav className="flex flex-col gap-6 text-base font-medium text-white/90 px-2">
-            <a href="/#about" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">About</a>
+            <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">About Us</Link>
             <a href="/#how" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">How it works</a>
             <a href="/#programs" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Programs</a>
             <a href="/#marketplace" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Marketplace</a>
             <a href="/#partners" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Partners</a>
             
             <div className="flex flex-col gap-4 w-full mt-8 pt-8 border-t border-white/10">
-              <Link to="/login" onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full text-navy border-white/20 bg-white hover:bg-white/90">Sign in</Button></Link>
-              <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
+              {user ? (
+                <>
+                  <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-gold text-gold-foreground hover:bg-gold/90">Dashboard</Button></Link>
+                  <Button variant="outline" onClick={() => { signOut(); setMobileMenuOpen(false); }} className="w-full text-white border-white/20 hover:bg-white/10">Sign Out</Button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full text-navy border-white/20 bg-white hover:bg-white/90">Sign in</Button></Link>
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-gold text-gold-foreground hover:bg-gold/90">Join YERH</Button></Link>
+                </>
+              )}
             </div>
           </nav>
         </div>
@@ -93,40 +132,50 @@ export function PublicFooter() {
   return (
     <footer className="bg-navy text-navy-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-4 lg:px-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="grid size-10 place-items-center rounded-md bg-gold text-gold-foreground font-bold">Y</div>
-            <div>
-              <div className="font-display text-lg font-bold">YERH</div>
-              <div className="text-[10px] uppercase tracking-widest text-navy-foreground/60">Youth Entrepreneurship Hub</div>
-            </div>
-          </div>
-          <p className="mt-4 text-sm text-navy-foreground/70">
+        <div className="md:col-span-1 lg:col-span-1">
+          <Link to="/" className="group inline-block mb-6">
+            <Logo size={40} light />
+          </Link>
+          <p className="mt-4 text-sm text-navy-foreground/70 leading-relaxed pr-4">
             Empowering youth. Building enterprises. Creating the future.
           </p>
         </div>
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-gold">Platform</h4>
-          <ul className="space-y-2 text-sm text-navy-foreground/75">
-            <li><Link to="/courses" className="hover:text-gold transition-colors">Courses</Link></li>
-            <li><Link to="/mentorship" className="hover:text-gold transition-colors">Mentorship</Link></li>
-            <li><Link to="/marketplace" className="hover:text-gold transition-colors">Marketplace</Link></li>
-            <li><Link to="/events" className="hover:text-gold transition-colors">Events</Link></li>
+        <div className="md:col-span-1">
+          <h4 className="mb-4 text-sm font-bold text-gold uppercase tracking-wider">Platform</h4>
+          <ul className="space-y-3 text-sm text-navy-foreground/75">
+            <li><Link to="/courses" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Courses</Link></li>
+            <li><Link to="/mentorship" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Mentorship</Link></li>
+            <li><Link to="/marketplace" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Marketplace</Link></li>
+            <li><Link to="/events" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Events</Link></li>
           </ul>
         </div>
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-gold">Resources</h4>
-          <ul className="space-y-2 text-sm text-navy-foreground/75">
-            <li><Link to="/about" className="hover:text-gold transition-colors">About Us</Link></li>
-            <li><Link to="/resources" className="hover:text-gold transition-colors">Library</Link></li>
-            <li><Link to="/network" className="hover:text-gold transition-colors">Community</Link></li>
-            <li><a href="/#partners" className="hover:text-gold transition-colors">Partners</a></li>
+        <div className="md:col-span-1">
+          <h4 className="mb-4 text-sm font-bold text-gold uppercase tracking-wider">Resources</h4>
+          <ul className="space-y-3 text-sm text-navy-foreground/75">
+            <li><Link to="/about" className="hover:text-gold hover:translate-x-1 inline-block transition-all">About Us</Link></li>
+            <li><Link to="/resources" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Library</Link></li>
+            <li><Link to="/network" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Community</Link></li>
+            <li><a href="/#partners" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Partners</a></li>
           </ul>
         </div>
-        <div>
-          <h4 className="mb-3 text-sm font-semibold text-gold">Get in touch</h4>
-          <p className="text-sm text-navy-foreground/75">hello@yerh.africa</p>
-          <p className="text-sm text-navy-foreground/75">Nairobi · Kenya</p>
+        <div className="md:col-span-1">
+          <h4 className="mb-4 text-sm font-bold text-gold uppercase tracking-wider">Get in touch</h4>
+          <p className="text-sm text-navy-foreground/75 mb-2 hover:text-gold transition-colors cursor-pointer">hello@yerh.africa</p>
+          <p className="text-sm text-navy-foreground/75 mb-6">Nairobi · Kenya</p>
+          <div className="flex items-center gap-4">
+            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
+              <Twitter size={18} />
+            </a>
+            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
+              <Linkedin size={18} />
+            </a>
+            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
+              <Facebook size={18} />
+            </a>
+            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
+              <Instagram size={18} />
+            </a>
+          </div>
         </div>
       </div>
       <div className="border-t border-white/10">
