@@ -31,16 +31,16 @@ export function PublicNav() {
         <div className="hidden shrink-0 items-center gap-2 md:flex ml-4">
           <div className="relative group cursor-pointer flex items-center h-full">
             {user ? (
-              <div className="flex items-center justify-center size-16 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/10 hover:bg-navy/20 overflow-hidden shadow-sm">
+              <div className="flex items-center justify-center size-11 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/10 hover:bg-navy/20 overflow-hidden shadow-sm">
                 {user.avatar_url ? (
                   <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="font-display font-bold text-2xl uppercase text-navy">{user.name?.charAt(0) || 'Y'}</span>
+                  <span className="font-display font-bold text-base uppercase text-navy">{user.name?.charAt(0) || 'Y'}</span>
                 )}
               </div>
             ) : (
-              <Link to="/login" className="flex items-center justify-center size-16 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
-                <UserCircle className="size-12 stroke-[1.5]" />
+              <Link to="/login" className="flex items-center justify-center size-11 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
+                <UserCircle className="size-8 stroke-[1.5]" />
               </Link>
             )}
             
@@ -56,6 +56,10 @@ export function PublicNav() {
                     <LayoutDashboard className="size-4" />
                     Dashboard
                   </Link>
+                  <Link to="/contact" className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors">
+                    <Mail className="size-4" />
+                    Contact Us
+                  </Link>
                   <button onClick={signOut} className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors text-left w-full">
                     <LogOut className="size-4" />
                     Sign Out
@@ -63,6 +67,11 @@ export function PublicNav() {
                 </div>
               ) : (
                 <div className="flex flex-col p-2 gap-1">
+                  <Link to="/contact" className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors">
+                    <Mail className="size-4" />
+                    Contact Us
+                  </Link>
+                  <div className="h-px bg-border my-1"></div>
                   <Link to="/login" className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors">
                     Sign In
                   </Link>

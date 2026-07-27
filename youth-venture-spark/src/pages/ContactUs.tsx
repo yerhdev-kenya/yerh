@@ -17,8 +17,11 @@ export default function ContactUs() {
             <Link to="/curriculum" className="hover:text-gold transition-colors">Courses</Link>
             <Link to="/hub-opportunities" className="hover:text-gold transition-colors">Opportunities</Link>
           </div>
-          <Link to="/login" className="flex items-center justify-center size-11 rounded-full bg-navy text-white hover:bg-navy/90 hover:shadow-lg hover:shadow-navy/20 transition-all" title="Sign In">
-            <UserCircle className="size-6 stroke-[1.5]" />
+          <Link to="/login" className="group flex items-center justify-center h-11 px-2.5 rounded-full bg-navy text-white hover:bg-navy/90 hover:shadow-lg hover:shadow-navy/20 transition-all overflow-hidden" title="Sign In">
+            <UserCircle className="size-6 stroke-[1.5] shrink-0" />
+            <span className="max-w-0 opacity-0 ml-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out group-hover:max-w-[100px] group-hover:opacity-100 group-hover:ml-2 font-bold text-sm uppercase tracking-wide">
+              Sign In
+            </span>
           </Link>
         </div>
       </header>
