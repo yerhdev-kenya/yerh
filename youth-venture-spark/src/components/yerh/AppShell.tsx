@@ -20,6 +20,8 @@ import {
   Award,
   CalendarCheck,
   BarChart3,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 const entrepreneurNav = [
@@ -71,6 +73,7 @@ export function AppShell({
   
   // Auto-collapse logic
   const [timerCollapsed, setTimerCollapsed] = useState(false);
+  const [manualCollapsed, setManualCollapsed] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
@@ -93,7 +96,17 @@ export function AppShell({
 
   // On mobile, we never auto-collapse to the SVG view, it's just a drawer (open/close)
   // The collapsed view only applies to large screens (lg)
-  const isCollapsed = timerCollapsed && !isHovered && !open;
+  const isCollapsed = (timerCollapsed || manualCollapsed) && !isHovered && !open;
+
+  const toggleCollapse = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (timerCollapsed || manualCollapsed) {
+      setTimerCollapsed(false);
+      setManualCollapsed(false);
+    } else {
+      setManualCollapsed(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-surface">
@@ -117,9 +130,18 @@ export function AppShell({
               </div>
             </div>
           </Link>
-          <button onClick={() => setOpen(false)} className={`lg:hidden text-sidebar-foreground/70 ${isCollapsed ? "hidden" : "block"}`}>
-            <X className="size-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button 
+              onClick={toggleCollapse} 
+              className={`hidden lg:grid place-items-center size-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all duration-300 ${isCollapsed ? "hidden" : "grid"}`}
+              title={timerCollapsed || manualCollapsed ? "Pin sidebar" : "Collapse sidebar"}
+            >
+              {timerCollapsed || manualCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+            </button>
+            <button onClick={() => setOpen(false)} className={`lg:hidden text-sidebar-foreground/70 ${isCollapsed ? "hidden" : "block"}`}>
+              <X className="size-5" />
+            </button>
+          </div>
         </div>
         
         <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4 custom-scrollbar">
