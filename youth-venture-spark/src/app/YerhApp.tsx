@@ -40,6 +40,8 @@ import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
+import PublicCourseCatalog from "@/pages/PublicCourseCatalog";
+import PublicOpportunities from "@/pages/PublicOpportunities";
 import NotFound from "@/pages/NotFound";
 
 function ScrollToTop() {
@@ -73,6 +75,8 @@ export function YerhApp() {
               <Route path="/register" element={<AuthScreen />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/curriculum" element={<PublicCourseCatalog />} />
+              <Route path="/hub-opportunities" element={<PublicOpportunities />} />
 
               <Route path="/admin/cms" element={<AdminCms />} />
               <Route path="/dashboard" element={<EntrepreneurDashboard />} />

@@ -22,9 +22,9 @@ export function PublicNav() {
         <nav className="hidden flex-1 items-center justify-center gap-4 lg:gap-6 px-2 text-sm font-semibold text-navy/90 md:flex z-50 whitespace-nowrap overflow-hidden">
           <Link to="/about" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">About Us</Link>
           <a href="/#how" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">How it works</a>
-          <Link to="/opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
+          <Link to="/hub-opportunities" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Opportunities</Link>
           <a href="/#marketplace" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Marketplace</a>
-          <a href="/#partners" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Partners</a>
+          <Link to="/curriculum" className="transition-all duration-300 hover:text-gold hover:scale-110 inline-block">Courses</Link>
           <Link to="/register" className="transition-all duration-300 text-gold hover:text-gold/80 hover:scale-110 inline-block font-bold">For Investors</Link>
         </nav>
         
@@ -105,8 +105,9 @@ export function PublicNav() {
             <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">About Us</Link>
             <a href="/#how" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">How it works</a>
             <a href="/#programs" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Programs</a>
+            <Link to="/hub-opportunities" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Opportunities</Link>
             <a href="/#marketplace" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Marketplace</a>
-            <a href="/#partners" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Partners</a>
+            <Link to="/curriculum" onClick={() => setMobileMenuOpen(false)} className="hover:text-gold transition-colors">Courses</Link>
             
             <div className="flex flex-col gap-4 w-full mt-8 pt-8 border-t border-white/10">
               {user ? (
@@ -143,7 +144,7 @@ export function PublicFooter() {
         <div className="md:col-span-1">
           <h4 className="mb-4 text-sm font-bold text-gold uppercase tracking-wider">Platform</h4>
           <ul className="space-y-3 text-sm text-navy-foreground/75">
-            <li><Link to="/courses" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Courses</Link></li>
+            <li><Link to="/curriculum" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Courses</Link></li>
             <li><Link to="/mentorship" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Mentorship</Link></li>
             <li><Link to="/marketplace" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Marketplace</Link></li>
             <li><Link to="/events" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Events</Link></li>
@@ -155,7 +156,7 @@ export function PublicFooter() {
             <li><Link to="/about" className="hover:text-gold hover:translate-x-1 inline-block transition-all">About Us</Link></li>
             <li><Link to="/resources" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Library</Link></li>
             <li><Link to="/network" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Community</Link></li>
-            <li><a href="/#partners" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Partners</a></li>
+            <li><Link to="/curriculum" className="hover:text-gold hover:translate-x-1 inline-block transition-all">Courses</Link></li>
           </ul>
         </div>
         <div className="md:col-span-1">
