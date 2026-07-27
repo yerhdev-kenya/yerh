@@ -17,7 +17,6 @@ import {
   Menu,
   X,
   Bell,
-  FileText,
   Award,
   CalendarCheck,
   BarChart3,
@@ -51,7 +50,6 @@ const adminNav = [
   { to: "/admin/courses", label: "Courses", icon: GraduationCap },
   { to: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
   { to: "/admin/events", label: "Events", icon: CalendarDays },
-  { to: "/admin/cms", label: "CMS Content", icon: FileText },
   { to: "/admin/reports", label: "Reports", icon: BarChart3 },
 ];
 
