@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate, useLocation, Navigate } from "react-router-dom";
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/app/auth-context";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,18 @@ export function AppShell({
   const navigate = useNavigate();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  
+  // Auto-collapse logic
+  const [timerCollapsed, setTimerCollapsed] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    // Collapse after 30 seconds of being on the dashboard
+    const timer = setTimeout(() => {
+      setTimerCollapsed(true);
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, []);
 
   if (!user) {
     if (typeof window !== "undefined" && !loc.pathname.startsWith("/login")) {
@@ -81,28 +93,37 @@ export function AppShell({
   const nav =
     user.role === "admin" ? adminNav : user.role === "mentor" ? mentorNav : entrepreneurNav;
 
+  // On mobile, we never auto-collapse to the SVG view, it's just a drawer (open/close)
+  // The collapsed view only applies to large screens (lg)
+  const isCollapsed = timerCollapsed && !isHovered && !open;
+
   return (
     <div className="min-h-screen bg-surface">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-sidebar text-sidebar-foreground transition-transform lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`fixed inset-y-0 left-0 z-40 transform bg-sidebar text-sidebar-foreground transition-all duration-300 lg:translate-x-0 ${
+          open ? "translate-x-0 w-64" : "-translate-x-full"
+        } ${isCollapsed ? "lg:w-20" : "lg:w-64"}`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-5">
-          <Link to="/" className="flex items-center gap-2 group">
-            <Logo size={35} withWordmark={false} />
-            <div>
-              <div className="font-display text-base font-bold text-sidebar-foreground group-hover:text-gold transition-colors">YERH</div>
-              <div className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60">
+        <div className={`flex h-16 items-center border-b border-sidebar-border px-4 transition-all duration-300 ${isCollapsed ? "justify-center" : "justify-between"}`}>
+          <Link to="/" className="flex items-center gap-2 group overflow-hidden">
+            <div className="shrink-0 flex items-center justify-center">
+              <Logo size={35} withWordmark={false} />
+            </div>
+            <div className={`transition-all duration-300 ${isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}`}>
+              <div className="font-display text-base font-bold text-sidebar-foreground group-hover:text-gold transition-colors whitespace-nowrap">YERH</div>
+              <div className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60 whitespace-nowrap">
                 {user.role}
               </div>
             </div>
           </Link>
-          <button onClick={() => setOpen(false)} className="lg:hidden text-sidebar-foreground/70">
+          <button onClick={() => setOpen(false)} className={`lg:hidden text-sidebar-foreground/70 ${isCollapsed ? "hidden" : "block"}`}>
             <X className="size-5" />
           </button>
         </div>
+        
         <nav className="space-y-1 px-3 py-4">
           {nav.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -110,47 +131,53 @@ export function AppShell({
               to={to}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
+                `flex items-center rounded-md py-2.5 text-sm transition-all duration-300 ${
                   isActive
                     ? "bg-sidebar-accent text-sidebar-foreground border-l-2 border-gold"
-                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                }`
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground border-l-2 border-transparent"
+                } ${isCollapsed ? "justify-center px-0" : "gap-3 px-3"}`
               }
+              title={isCollapsed ? label : undefined}
             >
-              <Icon className="size-4" />
-              {label}
+              <Icon className="shrink-0 size-5" />
+              <span className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${isCollapsed ? "w-0 opacity-0" : "opacity-100"}`}>
+                {label}
+              </span>
             </NavLink>
           ))}
           {user.role !== "admin" && (
             <NavLink
               to="/admin/analytics"
-              className="mt-6 flex items-center gap-3 rounded-md px-3 py-2.5 text-xs text-sidebar-foreground/50 hover:text-gold"
+              className={`mt-6 flex items-center rounded-md py-2.5 text-xs text-sidebar-foreground/50 hover:text-gold transition-all duration-300 ${isCollapsed ? "justify-center px-0" : "gap-3 px-3"}`}
+              title={isCollapsed ? "View admin demo" : undefined}
             >
-              <ShieldCheck className="size-4" />
-              View admin demo
+              <ShieldCheck className="shrink-0 size-5" />
+              <span className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${isCollapsed ? "w-0 opacity-0" : "opacity-100"}`}>
+                View admin demo
+              </span>
             </NavLink>
           )}
         </nav>
-        <div className="absolute inset-x-0 bottom-0 border-t border-sidebar-border p-4">
-          <div className="flex items-center gap-3">
-            <div className="grid size-9 place-items-center rounded-full bg-gold/20 text-gold font-semibold">
-              {user.name.charAt(0)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{user.name}</div>
-              <div className="truncate text-xs text-sidebar-foreground/60">{user.email}</div>
-            </div>
-            <button
-              onClick={() => {
-                signOut();
-                navigate("/");
-              }}
-              className="text-sidebar-foreground/60 hover:text-gold"
-              aria-label="Sign out"
-            >
-              <LogOut className="size-4" />
-            </button>
+        
+        <div className={`absolute inset-x-0 bottom-0 border-t border-sidebar-border p-4 flex items-center transition-all duration-300 ${isCollapsed ? "justify-center" : "gap-3"}`}>
+          <div className="shrink-0 grid size-9 place-items-center rounded-full bg-gold/20 text-gold font-semibold" title={isCollapsed ? user.name : undefined}>
+            {user.name.charAt(0)}
           </div>
+          <div className={`min-w-0 flex-1 overflow-hidden transition-all duration-300 ${isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}`}>
+            <div className="truncate text-sm font-medium">{user.name}</div>
+            <div className="truncate text-xs text-sidebar-foreground/60">{user.email}</div>
+          </div>
+          <button
+            onClick={() => {
+              signOut();
+              navigate("/");
+            }}
+            className={`text-sidebar-foreground/60 hover:text-gold shrink-0 transition-all duration-300 ${isCollapsed ? "hidden" : "block"}`}
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="size-4" />
+          </button>
         </div>
       </aside>
 
@@ -158,7 +185,7 @@ export function AppShell({
         <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
       )}
 
-      <div className="lg:pl-64">
+      <div className={`transition-all duration-300 ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}>
         <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
           <div className="flex h-16 items-center gap-4 px-4 lg:px-8">
             <button onClick={() => setOpen(true)} className="lg:hidden">
