@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
-import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram } from "lucide-react";
+import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram, Phone, Mail } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
 
 export function PublicNav() {
@@ -167,20 +167,20 @@ export function PublicFooter() {
         </div>
         <div className="md:col-span-1">
           <h4 className="mb-4 text-sm font-bold text-gold uppercase tracking-wider">Get in touch</h4>
-          <p className="text-sm text-navy-foreground/75 mb-2 hover:text-gold transition-colors cursor-pointer">hello@yerh.africa</p>
-          <p className="text-sm text-navy-foreground/75 mb-6">Nairobi · Kenya</p>
-          <div className="flex items-center gap-4">
-            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
+          <a href="mailto:yerhdev@gmail.com" className="block text-sm text-navy-foreground/75 mb-2 hover:text-gold transition-colors cursor-pointer">yerhdev@gmail.com</a>
+          <a href="https://wa.me/254768980297" target="_blank" rel="noreferrer" className="block text-sm text-navy-foreground/75 mb-6 hover:text-gold transition-colors cursor-pointer">+254 768 980 297</a>
+          <div className="flex items-center gap-3">
+            <a href="https://wa.me/254768980297" target="_blank" rel="noreferrer" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-[#25D366] hover:text-white hover:-translate-y-1 transition-all" title="WhatsApp">
+              <Phone size={18} />
+            </a>
+            <a href="mailto:yerhdev@gmail.com" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all" title="Email Us">
+              <Mail size={18} />
+            </a>
+            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-[#1DA1F2] hover:text-white hover:-translate-y-1 transition-all">
               <Twitter size={18} />
             </a>
-            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
+            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-[#0A66C2] hover:text-white hover:-translate-y-1 transition-all">
               <Linkedin size={18} />
-            </a>
-            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
-              <Facebook size={18} />
-            </a>
-            <a href="#" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-gold hover:text-navy hover:-translate-y-1 transition-all">
-              <Instagram size={18} />
             </a>
           </div>
         </div>
