@@ -26,7 +26,7 @@ export function ScrollToTopButton() {
   }, []);
 
   return (
-    <div className={`fixed bottom-6 right-6 lg:bottom-10 lg:right-10 z-[100] transition-all duration-300 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"}`}>
+    <div className={`fixed bottom-24 right-4 md:right-6 lg:bottom-10 lg:right-10 z-[999] transition-all duration-300 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"}`}>
       <button
         onClick={scrollToTop}
         className="p-3 bg-navy text-white rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:bg-gold hover:shadow-[0_8px_30px_rgba(212,175,55,0.3)] hover:-translate-y-1 transition-all flex items-center justify-center border-2 border-transparent"
