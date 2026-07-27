@@ -119,15 +119,7 @@ export default function AuthScreen() {
           onMouseLeave={() => setIsNavHovered(false)}
           className={`hidden lg:flex flex-col gap-3 py-6 px-3 bg-white/50 backdrop-blur-md rounded-[2rem] shadow-sm shrink-0 border border-white transition-all duration-300 ease-in-out ${isNavHovered ? "w-48 items-start px-5" : "w-[72px] items-center"}`}
         >
-          <Link to="/" className="mb-3 text-navy hover:scale-105 transition-all flex items-center w-full overflow-hidden group" title="Go to Homepage">
-            <div className="shrink-0 flex items-center justify-center w-8">
-              <Logo size={32} withWordmark={false} />
-            </div>
-            <span className={`font-display font-bold text-lg text-navy transition-all duration-300 overflow-hidden whitespace-nowrap ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>
-              YERH
-            </span>
-          </Link>
-          <div className="w-full h-px bg-border/50 mb-1 shrink-0"></div>
+
           
           <Link to="/" title={!isNavHovered ? "Home" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
             <Home className="size-[18px] shrink-0" />
