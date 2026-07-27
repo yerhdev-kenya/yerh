@@ -106,8 +106,8 @@ export default function AuthScreen() {
           <Logo size={40} withWordmark={true} />
         </Link>
         <div className="flex items-center gap-2">
-          <Link to="/" className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"><Home className="size-5" /></Link>
-          <Link to="/courses" className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"><BookOpen className="size-5" /></Link>
+          <Link to="/curriculum" className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"><BookOpen className="size-5" /></Link>
+          <Link to="/hub-opportunities" className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"><Briefcase className="size-5" /></Link>
         </div>
       </div>
 
@@ -133,11 +133,11 @@ export default function AuthScreen() {
             <Home className="size-[18px] shrink-0" />
             <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Home</span>
           </Link>
-          <Link to="/courses" title={!isNavHovered ? "Courses" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+          <Link to="/curriculum" title={!isNavHovered ? "Courses" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
             <BookOpen className="size-[18px] shrink-0" />
             <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Courses</span>
           </Link>
-          <Link to="/opportunities" title={!isNavHovered ? "Opportunities" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+          <Link to="/hub-opportunities" title={!isNavHovered ? "Opportunities" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
             <Briefcase className="size-[18px] shrink-0" />
             <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Opportunities</span>
           </Link>
@@ -289,6 +289,15 @@ export default function AuthScreen() {
 
       </div>
       </div>
+      
+      {/* Mobile Bottom Home Button (Hidden on Desktop) */}
+      <div className="w-full max-w-[400px] sm:max-w-[500px] mt-6 flex justify-center z-50 lg:hidden px-2">
+        <Link to="/" className="flex items-center gap-2 px-6 py-3 bg-white/50 backdrop-blur-md rounded-full shadow-sm text-navy hover:bg-white hover:shadow-md transition-all font-medium border border-white">
+          <Home className="size-5" />
+          Back to Home
+        </Link>
+      </div>
+
     </div>
   );
 }

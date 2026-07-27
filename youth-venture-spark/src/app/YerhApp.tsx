@@ -9,6 +9,7 @@ import AboutUs from "@/pages/AboutUs";
 import AuthScreen from "@/pages/AuthScreen";
 import ForgotPassword from "@/pages/ForgotPassword";
 import Onboarding from "@/pages/Onboarding";
+import ContactUs from "@/pages/ContactUs";
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
 import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
@@ -71,6 +72,7 @@ export function YerhApp() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/about" element={<AboutUs />} />
+              <Route path="/contact" element={<ContactUs />} />
               <Route path="/login" element={<AuthScreen />} />
               <Route path="/register" element={<AuthScreen />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
