@@ -4,7 +4,6 @@ import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { Pill, PremiumCard, DynamicActionButton } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA, PRODUCTS } from "@/app/mock-data";
 import { TrendingNetworkPreview } from "@/components/landing/TrendingNetworkPreview";
 import { LiveFeedTicker } from "@/components/landing/LiveFeedTicker";
