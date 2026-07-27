@@ -29,14 +29,20 @@ export function PublicNav() {
         </nav>
         
         <div className="hidden shrink-0 items-center gap-2 md:flex ml-4">
-          <div className="relative group cursor-pointer">
-            <div className="flex items-center justify-center size-10 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden">
-              {user?.avatar_url ? (
-                <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
-              ) : (
-                <UserCircle className="size-6 stroke-[1.5]" />
-              )}
-            </div>
+          <div className="relative group cursor-pointer flex items-center h-full">
+            {user ? (
+              <div className="flex items-center justify-center size-16 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/10 hover:bg-navy/20 overflow-hidden shadow-sm">
+                {user.avatar_url ? (
+                  <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="font-display font-bold text-2xl uppercase text-navy">{user.name?.charAt(0) || 'Y'}</span>
+                )}
+              </div>
+            ) : (
+              <Link to="/login" className="flex items-center justify-center size-16 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
+                <UserCircle className="size-12 stroke-[1.5]" />
+              </Link>
+            )}
             
             {/* Hover Dropdown */}
             <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0 z-50 overflow-hidden">
