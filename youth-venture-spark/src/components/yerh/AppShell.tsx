@@ -90,12 +90,10 @@ export function AppShell({
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-5">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="grid size-9 place-items-center rounded-md bg-gold text-gold-foreground font-bold">
-              Y
-            </div>
+          <Link to="/" className="flex items-center gap-2 group">
+            <Logo size={35} withWordmark={false} />
             <div>
-              <div className="font-display text-base font-bold text-sidebar-foreground">YERH</div>
+              <div className="font-display text-base font-bold text-sidebar-foreground group-hover:text-gold transition-colors">YERH</div>
               <div className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60">
                 {user.role}
               </div>

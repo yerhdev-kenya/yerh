@@ -4,10 +4,12 @@ export function Logo({
   className = "",
   size = 40,
   withWordmark = true,
+  light = false,
 }: {
   className?: string;
   size?: number;
   withWordmark?: boolean;
+  light?: boolean;
 }) {
   return (
     <div className={`flex items-center gap-5 ${className}`}>
@@ -16,8 +18,8 @@ export function Logo({
       </div>
       {withWordmark && (
         <div className="leading-tight">
-          <div className="font-display text-lg font-bold tracking-tight text-navy">YERH</div>
-          <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <div className={`font-display text-lg font-bold tracking-tight ${light ? 'text-white' : 'text-navy'}`}>YERH</div>
+          <div className={`text-[10px] uppercase tracking-[0.18em] ${light ? 'text-white/60' : 'text-muted-foreground'}`}>
             Youth Entrepreneurship Hub
           </div>
         </div>

@@ -34,8 +34,8 @@ const defaultCmsData: CmsData = {
     marketplaceHeading: "Our Marketplace",
   },
   about: {
-    heroTitle: "Building the future of African entrepreneurship.",
-    heroSubtitle: "We are an ambitious coalition of leaders, investors, and educators united by a single goal: unlocking the immense potential of Africa's youth demographic.",
+    heroTitle: "About Us",
+    heroSubtitle: "Building the future of African entrepreneurship.",
     missionHeading: "Our Mission",
     missionBody: "To democratize access to world-class entrepreneurial education, capital, and networking across the African continent, bridging the gap between raw talent and scaled enterprise.",
   },
