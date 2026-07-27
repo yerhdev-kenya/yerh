@@ -103,11 +103,11 @@ export function AppShell({
       <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`fixed inset-y-0 left-0 z-40 transform bg-sidebar text-sidebar-foreground transition-all duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col transform bg-sidebar text-sidebar-foreground transition-all duration-300 lg:translate-x-0 ${
           open ? "translate-x-0 w-64" : "-translate-x-full"
         } ${isCollapsed ? "lg:w-20" : "lg:w-64"}`}
       >
-        <div className={`flex h-16 items-center border-b border-sidebar-border px-4 transition-all duration-300 ${isCollapsed ? "justify-center" : "justify-between"}`}>
+        <div className={`shrink-0 flex h-16 items-center border-b border-sidebar-border px-4 transition-all duration-300 ${isCollapsed ? "justify-center" : "justify-between"}`}>
           <Link to="/" className="flex items-center gap-2 group overflow-hidden">
             <div className="shrink-0 flex items-center justify-center">
               <Logo size={35} withWordmark={false} />
@@ -124,7 +124,7 @@ export function AppShell({
           </button>
         </div>
         
-        <nav className="space-y-1 px-3 py-4">
+        <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4 custom-scrollbar">
           {nav.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -159,7 +159,7 @@ export function AppShell({
           )}
         </nav>
         
-        <div className={`absolute inset-x-0 bottom-0 border-t border-sidebar-border p-4 flex items-center transition-all duration-300 ${isCollapsed ? "justify-center" : "gap-3"}`}>
+        <div className={`shrink-0 border-t border-sidebar-border p-4 flex items-center transition-all duration-300 ${isCollapsed ? "justify-center" : "gap-3"}`}>
           <div className="shrink-0 grid size-9 place-items-center rounded-full bg-gold/20 text-gold font-semibold" title={isCollapsed ? user.name : undefined}>
             {user.name.charAt(0)}
           </div>
