@@ -4,8 +4,7 @@ import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
 import { Pill, PremiumCard, DynamicActionButton } from "@/components/yerh/ui-bits";
 import { Button } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { useCms } from "@/app/CmsContext";
-import { DynamicSectionRenderer } from "@/components/yerh/DynamicSectionRenderer";
+import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { LANDING_PAGE_DATA, COURSES, VENTURE_PROFILES, HOW_IT_WORKS_DATA, PRODUCTS } from "@/app/mock-data";
 import { TrendingNetworkPreview } from "@/components/landing/TrendingNetworkPreview";
 import { LiveFeedTicker } from "@/components/landing/LiveFeedTicker";
@@ -46,7 +45,6 @@ const MARQUEE_PARTNERS = [...PARTNERS_LIST, ...PARTNERS_LIST, ...PARTNERS_LIST, 
 /* ------------------------------------------------------------------ */
 
 export default function Landing() {
-  const { data } = useCms();
   const { hero, stats, floatingCards, partners } = LANDING_PAGE_DATA;
 
   // Icon mapping for floating cards (to avoid storing React components in mock data)
@@ -88,7 +86,7 @@ export default function Landing() {
 
             <h1 className="mt-6 font-display text-4xl font-bold leading-[1.05] tracking-tight text-navy sm:text-5xl md:text-6xl">
               <span className="relative inline-block">
-                {data.landing.heroTitle}
+                Empowering Youth. Building Enterprises. Creating the Future.
                 <svg
                   viewBox="0 0 300 12"
                   className="absolute -bottom-2 left-0 h-2.5 w-full"
@@ -106,7 +104,7 @@ export default function Landing() {
             </h1>
 
             <p className="mt-8 max-w-xl text-lg text-muted-foreground sm:text-xl">
-              {data.landing.heroSubtitle}
+              A digital hub connecting young innovators with critical resources, mentorship, and opportunities to scale in Africa's rapidly growing markets.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -222,10 +220,10 @@ export default function Landing() {
           <div>
               <ScrollReveal direction="left" distance="60px">
                 <h2 className="font-display text-3xl font-bold tracking-tight text-navy md:text-5xl">
-                {data.landing.aboutHeading}
+                What is YERH?
               </h2>
               <p className="mt-6 text-lg text-muted-foreground leading-relaxed">
-                {data.landing.aboutBody}
+                We empower young African entrepreneurs with world-class education, dedicated mentorship, and real investment opportunities. We don't just teach entrepreneurship; we help build it in the real world.
               </p>
             </ScrollReveal>
 
@@ -372,7 +370,7 @@ export default function Landing() {
             <div className="flex flex-wrap items-end justify-between gap-4 mb-12">
               <div>
                 <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-5xl">
-                  {data.landing.marketplaceHeading}
+                  Our Marketplace
                 </h2>
               </div>
               <Link
@@ -580,8 +578,6 @@ export default function Landing() {
           </div>
         </div>
       </section>
-
-      <DynamicSectionRenderer targetPage="landing" />
 
       <LiveFeedTicker />
       <PublicFooter />
