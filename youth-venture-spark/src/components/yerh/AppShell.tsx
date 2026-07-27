@@ -170,7 +170,7 @@ export function AppShell({
           <button
             onClick={() => {
               signOut();
-              navigate("/");
+              navigate("/login");
             }}
             className={`text-sidebar-foreground/60 hover:text-gold shrink-0 transition-all duration-300 ${isCollapsed ? "hidden" : "block"}`}
             aria-label="Sign out"

@@ -6,7 +6,7 @@ import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AGE_GROUPS } from "@/app/mock-data";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Home, BookOpen, Briefcase, Info, Mail } from "lucide-react";
 
 const ROLE_HOME: Record<UserRole, string> = {
   admin: "/admin/analytics",
@@ -98,9 +98,20 @@ export default function AuthScreen() {
 
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-4 lg:p-8 font-sans overflow-hidden">
-      <div className="w-full max-w-5xl mb-6 flex justify-start z-50">
-        <Link to="/"><Logo /></Link>
-      </div>
+      
+      <div className="flex w-full max-w-6xl gap-6 xl:gap-8 items-center justify-center">
+        
+        {/* Quick Side Nav */}
+        <div className="hidden lg:flex flex-col gap-4 py-8 px-4 bg-white/50 backdrop-blur-md rounded-[2rem] shadow-sm shrink-0 border border-white items-center">
+          <Link to="/" className="mb-4 text-navy hover:scale-110 transition-transform" title="Go to Homepage"><Logo size={40} withWordmark={false} /></Link>
+          <div className="w-full h-px bg-border/50 mb-2"></div>
+          
+          <Link to="/" title="Home" className="p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm"><Home className="size-5" /></Link>
+          <Link to="/courses" title="Courses" className="p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm"><BookOpen className="size-5" /></Link>
+          <Link to="/opportunities" title="Opportunities" className="p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm"><Briefcase className="size-5" /></Link>
+          <Link to="/about" title="About YERH" className="p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm"><Info className="size-5" /></Link>
+          <Link to="/contact" title="Contact Us" className="p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm"><Mail className="size-5" /></Link>
+        </div>
 
       {/* Container - Fixed height to avoid full page scroll */}
       <div className="relative w-full max-w-5xl bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(26,42,82,0.3)] overflow-hidden h-[600px] flex flex-col lg:block shrink-0">
@@ -238,6 +249,7 @@ export default function AuthScreen() {
           </div>
         </div>
 
+      </div>
       </div>
     </div>
   );
