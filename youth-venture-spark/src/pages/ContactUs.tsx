@@ -97,7 +97,7 @@ export default function ContactUs() {
             <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); alert("Message sent successfully! We will get back to you soon."); }}>
               <div>
                 <label className="block text-sm font-semibold text-navy mb-2">Full Name</label>
-                <input type="text" required placeholder="First Name Last Name" className="w-full h-12 px-4 rounded-xl bg-surface border-none focus:ring-2 focus:ring-navy transition-shadow" />
+                <input type="text" required placeholder="First and Last Name" className="w-full h-12 px-4 rounded-xl bg-surface border-none focus:ring-2 focus:ring-navy transition-shadow" />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-navy mb-2">Email Address</label>

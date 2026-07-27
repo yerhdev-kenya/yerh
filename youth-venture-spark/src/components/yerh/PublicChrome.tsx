@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
-import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram, Phone, Mail } from "lucide-react";
+import { Menu, X, UserCircle, LayoutDashboard, LogOut, Facebook, Twitter, Linkedin, Instagram, Phone, Mail, ArrowRight } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
 
 export function PublicNav() {
@@ -166,10 +166,16 @@ export function PublicFooter() {
           </ul>
         </div>
         <div className="md:col-span-1">
-          <h4 className="mb-4 text-sm font-bold text-gold uppercase tracking-wider">Get in touch</h4>
+          <Link to="/contact" className="inline-block group mb-4">
+            <h4 className="text-sm font-bold text-gold uppercase tracking-wider group-hover:text-white transition-colors flex items-center gap-2">
+              Get in touch
+              <ArrowRight className="size-4 opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
+            </h4>
+          </Link>
           <a href="mailto:yerhdev@gmail.com" className="block text-sm text-navy-foreground/75 mb-2 hover:text-gold transition-colors cursor-pointer">yerhdev@gmail.com</a>
           <a href="https://wa.me/254768980297" target="_blank" rel="noreferrer" className="block text-sm text-navy-foreground/75 mb-6 hover:text-gold transition-colors cursor-pointer">+254 768 980 297</a>
-          <div className="flex items-center gap-3">
+          
+          <div className="flex items-center gap-3 mb-6">
             <a href="https://wa.me/254768980297" target="_blank" rel="noreferrer" className="p-2 rounded-full bg-white/5 text-white/70 hover:bg-[#25D366] hover:text-white hover:-translate-y-1 transition-all" title="WhatsApp">
               <Phone size={18} />
             </a>
@@ -183,6 +189,13 @@ export function PublicFooter() {
               <Linkedin size={18} />
             </a>
           </div>
+
+          <Link to="/contact" className="group flex items-center gap-3 w-fit">
+            <span className="text-sm font-bold uppercase tracking-widest text-gold group-hover:text-white transition-colors">Contact Us</span>
+            <div className="p-1.5 rounded-full bg-gold/10 group-hover:bg-gold text-gold group-hover:text-navy transition-all animate-bounce">
+              <ArrowRight className="size-4" />
+            </div>
+          </Link>
         </div>
       </div>
       <div className="border-t border-white/10">
