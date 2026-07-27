@@ -100,43 +100,54 @@ export default function AuthScreen() {
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-4 lg:p-8 font-sans overflow-hidden">
       
-      <div className="flex w-full max-w-6xl gap-6 xl:gap-8 items-center justify-center">
+      {/* Mobile Top Header (Hidden on Desktop) */}
+      <div className="w-full max-w-[400px] sm:max-w-[500px] mb-6 flex items-center justify-between z-50 lg:hidden px-2">
+        <Link to="/" className="text-navy hover:scale-105 transition-transform">
+          <Logo size={40} withWordmark={true} />
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link to="/" className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"><Home className="size-5" /></Link>
+          <Link to="/courses" className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"><BookOpen className="size-5" /></Link>
+        </div>
+      </div>
+
+      <div className="flex w-full max-w-6xl gap-3 xl:gap-6 items-center justify-center">
         
         {/* Quick Side Nav */}
         <div 
           onMouseEnter={() => setIsNavHovered(true)}
           onMouseLeave={() => setIsNavHovered(false)}
-          className={`hidden lg:flex flex-col gap-4 py-8 px-4 bg-white/50 backdrop-blur-md rounded-[2rem] shadow-sm shrink-0 border border-white transition-all duration-300 ease-in-out ${isNavHovered ? "w-56 items-start px-6" : "w-[88px] items-center"}`}
+          className={`hidden lg:flex flex-col gap-3 py-6 px-3 bg-white/50 backdrop-blur-md rounded-[2rem] shadow-sm shrink-0 border border-white transition-all duration-300 ease-in-out ${isNavHovered ? "w-48 items-start px-5" : "w-[72px] items-center"}`}
         >
-          <Link to="/" className="mb-4 text-navy hover:scale-105 transition-all flex items-center w-full overflow-hidden group" title="Go to Homepage">
-            <div className="shrink-0 flex items-center justify-center w-10">
-              <Logo size={40} withWordmark={false} />
+          <Link to="/" className="mb-3 text-navy hover:scale-105 transition-all flex items-center w-full overflow-hidden group" title="Go to Homepage">
+            <div className="shrink-0 flex items-center justify-center w-8">
+              <Logo size={32} withWordmark={false} />
             </div>
-            <span className={`font-display font-bold text-xl text-navy transition-all duration-300 overflow-hidden whitespace-nowrap ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>
+            <span className={`font-display font-bold text-lg text-navy transition-all duration-300 overflow-hidden whitespace-nowrap ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>
               YERH
             </span>
           </Link>
-          <div className="w-full h-px bg-border/50 mb-2 shrink-0"></div>
+          <div className="w-full h-px bg-border/50 mb-1 shrink-0"></div>
           
-          <Link to="/" title={!isNavHovered ? "Home" : undefined} className={`flex items-center p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
-            <Home className="size-5 shrink-0" />
-            <span className={`font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Home</span>
+          <Link to="/" title={!isNavHovered ? "Home" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+            <Home className="size-[18px] shrink-0" />
+            <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Home</span>
           </Link>
-          <Link to="/courses" title={!isNavHovered ? "Courses" : undefined} className={`flex items-center p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
-            <BookOpen className="size-5 shrink-0" />
-            <span className={`font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Courses</span>
+          <Link to="/courses" title={!isNavHovered ? "Courses" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+            <BookOpen className="size-[18px] shrink-0" />
+            <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Courses</span>
           </Link>
-          <Link to="/opportunities" title={!isNavHovered ? "Opportunities" : undefined} className={`flex items-center p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
-            <Briefcase className="size-5 shrink-0" />
-            <span className={`font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Opportunities</span>
+          <Link to="/opportunities" title={!isNavHovered ? "Opportunities" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+            <Briefcase className="size-[18px] shrink-0" />
+            <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Opportunities</span>
           </Link>
-          <Link to="/about" title={!isNavHovered ? "About YERH" : undefined} className={`flex items-center p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
-            <Info className="size-5 shrink-0" />
-            <span className={`font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>About Us</span>
+          <Link to="/about" title={!isNavHovered ? "About YERH" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+            <Info className="size-[18px] shrink-0" />
+            <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>About Us</span>
           </Link>
-          <Link to="/contact" title={!isNavHovered ? "Contact Us" : undefined} className={`flex items-center p-3 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
-            <Mail className="size-5 shrink-0" />
-            <span className={`font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Contact</span>
+          <Link to="/contact" title={!isNavHovered ? "Contact Us" : undefined} className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isNavHovered ? "justify-start" : "justify-center"}`}>
+            <Mail className="size-[18px] shrink-0" />
+            <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isNavHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>Contact</span>
           </Link>
         </div>
 
