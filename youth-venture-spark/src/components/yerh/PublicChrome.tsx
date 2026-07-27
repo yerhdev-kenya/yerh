@@ -39,8 +39,11 @@ export function PublicNav() {
                 )}
               </div>
             ) : (
-              <Link to="/login" className="flex items-center justify-center size-11 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
-                <UserCircle className="size-8 stroke-[1.5]" />
+              <Link to="/login" className="flex items-center justify-center h-11 px-1.5 rounded-full border-2 border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm">
+                <UserCircle className="size-8 stroke-[1.5] shrink-0" />
+                <span className="max-w-0 opacity-0 ml-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1 font-bold text-sm uppercase tracking-wide">
+                  SIGN
+                </span>
               </Link>
             )}
             
