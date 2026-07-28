@@ -22,7 +22,7 @@ export default function Courses() {
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {enrolled.map((c) => (
               <Link to={`/courses/${c.id}`} key={c.id} className="card-soft overflow-hidden">
-                <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[oklch(0.34_0.08_264)]" />
+                <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[#1a2e4a]" />
                 <div className="p-4">
                   <div className="text-xs text-gold">{c.category}</div>
                   <div className="mt-1 font-display font-semibold text-navy">{c.title}</div>
@@ -71,7 +71,7 @@ export default function Courses() {
             key={c.id}
             className="card-soft block overflow-hidden transition hover:shadow-elevated"
           >
-            <div className="relative aspect-[16/9] bg-gradient-to-br from-navy via-[oklch(0.28_0.08_264)] to-[oklch(0.4_0.1_264)]">
+            <div className="relative aspect-[16/9] bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
               <div className="absolute right-3 top-3">
                 <Pill tone="gold">{c.level}</Pill>
               </div>

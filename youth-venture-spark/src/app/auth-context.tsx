@@ -27,6 +27,7 @@ interface AuthCtx {
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: ProfilePatch) => Promise<void>;
+  demoLogin: (role: UserRole) => Promise<AppUser>;
 }
 
 // Maps the app's simplified role to the seeded `roles.name` values (see supabase/seed.sql).
@@ -71,6 +72,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+
+    const savedDemo = localStorage.getItem("mock_demo_user");
+    if (savedDemo) {
+      setUser(JSON.parse(savedDemo));
+      setLoading(false);
+      return;
+    }
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const appUser = session ? await loadAppUser(session) : null;
@@ -121,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut: AuthCtx["signOut"] = async () => {
+    localStorage.removeItem("mock_demo_user");
     await supabase.auth.signOut();
     setUser(null);
   };
@@ -156,9 +165,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  const demoLogin: AuthCtx["demoLogin"] = async (role) => {
+    const mockUser: AppUser = {
+      id: `demo-${role}-123`,
+      name: role.charAt(0).toUpperCase() + role.slice(1) + " Demo",
+      email: `${role}@demo.com`,
+      role,
+      onboarded: true,
+    };
+    setUser(mockUser);
+    localStorage.setItem("mock_demo_user", JSON.stringify(mockUser));
+    return mockUser;
+  };
+
   return (
     <Ctx.Provider
-      value={{ user, loading, signInWithPassword, signUpWithPassword, signInWithGoogle, signOut, updateProfile }}
+      value={{ user, loading, signInWithPassword, signUpWithPassword, signInWithGoogle, signOut, updateProfile, demoLogin }}
     >
       {children}
     </Ctx.Provider>

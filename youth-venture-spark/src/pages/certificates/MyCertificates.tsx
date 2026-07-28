@@ -26,7 +26,7 @@ export default function MyCertificates() {
                 key={c.id}
                 className="card-soft group block overflow-hidden transition hover:shadow-elevated"
               >
-                <div className="relative flex h-28 items-center justify-center bg-gradient-to-br from-navy via-[oklch(0.28_0.08_264)] to-[oklch(0.4_0.1_264)]">
+                <div className="relative flex h-28 items-center justify-center bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
                   <Award className="size-10 text-gold" />
                   <div className="absolute right-3 top-3">
                     <Pill tone="gold">{c.type}</Pill>

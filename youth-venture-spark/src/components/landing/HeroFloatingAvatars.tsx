@@ -3,20 +3,20 @@ import { MessageCircle } from "lucide-react";
 
 const AVATARS = [
   {
-    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80",
-    position: "top-10 left-10",
+    image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80",
+    position: "-top-6 left-1/3",
     delay: "animate-[float_5s_ease-in-out_infinite]",
     message: "Looking for a co-founder!",
   },
   {
-    image: "https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?w=100&q=80",
-    position: "bottom-20 right-10",
+    image: "https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=100&q=80",
+    position: "bottom-4 left-10",
     delay: "animate-[float_6s_ease-in-out_infinite_1s]",
     message: "Just posted our demo video 🚀",
   },
   {
-    image: "https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=100&q=80",
-    position: "top-1/3 right-4",
+    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80",
+    position: "top-4 right-12",
     delay: "animate-[float_7s_ease-in-out_infinite_2s]",
     message: "Who wants to review my deck?",
   }
