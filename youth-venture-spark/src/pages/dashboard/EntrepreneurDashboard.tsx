@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { StatCard, SectionTitle, Pill, Progress } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { StatCard, SectionTitle, Pill, Progress } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
 import { COURSES, PROJECTS, EVENTS, JOURNEY_STAGES, MENTORS } from "@/app/mock-data";
@@ -214,7 +214,7 @@ export default function EntrepreneurDashboard() {
             .slice(0, 3)
             .map((c) => (
               <Link to={`/courses/${c.id}`} key={c.id} className="card-soft overflow-hidden">
-                <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[oklch(0.32_0.08_264)]" />
+                <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[#17294a]" />
                 <div className="p-5">
                   <div className="text-xs text-gold">{c.category}</div>
                   <div className="mt-1 font-display font-semibold text-navy">{c.title}</div>

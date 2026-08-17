@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, SectionTitle } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { SurveyModal } from "@/components/yerh/SurveyModal";
 import { useProgress } from "@/app/progress-context";
 import {
-  COURSES,
   EVENTS,
   MENTORS,
   PROJECTS,
@@ -15,17 +14,103 @@ import {
   type EventItem,
 } from "@/app/mock-data";
 import {
-  Calendar,
+  Calendar as CalendarIcon,
   MapPin,
-  Users,
-  Trophy,
   Award,
   CheckCircle2,
   ClipboardCheck,
   Video,
+  ChevronDown,
+  ChevronUp,
   CalendarCheck,
+  CalendarDays
 } from "lucide-react";
 import { toast } from "sonner";
+import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
+
+// Simple Calendar Component
+const MiniCalendar = ({ selectedDate, onSelect }: { selectedDate: Date | null, onSelect: (date: Date | null) => void }) => {
+  const [currentMonth, setCurrentMonth] = useState(new Date(2026, 5)); // Start around June 2026 based on mock data
+  
+  const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+  const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+  
+  const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+  const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  return (
+    <div className="bg-white rounded-3xl border border-border/60 shadow-sm p-6 w-full">
+      <div className="flex justify-between items-center mb-6">
+        <button onClick={prevMonth} className="size-8 flex items-center justify-center hover:bg-navy/10 hover:text-navy rounded-full transition-colors text-navy-foreground">&lt;</button>
+        <span className="font-display font-bold text-navy text-lg">{monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}</span>
+        <button onClick={nextMonth} className="size-8 flex items-center justify-center hover:bg-navy/10 hover:text-navy rounded-full transition-colors text-navy-foreground">&gt;</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-3">
+        {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => <div key={d}>{d}</div>)}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {Array.from({ length: firstDay }).map((_, i) => <div key={`empty-${i}`} />)}
+        {Array.from({ length: daysInMonth }).map((_, i) => {
+          const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), i + 1);
+          const isSelected = selectedDate && date.toDateString() === selectedDate.toDateString();
+          return (
+            <button
+              key={i}
+              onClick={() => onSelect(date)}
+              className={`group relative aspect-square rounded-full flex items-center justify-center text-sm font-medium transition-all hover:bg-navy/10 hover:text-navy ${isSelected ? 'bg-navy text-white font-bold shadow-md hover:bg-navy hover:text-white scale-110' : 'text-navy/70'}`}
+            >
+              {i + 1}
+              <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-navy text-white text-[10px] font-bold px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-sm whitespace-nowrap z-50">
+                Click to filter
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {selectedDate && (
+        <button onClick={() => onSelect(null)} className="w-full mt-6 text-xs font-bold text-muted-foreground hover:text-navy transition-colors text-center uppercase tracking-widest">
+          Clear Filter
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Date parsing for string ranges
+function isDateInEventRange(selectedDate: Date | null, dateString: string): boolean {
+  if (!selectedDate) return true; 
+  
+  const cleanStr = dateString.replace(/,/g, '');
+  const parts = cleanStr.split(" ");
+  const targetTime = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()).getTime();
+
+  if (parts.includes("–") || parts.includes("-")) {
+    const year = parts[parts.length - 1];
+    let startMonth, startDay, endMonth, endDay;
+    
+    if (parts.length === 6) { // "Jun 24 – Jul 19 2026"
+      startMonth = parts[0]; startDay = parts[1];
+      endMonth = parts[3]; endDay = parts[4];
+    } else if (parts.length === 5) { // "Jun 24 – 26 2026"
+      startMonth = parts[0]; startDay = parts[1];
+      endMonth = parts[0]; endDay = parts[3];
+    }
+    
+    if (startMonth && startDay && endMonth && endDay) {
+       const start = new Date(`${startMonth} ${startDay}, ${year}`).getTime();
+       const end = new Date(`${endMonth} ${endDay}, ${year}`).getTime();
+       return targetTime >= start && targetTime <= end;
+    }
+  } else {
+    // Single date: "Aug 14 2026"
+    const eventDate = new Date(cleanStr).getTime();
+    return targetTime === eventDate;
+  }
+  return true; 
+}
+
 
 export default function Events() {
   const {
@@ -45,16 +130,22 @@ export default function Events() {
     stage: "pre" | "post";
   } | null>(null);
 
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(2);
+
   const featuredProjects = PROJECTS.filter((p) => p.featured || isProjectFeatured(p.id));
+
+  const filteredEvents = EVENTS.filter(e => isDateInEventRange(selectedDate, e.date));
+  const displayedEvents = filteredEvents.slice(0, visibleCount);
 
   return (
     <AppShell
-      title="Events & Showcase"
-      subtitle="Bootcamps, summits, demo days and exhibitions."
+      title="" 
       actions={
-        <Link to="/events/mine">
-          <Button size="sm" variant="outline">
-            <CalendarCheck className="size-4" /> My Events
+        <Link to="/events/mine" className="relative z-20">
+          <Button size="sm" variant="outline" className="border-gold/30 hover:border-gold hover:bg-gold/10 hover:text-gold transition-colors font-bold shadow-sm bg-white">
+            <CalendarCheck className="size-4 mr-2" /> My Bookings
           </Button>
         </Link>
       }
@@ -63,11 +154,11 @@ export default function Events() {
         <SurveyModal
           open={!!surveyEvent}
           onOpenChange={(open) => !open && setSurveyEvent(null)}
-          title={surveyEvent.stage === "pre" ? "Before you register" : "Thanks for attending"}
+          title={surveyEvent.stage === "pre" ? "Event Booking" : "Event Feedback"}
           description={
             surveyEvent.stage === "pre"
-              ? "A quick survey before you register."
-              : "A short survey to help us improve future events."
+              ? "We need a few details to secure your spot."
+              : "Help us improve future events by sharing your experience."
           }
           questions={
             (surveyEvent.stage === "pre"
@@ -80,177 +171,262 @@ export default function Events() {
             if (surveyEvent.stage === "pre") {
               submitEventPreSurvey(ev.id, answers);
               registerEvent(ev);
-              toast.success("You're registered!", { description: `See you at ${ev.name}.` });
+              toast.success("Booking Confirmed!", { description: `You're all set for ${ev.name}.` });
             } else {
               submitEventPostSurvey(ev.id, answers);
               submitEventFeedback(ev);
-              toast.success("Thanks for your feedback!", {
-                description: "Your certificate has been issued.",
+              toast.success("Feedback Submitted", {
+                description: "Your certificate is now available.",
               });
             }
           }}
         />
       )}
 
-      <SectionTitle title="Upcoming events" />
-      <div className="grid gap-4 md:grid-cols-2">
-        {EVENTS.map((e) => {
-          const es = data.events[e.id] ?? {
-            registered: false,
-            attended: false,
-            feedbackSubmitted: false,
-          };
-          const certificate = getCertificatesFor("Bootcamp", e.id)[0];
-          const facilitator = MENTORS.find((m) => m.id === e.facilitatorId);
+      {/* Hero Section Removed for Dashboard view */}
 
-          return (
-            <div key={e.id} className="card-soft overflow-hidden">
-              <div className="bg-navy p-5 text-navy-foreground">
-                <div className="flex items-center justify-between">
-                  <Pill tone="gold">{e.type}</Pill>
-                  <span className="text-xs text-navy-foreground/60">
-                    {e.registered}/{e.spots} registered
-                  </span>
-                </div>
-                <h3 className="mt-3 font-display text-xl font-bold">{e.name}</h3>
-                <div className="mt-3 flex flex-wrap gap-4 text-xs text-navy-foreground/80">
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="size-3.5 text-gold" /> {e.date}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="size-3.5 text-gold" /> {e.location}
-                  </span>
-                </div>
-              </div>
-              <div className="p-5">
-                <p className="text-sm text-muted-foreground">{e.description}</p>
-                {facilitator && (
-                  <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                    <div className="grid size-6 place-items-center rounded-full bg-gold/20 text-[10px] font-bold text-navy">
-                      {facilitator.name.charAt(0)}
+      <div className="grid lg:grid-cols-[1fr_350px] gap-8 max-w-7xl mx-auto mb-20">
+        
+        {/* Main Events Column */}
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="font-display font-bold text-3xl text-navy">
+              {selectedDate ? `Events on ${selectedDate.toDateString()}` : "All Events"}
+            </h2>
+            <div className="flex gap-2">
+              <Pill tone="navy">{filteredEvents.length} events</Pill>
+            </div>
+          </div>
+
+          {filteredEvents.length === 0 ? (
+            <div className="bg-white rounded-[2rem] border border-border/60 p-12 text-center flex flex-col items-center justify-center min-h-[350px] shadow-sm">
+              <CalendarDays className="size-16 text-muted-foreground/30 mb-6" />
+              <h3 className="font-display font-bold text-2xl text-navy">No Events Found</h3>
+              <p className="text-muted-foreground mt-3 max-w-sm mx-auto">
+                There are no events scheduled for this specific date. Try selecting another date or clearing the filter.
+              </p>
+              <Button onClick={() => setSelectedDate(null)} variant="outline" className="mt-8 rounded-full font-bold px-8 h-12 border-navy/20 hover:bg-navy/5 text-navy">
+                View All Events
+              </Button>
+            </div>
+          ) : (
+            displayedEvents.map((e) => {
+              const es = data.events[e.id] ?? {
+                registered: false,
+                attended: false,
+                feedbackSubmitted: false,
+              };
+              const certificate = getCertificatesFor("Bootcamp", e.id)[0];
+              const facilitator = MENTORS.find((m) => m.id === e.facilitatorId);
+              const isExpanded = expandedEventId === e.id;
+
+              return (
+                <div key={e.id} className={`bg-white rounded-3xl border transition-all duration-500 ease-in-out overflow-hidden ${isExpanded ? 'shadow-lg border-navy/20 ring-1 ring-navy/5 -translate-y-1' : 'border-border/60 shadow-sm hover:border-navy/30 hover:shadow-md'}`}>
+                  <div className="flex flex-col md:flex-row">
+                    
+                    {/* Image Area */}
+                    <div className="md:w-72 h-56 md:h-auto shrink-0 relative overflow-hidden bg-muted m-2 rounded-[1.5rem]">
+                      <img 
+                        src={`https://images.unsplash.com/photo-${e.id === 'e1' ? '1540575467063-178a50c2df87' : e.id === 'e2' ? '1515187029135-18ee286d815b' : '1531206715517-5c0ba140b2b8'}?w=600&q=80`} 
+                        alt={e.name}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-                    Facilitated by <b className="text-navy">{facilitator.name}</b>
-                    <Pill tone="gold">Mentor</Pill>
-                  </div>
-                )}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <Users className="size-3.5" /> {Math.round((e.registered / e.spots) * 100)}%
-                    full
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    {es.registered && !es.attended && e.meetingLink && (
-                      <a href={e.meetingLink} target="_blank" rel="noreferrer">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gold/60 text-navy hover:bg-gold/10"
-                        >
-                          <Video className="size-4 text-gold" /> Join
-                        </Button>
-                      </a>
-                    )}
+                    {/* Content Area */}
+                    <div className="flex-1 p-6 md:p-8 flex flex-col">
+                      <div className="flex justify-between items-start mb-4">
+                        <Pill tone="gold" className="text-[10px] uppercase tracking-wider">{e.type}</Pill>
+                        {es.registered && (
+                          <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">Booked</Pill>
+                        )}
+                      </div>
+                      
+                      <h3 className="font-display font-bold text-3xl text-navy mb-3 leading-tight">
+                        {e.name}
+                      </h3>
+                      
+                      <p className="text-muted-foreground text-sm line-clamp-2 mb-6 font-medium">
+                        {e.description}
+                      </p>
 
-                    {certificate ? (
-                      <Link to={`/certificates/${certificate.id}`}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gold/60 text-navy hover:bg-gold/10"
+                      <div className="grid grid-cols-2 gap-4 mt-auto mb-8">
+                        <div>
+                          <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">Date</div>
+                          <div className="text-sm font-bold text-navy flex items-center gap-1.5">
+                            <CalendarIcon size={14} className="text-gold" /> {e.date}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">Location</div>
+                          <div className="text-sm font-bold text-navy flex items-center gap-1.5 truncate pr-4">
+                            <MapPin size={14} className="text-gold shrink-0" /> {e.location}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Bar */}
+                      <div className="flex flex-wrap items-center gap-3">
+                        
+                        {es.registered && !es.attended && e.meetingLink && (
+                          <a href={e.meetingLink} target="_blank" rel="noreferrer" className="flex-1">
+                            <DynamicActionButton className="w-full h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md">
+                              <Video className="size-4 mr-2" /> Join Event
+                            </DynamicActionButton>
+                          </a>
+                        )}
+
+                        {certificate ? (
+                          <Link to={`/certificates/${certificate.id}`} className="flex-1">
+                            <DynamicActionButton className="w-full h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md">
+                              <Award className="size-4 mr-2" /> View Certificate
+                            </DynamicActionButton>
+                          </Link>
+                        ) : es.attended ? (
+                          <DynamicActionButton
+                            className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md"
+                            onClick={() => setSurveyEvent({ event: e, stage: "post" })}
+                          >
+                            <ClipboardCheck className="size-4 mr-2" /> Submit Feedback
+                          </DynamicActionButton>
+                        ) : es.registered ? (
+                          <div className="flex-1 flex gap-2">
+                            <DynamicActionButton
+                              className="flex-1 h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md"
+                              onClick={() => {
+                                markAttended(e);
+                                toast.success("Attendance Recorded");
+                              }}
+                            >
+                              <CheckCircle2 className="size-4 mr-2" /> Check In
+                            </DynamicActionButton>
+                            <Button
+                              variant="outline"
+                              className="h-12 px-6 rounded-full border-border/60 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors font-bold"
+                              onClick={() => unregisterEvent(e.id)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <DynamicActionButton
+                            className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md"
+                            onClick={() => setSurveyEvent({ event: e, stage: "pre" })}
+                          >
+                            Book Spot
+                          </DynamicActionButton>
+                        )}
+
+                        <Button 
+                          variant="ghost" 
+                          className="h-12 px-6 rounded-full font-bold text-navy hover:bg-surface transition-colors border border-transparent hover:border-border/60"
+                          onClick={() => setExpandedEventId(isExpanded ? null : e.id)}
                         >
-                          <Award className="size-4 text-gold" /> View certificate
-                        </Button>
-                      </Link>
-                    ) : es.attended ? (
-                      <Button
-                        size="sm"
-                        className="bg-navy text-navy-foreground hover:bg-navy/90"
-                        onClick={() => setSurveyEvent({ event: e, stage: "post" })}
-                      >
-                        <ClipboardCheck className="size-4" /> Submit feedback
-                      </Button>
-                    ) : es.registered ? (
-                      <div className="flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            markAttended(e);
-                            toast.success("Attendance recorded", {
-                              description: "Submit feedback to receive your certificate.",
-                            });
-                          }}
-                        >
-                          <CheckCircle2 className="size-4" /> Check in
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-muted-foreground"
-                          onClick={() => unregisterEvent(e.id)}
-                        >
-                          Cancel
+                          See Details <ChevronDown className={`size-4 ml-1 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
                         </Button>
                       </div>
-                    ) : (
-                      <Button
-                        onClick={() => setSurveyEvent({ event: e, stage: "pre" })}
-                        className="bg-navy text-navy-foreground hover:bg-navy/90"
-                      >
-                        Register
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
 
-      <section className="mt-10">
-        <SectionTitle
-          title="Showcase — featured startups"
-          subtitle="Built by young founders, scaled with YERH."
-        />
-        {featuredProjects.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-            No ventures featured yet. Admins can feature ventures from the Events admin panel.
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-3">
-            {featuredProjects.map((p) => {
-              const relatedCourse = COURSES.find((c) => c.id === p.relatedCourseId);
-              return (
-                <div key={p.id} className="card-soft overflow-hidden">
-                  <div
-                    className={`flex h-24 items-center justify-center bg-gradient-to-br text-white ${p.imageGradient ?? "from-navy to-navy/70"}`}
-                  >
-                    <Trophy className="size-8" />
-                  </div>
-                  <div className="p-5">
-                    <div className="text-xs uppercase tracking-widest text-gold">{p.stage}</div>
-                    <h3 className="mt-1 font-display text-lg font-semibold text-navy">{p.name}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
-                    <div className="mt-3 text-xs text-muted-foreground">
-                      Team: <span className="text-navy">{p.team.join(", ")}</span>
                     </div>
-                    {relatedCourse && (
-                      <Link
-                        to={`/courses/${relatedCourse.id}`}
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-navy hover:underline"
-                      >
-                        From cohort: {relatedCourse.title}
-                      </Link>
-                    )}
                   </div>
+
+                  {/* Expandable Details Section */}
+                  <div className={`grid transition-all duration-500 ease-in-out ${isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                    <div className="overflow-hidden">
+                      <div className="p-6 md:p-8 md:pl-[320px] bg-surface/50 border-t border-border/40">
+                        <h4 className="font-bold text-navy mb-2">About this event</h4>
+                        <p className="text-muted-foreground text-sm leading-relaxed mb-8">
+                          {e.description} Join us for an engaging session designed to equip you with the practical skills and networks needed to scale your venture. Whether you are an early-stage founder or looking to optimize operations, this event provides direct access to expert insights and a community of driven innovators.
+                        </p>
+                        
+                        <div className="grid sm:grid-cols-2 gap-8">
+                          <div>
+                            <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">Facilitator</h4>
+                            {facilitator ? (
+                              <div className="flex items-center gap-3">
+                                <div className="grid size-12 place-items-center rounded-full bg-gold/20 font-bold text-navy shadow-sm">
+                                  {facilitator.name.charAt(0)}
+                                </div>
+                                <div>
+                                  <div className="font-bold text-navy text-sm">{facilitator.name}</div>
+                                  <div className="text-xs text-muted-foreground">{facilitator.role}</div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-sm font-medium text-navy">TBA</div>
+                            )}
+                          </div>
+                          <div>
+                            <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">Availability</h4>
+                            <div className="flex items-center gap-4">
+                              <div className="flex-1 h-3 bg-border/50 rounded-full overflow-hidden shadow-inner">
+                                <div 
+                                  className="h-full bg-gold rounded-full" 
+                                  style={{ width: `${Math.round((e.registered / e.spots) * 100)}%` }} 
+                                />
+                              </div>
+                              <span className="text-xs font-bold text-navy whitespace-nowrap">
+                                {e.registered}/{e.spots} booked
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
               );
-            })}
+            })
+          )}
+
+          <div className="flex justify-center mt-8 mb-4">
+            {visibleCount < filteredEvents.length ? (
+              <Button 
+                onClick={() => setVisibleCount(filteredEvents.length)}
+                variant="outline" 
+                className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
+              >
+                View More <ChevronDown className="size-4" />
+              </Button>
+            ) : filteredEvents.length > 2 ? (
+              <Button 
+                onClick={() => setVisibleCount(2)}
+                variant="outline" 
+                className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
+              >
+                View Less <ChevronUp className="size-4" />
+              </Button>
+            ) : null}
           </div>
-        )}
-      </section>
+        </div>
+
+        {/* Sidebar */}
+        <div className="flex flex-col gap-8">
+          <div className="sticky top-28">
+            <h3 className="font-display font-bold text-2xl text-navy mb-4">Filter by Date</h3>
+            <MiniCalendar selectedDate={selectedDate} onSelect={setSelectedDate} />
+            
+            {/* Show Featured Projects as sidebar bonus */}
+            <div className="mt-10">
+              <h3 className="font-display font-bold text-xl text-navy mb-4">Featured Startups</h3>
+              <div className="flex flex-col gap-4">
+                {featuredProjects.slice(0, 3).map(p => (
+                  <div key={p.id} className="bg-white rounded-3xl border border-border/60 p-5 shadow-sm hover:border-gold/50 transition-colors group cursor-pointer">
+                    <div className="text-[10px] uppercase tracking-widest text-gold font-bold mb-2">{p.stage}</div>
+                    <h4 className="font-bold text-navy text-sm mb-1 group-hover:text-gold transition-colors">{p.name}</h4>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-4">{p.description}</p>
+                    <Link to="/projects" className="text-xs font-bold text-navy hover:text-gold transition-colors uppercase tracking-wider">
+                      View Project &rarr;
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </AppShell>
   );
 }

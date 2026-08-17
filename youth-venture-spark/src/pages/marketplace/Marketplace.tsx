@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { PremiumCard, FilterPillGroup, DynamicActionButton } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { PremiumCard, FilterPillGroup, DynamicActionButton } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { VENTURE_PROFILES, MARKET_CATEGORIES, JOURNEY_STAGES } from "@/app/mock-data";
 import { Search, MapPin, Building2, TrendingUp, ArrowRight } from "lucide-react";

@@ -9,7 +9,7 @@ export function CommunityPulseDrawer() {
   return (
     <>
       {/* Floating Action Button */}
-      <button 
+      <button
         onClick={() => setIsOpen(true)}
         className={`fixed right-4 bottom-28 md:right-6 md:bottom-24 z-[9999] group flex flex-col items-center gap-2 transition-all duration-500 ${isOpen ? 'translate-x-32 opacity-0' : 'translate-x-0 opacity-100'}`}
       >
@@ -27,7 +27,7 @@ export function CommunityPulseDrawer() {
       )}
 
       {/* Side Drawer Panel */}
-      <div 
+      <div
         className={`fixed top-0 right-0 h-full w-full max-w-sm bg-background shadow-2xl z-[101] transform transition-transform duration-500 ease-in-out flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <div className="p-6 bg-navy text-white flex items-center justify-between">
@@ -44,7 +44,7 @@ export function CommunityPulseDrawer() {
           <p className="text-sm text-muted-foreground">
             See what's happening right now inside the YERH Network.
           </p>
-          
+
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
               <div key={i} className="bg-surface p-4 rounded-xl border border-border/50">

@@ -2,13 +2,13 @@ import { Users, UserPlus, Handshake, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const GROUPS = [
-  { name: "AgriTech Founders", members: 312, image: "https://images.unsplash.com/photo-1592982537447-6f2334208fb6?w=100&q=80" },
-  { name: "Creative Industries", members: 240, image: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=100&q=80" },
-  { name: "FinTech Builders", members: 186, image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&q=80" },
+  { name: "AgriTech Founders", members: 312, image: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=100&q=80" },
+  { name: "Creative Industry Hub", members: 245, image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&q=80" },
+  { name: "FinTech Builders", members: 189, image: "https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=100&q=80" }
 ];
 
 const CONNECTIONS = [
-  { name: "Sarah Ochieng", role: "Founder @ EcoBuild", avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=100&q=80" },
+  { name: "Sarah Ochieng", role: "Founder @ EcoBuild", avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80" },
   { name: "James Kamau", role: "Mentor, VC Partner", avatar: "https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?w=100&q=80" },
   { name: "Linda Wafula", role: "Software Engineer", avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&q=80" },
 ];
@@ -72,7 +72,7 @@ export function ConnectionsSidebar() {
       </div>
 
       {/* Partners / Complementors */}
-      <div className="bg-gradient-to-br from-navy to-[oklch(0.18_0.07_264)] rounded-2xl shadow-md overflow-hidden text-white p-6 relative">
+      <div className="bg-gradient-to-br from-navy to-[#0a1628] rounded-2xl shadow-md overflow-hidden text-white p-6 relative">
         <div className="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full blur-2xl -mr-10 -mt-10" />
         <Handshake className="w-8 h-8 text-gold mb-4" />
         <h3 className="font-display font-bold text-lg mb-2">Looking for Funding?</h3>

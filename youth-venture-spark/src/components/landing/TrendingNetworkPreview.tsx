@@ -7,7 +7,7 @@ const TRENDING_POSTS = [
     id: "t1",
     author: "Sarah Ochieng",
     role: "Founder @ EcoBuild",
-    avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=100&q=80",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80",
     time: "2h ago",
     body: "Just finished pitching our new sustainable building material prototype at the Nairobi Innovation Week! 🚀 So incredibly grateful for the feedback from the mentors at YERH.",
     likes: 124,
@@ -52,8 +52,8 @@ export function TrendingNetworkPreview() {
           {/* Post Cards Grid */}
           <div className="grid gap-6 md:grid-cols-3 relative z-0 pb-32">
             {TRENDING_POSTS.map((post, i) => (
-              <div 
-                key={post.id} 
+              <div
+                key={post.id}
                 className={`bg-white rounded-2xl shadow-sm border border-border/50 p-6 flex flex-col transition-transform duration-500 hover:-translate-y-2 ${i === 1 ? 'md:-translate-y-8' : ''}`}
               >
                 <div className="flex items-center gap-3 mb-4">

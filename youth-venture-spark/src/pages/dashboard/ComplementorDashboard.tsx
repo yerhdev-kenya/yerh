@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { AppShell } from "@/components/yerh/AppShell";
+import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
-import { PremiumCard, Pill, DynamicActionButton } from "@/components/yerh/ui-bits";
+import { PremiumCard, Pill, DynamicActionButton } from "@/components/shared";
 import { OPPORTUNITIES, COMPLEMENTOR_PROFILES, APPLICATIONS } from "@/app/mock-data";
 import { Building2, Search, Target, Users, MapPin, Briefcase, Calendar, CheckCircle2, XCircle, ArrowRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
+import { AppShell } from "@/components/layout/AppShell";
+import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
 import { Image, Video, Link as LinkIcon, Send } from "lucide-react";
@@ -10,8 +10,8 @@ import { ConnectionsSidebar } from "@/components/network/ConnectionsSidebar";
 
 const MOCK_STORIES = [
   { id: 1, name: "Your Story", image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80", isAdd: true },
-  { id: 2, name: "AgriTech Innovators", image: "https://images.unsplash.com/photo-1592982537447-6f2334208fb6?w=100&q=80", hasUnseen: true },
-  { id: 3, name: "Sarah Ochieng", image: "https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=100&q=80", hasUnseen: true },
+  { id: 2, name: "AgriTech Innovators", image: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=100&q=80", hasUnseen: true },
+  { id: 3, name: "Sarah Ochieng", image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80", hasUnseen: true },
   { id: 4, name: "KCB Foundation", image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&q=80", hasUnseen: false },
   { id: 5, name: "James Kamau", image: "https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?w=100&q=80", hasUnseen: true },
   { id: 6, name: "Linda Wafula", image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&q=80", hasUnseen: false },
@@ -20,7 +20,7 @@ const MOCK_STORIES = [
 const INITIAL_POSTS: PostProps[] = [
   {
     id: "1",
-    author: { name: "Sarah Ochieng", role: "Founder @ EcoBuild", avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?w=100&q=80", verified: true },
+    author: { name: "Sarah Ochieng", role: "Founder @ EcoBuild", avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80", verified: true },
     time: "2 HOURS AGO",
     body: "Just finished pitching our new sustainable building material prototype at the Nairobi Innovation Week! 🚀 So incredibly grateful for the feedback from the mentors at YERH. We are looking to connect with manufacturing partners to scale production. DM me if you're interested in collaborating!\n\n#Sustainability #KenyaInnovates #AgriTech",
     media: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=800&q=80",

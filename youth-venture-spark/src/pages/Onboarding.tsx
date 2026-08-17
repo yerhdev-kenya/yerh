@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth, type UserRole } from "@/app/auth-context";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/yerh/ui-bits";
+import { Progress } from "@/components/shared";
 import { CheckCircle2 } from "lucide-react";
 
 const STEPS = [

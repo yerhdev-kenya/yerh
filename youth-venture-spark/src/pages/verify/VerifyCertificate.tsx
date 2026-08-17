@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
+import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { CertificateCard } from "@/components/yerh/CertificateCard";
 import { Button } from "@/components/ui/button";
 import { useProgress } from "@/app/progress-context";

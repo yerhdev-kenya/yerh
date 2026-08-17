@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Pill } from "@/components/yerh/ui-bits";
+import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useProgress } from "@/app/progress-context";
 import type { Course } from "@/app/mock-data";

@@ -12,6 +12,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="min-h-screen bg-surface">
+      {/* Simple minimal header — intentionally lightweight for this utility page */}
       <header className="border-b border-border bg-background">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 lg:px-8">
           <Link to="/">
@@ -22,6 +23,7 @@ export default function ForgotPassword() {
           </Link>
         </div>
       </header>
+
       <div className="mx-auto mt-20 max-w-md px-4">
         <div className="card-soft p-8">
           {sent ? (
@@ -38,29 +40,15 @@ export default function ForgotPassword() {
               </Link>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSent(true);
-              }}
-            >
+            <form onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
               <h1 className="font-display text-2xl font-bold text-navy">Reset your password</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Enter your email and we'll send you a reset link.
               </p>
               <div className="mt-6 space-y-3">
                 <Label htmlFor="em">Email</Label>
-                <Input
-                  id="em"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-                <Button
-                  type="submit"
-                  className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
-                >
+                <Input id="em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Button type="submit" className="w-full bg-navy text-navy-foreground hover:bg-navy/90">
                   Send reset link
                 </Button>
               </div>

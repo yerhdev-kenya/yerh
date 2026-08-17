@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { PremiumCard, ContentTabList, DynamicActionButton, Pill } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { PremiumCard, ContentTabList, DynamicActionButton, Pill } from "@/components/shared";
 import { VENTURE_PROFILES } from "@/app/mock-data";
 import { Building2, MapPin, TrendingUp, Users, ExternalLink, Mail, ArrowLeft, Star } from "lucide-react";
 
@@ -34,8 +34,8 @@ export default function VentureProfile() {
         {/* Profile Header (Cover Photo & Info) */}
         <div className="card-soft overflow-hidden">
           {/* Cover Photo Area */}
-          <div className="h-48 bg-gradient-to-r from-navy via-navy to-[oklch(0.18_0.07_264)] relative">
-            <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-20 mix-blend-overlay"></div>
+          <div className="h-48 bg-gradient-to-r from-navy via-navy to-[#0a1628] relative">
+            <div className="absolute inset-0 opacity-20 mix-blend-overlay" style={{backgroundImage: "radial-gradient(circle at 20px 20px, rgba(255,255,255,0.1) 1px, transparent 0)", backgroundSize: "40px 40px"}}></div>
           </div>
           
           <div className="px-8 pb-8 relative">

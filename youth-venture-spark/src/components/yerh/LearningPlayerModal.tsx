@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Pill } from "@/components/yerh/ui-bits";
+import { Pill } from "@/components/shared";
 import type { Course, CourseModule, ModuleLesson } from "@/app/mock-data";
 import {
   X,
@@ -164,7 +164,7 @@ export function LearningPlayerModal({
 
               {lesson.type === "video" && (
                 <div>
-                  <div className="flex aspect-video items-center justify-center rounded-lg bg-gradient-to-br from-navy via-[oklch(0.28_0.08_264)] to-[oklch(0.4_0.1_264)] text-navy-foreground/80">
+                  <div className="flex aspect-video items-center justify-center rounded-lg bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f] text-navy-foreground/80">
                     <div className="text-center">
                       <PlayCircle className="mx-auto size-14" />
                       <div className="mt-3 text-sm">{lesson.videoTitle}</div>

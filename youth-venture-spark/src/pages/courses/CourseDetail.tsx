@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, Progress } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill, Progress } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   Accordion,
@@ -211,7 +211,7 @@ export default function CourseDetail() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           <div className="card-soft overflow-hidden">
-            <div className="relative aspect-video bg-gradient-to-br from-navy via-[oklch(0.28_0.08_264)] to-[oklch(0.4_0.1_264)]">
+            <div className="relative aspect-video bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
               <div className="absolute inset-0 grid place-items-center">
                 <button
                   onClick={() =>
