@@ -1,72 +1,91 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, MoreHorizontal } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/lib/client";
+import { Search } from "lucide-react";
 
-const USERS = [
-  {
-    name: "Achieng O.",
-    email: "achieng@mavuno.co",
-    role: "Entrepreneur",
-    status: "Active",
-    joined: "Apr 2024",
-  },
-  {
-    name: "Dr. Wanjiku Kamau",
-    email: "wanjiku@greentech.africa",
-    role: "Mentor",
-    status: "Active",
-    joined: "Jan 2024",
-  },
-  {
-    name: "Brian Kiplagat",
-    email: "brian@pesalabs.io",
-    role: "Entrepreneur",
-    status: "Active",
-    joined: "Feb 2024",
-  },
-  {
-    name: "KCB Foundation",
-    email: "partners@kcbf.org",
-    role: "Partner",
-    status: "Active",
-    joined: "Mar 2023",
-  },
-  {
-    name: "Sarah Lemayian",
-    email: "sarah@pesalabs.io",
-    role: "Mentor",
-    status: "Pending",
-    joined: "Jun 2026",
-  },
-  {
-    name: "James Mutuku",
-    email: "james@m-eng.io",
-    role: "Mentor",
-    status: "Active",
-    joined: "Sep 2024",
-  },
-  {
-    name: "Faith N.",
-    email: "faith@mwendo.bike",
-    role: "Entrepreneur",
-    status: "Active",
-    joined: "Oct 2024",
-  },
-];
+interface AdminUserRow {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  role_id: number | null;
+  role_name: string | null;
+  email_confirmed_at: string | null;
+  created_at: string;
+}
 
-const TABS = ["All", "Entrepreneur", "Mentor", "Partner"] as const;
+interface RoleOption {
+  id: number;
+  name: string;
+}
 
 export default function AdminUsers() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("All");
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [tab, setTab] = useState("All");
   const [q, setQ] = useState("");
-  const rows = USERS.filter(
-    (u) =>
-      (tab === "All" || u.role === tab) &&
-      (u.name + u.email).toLowerCase().includes(q.toLowerCase()),
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [{ data: userRows, error: usersError }, { data: roleRows, error: rolesError }] = await Promise.all([
+        supabase.rpc("admin_list_users"),
+        supabase.from("roles").select("id, name").order("name").returns<RoleOption[]>(),
+      ]);
+      if (!active) return;
+      if (usersError) toast.error(usersError.message);
+      if (rolesError) toast.error(rolesError.message);
+      setUsers((userRows as AdminUserRow[] | null) ?? []);
+      setRoles(roleRows ?? []);
+      setLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const tabs = useMemo(
+    () => ["All", ...Array.from(new Set(users.map((u) => u.role_name).filter((n): n is string => !!n)))],
+    [users],
   );
+
+  const rows = users.filter(
+    (u) =>
+      (tab === "All" || u.role_name === tab) &&
+      ((u.full_name ?? "") + (u.email ?? "")).toLowerCase().includes(q.toLowerCase()),
+  );
+
+  async function handleRoleChange(userId: string, roleIdStr: string) {
+    const newRoleId = Number(roleIdStr);
+    const previous = users;
+    setUpdatingId(userId);
+    setUsers((rowsState) =>
+      rowsState.map((u) =>
+        u.id === userId
+          ? { ...u, role_id: newRoleId, role_name: roles.find((r) => r.id === newRoleId)?.name ?? u.role_name }
+          : u,
+      ),
+    );
+
+    const { error } = await supabase.rpc("admin_set_user_role", {
+      target_user_id: userId,
+      new_role_id: newRoleId,
+    });
+
+    if (error) {
+      setUsers(previous);
+      toast.error(error.message);
+    } else {
+      toast.success("Role updated");
+    }
+    setUpdatingId(null);
+  }
 
   return (
     <AppShell title="Admin · Users" subtitle="Manage entrepreneurs, mentors and partners.">
@@ -81,8 +100,8 @@ export default function AdminUsers() {
               className="pl-9"
             />
           </div>
-          <div className="flex gap-1.5">
-            {TABS.map((t) => (
+          <div className="flex flex-wrap gap-1.5">
+            {tabs.map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -102,37 +121,69 @@ export default function AdminUsers() {
               <tr>
                 <th className="px-4 py-3 text-left">User</th>
                 <th className="px-4 py-3 text-left">Role</th>
-                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Email confirmed</th>
                 <th className="px-4 py-3 text-left">Joined</th>
-                <th className="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map((u) => (
-                <tr key={u.email} className="hover:bg-muted/30">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="grid size-9 place-items-center rounded-full bg-navy text-sm font-bold text-navy-foreground">
-                        {u.name.charAt(0)}
-                      </div>
-                      <div>
-                        <div className="font-medium text-navy">{u.name}</div>
-                        <div className="text-xs text-muted-foreground">{u.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-navy">{u.role}</td>
-                  <td className="px-4 py-3">
-                    <Pill tone={u.status === "Active" ? "success" : "warning"}>{u.status}</Pill>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{u.joined}</td>
-                  <td className="px-4 py-3 text-right">
-                    <button className="text-muted-foreground hover:text-navy">
-                      <MoreHorizontal className="size-4" />
-                    </button>
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                    Loading users…
                   </td>
                 </tr>
-              ))}
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                    No users found.
+                  </td>
+                </tr>
+              ) : (
+                rows.map((u) => (
+                  <tr key={u.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="grid size-9 place-items-center rounded-full bg-navy text-sm font-bold text-navy-foreground">
+                          {(u.full_name ?? "?").charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="font-medium text-navy">{u.full_name ?? "Unnamed"}</div>
+                          <div className="text-xs text-muted-foreground">{u.email ?? "—"}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Select
+                        value={u.role_id != null ? String(u.role_id) : undefined}
+                        disabled={updatingId === u.id}
+                        onValueChange={(v) => handleRoleChange(u.id, v)}
+                      >
+                        <SelectTrigger className="h-8 w-48">
+                          <SelectValue placeholder="No role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {roles.map((r) => (
+                            <SelectItem key={r.id} value={String(r.id)}>
+                              {r.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Pill tone={u.email_confirmed_at ? "success" : "warning"}>
+                        {u.email_confirmed_at ? "Confirmed" : "Pending"}
+                      </Pill>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {new Date(u.created_at).toLocaleDateString("en-US", {
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
