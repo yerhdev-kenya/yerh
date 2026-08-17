@@ -1,5 +1,5 @@
-import { AppShell } from "@/components/yerh/AppShell";
-import { StatCard, SectionTitle, Pill } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { StatCard, SectionTitle, Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { MENTORS } from "@/app/mock-data";
 import { Users, Calendar, MessageCircle, Star, CheckCircle2 } from "lucide-react";

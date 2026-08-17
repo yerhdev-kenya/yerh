@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { PremiumCard, ContentTabList, DynamicActionButton, Pill } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { PremiumCard, ContentTabList, DynamicActionButton, Pill } from "@/components/shared";
 import { VENTURE_PROFILES } from "@/app/mock-data";
 import { Building2, MapPin, TrendingUp, Users, ExternalLink, Mail, ArrowLeft, Star } from "lucide-react";
 

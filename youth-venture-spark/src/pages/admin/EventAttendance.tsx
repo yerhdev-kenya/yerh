@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, EmptyHint } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill, EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { EVENTS, EVENT_REGISTRANTS, type Registrant } from "@/app/mock-data";
 import { ArrowLeft, CheckCircle2, Circle, Download } from "lucide-react";

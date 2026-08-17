@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { EmptyHint, Pill } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { EmptyHint, Pill } from "@/components/shared";
 import { useProgress } from "@/app/progress-context";
 import { Award, ArrowRight, GraduationCap, CalendarDays, Rocket } from "lucide-react";
 

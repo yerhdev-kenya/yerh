@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, SectionTitle } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { PRODUCTS, type Product } from "@/app/mock-data";
 import { Check, X, Star } from "lucide-react";

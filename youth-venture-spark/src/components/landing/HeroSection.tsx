@@ -1,122 +1,173 @@
+import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import logoAsset from "@/assets/yerh-logo (2).png";
-import { ScrollReveal } from "@/components/yerh/ScrollReveal";
+import useEmblaCarousel from "embla-carousel-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
-import { HeroFloatingAvatars } from "@/components/landing/HeroFloatingAvatars";
-import { LANDING_PAGE_DATA } from "@/app/mock-data";
-import { ArrowRight, Play, Lightbulb, Trophy, Network, Star, Sparkles } from "lucide-react";
 
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Lightbulb,
-  Trophy,
-  Network,
-  Star,
-  Sparkles,
-};
+// Animated counter hook
+function useCountUp(end: number, duration: number = 2000) {
+  const [count, setCount] = useState(0);
+  
+  useEffect(() => {
+    let startTimestamp: number | null = null;
+    const step = (timestamp: number) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      setCount(Math.floor(progress * end));
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      }
+    };
+    window.requestAnimationFrame(step);
+  }, [end, duration]);
+  
+  return count;
+}
 
-const COLOR_MAP: Record<string, string> = {
-  gold: "bg-gold/15 text-gold",
-  emerald: "bg-emerald-100 text-emerald-600",
-  blue: "bg-blue-100 text-blue-600",
-  amber: "bg-amber-100 text-amber-600",
-};
+const EVENTS = [
+  { id: 1, title: "Founder Meetup Nairobi", date: "Oct 12, 2026", category: "Networking", image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1000&q=80" },
+  { id: 2, title: "Tech Pitch Day 2026", date: "Nov 05, 2026", category: "Pitch", image: "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1000&q=80" },
+  { id: 3, title: "Investor Mixer", date: "Dec 01, 2026", category: "Funding", image: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1000&q=80" },
+];
 
 export function HeroSection() {
-  const { hero, stats, floatingCards, partners } = LANDING_PAGE_DATA;
+  const youthCount = useCountUp(12000, 2500);
+  const coursesCount = useCountUp(240, 2000);
+  const mentorsCount = useCountUp(38, 1500);
+
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "center", axis: "y" });
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const scrollTo = useCallback((index: number) => emblaApi && emblaApi.scrollTo(index), [emblaApi]);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setSelectedIndex(emblaApi.selectedScrollSnap());
+  }, [emblaApi, setSelectedIndex]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+  }, [emblaApi, onSelect]);
+
+  // Autoplay functionality
+  useEffect(() => {
+    if (!emblaApi) return;
+    const interval = setInterval(() => {
+      emblaApi.scrollNext();
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [emblaApi]);
 
   return (
-    <ScrollReveal>
-      <section className="relative overflow-hidden">
-        {/* Background decorations */}
-        <div className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -top-32 left-1/4 size-[600px] rounded-full bg-gold/8 blur-[100px] animate-pulse" />
-          <div className="absolute right-0 top-20 size-[500px] rounded-full bg-navy/5 blur-[80px]" />
-          <div className="absolute bottom-0 left-1/2 size-[400px] rounded-full bg-gold/5 blur-[100px]" />
-        </div>
+    <section className="relative w-full h-[90vh] min-h-[650px] bg-white overflow-hidden flex items-center">
+      
+      {/* Background Massive C-Shape Container filling the entire right half */}
+      <div className="absolute right-0 top-0 bottom-0 w-[50vw] hidden lg:block rounded-l-full overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.1)] z-0 border-l-[12px] border-white">
+        <div className="w-full h-full overflow-hidden" ref={emblaRef}>
+          <div className="flex flex-col h-full">
+            {EVENTS.map((ev) => {
+              // Parse date creatively for the new layout
+              const parts = ev.date.split(" "); // ["Oct", "12,", "2026"]
+              const month = parts[0];
+              const day = parts[1].replace(",", "");
+              const year = parts[2];
 
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 md:py-28 lg:grid-cols-2 lg:px-8">
-          {/* Left column */}
-          <div>
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.05] tracking-tight text-navy sm:text-5xl md:text-6xl">
-              <span className="relative inline-block">
-                Empowering Youth. Building Enterprises. Creating the Future.
-                <svg viewBox="0 0 300 12" className="absolute -bottom-2 left-0 h-2.5 w-full" preserveAspectRatio="none">
-                  <path d="M2 8 Q 75 0, 150 6 T 298 4" stroke="var(--gold)" strokeWidth="3" fill="none" strokeLinecap="round" />
-                </svg>
-              </span>
-            </h1>
-
-            <p className="mt-8 max-w-xl text-lg text-muted-foreground sm:text-xl">
-              A digital hub connecting young innovators with critical resources, mentorship, and
-              opportunities to scale in Africa's rapidly growing markets.
-            </p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/register">
-                <DynamicActionButton size="lg">
-                  {hero.primaryCta}
-                  <ArrowRight className="ml-1.5 size-4" />
-                </DynamicActionButton>
-              </Link>
-              <a href="#how">
-                <DynamicActionButton size="lg" variant="outline">
-                  <Play className="mr-1.5 size-4" />
-                  {hero.secondaryCta}
-                </DynamicActionButton>
-              </a>
-            </div>
-
-            {/* Stats row */}
-            <div className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-border pt-8">
-              {stats.map((s) => (
-                <div key={s.label} className="group">
-                  <div className="font-display text-3xl font-bold text-navy transition-colors group-hover:text-gold">{s.value}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right column — hero visual */}
-          <div className="relative hidden lg:block">
-            <div className="relative mx-auto aspect-square w-full max-w-md">
-              <div className="absolute inset-4 rounded-3xl bg-gradient-to-br from-navy via-navy to-[#0a1628] shadow-elevated" />
-              <div className="absolute inset-8 grid place-items-center">
-                <img src={logoAsset} alt="YERH" className="h-full w-full object-contain p-6" />
-              </div>
-
-              {floatingCards.map((card, idx) => {
-                const positions = ["-left-8 top-10", "-right-6 top-1/3", "-left-4 bottom-24", "-right-2 bottom-12"];
-                const delays = ["", "animate-[float_6s_ease-in-out_infinite_1s]", "animate-[float_6s_ease-in-out_infinite_2s]", "animate-[float_6s_ease-in-out_infinite_3s]"];
-                const IconComp = ICON_MAP[card.icon] ?? Sparkles;
-                return (
-                  <div key={idx} className={`absolute ${positions[idx]} ${delays[idx] || "animate-[float_6s_ease-in-out_infinite]"} rounded-xl border border-border bg-card/95 p-3 shadow-card backdrop-blur-sm`}>
-                    <div className="flex items-center gap-2 text-xs font-medium">
-                      <div className={`grid size-7 place-items-center rounded-md ${COLOR_MAP[card.color] ?? COLOR_MAP.gold}`}>
-                        <IconComp className="size-3.5" />
-                      </div>
-                      {card.text}
+              return (
+                <div key={ev.id} className="flex-[0_0_100%] min-h-0 w-full relative group h-full cursor-pointer">
+                  <img src={ev.image} alt={ev.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1.5s] ease-out" />
+                  
+                  {/* Gradients for readability */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy/95 via-navy/40 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-navy/60 to-transparent" />
+                  
+                  {/* Creative Text Layout */}
+                  <div className="absolute bottom-20 left-[15%] flex items-end gap-6 text-left z-10 pr-12">
+                    <div className="flex flex-col items-center text-gold">
+                      <span className="font-display font-extrabold text-7xl leading-none">{day}</span>
+                      <span className="text-base font-bold tracking-[0.2em] uppercase mt-1">{month}</span>
+                    </div>
+                    
+                    <div className="h-20 w-[2px] bg-gold/30 rounded-full" />
+                    
+                    <div className="flex flex-col pb-1">
+                      <span className="text-white/80 font-bold text-xs tracking-widest uppercase mb-2">
+                        {ev.category} • {year}
+                      </span>
+                      <h4 className="font-display font-bold text-4xl text-white group-hover:text-gold transition-colors leading-tight max-w-lg">
+                        {ev.title}
+                      </h4>
                     </div>
                   </div>
-                );
-              })}
-              <HeroFloatingAvatars />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-[1440px] px-4 lg:px-8 relative z-10 grid lg:grid-cols-2 gap-8 items-center h-full">
+        
+        {/* Left Side Content */}
+        <div className="py-12 lg:py-0 relative z-20">
+          <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-navy sm:text-6xl md:text-7xl lg:text-[5.5rem] drop-shadow-sm">
+            Idea to business.
+          </h1>
+          
+          <p className="mt-8 max-w-xl text-xl text-muted-foreground leading-relaxed font-medium">
+            A digital hub connecting young innovators with critical resources, mentorship, and opportunities to scale in Africa's rapidly growing markets.
+          </p>
+          
+          <div className="mt-10 mb-16">
+            <Link to="/register">
+              <DynamicActionButton size="lg" className="h-14 px-10 text-lg font-bold rounded-full shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 bg-navy text-white hover:bg-navy/90 border-2 border-transparent">
+                Join The Network
+              </DynamicActionButton>
+            </Link>
+          </div>
+
+          {/* Animated Stats */}
+          <div className="grid grid-cols-3 gap-6 max-w-lg">
+            <div>
+              <div className="font-display text-4xl font-bold text-navy">{youthCount.toLocaleString()}+</div>
+              <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">Youth Supported</div>
+            </div>
+            <div>
+              <div className="font-display text-4xl font-bold text-navy">{coursesCount}+</div>
+              <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">Courses</div>
+            </div>
+            <div>
+              <div className="font-display text-4xl font-bold text-navy">{mentorsCount}</div>
+              <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">Mentors</div>
             </div>
           </div>
         </div>
 
-        {/* Trusted by bar */}
-        <div className="border-t border-border/50 bg-surface/50">
-          <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-4 lg:px-8">
-            <span className="shrink-0 text-xs font-medium uppercase tracking-widest text-muted-foreground">Backed by</span>
-            <div className="flex flex-wrap items-center gap-6 text-sm font-medium text-muted-foreground/60">
-              {partners.map((p) => (
-                <span key={p} className="transition-colors hover:text-navy">{p}</span>
-              ))}
-            </div>
+        {/* Right Side Overlay Layout for Pagination and Vertical Text */}
+        <div className="h-full hidden lg:flex relative pointer-events-none">
+          
+          {/* Pagination dots (the 3 circles) outside on the left of the image edge */}
+          <div className="absolute left-[-2rem] xl:left-[-1rem] top-1/2 -translate-y-1/2 flex flex-col gap-6 z-20 pointer-events-auto">
+            {EVENTS.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => scrollTo(idx)}
+                className={`size-4 rounded-full border-[3px] transition-all shadow-sm ${
+                  idx === selectedIndex ? "bg-navy border-navy scale-125" : "bg-white border-navy/40 hover:border-navy hover:bg-navy/10"
+                }`}
+                aria-label={`Go to slide ${idx + 1}`}
+              />
+            ))}
+          </div>
+
+          {/* Vertical text on the absolute right edge of the screen */}
+          <div className="absolute -right-4 top-1/2 -translate-y-1/2 rotate-90 origin-center text-white/50 font-display font-bold text-xl tracking-[0.4em] uppercase whitespace-nowrap select-none z-20 mix-blend-overlay">
+            Upcoming Events
           </div>
         </div>
-      </section>
-    </ScrollReveal>
+
+      </div>
+    </section>
   );
 }

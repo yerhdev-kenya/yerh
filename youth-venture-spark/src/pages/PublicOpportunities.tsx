@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
+import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { DynamicActionButton, PremiumCard, Pill } from "@/components/yerh/ui-bits";
+import { DynamicActionButton, PremiumCard, Pill } from "@/components/shared";
 import { Rocket, Target, Users, Landmark, ChevronRight, CheckCircle2 } from "lucide-react";
 
 export default function PublicOpportunities() {

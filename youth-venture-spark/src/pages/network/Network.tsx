@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
+import { AppShell } from "@/components/layout/AppShell";
+import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
 import { Image, Video, Link as LinkIcon, Send } from "lucide-react";

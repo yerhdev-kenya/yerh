@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Pill } from "@/components/yerh/ui-bits";
+import { Pill } from "@/components/shared";
 import type { Course, CourseModule, ModuleLesson } from "@/app/mock-data";
 import {
   X,

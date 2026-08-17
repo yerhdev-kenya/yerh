@@ -220,3 +220,51 @@
   0%, 100% { transform: translateY(0px); }
   50%       { transform: translateY(-10px); }
 }
+
+@keyframes marquee-vertical {
+  0% { transform: translateY(0%); }
+  100% { transform: translateY(-50%); }
+}
+
+.animate-marquee-vertical {
+  animation: marquee-vertical 25s linear infinite;
+}
+
+/* Accessibility Widget Classes */
+body.a11y-high-contrast {
+  filter: contrast(1.5) saturate(1.2);
+}
+body.a11y-highlight-links a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 3px !important;
+  text-decoration-color: var(--gold) !important;
+  background-color: rgba(212, 175, 55, 0.1) !important;
+  color: var(--navy) !important;
+}
+body.a11y-text-spacing {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+body.a11y-pause-animations * {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+body.a11y-hide-images img {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+body.a11y-dyslexia * {
+  font-family: "Comic Sans MS", "Comic Sans", cursive, sans-serif !important;
+}
+body.a11y-cursor, body.a11y-cursor * {
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="%23D4AF37" stroke="%2302112C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>'), auto !important;
+}
+body.a11y-line-height * {
+  line-height: 2 !important;
+}
+body.a11y-text-align * {
+  text-align: left !important;
+}
+body.a11y-saturation {
+  filter: saturate(2) !important;
+}

@@ -93,10 +93,10 @@ export default function AuthScreen() {
         <AuthQuickNav />
 
         {/* Main auth card */}
-        <div className="relative w-full max-w-5xl bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(26,42,82,0.3)] overflow-hidden h-[600px] flex flex-col lg:block shrink-0">
+        <div className="relative w-full max-w-5xl bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(26,42,82,0.3)] overflow-hidden h-auto min-h-[600px] lg:h-[750px] flex flex-col lg:block shrink-0">
 
           {/* Sign In Panel */}
-          <div className={`lg:absolute top-0 left-0 w-full lg:w-1/2 h-full bg-white transition-all duration-700 ease-in-out z-20 ${isLogin ? "opacity-100 lg:translate-x-0" : "opacity-0 lg:translate-x-[-20%] pointer-events-none hidden lg:block"}`}>
+          <div className={`lg:absolute top-0 left-0 w-full lg:w-1/2 h-full bg-white transition-all duration-700 ease-in-out z-20 overflow-y-auto custom-scrollbar ${isLogin ? "opacity-100 lg:translate-x-0" : "opacity-0 lg:translate-x-[-20%] pointer-events-none hidden lg:block"}`}>
             <LoginForm
               onSubmit={handleSignIn}
               onGoogle={handleGoogle}
@@ -107,7 +107,7 @@ export default function AuthScreen() {
           </div>
 
           {/* Sign Up Panel */}
-          <div className={`lg:absolute top-0 right-0 w-full lg:w-1/2 h-full bg-white transition-all duration-700 ease-in-out z-20 ${!isLogin ? "opacity-100 lg:translate-x-0" : "opacity-0 lg:translate-x-[20%] pointer-events-none hidden lg:block"}`}>
+          <div className={`lg:absolute top-0 right-0 w-full lg:w-1/2 h-full bg-white transition-all duration-700 ease-in-out z-20 overflow-y-auto custom-scrollbar ${!isLogin ? "opacity-100 lg:translate-x-0" : "opacity-0 lg:translate-x-[20%] pointer-events-none hidden lg:block"}`}>
             <RegisterForm
               onSubmit={handleSignUp}
               onGoogle={handleGoogle}

@@ -27,11 +27,7 @@ export function PartnersMarquee() {
   return (
     <section className="border-t border-border bg-surface/50 py-16 overflow-hidden">
       <div className="mx-auto max-w-7xl px-4 lg:px-8 mb-12 text-center">
-        <Pill tone="navy">
-          <Globe className="mr-1 size-3" />
-          Ecosystem Partners
-        </Pill>
-        <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-navy">
+        <h2 className="font-display text-2xl font-bold tracking-tight text-navy">
           Powered by global leaders.
         </h2>
       </div>

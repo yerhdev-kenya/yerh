@@ -1,48 +1,59 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { HOW_IT_WORKS_DATA } from "@/app/mock-data";
-import { UserPlus, BookOpen, Rocket, TrendingUp } from "lucide-react";
-import type { LucideProps } from "lucide-react";
-import type { FC } from "react";
-
-const ICON_MAP: Record<string, FC<LucideProps>> = {
-  UserPlus,
-  BookOpen,
-  Rocket,
-  TrendingUp,
-};
 
 export function HowItWorksSection() {
+  const steps = [
+    { num: 1, text: "Apply for our next cohort.", highlight: "Apply" },
+    { num: 2, text: "Interview with our admissions team.", highlight: "Interview" },
+    { num: 3, text: "Join us at the YERH hub!", highlight: "Join us" }
+  ];
+
   return (
-    <section id="how" className="border-t border-border bg-surface/30">
-      <div className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
-        <ScrollReveal>
-          <div className="text-center max-w-2xl mx-auto">
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
-              Your journey from idea to scale.
-            </h2>
-          </div>
-        </ScrollReveal>
+    <section className="py-24 bg-white overflow-hidden border-b border-border/40" id="how">
+      <div className="mx-auto max-w-[1440px] px-4 lg:px-8">
+        <div className="grid lg:grid-cols-2 gap-16 lg:gap-24 items-center max-w-6xl mx-auto">
+          
+          {/* Left Image (Circular) */}
+          <ScrollReveal direction="right">
+            <div className="relative rounded-full overflow-hidden shadow-2xl size-[350px] lg:size-[450px] bg-muted mx-auto border-8 border-white">
+              <img 
+                src="https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1000&q=80" 
+                alt="African students in discussion at university"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </ScrollReveal>
 
-        <div className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-4 relative">
-          {/* Connecting Line */}
-          <div className="hidden lg:block absolute top-12 left-24 right-24 h-0.5 bg-gradient-to-r from-gold/10 via-gold/40 to-gold/10" />
-
-          {HOW_IT_WORKS_DATA.map((step, idx) => {
-            const Icon = ICON_MAP[step.icon] ?? TrendingUp;
-            return (
-              <ScrollReveal key={step.step} delay={idx * 150} className="relative z-10 flex flex-col items-center text-center">
-                <div className="grid size-24 place-items-center rounded-full bg-background border-4 border-surface shadow-sm">
-                  <div className="grid size-16 place-items-center rounded-full bg-navy text-white shadow-elevated transition-transform hover:scale-110">
-                    <Icon className="size-6" />
+          {/* Right Content */}
+          <ScrollReveal direction="left">
+            <div className="max-w-md mx-auto lg:mx-0 w-full lg:ml-auto">
+              <h2 className="font-display text-4xl font-bold text-navy mb-12">How It Works</h2>
+              
+              <div className="space-y-8 mb-12">
+                {steps.map((step) => (
+                  <div key={step.num} className="flex items-center gap-6">
+                    <div className="shrink-0 flex items-center justify-center size-10 rounded-full border-2 border-gold text-navy font-bold text-lg bg-gold/10">
+                      {step.num}
+                    </div>
+                    <p className="font-medium text-navy/80 text-lg">
+                      <span className="font-bold text-navy">{step.highlight}</span> {step.text.replace(step.highlight, "")}
+                    </p>
                   </div>
-                </div>
-                <h3 className="mt-6 font-display text-xl font-bold text-navy">
-                  {step.step}. {step.title}
-                </h3>
-                <p className="mt-3 text-sm text-muted-foreground leading-relaxed px-2">{step.description}</p>
-              </ScrollReveal>
-            );
-          })}
+                ))}
+              </div>
+
+              <div className="pt-8 border-t border-border/50">
+                <p className="text-sm font-bold text-navy mb-4">Are you ready to take the first step?</p>
+                <Link to="/register">
+                  <Button className="h-12 px-8 bg-gold hover:bg-gold/90 text-navy font-bold rounded-md tracking-wide uppercase">
+                    Reserve Your Spot
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </ScrollReveal>
+
         </div>
       </div>
     </section>

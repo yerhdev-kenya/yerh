@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { StatCard, SectionTitle, Pill, Progress } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { StatCard, SectionTitle, Pill, Progress } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
 import { COURSES, PROJECTS, EVENTS, JOURNEY_STAGES, MENTORS } from "@/app/mock-data";

@@ -1,5 +1,5 @@
-import { AppShell } from "@/components/yerh/AppShell";
-import { StatCard, SectionTitle } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { StatCard, SectionTitle } from "@/components/shared";
 import {
   ResponsiveContainer,
   BarChart,

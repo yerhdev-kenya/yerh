@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { AppShell } from "@/components/yerh/AppShell";
-import { PremiumCard, Pill, DynamicActionButton } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { PremiumCard, Pill, DynamicActionButton } from "@/components/shared";
 import { OPPORTUNITIES, type Opportunity } from "@/app/mock-data";
 import { ApplicationOverlay } from "./ApplicationOverlay";
 import { Briefcase, Calendar, MapPin, Building2, Banknote, ArrowRight, CheckCircle2 } from "lucide-react";

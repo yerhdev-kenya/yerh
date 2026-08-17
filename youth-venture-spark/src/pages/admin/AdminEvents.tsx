@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, SectionTitle } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { PRODUCTS } from "@/app/mock-data";
 import { ArrowLeft, Star, ShieldCheck, Truck, MessageCircle } from "lucide-react";

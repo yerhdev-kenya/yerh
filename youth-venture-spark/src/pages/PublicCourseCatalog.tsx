@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { PublicNav, PublicFooter } from "@/components/yerh/PublicChrome";
+import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { DynamicActionButton, Pill } from "@/components/yerh/ui-bits";
+import { DynamicActionButton, Pill } from "@/components/shared";
 import { Logo } from "@/components/yerh/Logo";
 import { CURRICULUM, CurriculumSection } from "@/app/curriculum-data";
 import { BookOpen, CheckCircle2, ChevronRight, Lock, Unlock, PlayCircle } from "lucide-react";

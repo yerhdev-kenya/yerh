@@ -1,6 +1,4 @@
-// Barrel export — all imports from "@/components/yerh/ui-bits" stay working
-// via the legacy re-export in that file. New code should import from here.
-
+// Barrel export for all shared components.
 export { StatCard } from "./StatCard";
 export { SectionTitle } from "./SectionTitle";
 export { Pill } from "./Pill";

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, MoreHorizontal } from "lucide-react";

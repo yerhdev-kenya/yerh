@@ -26,15 +26,15 @@ export function HeroFloatingAvatars() {
   return (
     <>
       {AVATARS.map((avatar, idx) => (
-        <Link 
-          key={idx} 
+        <Link
+          key={idx}
           to="/network"
           className={`absolute ${avatar.position} ${avatar.delay} group z-20 hidden md:block`}
         >
           <div className="relative">
             {/* Pulsing ring */}
             <div className="absolute inset-0 rounded-full bg-gold/40 animate-ping" style={{ animationDuration: '3s' }} />
-            
+
             {/* Avatar */}
             <div className="relative w-14 h-14 rounded-full border-2 border-white bg-white shadow-xl overflow-hidden group-hover:scale-110 transition-transform">
               <img src={avatar.image} alt="User" className="w-full h-full object-cover" />

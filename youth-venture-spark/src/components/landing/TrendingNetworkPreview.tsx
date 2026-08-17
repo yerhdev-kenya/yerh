@@ -52,8 +52,8 @@ export function TrendingNetworkPreview() {
           {/* Post Cards Grid */}
           <div className="grid gap-6 md:grid-cols-3 relative z-0 pb-32">
             {TRENDING_POSTS.map((post, i) => (
-              <div 
-                key={post.id} 
+              <div
+                key={post.id}
                 className={`bg-white rounded-2xl shadow-sm border border-border/50 p-6 flex flex-col transition-transform duration-500 hover:-translate-y-2 ${i === 1 ? 'md:-translate-y-8' : ''}`}
               >
                 <div className="flex items-center gap-3 mb-4">

@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DynamicActionButton } from "@/components/yerh/ui-bits";
+import { DynamicActionButton } from "@/components/shared";
 import { CheckCircle2, FileText, Upload } from "lucide-react";
 import type { Opportunity } from "@/app/mock-data";
 

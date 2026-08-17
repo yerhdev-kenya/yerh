@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
+import { AppShell } from "@/components/layout/AppShell";
 import { CertificateCard } from "@/components/yerh/CertificateCard";
-import { EmptyHint } from "@/components/yerh/ui-bits";
+import { EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useProgress } from "@/app/progress-context";
 import { downloadCertificatePdf } from "@/lib/certificate-pdf";

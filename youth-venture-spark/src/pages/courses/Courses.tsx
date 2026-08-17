@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, Progress } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill, Progress } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { COURSES, COURSE_CATEGORIES } from "@/app/mock-data";
 import { Search, GraduationCap, BookOpen, Clock, Award } from "lucide-react";

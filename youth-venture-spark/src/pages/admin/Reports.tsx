@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { AppShell } from "@/components/yerh/AppShell";
-import { Pill, SectionTitle, StatCard } from "@/components/yerh/ui-bits";
+import { AppShell } from "@/components/layout/AppShell";
+import { Pill, SectionTitle, StatCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   Select,
