@@ -1,16 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.error(
-    "🔴 ERROR: Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY environment variables. The app is using dummy values and backend features will not work. Please add these variables to your Vercel project and local .env file."
+    "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Add them to .env.local — see .env.local.example.",
   );
 }
 
-// Fallback to dummy strings to prevent hard crash of the UI
-const finalUrl = supabaseUrl || "https://dummy-project.supabase.co";
-const finalKey = supabaseAnonKey || "dummy-anon-key";
-
-export const supabase = createClient(finalUrl, finalKey);
+export const supabase = createClient<Database>(
+  supabaseUrl || "https://dummy-project.supabase.co",
+  supabaseAnonKey || "dummy-anon-key",
+);

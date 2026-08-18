@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, SectionTitle } from "@/components/shared";
+import { EmptyHint, Pill, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -15,9 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { SurveyBuilder } from "@/components/yerh/SurveyBuilder";
 import {
   Dialog,
   DialogContent,
@@ -26,174 +24,210 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  EVENTS as INITIAL_EVENTS,
-  MENTORS,
-  PROJECTS,
-  DEFAULT_PRE_SURVEY,
-  DEFAULT_POST_SURVEY,
-  type EventItem,
-  type LessonResource,
-  type SurveyQuestion,
-} from "@/app/mock-data";
-import { useProgress } from "@/app/progress-context";
+  useAdminEvents,
+  useCreateEvent,
+  useUpdateEvent,
+  useUploadEventResource,
+} from "@/hooks/useEvents";
+import type { EventRow, EventInsert } from "@/lib/rows";
 import {
   Plus,
   Pencil,
-  Trash2,
   Calendar as CalendarLucide,
-  CalendarIcon,
   Clock,
-  MapPin,
   ClipboardList,
-  Trophy,
-  Upload,
   Link2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 
-const EVENT_TYPES: EventItem["type"][] = [
-  "Bootcamp",
-  "Summit",
-  "Demo Day",
-  "Exhibition",
-  "Workshop",
-];
-const RESOURCE_TYPES: LessonResource["type"][] = [
-  "PDF",
-  "Slides",
-  "Spreadsheet",
-  "Video",
-  "Template",
-  "Link",
+const DELIVERY_MODES: { value: EventRow["delivery_mode"]; label: string }[] = [
+  { value: "virtual", label: "Virtual" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "in_person", label: "In-person" },
 ];
 
-type EventFormState = Omit<EventItem, "id" | "registered"> & { id?: string };
-
-const emptyForm: EventFormState = {
-  name: "",
-  type: "Bootcamp",
-  date: "",
-  startDate: undefined,
-  endDate: undefined,
-  startTime: "09:00",
-  endTime: "17:00",
-  location: "",
-  description: "",
-  spots: 50,
-  facilitatorId: undefined,
-  meetingLink: "",
-  resources: [],
-  preSurvey: DEFAULT_PRE_SURVEY.map((q) => ({ ...q })),
-  postSurvey: DEFAULT_POST_SURVEY.map((q) => ({ ...q })),
+type EventFormState = {
+  title: string;
+  description: string;
+  delivery_mode: string;
+  meeting_link: string;
+  start_time: string; // datetime-local value
+  end_time: string; // datetime-local value
+  capacity: string;
+  cohort_name: string;
+  certificate_eligible: boolean;
+  is_published: boolean;
 };
 
-function toForm(event: EventItem): EventFormState {
+const emptyForm: EventFormState = {
+  title: "",
+  description: "",
+  delivery_mode: "virtual",
+  meeting_link: "",
+  start_time: "",
+  end_time: "",
+  capacity: "",
+  cohort_name: "",
+  certificate_eligible: true,
+  is_published: false,
+};
+
+function toDatetimeLocal(iso: string): string {
+  try {
+    return format(parseISO(iso), "yyyy-MM-dd'T'HH:mm");
+  } catch {
+    return "";
+  }
+}
+
+function toForm(event: EventRow): EventFormState {
   return {
-    ...event,
-    preSurvey: (event.preSurvey ?? DEFAULT_PRE_SURVEY).map((q) => ({ ...q })),
-    postSurvey: (event.postSurvey ?? DEFAULT_POST_SURVEY).map((q) => ({ ...q })),
+    title: event.title,
+    description: event.description ?? "",
+    delivery_mode: event.delivery_mode,
+    meeting_link: event.meeting_link ?? "",
+    start_time: toDatetimeLocal(event.start_time),
+    end_time: toDatetimeLocal(event.end_time),
+    capacity: event.capacity != null ? String(event.capacity) : "",
+    cohort_name: event.cohort_name ?? "",
+    certificate_eligible: event.certificate_eligible,
+    is_published: event.is_published,
   };
 }
 
-function fromForm(form: EventFormState, id: string, registered: number): EventItem {
-  return { ...form, id, registered };
+function EventCardsSkeleton() {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="card-soft p-5 space-y-3">
+          <Skeleton className="h-5 w-20 rounded-full" />
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-8 w-full" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function AdminEvents() {
-  const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
+  const { data: events, isLoading } = useAdminEvents();
+  const createEvent = useCreateEvent();
+  const updateEvent = useUpdateEvent();
+  const uploadResource = useUploadEventResource();
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<EventFormState>(emptyForm);
-  const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
-  const { isProjectFeatured, toggleFeaturedProject } = useProgress();
+  const [editingId, setEditingId] = useState<string | null>(null);
 
-  const isEditing = !!form.id;
+  const [resourceTarget, setResourceTarget] = useState<EventRow | null>(null);
+  const [resourceTitle, setResourceTitle] = useState("");
+  const [resourceUrl, setResourceUrl] = useState("");
 
-  const addResource = () =>
-    setForm((f) => ({ ...f, resources: [...(f.resources ?? []), { name: "", type: "PDF" }] }));
-  const addLinkResource = () =>
-    setForm((f) => ({
-      ...f,
-      resources: [...(f.resources ?? []), { name: "", type: "Link", url: "" }],
-    }));
-  const updateResource = (i: number, patch: Partial<LessonResource>) =>
-    setForm((f) => ({
-      ...f,
-      resources: (f.resources ?? []).map((r, ri) => (ri === i ? { ...r, ...patch } : r)),
-    }));
-  const removeResource = (i: number) =>
-    setForm((f) => ({ ...f, resources: (f.resources ?? []).filter((_, ri) => ri !== i) }));
-
-  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-    const newResources: LessonResource[] = files.map((file) => {
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-      const type: LessonResource["type"] =
-        ext === "xlsx" || ext === "csv"
-          ? "Spreadsheet"
-          : ext === "pptx"
-            ? "Slides"
-            : ext === "mp4"
-              ? "Video"
-              : "PDF";
-      return { name: file.name, type, url: URL.createObjectURL(file) };
-    });
-    setForm((f) => ({ ...f, resources: [...(f.resources ?? []), ...newResources] }));
-    toast.success(`${files.length} file(s) added`, {
-      description: "Available for download this session.",
-    });
-    e.target.value = "";
-  };
+  const isEditing = !!editingId;
 
   const openCreate = () => {
+    setEditingId(null);
     setForm(emptyForm);
     setDialogOpen(true);
   };
 
-  const openEdit = (event: EventItem) => {
+  const openEdit = (event: EventRow) => {
+    setEditingId(event.id);
     setForm(toForm(event));
     setDialogOpen(true);
   };
 
   const handleSave = () => {
-    if (!form.name.trim() || !form.date.trim()) {
-      toast.error("Event name and display date are required.");
+    if (!form.title.trim()) {
+      toast.error("Event title is required.");
       return;
     }
-    if (isEditing) {
-      const existing = events.find((e) => e.id === form.id)!;
-      const updated = fromForm(form, existing.id, existing.registered);
-      setEvents((es) => es.map((e) => (e.id === form.id ? updated : e)));
-      toast.success("Event updated", { description: form.name });
-    } else {
-      const newEvent = fromForm(form, `e${Date.now()}`, 0);
-      setEvents((es) => [newEvent, ...es]);
-      toast.success("Event created", { description: "It's now open for registration." });
+    if (!form.start_time || !form.end_time) {
+      toast.error("Start and end time are required.");
+      return;
     }
-    setDialogOpen(false);
+
+    const payload: Omit<EventInsert, "created_by"> = {
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      delivery_mode: form.delivery_mode,
+      meeting_link: form.meeting_link.trim() || null,
+      start_time: new Date(form.start_time).toISOString(),
+      end_time: new Date(form.end_time).toISOString(),
+      capacity: form.capacity.trim() ? Number(form.capacity) : null,
+      cohort_name: form.cohort_name.trim() || null,
+      certificate_eligible: form.certificate_eligible,
+      is_published: form.is_published,
+    };
+
+    if (isEditing && editingId) {
+      updateEvent.mutate(
+        { id: editingId, ...payload },
+        {
+          onSuccess: () => {
+            toast.success("Event updated", { description: form.title });
+            setDialogOpen(false);
+          },
+          onError: (err) => toast.error("Could not update event", { description: err.message }),
+        },
+      );
+    } else {
+      createEvent.mutate(payload, {
+        onSuccess: () => {
+          toast.success("Event created", { description: "It's now available to manage." });
+          setDialogOpen(false);
+        },
+        onError: (err) => toast.error("Could not create event", { description: err.message }),
+      });
+    }
   };
 
-  const confirmDelete = () => {
-    if (!deleteTarget) return;
-    setEvents((es) => es.filter((e) => e.id !== deleteTarget.id));
-    toast.success("Event removed", { description: deleteTarget.name });
-    setDeleteTarget(null);
+  const togglePublish = (event: EventRow) => {
+    updateEvent.mutate(
+      { id: event.id, is_published: !event.is_published },
+      {
+        onSuccess: () =>
+          toast.success(event.is_published ? "Event unpublished" : "Event published", {
+            description: event.title,
+          }),
+        onError: (err) => toast.error("Could not update event", { description: err.message }),
+      },
+    );
   };
+
+  const openAddResource = (event: EventRow) => {
+    setResourceTarget(event);
+    setResourceTitle("");
+    setResourceUrl("");
+  };
+
+  const handleAddResource = () => {
+    if (!resourceTarget) return;
+    if (!resourceTitle.trim() || !resourceUrl.trim()) {
+      toast.error("Resource title and link are required.");
+      return;
+    }
+    uploadResource.mutate(
+      { event_id: resourceTarget.id, title: resourceTitle.trim(), file_url: resourceUrl.trim() },
+      {
+        onSuccess: () => {
+          toast.success("Resource added", { description: resourceTitle });
+          setResourceTarget(null);
+        },
+        onError: (err) => toast.error("Could not add resource", { description: err.message }),
+      },
+    );
+  };
+
+  const saving = createEvent.isPending || updateEvent.isPending;
 
   return (
     <AppShell
       title="Admin · Events"
-      subtitle="Manage bootcamps, summits and exhibitions. Admins and mentors can both manage content here."
+      subtitle="Manage bootcamps, summits and exhibitions."
       actions={
         <Button
           size="sm"
@@ -204,26 +238,38 @@ export default function AdminEvents() {
         </Button>
       }
     >
-      <div className="grid gap-4 md:grid-cols-2">
-        {events.map((e) => {
-          const facilitator = MENTORS.find((m) => m.id === e.facilitatorId);
-          return (
+      {isLoading ? (
+        <EventCardsSkeleton />
+      ) : !events || events.length === 0 ? (
+        <EmptyHint>No events yet. Create one to get started.</EmptyHint>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {events.map((e) => (
             <div key={e.id} className="card-soft p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Pill tone="gold">{e.type}</Pill>
-                  <h3 className="mt-2 font-display text-lg font-semibold text-navy">{e.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <Pill tone="gold">
+                      {DELIVERY_MODES.find((m) => m.value === e.delivery_mode)?.label ??
+                        e.delivery_mode}
+                    </Pill>
+                    <Pill tone={e.is_published ? "success" : "default"}>
+                      {e.is_published ? "Published" : "Draft"}
+                    </Pill>
+                  </div>
+                  <h3 className="mt-2 font-display text-lg font-semibold text-navy">{e.title}</h3>
                   <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <CalendarLucide className="size-3.5" /> {e.date}
+                      <CalendarLucide className="size-3.5" />{" "}
+                      {format(new Date(e.start_time), "PP p")}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="size-3.5" /> {e.location}
-                    </span>
+                    {e.capacity != null && (
+                      <span className="inline-flex items-center gap-1">Capacity: {e.capacity}</span>
+                    )}
                   </div>
-                  {facilitator && (
+                  {e.cohort_name && (
                     <div className="mt-2 text-xs text-navy">
-                      Facilitated by <b>{facilitator.name}</b> <Pill tone="gold">Mentor</Pill>
+                      Cohort: <b>{e.cohort_name}</b>
                     </div>
                   )}
                 </div>
@@ -232,77 +278,38 @@ export default function AdminEvents() {
                     size="sm"
                     variant="ghost"
                     onClick={() => openEdit(e)}
-                    aria-label={`Edit ${e.name}`}
+                    aria-label={`Edit ${e.title}`}
                   >
                     <Pencil className="size-4" />
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setDeleteTarget(e)}
-                    aria-label={`Delete ${e.name}`}
+                    onClick={() => togglePublish(e)}
+                    disabled={updateEvent.isPending}
+                    aria-label={e.is_published ? `Unpublish ${e.title}` : `Publish ${e.title}`}
                   >
-                    <Trash2 className="size-4" />
+                    {e.is_published ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </Button>
                 </div>
               </div>
-              <div className="mt-4 flex items-center gap-3">
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full bg-gold"
-                    style={{ width: `${Math.min(100, (e.registered / e.spots) * 100)}%` }}
-                  />
-                </div>
-                <div className="text-xs font-medium text-navy">
-                  {e.registered}/{e.spots}
-                </div>
-              </div>
-              <Link to={`/admin/events/${e.id}/attendance`}>
-                <Button size="sm" variant="outline" className="mt-4 w-full">
-                  <ClipboardList className="size-4" /> Manage attendance
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Link to={`/admin/events/${e.id}/attendance`}>
+                  <Button size="sm" variant="outline">
+                    <ClipboardList className="size-4" /> Manage attendance
+                  </Button>
+                </Link>
+                <Button size="sm" variant="outline" onClick={() => openAddResource(e)}>
+                  <Link2 className="size-4" /> Add resource
                 </Button>
-              </Link>
-            </div>
-          );
-        })}
-      </div>
-
-      <section className="mt-10">
-        <SectionTitle
-          title="Summits & Exhibitions — Showcase"
-          subtitle="Feature participant ventures in the public Events showcase."
-        />
-        <div className="grid gap-3 md:grid-cols-2">
-          {PROJECTS.map((p) => {
-            const featured = p.featured || isProjectFeatured(p.id);
-            return (
-              <div key={p.id} className="card-soft flex items-center justify-between p-4">
-                <div className="flex items-center gap-3">
-                  <div className="grid size-9 place-items-center rounded-md bg-gold/15 text-gold-foreground">
-                    <Trophy className="size-4" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-navy">{p.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {p.stage} · {p.team[0]}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {p.featured && <Pill tone="gold">Default featured</Pill>}
-                  <Switch
-                    checked={featured}
-                    disabled={p.featured}
-                    onCheckedChange={() => toggleFeaturedProject(p.id)}
-                    aria-label={`Feature ${p.name}`}
-                  />
-                </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
-      </section>
+      )}
 
+      {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
@@ -310,129 +317,72 @@ export default function AdminEvents() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
-              <Label htmlFor="name">Event name</Label>
+              <Label htmlFor="title">Event title</Label>
               <Input
-                id="name"
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                id="title"
+                value={form.title}
+                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder="e.g. Investor Readiness Workshop"
               />
             </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Type</Label>
+                <Label>Delivery mode</Label>
                 <Select
-                  value={form.type}
-                  onValueChange={(v) => setForm((f) => ({ ...f, type: v as EventItem["type"] }))}
+                  value={form.delivery_mode}
+                  onValueChange={(v) => setForm((f) => ({ ...f, delivery_mode: v }))}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {EVENT_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
+                    {DELIVERY_MODES.map((m) => (
+                      <SelectItem key={m.value} value={m.value}>
+                        {m.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label htmlFor="spots">Capacity</Label>
+                <Label htmlFor="capacity">Capacity</Label>
                 <Input
-                  id="spots"
+                  id="capacity"
                   type="number"
                   min={1}
-                  value={form.spots}
-                  onChange={(e) => setForm((f) => ({ ...f, spots: Number(e.target.value) }))}
+                  value={form.capacity}
+                  onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
+                  placeholder="e.g. 50"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Start date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start font-normal">
-                      <CalendarIcon className="size-4" />{" "}
-                      {form.startDate ? format(new Date(form.startDate), "PPP") : "Pick a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={form.startDate ? new Date(form.startDate) : undefined}
-                      onSelect={(d) => setForm((f) => ({ ...f, startDate: d?.toISOString() }))}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div>
-                <Label>End date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start font-normal">
-                      <CalendarIcon className="size-4" />{" "}
-                      {form.endDate ? format(new Date(form.endDate), "PPP") : "Pick a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={form.endDate ? new Date(form.endDate) : undefined}
-                      onSelect={(d) => setForm((f) => ({ ...f, endDate: d?.toISOString() }))}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="startTime">
-                  <Clock className="mr-1 inline size-3.5" /> Start time
+                <Label htmlFor="start_time">
+                  <Clock className="mr-1 inline size-3.5" /> Start
                 </Label>
                 <Input
-                  id="startTime"
-                  type="time"
-                  value={form.startTime ?? ""}
-                  onChange={(e) => setForm((f) => ({ ...f, startTime: e.target.value }))}
+                  id="start_time"
+                  type="datetime-local"
+                  value={form.start_time}
+                  onChange={(e) => setForm((f) => ({ ...f, start_time: e.target.value }))}
                 />
               </div>
               <div>
-                <Label htmlFor="endTime">
-                  <Clock className="mr-1 inline size-3.5" /> End time
+                <Label htmlFor="end_time">
+                  <Clock className="mr-1 inline size-3.5" /> End
                 </Label>
                 <Input
-                  id="endTime"
-                  type="time"
-                  value={form.endTime ?? ""}
-                  onChange={(e) => setForm((f) => ({ ...f, endTime: e.target.value }))}
+                  id="end_time"
+                  type="datetime-local"
+                  value={form.end_time}
+                  onChange={(e) => setForm((f) => ({ ...f, end_time: e.target.value }))}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="date">Display date (shown to learners)</Label>
-                <Input
-                  id="date"
-                  value={form.date}
-                  onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-                  placeholder="e.g. Aug 14, 2026"
-                />
-              </div>
-              <div>
-                <Label htmlFor="location">Location</Label>
-                <Input
-                  id="location"
-                  value={form.location}
-                  onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-                  placeholder="e.g. Online or KICC, Nairobi"
-                />
-              </div>
-            </div>
             <div>
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -443,111 +393,57 @@ export default function AdminEvents() {
               />
             </div>
 
-            <div className="rounded-md border border-border p-4">
+            <div className="rounded-md border border-border p-4 space-y-3">
               <div className="text-xs font-semibold uppercase tracking-widest text-gold">
                 Facilitation
               </div>
-              <div className="mt-3">
-                <Label>Facilitator (Mentor)</Label>
-                <Select
-                  value={form.facilitatorId ?? "none"}
-                  onValueChange={(v) =>
-                    setForm((f) => ({ ...f, facilitatorId: v === "none" ? undefined : v }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a mentor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No mentor assigned</SelectItem>
-                    {MENTORS.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.name} · {m.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="mt-3">
+              <div>
                 <Label htmlFor="meetingLink">Meeting link (Zoom, Google Meet, Teams…)</Label>
                 <Input
                   id="meetingLink"
-                  value={form.meetingLink ?? ""}
-                  onChange={(e) => setForm((f) => ({ ...f, meetingLink: e.target.value }))}
+                  value={form.meeting_link}
+                  onChange={(e) => setForm((f) => ({ ...f, meeting_link: e.target.value }))}
                   placeholder="https://zoom.us/j/…"
+                />
+              </div>
+              <div>
+                <Label htmlFor="cohortName">Cohort name (optional)</Label>
+                <Input
+                  id="cohortName"
+                  value={form.cohort_name}
+                  onChange={(e) => setForm((f) => ({ ...f, cohort_name: e.target.value }))}
+                  placeholder="e.g. Cohort 4"
                 />
               </div>
             </div>
 
-            <SurveyBuilder
-              label="Pre-Survey"
-              questions={form.preSurvey ?? []}
-              onChange={(q: SurveyQuestion[]) => setForm((f) => ({ ...f, preSurvey: q }))}
-            />
-            <SurveyBuilder
-              label="Post-Survey"
-              questions={form.postSurvey ?? []}
-              onChange={(q: SurveyQuestion[]) => setForm((f) => ({ ...f, postSurvey: q }))}
-            />
-
-            <div className="rounded-md border border-border p-4">
+            <div className="rounded-md border border-border p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold uppercase tracking-widest text-gold">
-                  Learning resources
+                <div>
+                  <Label htmlFor="certEligible">Certificate eligible</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Attendees can request a certificate after attending.
+                  </p>
                 </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" type="button" onClick={addLinkResource}>
-                    <Link2 className="size-3.5" /> Add link
-                  </Button>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-xs hover:bg-accent">
-                    <Upload className="size-3.5" /> Upload files
-                    <input type="file" multiple className="hidden" onChange={handleFilePick} />
-                  </label>
-                </div>
+                <Switch
+                  id="certEligible"
+                  checked={form.certificate_eligible}
+                  onCheckedChange={(v) => setForm((f) => ({ ...f, certificate_eligible: v }))}
+                />
               </div>
-              <div className="mt-3 space-y-2">
-                {(form.resources ?? []).map((r, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <Input
-                      value={r.name}
-                      onChange={(e) => updateResource(i, { name: e.target.value })}
-                      placeholder="e.g. Slide deck: MVP Fundamentals.pptx"
-                      className="flex-1"
-                    />
-                    {r.type === "Link" ? (
-                      <Input
-                        value={r.url ?? ""}
-                        onChange={(e) => updateResource(i, { url: e.target.value })}
-                        placeholder="https://…"
-                        className="w-56"
-                      />
-                    ) : (
-                      <Select
-                        value={r.type}
-                        onValueChange={(v) =>
-                          updateResource(i, { type: v as LessonResource["type"] })
-                        }
-                      >
-                        <SelectTrigger className="w-36">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {RESOURCE_TYPES.map((t) => (
-                            <SelectItem key={t} value={t}>
-                              {t}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => removeResource(i)}>
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                ))}
-                {(form.resources ?? []).length === 0 && (
-                  <p className="text-xs text-muted-foreground">No resources added yet.</p>
-                )}
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="isPublished">Published</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Published events are visible on the public events page and open for
+                    registration.
+                  </p>
+                </div>
+                <Switch
+                  id="isPublished"
+                  checked={form.is_published}
+                  onCheckedChange={(v) => setForm((f) => ({ ...f, is_published: v }))}
+                />
               </div>
             </div>
           </div>
@@ -555,29 +451,59 @@ export default function AdminEvents() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button className="bg-navy text-navy-foreground hover:bg-navy/90" onClick={handleSave}>
-              {isEditing ? "Save changes" : "Create event"}
+            <Button
+              className="bg-navy text-navy-foreground hover:bg-navy/90"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? "Saving…" : isEditing ? "Save changes" : "Create event"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the event from the schedule for this prototype session.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-rose-600 hover:bg-rose-700">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Add resource dialog */}
+      <Dialog open={!!resourceTarget} onOpenChange={(open) => !open && setResourceTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Add resource{resourceTarget ? ` — ${resourceTarget.title}` : ""}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label htmlFor="resourceTitle">Resource title</Label>
+              <Input
+                id="resourceTitle"
+                value={resourceTitle}
+                onChange={(e) => setResourceTitle(e.target.value)}
+                placeholder="e.g. Slide deck: MVP Fundamentals"
+              />
+            </div>
+            <div>
+              <Label htmlFor="resourceUrl">Resource link (URL)</Label>
+              <Input
+                id="resourceUrl"
+                value={resourceUrl}
+                onChange={(e) => setResourceUrl(e.target.value)}
+                placeholder="https://…"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResourceTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-navy text-navy-foreground hover:bg-navy/90"
+              onClick={handleAddResource}
+              disabled={uploadResource.isPending}
+            >
+              {uploadResource.isPending ? "Adding…" : "Add resource"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }

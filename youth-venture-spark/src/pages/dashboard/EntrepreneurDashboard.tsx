@@ -1,234 +1,226 @@
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { StatCard, SectionTitle, Pill, Progress } from "@/components/shared";
+import { StatCard, SectionTitle, Pill, Progress, EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
-import { COURSES, PROJECTS, EVENTS, JOURNEY_STAGES, MENTORS } from "@/app/mock-data";
+import { useMyVentures } from "@/hooks/useMarketplace";
+import { useMyEnrollments } from "@/hooks/useCourses";
+import { useMyEventRegistrations } from "@/hooks/useEvents";
+import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
+import { useOpportunities } from "@/hooks/useComplementors";
 import {
   FolderKanban,
   GraduationCap,
-  ShoppingBag,
   Users,
   CalendarDays,
-  Sparkles,
   ArrowRight,
   Banknote,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
   const { user } = useAuth();
-  const currentStageIdx = 2; // Validation
+  const { data: ventures = [] } = useMyVentures();
+  const { data: enrollments = [] } = useMyEnrollments();
+  const { data: eventRegs = [] } = useMyEventRegistrations();
+  const { data: matches = [] } = useMyMentorshipMatches();
+  const { data: opportunities = [] } = useOpportunities({});
+  const { data: mentors = [] } = useMentors();
+
+  const completedCourses = enrollments.filter((e) => e.status === "completed").length;
+  const inProgressCourses = enrollments.filter((e) => e.status !== "completed");
+  const firstName = (user?.profile.full_name || user?.email || "founder").split(" ")[0];
+  const profileFields = [
+    user?.profile.phone,
+    user?.profile.gender,
+    user?.profile.county_location,
+    user?.profile.institution_status,
+  ];
+  const profileCompleteness = Math.round(
+    ((profileFields.filter(Boolean).length + 1) / (profileFields.length + 1)) * 100,
+  );
 
   return (
     <AppShell
-      title={`Welcome back, ${user?.name?.split(" ")[0] ?? "founder"}.`}
+      title={`Welcome back, ${firstName}.`}
       subtitle="Here's what's happening in your hub today."
       actions={
-        <Link to="/projects">
+        <Link to="/marketplace">
           <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
-            New project
+            List a venture
           </Button>
         </Link>
       }
     >
-      {/* Profile completion */}
-      <div className="card-soft mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
-        <div className="flex items-center gap-4">
-          <div className="grid size-12 place-items-center rounded-full bg-gold/15 font-display text-lg font-bold text-navy">
-            {user?.name?.charAt(0) ?? "Y"}
-          </div>
-          <div>
-            <div className="text-sm font-medium text-navy">Complete your profile</div>
-            <div className="text-xs text-muted-foreground">
-              A complete profile gets 4x more mentor matches.
+      {profileCompleteness < 100 && (
+        <div className="card-soft mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex items-center gap-4">
+            <div className="grid size-12 place-items-center rounded-full bg-gold/15 font-display text-lg font-bold text-navy">
+              {firstName.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div className="text-sm font-medium text-navy">Complete your profile</div>
+              <div className="text-xs text-muted-foreground">
+                A complete profile gets more mentor matches.
+              </div>
             </div>
           </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="w-48">
-            <Progress value={72} tone="gold" />
+          <div className="flex items-center gap-4">
+            <div className="w-48">
+              <Progress value={profileCompleteness} tone="gold" />
+            </div>
+            <div className="text-sm font-semibold text-navy">{profileCompleteness}%</div>
           </div>
-          <div className="text-sm font-semibold text-navy">72%</div>
         </div>
-      </div>
+      )}
 
-      {/* Overview cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         <StatCard
-          label="Active projects"
-          value={PROJECTS.length}
+          label="My ventures"
+          value={ventures.length}
           icon={<FolderKanban className="size-5" />}
           accent
         />
         <StatCard
           label="Completed courses"
-          value={2}
-          hint="of 5 enrolled"
+          value={completedCourses}
+          hint={`of ${enrollments.length} enrolled`}
           icon={<GraduationCap className="size-5" />}
         />
         <StatCard
-          label="Marketplace listings"
-          value={3}
-          icon={<ShoppingBag className="size-5" />}
-        />
-        <StatCard
-          label="Mentor sessions"
-          value={7}
-          hint="2 upcoming"
+          label="Mentorship matches"
+          value={matches.length}
           icon={<Users className="size-5" />}
         />
-        <StatCard label="Events joined" value={4} icon={<CalendarDays className="size-5" />} />
+        <StatCard
+          label="Events registered"
+          value={eventRegs.length}
+          icon={<CalendarDays className="size-5" />}
+        />
+        <StatCard
+          label="Open opportunities"
+          value={opportunities.length}
+          icon={<Banknote className="size-5" />}
+        />
       </div>
 
-      {/* Journey */}
-      <section className="mt-8">
-        <SectionTitle
-          title="Your entrepreneurial journey"
-          subtitle="Track your stage from idea to scale."
-        />
-        <div className="card-soft p-6">
-          <div className="relative grid grid-cols-5 gap-3">
-            {JOURNEY_STAGES.map((s, i) => {
-              const done = i < currentStageIdx;
-              const here = i === currentStageIdx;
-              return (
-                <div key={s} className="text-center">
-                  <div
-                    className={`mx-auto grid size-10 place-items-center rounded-full font-bold transition ${
-                      here
-                        ? "bg-gold text-gold-foreground ring-4 ring-gold/30"
-                        : done
-                          ? "bg-navy text-navy-foreground"
-                          : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {i + 1}
-                  </div>
-                  <div
-                    className={`mt-2 text-sm ${here ? "font-semibold text-navy" : done ? "text-navy" : "text-muted-foreground"}`}
-                  >
-                    {s}
-                  </div>
-                </div>
-              );
-            })}
-            <div className="absolute left-5 right-5 top-5 -z-10 h-0.5 bg-muted" />
-          </div>
-          <div className="mt-6 rounded-md bg-accent/40 p-4 text-sm text-navy">
-            <Sparkles className="mr-2 inline size-4 text-gold" />
-            You're in <b>Validation</b>. Next: complete 5 customer interviews and publish your
-            landing page.
-          </div>
-        </div>
-      </section>
-
-      {/* Two col */}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <SectionTitle
-            title="Active projects"
+            title="My ventures"
             action={
               <Link to="/projects" className="text-sm text-navy hover:underline">
                 View all →
               </Link>
             }
           />
-          <div className="space-y-3">
-            {PROJECTS.map((p) => (
-              <Link
-                to={`/projects/${p.id}`}
-                key={p.id}
-                className="card-soft block p-5 transition hover:shadow-elevated"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display text-lg font-semibold text-navy">{p.name}</h3>
-                      <Pill tone="gold">{p.stage}</Pill>
+          {ventures.length === 0 ? (
+            <EmptyHint>
+              You haven't listed a venture yet.{" "}
+              <Link to="/marketplace" className="text-gold underline">
+                Create one
+              </Link>{" "}
+              to unlock mentorship and the incubation pathway.
+            </EmptyHint>
+          ) : (
+            <div className="space-y-3">
+              {ventures.map((v) => (
+                <Link
+                  to={`/projects/${v.id}`}
+                  key={v.id}
+                  className="card-soft block p-5 transition hover:shadow-elevated"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display text-lg font-semibold text-navy">
+                          {v.business_name}
+                        </h3>
+                        <Pill tone="gold">{v.stage}</Pill>
+                        <Pill>{v.approval_status}</Pill>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                        {v.description}
+                      </p>
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>
                   </div>
-                  <div className="text-right text-xs text-muted-foreground">
-                    Updated {p.updatedAt}
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="flex-1">
-                    <Progress value={p.progress} />
-                  </div>
-                  <div className="text-sm font-medium text-navy">{p.progress}%</div>
-                </div>
-              </Link>
-            ))}
-          </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
         <div>
           <SectionTitle title="Opportunity feed" />
           <div className="space-y-3">
-            <Feed
-              icon={<GraduationCap className="size-4" />}
-              tag="New course"
-              title="Digital Marketing Playbook"
-              body="Cohort starts Jun 22 · 4 weeks"
-              to="/courses/c4"
-            />
-            <Feed
-              icon={<Banknote className="size-4" />}
-              tag="Funding"
-              title="GreenTech Africa Grant"
-              body="Up to $5,000 for climate-tech founders."
-            />
-            <Feed
-              icon={<CalendarDays className="size-4" />}
-              tag="Event"
-              title="Innovation Summit 2026"
-              body="Aug 14 · KICC, Nairobi"
-              to="/events"
-            />
-            <Feed
-              icon={<Users className="size-4" />}
-              tag="Mentorship"
-              title="3 mentors match your goals"
-              body={MENTORS.slice(0, 3)
-                .map((m) => m.name)
-                .join(", ")}
-              to="/mentorship"
-            />
+            {inProgressCourses[0] && (
+              <Feed
+                icon={<GraduationCap className="size-4" />}
+                tag="Continue learning"
+                title={inProgressCourses[0].courses.title}
+                body={`${inProgressCourses[0].progress_percentage}% complete`}
+                to={`/courses/${inProgressCourses[0].courses.id}`}
+              />
+            )}
+            {opportunities[0] && (
+              <Feed
+                icon={<Banknote className="size-4" />}
+                tag="Opportunity"
+                title={opportunities[0].title}
+                body={opportunities[0].complementor_profiles.organization_name}
+                to="/opportunities"
+              />
+            )}
+            {mentors.length > 0 && (
+              <Feed
+                icon={<Users className="size-4" />}
+                tag="Mentorship"
+                title={`${mentors.length} approved mentor${mentors.length === 1 ? "" : "s"} available`}
+                body={mentors
+                  .slice(0, 3)
+                  .map((m) => m.profiles.full_name)
+                  .join(", ")}
+                to="/mentorship"
+              />
+            )}
+            {!inProgressCourses[0] && !opportunities[0] && mentors.length === 0 && (
+              <EmptyHint>Nothing new to show yet — check back soon.</EmptyHint>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Suggested courses */}
-      <section className="mt-10">
-        <SectionTitle
-          title="Continue learning"
-          action={
-            <Link to="/courses" className="text-sm text-navy hover:underline">
-              All courses →
-            </Link>
-          }
-        />
-        <div className="grid gap-4 md:grid-cols-3">
-          {COURSES.filter((c) => c.progress)
-            .slice(0, 3)
-            .map((c) => (
-              <Link to={`/courses/${c.id}`} key={c.id} className="card-soft overflow-hidden">
+      {inProgressCourses.length > 0 && (
+        <section className="mt-10">
+          <SectionTitle
+            title="Continue learning"
+            action={
+              <Link to="/courses" className="text-sm text-navy hover:underline">
+                All courses →
+              </Link>
+            }
+          />
+          <div className="grid gap-4 md:grid-cols-3">
+            {inProgressCourses.slice(0, 3).map((e) => (
+              <Link
+                to={`/courses/${e.courses.id}`}
+                key={e.id}
+                className="card-soft overflow-hidden"
+              >
                 <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[#17294a]" />
                 <div className="p-5">
-                  <div className="text-xs text-gold">{c.category}</div>
-                  <div className="mt-1 font-display font-semibold text-navy">{c.title}</div>
+                  <div className="mt-1 font-display font-semibold text-navy">{e.courses.title}</div>
                   <div className="mt-4 flex items-center gap-3">
                     <div className="flex-1">
-                      <Progress value={c.progress!} tone="gold" />
+                      <Progress value={e.progress_percentage} tone="gold" />
                     </div>
-                    <span className="text-xs font-medium text-navy">{c.progress}%</span>
+                    <span className="text-xs font-medium text-navy">{e.progress_percentage}%</span>
                   </div>
                 </div>
               </Link>
             ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
     </AppShell>
   );
 }

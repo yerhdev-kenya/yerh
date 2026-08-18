@@ -15,13 +15,13 @@ export default function Newsletter() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <Navbar />
-      
+
       <main className="flex-grow grid lg:grid-cols-2">
         {/* Left Side: Image */}
         <div className="hidden lg:block relative bg-navy">
-          <img 
-            src="https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1200&q=80" 
-            alt="Newsletter" 
+          <img
+            src="https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1200&q=80"
+            alt="Newsletter"
             className="absolute inset-0 w-full h-full object-cover opacity-80"
           />
         </div>
@@ -32,7 +32,8 @@ export default function Newsletter() {
             Subscribe to our Newsletter
           </h1>
           <p className="text-navy text-lg mb-12 max-w-md">
-            Receive startup news & insights, exclusive event invitations, jobs, and more directly to your inbox.
+            Receive startup news & insights, exclusive event invitations, jobs, and more directly to
+            your inbox.
           </p>
 
           {submitted ? (
@@ -51,14 +52,21 @@ export default function Newsletter() {
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-transparent border-0 border-b-2 border-border/60 rounded-none px-0 py-3 text-navy placeholder:text-muted-foreground focus:ring-0 focus:border-navy transition-colors outline-none"
                 />
-                <p className="text-xs text-muted-foreground mt-2">Please complete this required field.</p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Please complete this required field.
+                </p>
               </div>
 
               <p className="text-[10px] text-muted-foreground mb-8 leading-relaxed">
-                By clicking submit, you are agreeing to receive communications from YERH and to our Terms of Use and our collection and use of your information in accordance with our Privacy Policy. If you have questions please reach out to privacy@yerh.org.
+                By clicking submit, you are agreeing to receive communications from YERH and to our
+                Terms of Use and our collection and use of your information in accordance with our
+                Privacy Policy. If you have questions please reach out to privacy@yerh.org.
               </p>
 
-              <Button type="submit" className="bg-[#2eb962] hover:bg-[#25974f] text-white font-bold px-10 h-12 rounded-sm transition-colors text-base">
+              <Button
+                type="submit"
+                className="bg-[#2eb962] hover:bg-[#25974f] text-white font-bold px-10 h-12 rounded-sm transition-colors text-base"
+              >
                 Subscribe
               </Button>
             </form>
@@ -73,12 +81,42 @@ export default function Newsletter() {
             © {new Date().getFullYear()} YERH | Privacy Policy | Terms of Use
           </div>
           <div className="flex items-center gap-4 md:gap-8">
-            <span className="text-sm md:text-base uppercase tracking-widest font-bold hidden sm:block">Connect with us</span>
+            <span className="text-sm md:text-base uppercase tracking-widest font-bold hidden sm:block">
+              Connect with us
+            </span>
             <div className="flex gap-4 md:gap-6">
-              <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"><Linkedin size={20} className="md:w-5 md:h-5" /></a>
-              <a href="https://twitter.com" target="_blank" rel="noreferrer" className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"><Twitter size={20} className="md:w-5 md:h-5" /></a>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"><Instagram size={20} className="md:w-5 md:h-5" /></a>
-              <a href="https://facebook.com" target="_blank" rel="noreferrer" className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"><Facebook size={20} className="md:w-5 md:h-5" /></a>
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Linkedin size={20} className="md:w-5 md:h-5" />
+              </a>
+              <a
+                href="https://twitter.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Twitter size={20} className="md:w-5 md:h-5" />
+              </a>
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Instagram size={20} className="md:w-5 md:h-5" />
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Facebook size={20} className="md:w-5 md:h-5" />
+              </a>
             </div>
           </div>
         </div>

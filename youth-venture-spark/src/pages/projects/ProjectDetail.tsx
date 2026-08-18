@@ -1,36 +1,92 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { SectionTitle, Pill, Progress } from "@/components/shared";
+import { SectionTitle, Pill, EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useMyVentures } from "@/hooks/useMarketplace";
+import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import {
-  PROJECTS,
-  COURSES,
-  KANBAN_COLUMNS,
-  KANBAN_TASKS,
-  type KanbanColumn,
-  type KanbanTask,
-} from "@/app/mock-data";
-import { ArrowLeft, Calendar, FileText, MessageSquare, Plus, GraduationCap } from "lucide-react";
+  useIncubationPrograms,
+  useIncubationMilestones,
+  useIncubationSubmissions,
+  useSubmitMilestone,
+  useIssueIncubationCertificate,
+} from "@/hooks/useIncubation";
+import type { IncubationMilestone, IncubationSubmission } from "@/lib/rows";
+import { ArrowLeft, CheckCircle2, Circle, AlertCircle, Award } from "lucide-react";
 
 export default function ProjectDetail() {
   const { id } = useParams();
-  const project = PROJECTS.find((p) => p.id === id) ?? PROJECTS[0];
-  const relatedCourse = COURSES.find((c) => c.id === project.relatedCourseId);
-  const [tasks, setTasks] = useState<KanbanTask[]>(KANBAN_TASKS);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"board" | "details" | "docs" | "discussion">("board");
+  const { data: ventures, isLoading: venturesLoading } = useMyVentures();
+  const venture = ventures?.find((v) => v.id === id);
 
-  function dropTo(col: KanbanColumn) {
-    if (!draggingId) return;
-    setTasks((t) => t.map((x) => (x.id === draggingId ? { ...x, column: col } : x)));
-    setDraggingId(null);
+  const { data: matches } = useMyMentorshipMatches();
+  const match = matches?.find((m) => m.venture_id === id && m.pathway === "virtual_incubation");
+
+  const { data: programs } = useIncubationPrograms();
+  const program = programs?.[0];
+  const { data: milestones } = useIncubationMilestones(program?.id);
+  const { data: submissions } = useIncubationSubmissions(id);
+
+  const issueCertificate = useIssueIncubationCertificate();
+  const [issuedNumber, setIssuedNumber] = useState<string | null>(null);
+
+  if (venturesLoading) {
+    return (
+      <AppShell title="Loading…">
+        <div className="text-sm text-muted-foreground">Loading your venture…</div>
+      </AppShell>
+    );
+  }
+
+  if (!venture) {
+    return (
+      <AppShell
+        title="Venture"
+        actions={
+          <Link to="/projects">
+            <Button size="sm" variant="outline">
+              <ArrowLeft className="size-4" /> Back
+            </Button>
+          </Link>
+        }
+      >
+        <EmptyHint>We couldn't find that venture, or it isn't yours.</EmptyHint>
+      </AppShell>
+    );
+  }
+
+  const submissionFor = (milestoneId: string) =>
+    submissions?.find((s) => s.milestone_id === milestoneId);
+  const allComplete =
+    !!milestones &&
+    milestones.length > 0 &&
+    milestones.every((m) => submissionFor(m.id)?.status === "complete");
+  const completeCount =
+    milestones?.filter((m) => submissionFor(m.id)?.status === "complete").length ?? 0;
+
+  function handleClaimCertificate() {
+    if (!program) return;
+    issueCertificate.mutate(
+      { ventureId: venture!.id, programId: program.id },
+      {
+        onSuccess: (cert) => {
+          setIssuedNumber(cert.certificate_number);
+          toast.success("Certificate issued!", {
+            description: `Certificate ${cert.certificate_number}`,
+          });
+        },
+        onError: (err: Error) => toast.error(err.message || "Could not issue the certificate."),
+      },
+    );
   }
 
   return (
     <AppShell
-      title={project.name}
-      subtitle={project.description}
+      title={venture.business_name}
+      subtitle={venture.description ?? venture.sector}
       actions={
         <Link to="/projects">
           <Button size="sm" variant="outline">
@@ -39,198 +95,207 @@ export default function ProjectDetail() {
         </Link>
       }
     >
-      {project.imageGradient && (
-        <div
-          className={`mb-6 flex h-28 items-center justify-center rounded-lg bg-gradient-to-br text-white ${project.imageGradient}`}
-        >
-          <span className="font-display text-2xl font-bold tracking-tight">{project.name}</span>
-        </div>
-      )}
-
       <div className="card-soft mb-6 grid gap-4 p-5 md:grid-cols-4">
         <div>
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Stage</div>
-          <Pill tone="gold">{project.stage}</Pill>
+          <Pill tone="gold" className="mt-1 capitalize">
+            {venture.stage}
+          </Pill>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Team</div>
-          <div className="mt-1 text-sm font-medium text-navy">{project.team.join(", ")}</div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">Sector</div>
+          <div className="mt-1 text-sm font-medium text-navy">{venture.sector}</div>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Last update</div>
-          <div className="mt-1 text-sm font-medium text-navy">{project.updatedAt}</div>
-        </div>
-        <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Progress</div>
-          <div className="mt-2 flex items-center gap-2">
-            <Progress value={project.progress} />
-            <span className="text-sm font-semibold text-navy">{project.progress}%</span>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Incubation status
           </div>
-        </div>
-      </div>
-
-      {relatedCourse && (
-        <Link
-          to={`/courses/${relatedCourse.id}`}
-          className="card-soft mb-6 flex items-center gap-3 p-4 transition hover:border-gold/60"
-        >
-          <div className="grid size-9 shrink-0 place-items-center rounded-md bg-gold/15 text-gold-foreground">
-            <GraduationCap className="size-5 text-gold" />
-          </div>
-          <div>
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Related course / cohort</div>
-            <div className="text-sm font-medium text-navy">{relatedCourse.title}</div>
-          </div>
-        </Link>
-      )}
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        {(
-          [
-            { k: "board", l: "Kanban board" },
-            { k: "details", l: "Details" },
-            { k: "docs", l: "Documents" },
-            { k: "discussion", l: "Discussion" },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.k}
-            onClick={() => setTab(t.k)}
-            className={`rounded-md border px-3 py-1.5 text-sm transition ${
-              tab === t.k
-                ? "border-navy bg-navy text-navy-foreground"
-                : "border-border text-muted-foreground hover:border-navy/30"
-            }`}
-          >
-            {t.l}
-          </button>
-        ))}
-      </div>
-
-      {tab === "board" && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          {KANBAN_COLUMNS.map((col) => {
-            const items = tasks.filter((t) => t.column === col);
-            return (
-              <div
-                key={col}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => dropTo(col)}
-                className="rounded-xl bg-muted/50 p-3"
+          <div className="mt-1 text-sm font-medium text-navy">
+            {match ? (
+              <Pill
+                tone={
+                  match.status === "active"
+                    ? "success"
+                    : match.status === "pending"
+                      ? "warning"
+                      : "default"
+                }
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="text-xs font-semibold uppercase tracking-widest text-navy">
-                    {col}
-                  </div>
-                  <div className="text-xs text-muted-foreground">{items.length}</div>
-                </div>
-                <div className="space-y-2">
-                  {items.map((t) => (
-                    <div
-                      key={t.id}
-                      draggable
-                      onDragStart={() => setDraggingId(t.id)}
-                      className="card-soft cursor-grab p-3 active:cursor-grabbing"
-                    >
-                      <div className="text-sm font-medium text-navy">{t.title}</div>
-                      <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{t.assignee}</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="size-3" /> {t.due}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                  <button className="flex w-full items-center gap-1 rounded-md py-1.5 text-xs text-muted-foreground hover:text-navy">
-                    <Plus className="size-3" /> Add task
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                {match.status}
+              </Pill>
+            ) : (
+              <span className="text-muted-foreground">Not enrolled</span>
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Milestones complete
+          </div>
+          <div className="mt-1 text-sm font-semibold text-navy">
+            {completeCount} of {milestones?.length ?? 0}
+          </div>
+        </div>
+      </div>
+
+      {!match && (
+        <div className="mb-6">
+          <EmptyHint>
+            This venture isn't in the virtual incubation pathway yet.{" "}
+            <Link to="/mentorship" className="font-medium text-navy underline">
+              Request a mentor
+            </Link>{" "}
+            and choose the incubation pathway to unlock the milestone checklist.
+          </EmptyHint>
         </div>
       )}
 
-      {tab === "details" && (
-        <div className="card-soft grid gap-5 p-6 md:grid-cols-2">
-          <Detail label="Problem solved" value={project.problem} />
-          <Detail label="Target users" value={project.targetUsers} />
-          <Detail label="Business model" value={project.businessModel} />
-          <Detail label="Team" value={project.team.join(", ")} />
-        </div>
-      )}
+      <SectionTitle
+        title={program ? program.title : "Incubation milestones"}
+        subtitle={program?.description ?? undefined}
+      />
 
-      {tab === "docs" && (
-        <div className="card-soft p-6">
-          <SectionTitle
-            title="Project documents"
-            action={
-              <Button size="sm" variant="outline">
-                <Plus className="size-4" /> Upload
-              </Button>
-            }
+      <div className="space-y-3">
+        {(milestones ?? []).map((m) => (
+          <MilestoneRow
+            key={m.id}
+            milestone={m}
+            ventureId={venture.id}
+            submission={submissionFor(m.id)}
           />
-          <ul className="divide-y divide-border">
-            {[
-              "Lean canvas v3.pdf",
-              "User interview notes.docx",
-              "Pitch deck — Series Seed.pdf",
-            ].map((f) => (
-              <li key={f} className="flex items-center justify-between py-3">
-                <span className="inline-flex items-center gap-2 text-sm text-navy">
-                  <FileText className="size-4 text-gold" /> {f}
-                </span>
-                <Button size="sm" variant="ghost">
-                  Download
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        ))}
+        {(!milestones || milestones.length === 0) && (
+          <EmptyHint>No incubation milestones have been set up yet.</EmptyHint>
+        )}
+      </div>
 
-      {tab === "discussion" && (
-        <div className="card-soft p-6">
-          <SectionTitle title="Team discussion" />
-          <div className="space-y-4">
-            {[
-              { who: "Mary K.", when: "2h", t: "Posted 4 customer interview summaries to docs." },
-              { who: "Joseph M.", when: "1d", t: "Pricing test — option B is winning at 64%." },
-            ].map((m, i) => (
-              <div key={i} className="flex gap-3 rounded-md border border-border bg-muted/30 p-4">
-                <div className="grid size-9 place-items-center rounded-full bg-navy text-sm font-bold text-navy-foreground">
-                  {m.who.charAt(0)}
-                </div>
-                <div className="flex-1">
-                  <div className="text-sm">
-                    <b className="text-navy">{m.who}</b> ·{" "}
-                    <span className="text-xs text-muted-foreground">{m.when} ago</span>
-                  </div>
-                  <div className="mt-1 text-sm text-foreground">{m.t}</div>
-                </div>
+      {allComplete && (
+        <div className="card-soft mt-6 flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 place-items-center rounded-full bg-gold/15 text-gold-foreground">
+              <Award className="size-5 text-gold" />
+            </div>
+            <div>
+              <div className="font-display font-semibold text-navy">All milestones complete</div>
+              <div className="text-xs text-muted-foreground">
+                {issuedNumber
+                  ? `Certificate issued: ${issuedNumber}`
+                  : "You're eligible for your incubation certificate."}
               </div>
-            ))}
-            <div className="flex gap-2 border-t border-border pt-4">
-              <input
-                className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                placeholder="Write a message…"
-              />
-              <Button className="bg-navy text-navy-foreground hover:bg-navy/90">
-                <MessageSquare className="size-4" />
-              </Button>
             </div>
           </div>
+          <Button
+            className="bg-gold text-navy hover:bg-gold/90"
+            onClick={handleClaimCertificate}
+            disabled={issueCertificate.isPending}
+          >
+            {issueCertificate.isPending
+              ? "Claiming…"
+              : issuedNumber
+                ? "Certificate issued"
+                : "Claim your certificate"}
+          </Button>
         </div>
       )}
     </AppShell>
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function MilestoneRow({
+  milestone,
+  ventureId,
+  submission,
+}: {
+  milestone: IncubationMilestone;
+  ventureId: string;
+  submission: IncubationSubmission | undefined;
+}) {
+  const [url, setUrl] = useState(submission?.submission_file_url ?? "");
+  const submitMilestone = useSubmitMilestone();
+
+  function handleSubmit() {
+    if (!url.trim()) {
+      toast.error("Add a link to your submission first.");
+      return;
+    }
+    submitMilestone.mutate(
+      { venture_id: ventureId, milestone_id: milestone.id, submission_file_url: url.trim() },
+      {
+        onSuccess: () => toast.success(`Submitted "${milestone.stage_name}" for review.`),
+        onError: (err: Error) => toast.error(err.message || "Could not submit this milestone."),
+      },
+    );
+  }
+
+  const status = submission?.status ?? "not_started";
+
   return (
-    <div>
-      <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-1 text-sm text-navy">{value}</div>
+    <div className="card-soft p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="grid size-6 place-items-center rounded-full bg-accent text-xs font-semibold text-navy">
+              {milestone.stage_number}
+            </span>
+            <h3 className="font-display font-semibold text-navy">{milestone.stage_name}</h3>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {milestone.required_output_description}
+          </p>
+        </div>
+        <StatusPill status={status} />
+      </div>
+
+      {submission?.status === "needs_revision" && submission.mentor_notes && (
+        <div className="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+          <b>Mentor feedback:</b> {submission.mentor_notes}
+        </div>
+      )}
+
+      {status !== "complete" && (
+        <div className="mt-4 flex flex-wrap items-end gap-2">
+          <div className="flex-1 min-w-60">
+            <Input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="Link to your submission (doc, deck, repo…)"
+            />
+          </div>
+          <Button
+            size="sm"
+            className="bg-navy text-navy-foreground hover:bg-navy/90"
+            onClick={handleSubmit}
+            disabled={submitMilestone.isPending}
+          >
+            {submitMilestone.isPending ? "Submitting…" : submission ? "Resubmit" : "Submit"}
+          </Button>
+        </div>
+      )}
     </div>
   );
+}
+
+function StatusPill({ status }: { status: string }) {
+  if (status === "complete") {
+    return (
+      <Pill tone="success">
+        <CheckCircle2 className="mr-1 size-3.5" /> Complete
+      </Pill>
+    );
+  }
+  if (status === "pending") {
+    return (
+      <Pill tone="warning">
+        <Circle className="mr-1 size-3.5" /> Under review
+      </Pill>
+    );
+  }
+  if (status === "needs_revision") {
+    return (
+      <Pill tone="danger">
+        <AlertCircle className="mr-1 size-3.5" /> Needs revision
+      </Pill>
+    );
+  }
+  return <Pill>Not started</Pill>;
 }

@@ -23,7 +23,9 @@ export function FilterPillGroup({
             onClick={() => toggle(opt)}
             className={cn(
               "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              isActive ? "bg-navy text-navy-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80",
+              isActive
+                ? "bg-navy text-navy-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80",
             )}
           >
             {opt}

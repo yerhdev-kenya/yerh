@@ -1,28 +1,73 @@
 import { useState } from "react";
-import { Heart, MessageSquare, Share2, MoreHorizontal, CheckCircle2 } from "lucide-react";
+import { Heart, MessageSquare, Share2, MoreHorizontal, Flag } from "lucide-react";
+import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { DynamicActionButton } from "@/components/shared";
+import { useReportContent } from "@/hooks/useNetworking";
+import type { ForumPost, Profile } from "@/lib/rows";
 
-export interface PostProps {
-  id: string;
-  author: {
-    name: string;
-    role: string;
-    avatar: string;
-    verified?: boolean;
-  };
-  time: string;
-  body: string;
-  media?: string; // Image/video URL (Instagram vibe)
-  likes: number;
-  comments: number;
+export type ForumPostWithAuthor = ForumPost & { profiles: Profile };
+
+function timeAgo(iso: string): string {
+  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return "JUST NOW";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} MIN${minutes === 1 ? "" : "S"} AGO`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} HOUR${hours === 1 ? "" : "S"} AGO`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} DAY${days === 1 ? "" : "S"} AGO`;
+  return new Date(iso)
+    .toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+    .toUpperCase();
 }
 
-export function PostCard({ post }: { post: PostProps }) {
+export function PostCard({ post }: { post: ForumPostWithAuthor }) {
   const [isLiked, setIsLiked] = useState(false);
-  const [likes, setLikes] = useState(post.likes);
+  const [likes, setLikes] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const reportContent = useReportContent();
+
+  const author = post.profiles;
 
   const toggleLike = () => {
-    setIsLiked(!isLiked);
-    setLikes(isLiked ? likes - 1 : likes + 1);
+    setIsLiked((prev) => !prev);
+    setLikes((prev) => (isLiked ? prev - 1 : prev + 1));
+  };
+
+  const submitReport = () => {
+    if (!reason.trim()) {
+      toast.error("Please describe the issue before submitting.");
+      return;
+    }
+    reportContent.mutate(
+      { entity_type: "forum_post", entity_id: post.id, reason: reason.trim() },
+      {
+        onSuccess: () => {
+          toast.success("Report submitted. Our moderators will review it.");
+          setReportOpen(false);
+          setReason("");
+        },
+        onError: (err) =>
+          toast.error(err instanceof Error ? err.message : "Could not submit report."),
+      },
+    );
   };
 
   return (
@@ -31,40 +76,66 @@ export function PostCard({ post }: { post: PostProps }) {
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full overflow-hidden bg-surface flex-shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
-            <img src={post.author.avatar} alt={post.author.name} className="w-full h-full object-cover" />
+            {author?.profile_photo_url ? (
+              <img
+                src={author.profile_photo_url}
+                alt={author.full_name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full grid place-items-center bg-navy/10 text-navy font-bold text-sm">
+                {author?.full_name?.charAt(0)?.toUpperCase() ?? "?"}
+              </div>
+            )}
           </div>
           <div>
-            <div className="flex items-center gap-1.5 cursor-pointer group">
-              <h4 className="text-sm font-bold text-navy group-hover:text-gold transition-colors">{post.author.name}</h4>
-              {post.author.verified && <CheckCircle2 className="w-3.5 h-3.5 text-blue-500" />}
+            <div className="flex items-center gap-1.5">
+              <h4 className="text-sm font-bold text-navy">{author?.full_name ?? "YERH member"}</h4>
             </div>
-            <p className="text-xs text-muted-foreground">{post.author.role}</p>
-            <p className="text-[10px] text-muted-foreground/70 uppercase tracking-wider">{post.time}</p>
+            {author?.county_location && (
+              <p className="text-xs text-muted-foreground">{author.county_location}</p>
+            )}
+            <p className="text-[10px] text-muted-foreground/70 uppercase tracking-wider">
+              {timeAgo(post.created_at)}
+            </p>
           </div>
         </div>
-        <button className="text-muted-foreground hover:text-navy p-2 rounded-full hover:bg-surface transition-colors">
-          <MoreHorizontal className="w-5 h-5" />
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="text-muted-foreground hover:text-navy p-2 rounded-full hover:bg-surface transition-colors">
+              <MoreHorizontal className="w-5 h-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => setReportOpen(true)}
+              className="text-rose-600 focus:text-rose-700"
+            >
+              <Flag className="w-4 h-4 mr-2" /> Report post
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Post Text Body */}
       <div className="px-4 pb-3">
-        <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{post.body}</p>
+        <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
+          {post.content}
+        </p>
       </div>
 
-      {/* Media Content (Instagram Vibe) */}
-      {post.media && (
-        <div 
+      {/* Attachment (Instagram Vibe) */}
+      {post.attachment_url && (
+        <div
           className="w-full bg-surface max-h-[500px] overflow-hidden cursor-pointer relative group"
           onDoubleClick={toggleLike}
         >
-          <img 
-            src={post.media} 
-            alt="Post media" 
+          <img
+            src={post.attachment_url}
+            alt="Post attachment"
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
             loading="lazy"
           />
-          {/* Double tap heart animation overlay */}
           {isLiked && (
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-active:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
               <Heart className="w-24 h-24 text-white drop-shadow-2xl fill-white animate-in zoom-in duration-300" />
@@ -76,25 +147,66 @@ export function PostCard({ post }: { post: PostProps }) {
       {/* Action Bar */}
       <div className="px-4 py-3 flex items-center justify-between border-t border-border/40 bg-gray-50/50">
         <div className="flex items-center gap-6">
-          <button 
+          <button
             onClick={toggleLike}
-            className={`flex items-center gap-2 text-sm font-medium transition-colors ${isLiked ? 'text-rose-500' : 'text-muted-foreground hover:text-rose-500'}`}
+            className={`flex items-center gap-2 text-sm font-medium transition-colors ${isLiked ? "text-rose-500" : "text-muted-foreground hover:text-rose-500"}`}
           >
-            <Heart className={`w-5 h-5 transition-transform active:scale-75 ${isLiked ? 'fill-rose-500' : ''}`} />
+            <Heart
+              className={`w-5 h-5 transition-transform active:scale-75 ${isLiked ? "fill-rose-500" : ""}`}
+            />
             <span>{likes}</span>
           </button>
-          
-          <button className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-navy transition-colors">
+
+          <span
+            className="flex items-center gap-2 text-sm font-medium text-muted-foreground/60 cursor-default"
+            title="Comments aren't available yet"
+          >
             <MessageSquare className="w-5 h-5" />
-            <span>{post.comments}</span>
-          </button>
+            <span>0</span>
+          </span>
         </div>
-        
+
         <button className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-navy transition-colors">
           <Share2 className="w-5 h-5" />
           <span className="hidden sm:inline">Share</span>
         </button>
       </div>
+
+      {/* Report Dialog */}
+      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Report this post</DialogTitle>
+            <DialogDescription>
+              Tell moderators what's wrong. Reports are reviewed by the YERH team and are not
+              visible to the author.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. Spam, harassment, misleading information..."
+            className="min-h-24"
+          />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setReportOpen(false)}
+              disabled={reportContent.isPending}
+            >
+              Cancel
+            </Button>
+            <DynamicActionButton
+              onClick={submitReport}
+              loading={reportContent.isPending}
+              disabled={reportContent.isPending}
+            >
+              Submit report
+            </DynamicActionButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

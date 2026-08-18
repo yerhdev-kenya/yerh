@@ -1,8 +1,18 @@
 import { useState, useEffect, useRef } from "react";
-import { 
-  Settings, X, Sun, Link, Type, 
-  MoveHorizontal, PauseCircle, Image, MessageSquare, 
-  MousePointer, AlignLeft, Droplet, ArrowDownUp 
+import {
+  Settings,
+  X,
+  Sun,
+  Link,
+  Type,
+  MoveHorizontal,
+  PauseCircle,
+  Image,
+  MessageSquare,
+  MousePointer,
+  AlignLeft,
+  Droplet,
+  ArrowDownUp,
 } from "lucide-react";
 import { useAccessibility } from "@/app/AccessibilityContext";
 
@@ -10,7 +20,7 @@ export function AccessibilityWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isAutoHidden, setIsAutoHidden] = useState(false);
   const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const { state, toggleFeature, resetAll } = useAccessibility();
 
   const resetHideTimer = () => {
@@ -47,12 +57,15 @@ export function AccessibilityWidget() {
     <>
       {/* Floating Action Button */}
       <button
-        onClick={() => { setIsOpen(true); resetHideTimer(); }}
+        onClick={() => {
+          setIsOpen(true);
+          resetHideTimer();
+        }}
         onMouseEnter={resetHideTimer}
         onFocus={resetHideTimer}
         className={`fixed bottom-24 z-[9999] size-14 bg-navy text-white rounded-r-full lg:rounded-full flex items-center justify-center shadow-xl border-2 border-white/20 transition-all duration-500 ease-in-out ${
-          isAutoHidden 
-            ? "left-0 -translate-x-[60%] opacity-60 hover:opacity-100 hover:translate-x-0" 
+          isAutoHidden
+            ? "left-0 -translate-x-[60%] opacity-60 hover:opacity-100 hover:translate-x-0"
             : "left-6 lg:left-6 hover:scale-110 opacity-100"
         }`}
         aria-label="Open accessibility menu"
@@ -64,12 +77,11 @@ export function AccessibilityWidget() {
       {isOpen && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-start p-4 sm:p-6 bg-black/20 backdrop-blur-sm">
           <div className="bg-[#f0f2f5] w-full max-w-[380px] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            
             {/* Header */}
             <div className="bg-[#d2a326] p-4 flex items-center justify-between text-navy">
               <h2 className="font-bold text-sm tracking-wide">Accessibility Menu (CTRL+U)</h2>
-              <button 
-                onClick={() => setIsOpen(false)} 
+              <button
+                onClick={() => setIsOpen(false)}
                 className="bg-navy/10 hover:bg-navy/20 p-1.5 rounded-full transition-colors"
                 aria-label="Close menu"
               >
@@ -88,9 +100,9 @@ export function AccessibilityWidget() {
                       key={feature.id}
                       onClick={() => toggleFeature(feature.id as keyof typeof state)}
                       className={`flex flex-col items-center justify-center p-4 rounded-xl border bg-white transition-all ${
-                        isActive 
-                          ? 'border-navy shadow-inner ring-1 ring-navy' 
-                          : 'border-border/50 hover:border-navy/30 hover:shadow-sm'
+                        isActive
+                          ? "border-navy shadow-inner ring-1 ring-navy"
+                          : "border-border/50 hover:border-navy/30 hover:shadow-sm"
                       }`}
                     >
                       <Icon size={28} strokeWidth={1.5} className="mb-3 text-navy" />
@@ -109,7 +121,6 @@ export function AccessibilityWidget() {
                 Reset All Accessibility Settings
               </button>
             </div>
-            
           </div>
         </div>
       )}

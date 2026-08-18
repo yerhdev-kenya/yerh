@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth, type UserRole } from "@/app/auth-context";
+import { useAuth, type DbRoleName } from "@/app/auth-context";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/shared";
@@ -31,11 +31,16 @@ const GOALS = [
   "Find a mentor",
 ];
 
-const ROLE_HOME: Record<UserRole, string> = {
-  admin: "/admin/analytics",
+const ROLE_HOME: Record<DbRoleName, string> = {
+  guest_public: "/dashboard",
+  youth_entrepreneur: "/dashboard",
+  incubation_participant: "/dashboard",
   mentor: "/mentor",
   complementor: "/complementor",
-  entrepreneur: "/dashboard",
+  trainer_facilitator: "/admin/courses",
+  moderator: "/admin/moderation",
+  me_officer: "/admin/analytics",
+  platform_admin: "/admin/analytics",
 };
 
 export default function Onboarding() {
@@ -47,7 +52,7 @@ export default function Onboarding() {
 
   // Returning users (e.g. Google OAuth) who already finished onboarding shouldn't see the wizard again.
   useEffect(() => {
-    if (user?.onboarded) navigate(ROLE_HOME[user.role], { replace: true });
+    if (user?.profile.onboarded) navigate(ROLE_HOME[user.role], { replace: true });
   }, [user, navigate]);
 
   const toggle = (arr: string[], set: (s: string[]) => void, v: string) =>
@@ -83,8 +88,8 @@ export default function Onboarding() {
 
           {step === 0 && (
             <div className="mt-6 text-sm text-muted-foreground">
-              Welcome, <b className="text-navy">{user?.name}</b>. We'll personalize your hub based
-              on the next few questions.
+              Welcome, <b className="text-navy">{user?.profile.full_name}</b>. We'll personalize
+              your hub based on the next few questions.
             </div>
           )}
           {step === 1 && (

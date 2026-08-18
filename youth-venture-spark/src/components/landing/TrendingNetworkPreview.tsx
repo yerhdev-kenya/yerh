@@ -32,7 +32,7 @@ const TRENDING_POSTS = [
     body: "Looking for a technical co-founder for a FinTech project targeting university students. We have the initial wireframes ready. Let's connect!",
     likes: 89,
     comments: 12,
-  }
+  },
 ];
 
 export function TrendingNetworkPreview() {
@@ -54,13 +54,19 @@ export function TrendingNetworkPreview() {
             {TRENDING_POSTS.map((post, i) => (
               <div
                 key={post.id}
-                className={`bg-white rounded-2xl shadow-sm border border-border/50 p-6 flex flex-col transition-transform duration-500 hover:-translate-y-2 ${i === 1 ? 'md:-translate-y-8' : ''}`}
+                className={`bg-white rounded-2xl shadow-sm border border-border/50 p-6 flex flex-col transition-transform duration-500 hover:-translate-y-2 ${i === 1 ? "md:-translate-y-8" : ""}`}
               >
                 <div className="flex items-center gap-3 mb-4">
-                  <img src={post.avatar} alt={post.author} className="w-10 h-10 rounded-full object-cover" />
+                  <img
+                    src={post.avatar}
+                    alt={post.author}
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
                   <div>
                     <h4 className="text-sm font-bold text-navy">{post.author}</h4>
-                    <p className="text-xs text-muted-foreground">{post.role} • {post.time}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {post.role} • {post.time}
+                    </p>
                   </div>
                 </div>
                 <p className="text-sm text-foreground/90 leading-relaxed mb-6 flex-1">
@@ -81,7 +87,10 @@ export function TrendingNetworkPreview() {
           {/* Frosted Glass Overlay with CTA */}
           <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-background via-background/90 to-transparent z-10 flex items-end justify-center pb-8">
             <Link to="/network">
-              <Button size="lg" className="bg-navy text-white hover:bg-navy/90 rounded-full px-8 shadow-xl shadow-navy/20 font-bold tracking-wider group transition-all hover:scale-105 hover:-translate-y-1">
+              <Button
+                size="lg"
+                className="bg-navy text-white hover:bg-navy/90 rounded-full px-8 shadow-xl shadow-navy/20 font-bold tracking-wider group transition-all hover:scale-105 hover:-translate-y-1"
+              >
                 Join the Community to View More
                 <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Button>

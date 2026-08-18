@@ -1,5 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
-import { StatCard, SectionTitle } from "@/components/shared";
+import { StatCard, SectionTitle, EmptyHint } from "@/components/shared";
+import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/lib/client";
+import { useMeDashboard } from "@/hooks/useMe";
 import {
   ResponsiveContainer,
   BarChart,
@@ -8,137 +12,177 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
-  LineChart,
-  Line,
   PieChart,
   Pie,
   Cell,
   Legend,
 } from "recharts";
-import {
-  Users,
-  GraduationCap,
-  FolderKanban,
-  ShoppingBag,
-  TrendingUp,
-  Calendar,
-} from "lucide-react";
-
-const monthly = [
-  { m: "Jan", users: 240, courses: 180 },
-  { m: "Feb", users: 380, courses: 260 },
-  { m: "Mar", users: 520, courses: 340 },
-  { m: "Apr", users: 640, courses: 420 },
-  { m: "May", users: 820, courses: 520 },
-  { m: "Jun", users: 1040, courses: 690 },
-];
-
-const projectsByStage = [
-  { name: "Idea", value: 420 },
-  { name: "Prototype", value: 280 },
-  { name: "Validation", value: 180 },
-  { name: "Growth", value: 90 },
-  { name: "Scaling", value: 32 },
-];
+import { Users, GraduationCap, FolderKanban, ShoppingBag, Award, CalendarDays } from "lucide-react";
 
 const PIE_COLORS = ["#1a2a52", "#cfa84b", "#3b6fa0", "#7d9b76", "#a0522d"];
+const STAGE_LABELS: Record<string, string> = {
+  idea: "Idea",
+  validation: "Validation",
+  mvp: "MVP",
+  early_growth: "Early growth",
+  scaling: "Scaling",
+};
 
-const revenue = [
-  { m: "Jan", v: 120 },
-  { m: "Feb", v: 180 },
-  { m: "Mar", v: 240 },
-  { m: "Apr", v: 290 },
-  { m: "May", v: 360 },
-  { m: "Jun", v: 460 },
-];
+function useVenturesByStage() {
+  return useQuery({
+    queryKey: ["admin", "ventures_by_stage"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ventures").select("stage");
+      if (error) throw error;
+      const counts = new Map<string, number>();
+      for (const v of data ?? []) counts.set(v.stage, (counts.get(v.stage) ?? 0) + 1);
+      return Array.from(counts.entries()).map(([stage, value]) => ({
+        name: STAGE_LABELS[stage] ?? stage,
+        value,
+      }));
+    },
+  });
+}
+
+function useSignupsByMonth() {
+  return useQuery({
+    queryKey: ["admin", "signups_by_month"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("created_at")
+        .order("created_at");
+      if (error) throw error;
+      const counts = new Map<string, number>();
+      for (const p of data ?? []) {
+        const key = new Date(p.created_at).toLocaleDateString("en-US", {
+          month: "short",
+          year: "2-digit",
+        });
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return Array.from(counts.entries()).map(([month, signups]) => ({ month, signups }));
+    },
+  });
+}
 
 export default function AdminAnalytics() {
+  const { data: dash, isLoading } = useMeDashboard();
+  const { data: byStage = [] } = useVenturesByStage();
+  const { data: byMonth = [] } = useSignupsByMonth();
+
+  if (isLoading || !dash) {
+    return (
+      <AppShell title="Admin · Analytics" subtitle="Platform-wide performance and growth.">
+        <Skeleton className="h-96 rounded-xl" />
+      </AppShell>
+    );
+  }
+
   return (
-    <AppShell title="Admin · Analytics" subtitle="Platform-wide performance and growth.">
+    <AppShell title="Admin · Analytics" subtitle="Real platform-wide participation and outcomes.">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label="Total users"
-          value="12,480"
-          hint="+8.2% MoM"
+          value={dash.totalParticipants}
           icon={<Users className="size-5" />}
           accent
         />
         <StatCard
-          label="Active entrepreneurs"
-          value="4,210"
-          icon={<TrendingUp className="size-5" />}
-        />
-        <StatCard
-          label="Courses completed"
-          value="6,940"
+          label="Course completions"
+          value={dash.courseCompletions}
+          hint={`of ${dash.courseEnrollments} enrollments`}
           icon={<GraduationCap className="size-5" />}
         />
         <StatCard
-          label="Projects created"
-          value="1,002"
+          label="Ventures listed"
+          value={dash.ventureCount}
           icon={<FolderKanban className="size-5" />}
         />
         <StatCard
           label="Marketplace listings"
-          value="384"
+          value={dash.marketplaceListingCount}
           icon={<ShoppingBag className="size-5" />}
         />
-        <StatCard label="Sessions delivered" value="2,160" icon={<Calendar className="size-5" />} />
+        <StatCard
+          label="Certificates issued"
+          value={dash.certificatesIssued}
+          icon={<Award className="size-5" />}
+        />
+        <StatCard
+          label="Event registrations"
+          value={dash.eventRegistrations}
+          hint={`${dash.eventAttendance} attended`}
+          icon={<CalendarDays className="size-5" />}
+        />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="card-soft p-5">
-          <SectionTitle title="Growth · users & course completions" />
-          <div className="h-72">
-            <ResponsiveContainer>
-              <BarChart data={monthly}>
-                <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
-                <XAxis dataKey="m" stroke="#6b6b80" fontSize={12} />
-                <YAxis stroke="#6b6b80" fontSize={12} />
-                <Tooltip />
-                <Bar dataKey="users" fill="#02112C" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="courses" fill="#D4AF37" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <SectionTitle title="Signups over time" />
+          {byMonth.length === 0 ? (
+            <EmptyHint>No signups recorded yet.</EmptyHint>
+          ) : (
+            <div className="h-72">
+              <ResponsiveContainer>
+                <BarChart data={byMonth}>
+                  <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
+                  <XAxis dataKey="month" stroke="#6b6b80" fontSize={12} />
+                  <YAxis stroke="#6b6b80" fontSize={12} allowDecimals={false} />
+                  <Tooltip />
+                  <Bar dataKey="signups" fill="#02112C" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
 
         <div className="card-soft p-5">
-          <SectionTitle title="Marketplace volume (KES, thousands)" />
-          <div className="h-72">
-            <ResponsiveContainer>
-              <LineChart data={revenue}>
-                <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
-                <XAxis dataKey="m" fontSize={12} stroke="#6b6b80" />
-                <YAxis fontSize={12} stroke="#6b6b80" />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="v"
-                  stroke="#D4AF37"
-                  strokeWidth={3}
-                  dot={{ r: 4, fill: "#02112C" }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <SectionTitle title="Gender-disaggregated participation" />
+          {dash.genderBreakdown.length === 0 ? (
+            <EmptyHint>No gender data recorded yet.</EmptyHint>
+          ) : (
+            <div className="h-72">
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie
+                    data={dash.genderBreakdown}
+                    dataKey="count"
+                    nameKey="gender"
+                    outerRadius={100}
+                    label
+                  >
+                    {dash.genderBreakdown.map((_, i) => (
+                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Legend />
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
 
         <div className="card-soft p-5 lg:col-span-2">
-          <SectionTitle title="Projects by entrepreneurial stage" />
-          <div className="h-72">
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={projectsByStage} dataKey="value" nameKey="name" outerRadius={100} label>
-                  {projectsByStage.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i]} />
-                  ))}
-                </Pie>
-                <Legend />
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+          <SectionTitle title="Ventures by stage" />
+          {byStage.length === 0 ? (
+            <EmptyHint>No ventures listed yet.</EmptyHint>
+          ) : (
+            <div className="h-72">
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie data={byStage} dataKey="value" nameKey="name" outerRadius={100} label>
+                    {byStage.map((_, i) => (
+                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Legend />
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

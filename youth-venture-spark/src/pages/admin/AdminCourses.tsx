@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -14,9 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { SurveyBuilder } from "@/components/yerh/SurveyBuilder";
 import {
   Dialog,
   DialogContent,
@@ -35,188 +33,78 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  COURSES as INITIAL_COURSES,
-  COURSE_CATEGORIES,
-  MENTORS,
-  DEFAULT_PRE_SURVEY,
-  DEFAULT_POST_SURVEY,
-  buildModulesFromTitles,
-  type Course,
-  type LessonResource,
-  type SurveyQuestion,
-} from "@/app/mock-data";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  BarChart3,
-  CalendarIcon,
-  Upload,
-  Link2,
-  Layers,
-  GripVertical,
-} from "lucide-react";
+  useAdminCourses,
+  useCreateCourse,
+  useUpdateCourse,
+  useDeleteCourse,
+  useCourse,
+  useCreateModule,
+  useDeleteModule,
+  useCreateLesson,
+  useUpdateLesson,
+  useDeleteLesson,
+  useUpsertQuiz,
+} from "@/hooks/useCourses";
+import type { Course, CourseLesson } from "@/lib/rows";
+import { Plus, Pencil, Trash2, BarChart3, Layers, FileQuestion } from "lucide-react";
 import { toast } from "sonner";
 
-type CourseFormState = Omit<Course, "id" | "enrolled" | "progress" | "courseModules"> & {
-  id?: string;
-  moduleTitles: { title: string; summary: string }[];
-};
-
-const emptyForm: CourseFormState = {
-  title: "",
-  category: COURSE_CATEGORIES[0],
-  description: "",
-  modules: 4,
-  lessons: 16,
-  duration: "4 weeks",
-  level: "Beginner",
-  instructor: "",
-  facilitatorId: undefined,
-  meetingLink: "",
-  startDate: undefined,
-  endDate: undefined,
-  resources: [],
-  preSurvey: DEFAULT_PRE_SURVEY.map((q) => ({ ...q })),
-  postSurvey: DEFAULT_POST_SURVEY.map((q) => ({ ...q })),
-  moduleTitles: [
-    { title: "Getting Started", summary: "Foundational concepts for this course." },
-    { title: "Core Skills", summary: "The main body of practical lessons." },
-  ],
-};
-
-const RESOURCE_TYPES: LessonResource["type"][] = [
-  "PDF",
-  "Slides",
-  "Spreadsheet",
-  "Video",
-  "Template",
-  "Link",
-];
-
-function toForm(course: Course): CourseFormState {
-  return {
-    ...course,
-    preSurvey: (course.preSurvey ?? DEFAULT_PRE_SURVEY).map((q) => ({ ...q })),
-    postSurvey: (course.postSurvey ?? DEFAULT_POST_SURVEY).map((q) => ({ ...q })),
-    moduleTitles: course.courseModules?.map((m) => ({ title: m.title, summary: m.summary })) ?? [],
-  };
-}
-
-function fromForm(form: CourseFormState, id: string, enrolled: number, progress?: number): Course {
-  const { moduleTitles, ...rest } = form;
-  const base: Course = { ...rest, id, enrolled, progress };
-  return { ...base, courseModules: buildModulesFromTitles(base, moduleTitles) };
+interface QuizQuestionDraft {
+  question: string;
+  options: string[];
+  answer: number;
 }
 
 export default function AdminCourses() {
-  const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [form, setForm] = useState<CourseFormState>(emptyForm);
+  const { data: courses = [], isLoading } = useAdminCourses();
+  const createCourse = useCreateCourse();
+  const updateCourse = useUpdateCourse();
+  const deleteCourse = useDeleteCourse();
+
+  const [dialogCourseId, setDialogCourseId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newDescription, setNewDescription] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Course | null>(null);
 
-  const isEditing = !!form.id;
-
-  const openCreate = () => {
-    setForm(emptyForm);
-    setDialogOpen(true);
-  };
-
-  const openEdit = (course: Course) => {
-    setForm(toForm(course));
-    setDialogOpen(true);
-  };
-
-  const addResource = () =>
-    setForm((f) => ({ ...f, resources: [...(f.resources ?? []), { name: "", type: "PDF" }] }));
-  const addLinkResource = () =>
-    setForm((f) => ({
-      ...f,
-      resources: [...(f.resources ?? []), { name: "", type: "Link", url: "" }],
-    }));
-  const updateResource = (i: number, patch: Partial<LessonResource>) =>
-    setForm((f) => ({
-      ...f,
-      resources: (f.resources ?? []).map((r, ri) => (ri === i ? { ...r, ...patch } : r)),
-    }));
-  const removeResource = (i: number) =>
-    setForm((f) => ({ ...f, resources: (f.resources ?? []).filter((_, ri) => ri !== i) }));
-
-  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-    const newResources: LessonResource[] = files.map((file) => {
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-      const type: LessonResource["type"] =
-        ext === "xlsx" || ext === "csv"
-          ? "Spreadsheet"
-          : ext === "pptx"
-            ? "Slides"
-            : ext === "mp4"
-              ? "Video"
-              : "PDF";
-      return { name: file.name, type, url: URL.createObjectURL(file) };
-    });
-    setForm((f) => ({ ...f, resources: [...(f.resources ?? []), ...newResources] }));
-    toast.success(`${files.length} file(s) added`, {
-      description: "Available for download this session.",
-    });
-    e.target.value = "";
-  };
-
-  const addModule = () =>
-    setForm((f) => ({
-      ...f,
-      moduleTitles: [
-        ...f.moduleTitles,
-        { title: `Module ${f.moduleTitles.length + 1}`, summary: "" },
-      ],
-    }));
-  const updateModule = (i: number, patch: Partial<{ title: string; summary: string }>) =>
-    setForm((f) => ({
-      ...f,
-      moduleTitles: f.moduleTitles.map((m, mi) => (mi === i ? { ...m, ...patch } : m)),
-    }));
-  const removeModule = (i: number) =>
-    setForm((f) => ({ ...f, moduleTitles: f.moduleTitles.filter((_, mi) => mi !== i) }));
-  const moveModule = (i: number, dir: -1 | 1) =>
-    setForm((f) => {
-      const j = i + dir;
-      if (j < 0 || j >= f.moduleTitles.length) return f;
-      const next = [...f.moduleTitles];
-      [next[i], next[j]] = [next[j], next[i]];
-      return { ...f, moduleTitles: next };
-    });
-
-  const handleSave = () => {
-    if (!form.title.trim()) {
+  const handleCreate = async () => {
+    if (!newTitle.trim()) {
       toast.error("Course title is required.");
       return;
     }
-    if (isEditing) {
-      const existing = courses.find((c) => c.id === form.id)!;
-      const updated = fromForm(form, existing.id, existing.enrolled, existing.progress);
-      setCourses((cs) => cs.map((c) => (c.id === form.id ? updated : c)));
-      toast.success("Course updated", { description: form.title });
-    } else {
-      const newCourse = fromForm(form, `c${Date.now()}`, 0);
-      setCourses((cs) => [newCourse, ...cs]);
-      toast.success("Course created", { description: "It's now visible in the catalog." });
+    try {
+      const created = await createCourse.mutateAsync({
+        title: newTitle,
+        description: newDescription,
+        pass_mark_percentage: 70,
+      });
+      toast.success("Course created", {
+        description: "Add modules, lessons and a quiz before publishing.",
+      });
+      setCreateOpen(false);
+      setNewTitle("");
+      setNewDescription("");
+      setDialogCourseId(created.id);
+    } catch (err) {
+      toast.error("Couldn't create course", { description: (err as Error).message });
     }
-    setDialogOpen(false);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget) return;
-    setCourses((cs) => cs.filter((c) => c.id !== deleteTarget.id));
-    toast.success("Course removed", { description: deleteTarget.title });
+    try {
+      await deleteCourse.mutateAsync(deleteTarget.id);
+      toast.success("Course removed", { description: deleteTarget.title });
+    } catch (err) {
+      toast.error("Couldn't delete course", { description: (err as Error).message });
+    }
     setDeleteTarget(null);
   };
 
   return (
     <AppShell
       title="Admin · Courses"
-      subtitle="Create, edit and track enrollments. Admins and mentors can both manage content here."
+      subtitle="Create courses, build the curriculum and manage the final quiz."
       actions={
         <div className="flex gap-2">
           <Link to="/admin/reports">
@@ -227,54 +115,47 @@ export default function AdminCourses() {
           <Button
             size="sm"
             className="bg-navy text-navy-foreground hover:bg-navy/90"
-            onClick={openCreate}
+            onClick={() => setCreateOpen(true)}
           >
             <Plus className="size-4" /> New course
           </Button>
         </div>
       }
     >
-      <div className="card-soft overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3 text-left">Course</th>
-              <th className="px-4 py-3 text-left">Facilitator</th>
-              <th className="px-4 py-3 text-left">Level</th>
-              <th className="px-4 py-3 text-left">Modules</th>
-              <th className="px-4 py-3 text-left">Enrolled</th>
-              <th className="px-4 py-3"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {courses.map((c) => {
-              const mentor = MENTORS.find((m) => m.id === c.facilitatorId);
-              return (
+      {isLoading ? (
+        <Skeleton className="h-64 rounded-xl" />
+      ) : (
+        <div className="card-soft overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 text-left">Course</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Pass mark</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {courses.map((c) => (
                 <tr key={c.id} className="hover:bg-muted/30">
                   <td className="px-4 py-3">
                     <div className="font-medium text-navy">{c.title}</div>
-                    <div className="text-xs text-muted-foreground">{c.category}</div>
-                  </td>
-                  <td className="px-4 py-3 text-navy">
-                    {mentor ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        {mentor.name} <Pill tone="gold">Mentor</Pill>
-                      </span>
-                    ) : (
-                      c.instructor
-                    )}
+                    <div className="line-clamp-1 text-xs text-muted-foreground">
+                      {c.description}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
-                    <Pill tone="gold">{c.level}</Pill>
+                    <Pill tone={c.is_published ? "gold" : undefined}>
+                      {c.is_published ? "Published" : "Draft"}
+                    </Pill>
                   </td>
-                  <td className="px-4 py-3 text-navy">{c.modules}</td>
-                  <td className="px-4 py-3 text-navy">{c.enrolled.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-navy">{c.pass_mark_percentage}%</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => openEdit(c)}
+                        onClick={() => setDialogCourseId(c.id)}
                         aria-label={`Edit ${c.title}`}
                       >
                         <Pencil className="size-4" />
@@ -290,352 +171,75 @@ export default function AdminCourses() {
                     </div>
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              ))}
+              {courses.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                    No courses yet — create the first one.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      {/* Create dialog */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isEditing ? "Edit course" : "New course"}</DialogTitle>
+            <DialogTitle>New course</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-3 py-2">
             <div>
-              <Label htmlFor="title">Course title</Label>
+              <Label htmlFor="new-title">Course title</Label>
               <Input
-                id="title"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                id="new-title"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g. Pricing for Profit"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Category</Label>
-                <Select
-                  value={form.category}
-                  onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {COURSE_CATEGORIES.map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Level</Label>
-                <Select
-                  value={form.level}
-                  onValueChange={(v) => setForm((f) => ({ ...f, level: v as Course["level"] }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Beginner">Beginner</SelectItem>
-                    <SelectItem value="Intermediate">Intermediate</SelectItem>
-                    <SelectItem value="Advanced">Advanced</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
             <div>
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="new-desc">Description</Label>
               <Textarea
-                id="description"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                id="new-desc"
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
                 rows={3}
               />
             </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Start date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start font-normal">
-                      <CalendarIcon className="size-4" />{" "}
-                      {form.startDate ? format(new Date(form.startDate), "PPP") : "Pick a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={form.startDate ? new Date(form.startDate) : undefined}
-                      onSelect={(d) => setForm((f) => ({ ...f, startDate: d?.toISOString() }))}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div>
-                <Label>End date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start font-normal">
-                      <CalendarIcon className="size-4" />{" "}
-                      {form.endDate ? format(new Date(form.endDate), "PPP") : "Pick a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={form.endDate ? new Date(form.endDate) : undefined}
-                      onSelect={(d) => setForm((f) => ({ ...f, endDate: d?.toISOString() }))}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <Label htmlFor="modules">Modules</Label>
-                <Input
-                  id="modules"
-                  type="number"
-                  min={1}
-                  value={form.modules}
-                  onChange={(e) => setForm((f) => ({ ...f, modules: Number(e.target.value) }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="lessons">Total lessons</Label>
-                <Input
-                  id="lessons"
-                  type="number"
-                  min={1}
-                  value={form.lessons}
-                  onChange={(e) => setForm((f) => ({ ...f, lessons: Number(e.target.value) }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="duration">Duration</Label>
-                <Input
-                  id="duration"
-                  value={form.duration}
-                  onChange={(e) => setForm((f) => ({ ...f, duration: e.target.value }))}
-                  placeholder="4 weeks"
-                />
-              </div>
-            </div>
-
-            <div className="rounded-md border border-border p-4">
-              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
-                Facilitation
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Facilitator (Mentor)</Label>
-                  <Select
-                    value={form.facilitatorId ?? "none"}
-                    onValueChange={(v) =>
-                      setForm((f) => ({ ...f, facilitatorId: v === "none" ? undefined : v }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a mentor" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">No mentor assigned</SelectItem>
-                      {MENTORS.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
-                          {m.name} · {m.title}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="instructor">Display name (fallback)</Label>
-                  <Input
-                    id="instructor"
-                    value={form.instructor}
-                    onChange={(e) => setForm((f) => ({ ...f, instructor: e.target.value }))}
-                    placeholder="Used if no mentor selected"
-                  />
-                </div>
-              </div>
-              <div className="mt-3">
-                <Label htmlFor="meetingLink">Meeting link (Zoom, Google Meet, Teams…)</Label>
-                <Input
-                  id="meetingLink"
-                  value={form.meetingLink ?? ""}
-                  onChange={(e) => setForm((f) => ({ ...f, meetingLink: e.target.value }))}
-                  placeholder="https://zoom.us/j/…"
-                />
-              </div>
-            </div>
-
-            <div className="rounded-md border border-border p-4">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold uppercase tracking-widest text-gold">
-                  <Layers className="mr-1 inline size-3.5" /> Course modules
-                </div>
-                <Button size="sm" variant="outline" type="button" onClick={addModule}>
-                  <Plus className="size-3.5" /> Add module
-                </Button>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Lessons are distributed evenly across these modules with realistic mock content for
-                the MVP.
-              </p>
-              <div className="mt-3 space-y-2">
-                {form.moduleTitles.map((m, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-2 rounded-md border border-border bg-muted/20 p-2"
-                  >
-                    <GripVertical className="mt-2.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="flex-1 space-y-1.5">
-                      <Input
-                        value={m.title}
-                        onChange={(e) => updateModule(i, { title: e.target.value })}
-                        placeholder={`Module ${i + 1} title`}
-                        className="h-8 text-sm"
-                      />
-                      <Input
-                        value={m.summary}
-                        onChange={(e) => updateModule(i, { summary: e.target.value })}
-                        placeholder="One-line summary"
-                        className="h-8 text-sm"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-0.5">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        onClick={() => moveModule(i, -1)}
-                        disabled={i === 0}
-                      >
-                        ↑
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        onClick={() => moveModule(i, 1)}
-                        disabled={i === form.moduleTitles.length - 1}
-                      >
-                        ↓
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        onClick={() => removeModule(i)}
-                      >
-                        <Trash2 className="size-3.5 text-rose-500" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-                {form.moduleTitles.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    No custom modules — a default structure will be generated automatically.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <SurveyBuilder
-              label="Pre-Survey"
-              questions={form.preSurvey ?? []}
-              onChange={(q: SurveyQuestion[]) => setForm((f) => ({ ...f, preSurvey: q }))}
-            />
-            <SurveyBuilder
-              label="Post-Survey"
-              questions={form.postSurvey ?? []}
-              onChange={(q: SurveyQuestion[]) => setForm((f) => ({ ...f, postSurvey: q }))}
-            />
-
-            <div className="rounded-md border border-border p-4">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold uppercase tracking-widest text-gold">
-                  Learning resources
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" type="button" onClick={addLinkResource}>
-                    <Link2 className="size-3.5" /> Add link
-                  </Button>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-xs hover:bg-accent">
-                    <Upload className="size-3.5" /> Upload files
-                    <input type="file" multiple className="hidden" onChange={handleFilePick} />
-                  </label>
-                </div>
-              </div>
-              <div className="mt-3 space-y-2">
-                {(form.resources ?? []).map((r, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <Input
-                      value={r.name}
-                      onChange={(e) => updateResource(i, { name: e.target.value })}
-                      placeholder="e.g. Pricing Worksheet.xlsx"
-                      className="flex-1"
-                    />
-                    {r.type === "Link" ? (
-                      <Input
-                        value={r.url ?? ""}
-                        onChange={(e) => updateResource(i, { url: e.target.value })}
-                        placeholder="https://…"
-                        className="w-56"
-                      />
-                    ) : (
-                      <Select
-                        value={r.type}
-                        onValueChange={(v) =>
-                          updateResource(i, { type: v as LessonResource["type"] })
-                        }
-                      >
-                        <SelectTrigger className="w-36">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {RESOURCE_TYPES.map((t) => (
-                            <SelectItem key={t} value={t}>
-                              {t}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => removeResource(i)}>
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                ))}
-                {(form.resources ?? []).length === 0 && (
-                  <p className="text-xs text-muted-foreground">No resources added yet.</p>
-                )}
-              </div>
-            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button className="bg-navy text-navy-foreground hover:bg-navy/90" onClick={handleSave}>
-              {isEditing ? "Save changes" : "Create course"}
+            <Button
+              className="bg-navy text-navy-foreground hover:bg-navy/90"
+              onClick={handleCreate}
+              disabled={createCourse.isPending}
+            >
+              {createCourse.isPending ? "Creating…" : "Create course"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {dialogCourseId && (
+        <CourseEditor
+          courseId={dialogCourseId}
+          onClose={() => setDialogCourseId(null)}
+          onSaveDetails={updateCourse}
+        />
+      )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete "{deleteTarget?.title}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the course from the catalog for this prototype session.
+              This permanently removes the course, its modules, lessons and quiz. Learners already
+              enrolled will lose access.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -647,5 +251,406 @@ export default function AdminCourses() {
         </AlertDialogContent>
       </AlertDialog>
     </AppShell>
+  );
+}
+
+function CourseEditor({
+  courseId,
+  onClose,
+  onSaveDetails,
+}: {
+  courseId: string;
+  onClose: () => void;
+  onSaveDetails: ReturnType<typeof useUpdateCourse>;
+}) {
+  const { data: course, isLoading } = useCourse(courseId);
+  const createModule = useCreateModule();
+  const deleteModule = useDeleteModule();
+  const createLesson = useCreateLesson();
+  const updateLesson = useUpdateLesson();
+  const deleteLesson = useDeleteLesson();
+  const upsertQuiz = useUpsertQuiz();
+
+  const [title, setTitle] = useState(course?.title ?? "");
+  const [description, setDescription] = useState(course?.description ?? "");
+  const [passMark, setPassMark] = useState(course?.pass_mark_percentage ?? 70);
+  const [isPublished, setIsPublished] = useState(course?.is_published ?? false);
+  const [newModuleTitle, setNewModuleTitle] = useState("");
+
+  const [quizTitle, setQuizTitle] = useState(course?.quizzes?.[0]?.title ?? "Final Quiz");
+  const [quizPassMark, setQuizPassMark] = useState(course?.quizzes?.[0]?.pass_mark ?? 70);
+  const [questions, setQuestions] = useState<QuizQuestionDraft[]>(
+    (course?.quizzes?.[0]?.questions_json as unknown as QuizQuestionDraft[] | undefined) ?? [],
+  );
+  const [hydrated, setHydrated] = useState(false);
+
+  if (course && !hydrated) {
+    setTitle(course.title);
+    setDescription(course.description ?? "");
+    setPassMark(course.pass_mark_percentage);
+    setIsPublished(course.is_published);
+    setQuizTitle(course.quizzes?.[0]?.title ?? "Final Quiz");
+    setQuizPassMark(course.quizzes?.[0]?.pass_mark ?? 70);
+    setQuestions(
+      (course.quizzes?.[0]?.questions_json as unknown as QuizQuestionDraft[] | undefined) ?? [],
+    );
+    setHydrated(true);
+  }
+
+  const saveDetails = async () => {
+    try {
+      await onSaveDetails.mutateAsync({
+        id: courseId,
+        title,
+        description,
+        pass_mark_percentage: passMark,
+        is_published: isPublished,
+      });
+      toast.success("Course details saved");
+    } catch (err) {
+      toast.error("Couldn't save", { description: (err as Error).message });
+    }
+  };
+
+  const addModule = async () => {
+    if (!newModuleTitle.trim()) return;
+    try {
+      await createModule.mutateAsync({
+        course_id: courseId,
+        title: newModuleTitle,
+        order_index: (course?.course_modules.length ?? 0) + 1,
+      });
+      setNewModuleTitle("");
+    } catch (err) {
+      toast.error("Couldn't add module", { description: (err as Error).message });
+    }
+  };
+
+  const addLesson = async (moduleId: string, lessonCount: number) => {
+    try {
+      await createLesson.mutateAsync({
+        module_id: moduleId,
+        title: "New lesson",
+        content_type: "reading",
+        content_body: "",
+        order_index: lessonCount + 1,
+      });
+    } catch (err) {
+      toast.error("Couldn't add lesson", { description: (err as Error).message });
+    }
+  };
+
+  const addQuestion = () =>
+    setQuestions((q) => [...q, { question: "", options: ["", "", "", ""], answer: 0 }]);
+  const removeQuestion = (i: number) => setQuestions((q) => q.filter((_, qi) => qi !== i));
+
+  const saveQuiz = async () => {
+    if (questions.some((q) => !q.question.trim() || q.options.some((o) => !o.trim()))) {
+      toast.error("Fill in every question and all four options before saving.");
+      return;
+    }
+    try {
+      await upsertQuiz.mutateAsync({
+        id: course?.quizzes?.[0]?.id,
+        course_id: courseId,
+        title: quizTitle,
+        pass_mark: quizPassMark,
+        questions_json: questions,
+      });
+      toast.success("Quiz saved");
+    } catch (err) {
+      toast.error("Couldn't save quiz", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{course?.title ?? "Loading…"}</DialogTitle>
+        </DialogHeader>
+
+        {isLoading || !course ? (
+          <Skeleton className="h-64 rounded-lg" />
+        ) : (
+          <div className="space-y-6 py-2">
+            {/* Details */}
+            <div className="space-y-3 rounded-md border border-border p-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                Details
+              </div>
+              <div>
+                <Label>Title</Label>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+              </div>
+              <div>
+                <Label>Description</Label>
+                <Textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                />
+              </div>
+              <div className="flex items-center gap-6">
+                <div className="w-32">
+                  <Label>Pass mark %</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={passMark}
+                    onChange={(e) => setPassMark(Number(e.target.value))}
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-5">
+                  <Switch checked={isPublished} onCheckedChange={setIsPublished} id="published" />
+                  <Label htmlFor="published">Published (visible in the catalog)</Label>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={saveDetails}
+                disabled={onSaveDetails.isPending}
+                className="bg-navy text-navy-foreground hover:bg-navy/90"
+              >
+                {onSaveDetails.isPending ? "Saving…" : "Save details"}
+              </Button>
+            </div>
+
+            {/* Modules & lessons */}
+            <div className="rounded-md border border-border p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                  <Layers className="mr-1 inline size-3.5" /> Modules &amp; lessons
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Input
+                  value={newModuleTitle}
+                  onChange={(e) => setNewModuleTitle(e.target.value)}
+                  placeholder="New module title"
+                  className="h-8 text-sm"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={addModule}
+                  disabled={createModule.isPending}
+                >
+                  <Plus className="size-3.5" /> Add module
+                </Button>
+              </div>
+
+              <div className="mt-4 space-y-4">
+                {course.course_modules.map((m) => (
+                  <div key={m.id} className="rounded-md border border-border/60 bg-muted/10 p-3">
+                    <div className="flex items-center justify-between">
+                      <div className="font-medium text-navy">{m.title}</div>
+                      <Button size="sm" variant="ghost" onClick={() => deleteModule.mutate(m.id)}>
+                        <Trash2 className="size-3.5 text-rose-500" />
+                      </Button>
+                    </div>
+                    <ul className="mt-2 space-y-2">
+                      {m.course_lessons.map((l) => (
+                        <LessonRow
+                          key={l.id}
+                          lesson={l}
+                          onUpdate={updateLesson}
+                          onDelete={() => deleteLesson.mutate(l.id)}
+                        />
+                      ))}
+                    </ul>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="mt-2"
+                      onClick={() => addLesson(m.id, m.course_lessons.length)}
+                    >
+                      <Plus className="size-3.5" /> Add lesson
+                    </Button>
+                  </div>
+                ))}
+                {course.course_modules.length === 0 && (
+                  <p className="text-xs text-muted-foreground">No modules yet.</p>
+                )}
+              </div>
+            </div>
+
+            {/* Quiz */}
+            <div className="rounded-md border border-border p-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                <FileQuestion className="mr-1 inline size-3.5" /> Final quiz
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Quiz title</Label>
+                  <Input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} />
+                </div>
+                <div>
+                  <Label>Pass mark %</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={quizPassMark}
+                    onChange={(e) => setQuizPassMark(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-3">
+                {questions.map((q, qi) => (
+                  <div key={qi} className="rounded-md border border-border/60 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Input
+                        value={q.question}
+                        onChange={(e) =>
+                          setQuestions((prev) =>
+                            prev.map((p, i) => (i === qi ? { ...p, question: e.target.value } : p)),
+                          )
+                        }
+                        placeholder={`Question ${qi + 1}`}
+                        className="flex-1"
+                      />
+                      <Button size="sm" variant="ghost" onClick={() => removeQuestion(qi)}>
+                        <Trash2 className="size-3.5 text-rose-500" />
+                      </Button>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {q.options.map((opt, oi) => (
+                        <div key={oi} className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name={`correct-${qi}`}
+                            checked={q.answer === oi}
+                            onChange={() =>
+                              setQuestions((prev) =>
+                                prev.map((p, i) => (i === qi ? { ...p, answer: oi } : p)),
+                              )
+                            }
+                            title="Mark as correct answer"
+                          />
+                          <Input
+                            value={opt}
+                            onChange={(e) =>
+                              setQuestions((prev) =>
+                                prev.map((p, i) =>
+                                  i === qi
+                                    ? {
+                                        ...p,
+                                        options: p.options.map((o, oo) =>
+                                          oo === oi ? e.target.value : o,
+                                        ),
+                                      }
+                                    : p,
+                                ),
+                              )
+                            }
+                            placeholder={`Option ${oi + 1}`}
+                            className="h-8 text-sm"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <Button size="sm" variant="outline" onClick={addQuestion}>
+                  <Plus className="size-3.5" /> Add question
+                </Button>
+              </div>
+
+              <Button
+                size="sm"
+                className="mt-4 bg-navy text-navy-foreground hover:bg-navy/90"
+                onClick={saveQuiz}
+                disabled={upsertQuiz.isPending}
+              >
+                {upsertQuiz.isPending ? "Saving…" : "Save quiz"}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LessonRow({
+  lesson,
+  onUpdate,
+  onDelete,
+}: {
+  lesson: CourseLesson;
+  onUpdate: ReturnType<typeof useUpdateLesson>;
+  onDelete: () => void;
+}) {
+  const [title, setTitle] = useState(lesson.title);
+  const [contentType, setContentType] = useState<CourseLesson["content_type"]>(lesson.content_type);
+  const [contentBody, setContentBody] = useState(lesson.content_body ?? "");
+  const [mediaUrl, setMediaUrl] = useState(lesson.media_url ?? "");
+
+  const save = () => {
+    onUpdate.mutate(
+      {
+        id: lesson.id,
+        title,
+        content_type: contentType,
+        content_body: contentBody,
+        media_url: mediaUrl,
+      },
+      { onSuccess: () => toast.success("Lesson saved") },
+    );
+  };
+
+  return (
+    <li className="rounded-md border border-border bg-background p-2.5">
+      <div className="flex items-center gap-2">
+        <Input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="h-8 flex-1 text-sm"
+        />
+        <Select
+          value={contentType}
+          onValueChange={(v) => setContentType(v as CourseLesson["content_type"])}
+        >
+          <SelectTrigger className="h-8 w-32 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="reading">Reading</SelectItem>
+            <SelectItem value="video">Video</SelectItem>
+            <SelectItem value="file">File</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button size="sm" variant="ghost" onClick={onDelete}>
+          <Trash2 className="size-3.5 text-rose-500" />
+        </Button>
+      </div>
+      <Textarea
+        value={contentBody}
+        onChange={(e) => setContentBody(e.target.value)}
+        placeholder="Lesson content / notes"
+        rows={2}
+        className="mt-2 text-sm"
+      />
+      <div className="mt-2 flex items-center gap-2">
+        <Input
+          value={mediaUrl}
+          onChange={(e) => setMediaUrl(e.target.value)}
+          placeholder={contentType === "reading" ? "Optional link" : "Video/file URL"}
+          className="h-8 flex-1 text-sm"
+        />
+        <Button size="sm" variant="outline" onClick={save} disabled={onUpdate.isPending}>
+          Save
+        </Button>
+      </div>
+    </li>
   );
 }

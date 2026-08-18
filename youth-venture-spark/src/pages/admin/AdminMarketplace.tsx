@@ -1,95 +1,187 @@
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, SectionTitle } from "@/components/shared";
+import { Pill, SectionTitle, EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { PRODUCTS, type Product } from "@/app/mock-data";
-import { Check, X, Star } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/lib/client";
+import type { Venture, MarketplaceListing, ApprovalStatus } from "@/lib/rows";
+import { ClipboardCheck } from "lucide-react";
+
+const STATUS_TONE: Record<ApprovalStatus, "success" | "warning" | "danger" | "default"> = {
+  approved: "success",
+  pending: "warning",
+  rejected: "danger",
+  revision_requested: "default",
+};
+
+function StatusBadge({ status }: { status: string }) {
+  const tone = STATUS_TONE[status as ApprovalStatus] ?? "default";
+  return <Pill tone={tone}>{status.replace(/_/g, " ")}</Pill>;
+}
+
+function useAllVentures() {
+  return useQuery({
+    queryKey: ["admin", "ventures", "all"],
+    queryFn: async (): Promise<Venture[]> => {
+      const { data, error } = await supabase
+        .from("ventures")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+function useAllListings() {
+  return useQuery({
+    queryKey: ["admin", "marketplace_listings", "all"],
+    queryFn: async (): Promise<
+      (MarketplaceListing & { ventures: { business_name: string } | null })[]
+    > => {
+      const { data, error } = await supabase
+        .from("marketplace_listings")
+        .select("*, ventures(business_name)")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as unknown as (MarketplaceListing & {
+        ventures: { business_name: string } | null;
+      })[];
+    },
+  });
+}
 
 export default function AdminMarketplace() {
-  const [items, setItems] = useState<Product[]>(PRODUCTS);
-  const setStatus = (id: string, status: Product["status"]) =>
-    setItems((arr) => arr.map((p) => (p.id === id ? { ...p, status } : p)));
-  const pending = items.filter((p) => p.status === "Pending");
-  const live = items.filter((p) => p.status === "Live");
+  const { data: ventures, isLoading: venturesLoading } = useAllVentures();
+  const { data: listings, isLoading: listingsLoading } = useAllListings();
+
+  const pendingVentures = ventures?.filter((v) => v.approval_status === "pending").length ?? 0;
+  const pendingListings = listings?.filter((l) => l.approval_status === "pending").length ?? 0;
 
   return (
     <AppShell
       title="Admin · Marketplace"
-      subtitle="Approve listings, feature products and monitor activity."
+      subtitle="Read-only browser of all ventures and listings, regardless of status."
+      actions={
+        <Link to="/admin/approvals">
+          <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
+            <ClipboardCheck className="size-4" /> Go to Approvals
+          </Button>
+        </Link>
+      }
     >
-      <SectionTitle title={`Pending approvals (${pending.length})`} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {pending.length === 0 && (
-          <div className="rounded-md border border-dashed border-border bg-muted/30 p-6 text-sm text-muted-foreground">
-            All caught up.
+      <SectionTitle
+        title={`Ventures (${ventures?.length ?? 0})`}
+        subtitle={pendingVentures > 0 ? `${pendingVentures} awaiting review` : undefined}
+      />
+      <div className="card-soft overflow-x-auto">
+        {venturesLoading ? (
+          <div className="p-6 space-y-3">
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-full" />
           </div>
-        )}
-        {pending.map((p) => (
-          <div key={p.id} className="card-soft overflow-hidden">
-            <div className={`aspect-[16/10] bg-gradient-to-br ${p.imageGradient}`} />
-            <div className="p-4">
-              <div className="text-xs text-gold">{p.category}</div>
-              <div className="font-display font-semibold text-navy">{p.name}</div>
-              <div className="mt-1 text-xs text-muted-foreground">by {p.seller}</div>
-              <div className="mt-4 flex gap-2">
-                <Button
-                  size="sm"
-                  className="flex-1 bg-emerald-600 text-white hover:bg-emerald-700"
-                  onClick={() => setStatus(p.id, "Live")}
-                >
-                  <Check className="size-4" /> Approve
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => setStatus(p.id, "Rejected")}
-                >
-                  <X className="size-4" /> Reject
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-10">
-        <SectionTitle title={`Live listings (${live.length})`} />
-        <div className="card-soft overflow-x-auto">
+        ) : ventures && ventures.length > 0 ? (
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th className="px-4 py-3 text-left">Product</th>
-                <th className="px-4 py-3 text-left">Seller</th>
-                <th className="px-4 py-3 text-left">Category</th>
-                <th className="px-4 py-3 text-left">Price</th>
-                <th className="px-4 py-3 text-left">Rating</th>
+                <th className="px-4 py-3 text-left">Venture</th>
+                <th className="px-4 py-3 text-left">Sector</th>
+                <th className="px-4 py-3 text-left">Stage</th>
+                <th className="px-4 py-3 text-left">Submitted</th>
+                <th className="px-4 py-3 text-left">Status</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {live.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-3 font-medium text-navy">{p.name}</td>
-                  <td className="px-4 py-3 text-navy">{p.seller}</td>
-                  <td className="px-4 py-3">
-                    <Pill>{p.category}</Pill>
+              {ventures.map((v) => (
+                <tr key={v.id} className="hover:bg-muted/30">
+                  <td className="px-4 py-3 font-medium text-navy">{v.business_name}</td>
+                  <td className="px-4 py-3 text-navy">{v.sector}</td>
+                  <td className="px-4 py-3 text-navy">{v.stage}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {new Date(v.created_at).toLocaleDateString()}
                   </td>
-                  <td className="px-4 py-3 text-navy">KES {p.price.toLocaleString()}</td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-1 text-navy">
-                      <Star className="size-3.5 fill-gold text-gold" /> {p.rating}
-                    </span>
+                    <StatusBadge status={v.approval_status} />
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button size="sm" variant="ghost">
-                      Feature
-                    </Button>
+                    {v.approval_status === "pending" && (
+                      <Link to={`/admin/approvals?type=venture&id=${v.id}`}>
+                        <Button size="sm" variant="ghost">
+                          Review
+                        </Button>
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        ) : (
+          <div className="p-6">
+            <EmptyHint>No ventures have been submitted yet.</EmptyHint>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-10">
+        <SectionTitle
+          title={`Listings (${listings?.length ?? 0})`}
+          subtitle={pendingListings > 0 ? `${pendingListings} awaiting review` : undefined}
+        />
+        <div className="card-soft overflow-x-auto">
+          {listingsLoading ? (
+            <div className="p-6 space-y-3">
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-6 w-full" />
+            </div>
+          ) : listings && listings.length > 0 ? (
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 text-left">Listing</th>
+                  <th className="px-4 py-3 text-left">Venture</th>
+                  <th className="px-4 py-3 text-left">Category</th>
+                  <th className="px-4 py-3 text-left">Views / Clicks</th>
+                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {listings.map((l) => (
+                  <tr key={l.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-3 font-medium text-navy">{l.title}</td>
+                    <td className="px-4 py-3 text-navy">{l.ventures?.business_name ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <Pill>{l.category}</Pill>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {l.views_count} / {l.clicks_count}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={l.approval_status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {l.approval_status === "pending" && (
+                        <Link to={`/admin/approvals?type=listing&id=${l.id}`}>
+                          <Button size="sm" variant="ghost">
+                            Review
+                          </Button>
+                        </Link>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="p-6">
+              <EmptyHint>No marketplace listings have been submitted yet.</EmptyHint>
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

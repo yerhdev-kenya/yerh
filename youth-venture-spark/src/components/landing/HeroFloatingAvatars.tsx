@@ -19,7 +19,7 @@ const AVATARS = [
     position: "top-4 right-12",
     delay: "animate-[float_7s_ease-in-out_infinite_2s]",
     message: "Who wants to review my deck?",
-  }
+  },
 ];
 
 export function HeroFloatingAvatars() {
@@ -33,7 +33,10 @@ export function HeroFloatingAvatars() {
         >
           <div className="relative">
             {/* Pulsing ring */}
-            <div className="absolute inset-0 rounded-full bg-gold/40 animate-ping" style={{ animationDuration: '3s' }} />
+            <div
+              className="absolute inset-0 rounded-full bg-gold/40 animate-ping"
+              style={{ animationDuration: "3s" }}
+            />
 
             {/* Avatar */}
             <div className="relative w-14 h-14 rounded-full border-2 border-white bg-white shadow-xl overflow-hidden group-hover:scale-110 transition-transform">

@@ -11,10 +11,13 @@ export function CommunityPulseDrawer() {
       {/* Floating Action Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`fixed right-4 bottom-28 md:right-6 md:bottom-24 z-[9999] group flex flex-col items-center gap-2 transition-all duration-500 ${isOpen ? 'translate-x-32 opacity-0' : 'translate-x-0 opacity-100'}`}
+        className={`fixed right-4 bottom-28 md:right-6 md:bottom-24 z-[9999] group flex flex-col items-center gap-2 transition-all duration-500 ${isOpen ? "translate-x-32 opacity-0" : "translate-x-0 opacity-100"}`}
       >
         <div className="relative">
-          <div className="absolute inset-0 bg-rose-500 rounded-full animate-ping opacity-20" style={{ animationDuration: '2s' }} />
+          <div
+            className="absolute inset-0 bg-rose-500 rounded-full animate-ping opacity-20"
+            style={{ animationDuration: "2s" }}
+          />
           <div className="w-14 h-14 bg-white rounded-full shadow-2xl flex items-center justify-center border-2 border-border group-hover:border-rose-500 transition-colors">
             <Activity className="w-6 h-6 text-rose-500" />
           </div>
@@ -23,19 +26,25 @@ export function CommunityPulseDrawer() {
 
       {/* Side Drawer Overlay */}
       {isOpen && (
-        <div className="fixed inset-0 bg-navy/20 backdrop-blur-sm z-[100]" onClick={() => setIsOpen(false)} />
+        <div
+          className="fixed inset-0 bg-navy/20 backdrop-blur-sm z-[100]"
+          onClick={() => setIsOpen(false)}
+        />
       )}
 
       {/* Side Drawer Panel */}
       <div
-        className={`fixed top-0 right-0 h-full w-full max-w-sm bg-background shadow-2xl z-[101] transform transition-transform duration-500 ease-in-out flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 h-full w-full max-w-sm bg-background shadow-2xl z-[101] transform transition-transform duration-500 ease-in-out flex flex-col ${isOpen ? "translate-x-0" : "translate-x-full"}`}
       >
         <div className="p-6 bg-navy text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-gold" />
             <h2 className="font-display font-bold text-lg">Community Pulse</h2>
           </div>
-          <button onClick={() => setIsOpen(false)} className="text-white/70 hover:text-white transition-colors">
+          <button
+            onClick={() => setIsOpen(false)}
+            className="text-white/70 hover:text-white transition-colors"
+          >
             <X className="w-6 h-6" />
           </button>
         </div>
@@ -53,7 +62,9 @@ export function CommunityPulseDrawer() {
                     <Heart className="w-4 h-4 text-rose-500" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-xs text-muted-foreground font-medium">Someone liked a pitch video</p>
+                    <p className="text-xs text-muted-foreground font-medium">
+                      Someone liked a pitch video
+                    </p>
                     <p className="text-[10px] text-muted-foreground/70">Just now</p>
                   </div>
                 </div>

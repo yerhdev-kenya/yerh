@@ -12,8 +12,8 @@ export function CtaBannerSection() {
             Your enterprise. Our ecosystem.
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-lg">
-            Join thousands of young entrepreneurs learning, building and trading on YERH.
-            The next generation of African founders starts here.
+            Join thousands of young entrepreneurs learning, building and trading on YERH. The next
+            generation of African founders starts here.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Link to="/register">

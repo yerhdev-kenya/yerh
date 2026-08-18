@@ -14,7 +14,7 @@ import {
   SURVEY_QUESTION_TYPES,
   type SurveyQuestion,
   type SurveyQuestionType,
-} from "@/app/mock-data";
+} from "@/config/surveys";
 import { Plus, Trash2, ChevronUp, ChevronDown, Eye, GripVertical } from "lucide-react";
 
 const TYPE_LABEL: Record<SurveyQuestionType, string> = {

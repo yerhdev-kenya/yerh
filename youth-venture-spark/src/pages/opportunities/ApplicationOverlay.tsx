@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -6,41 +7,79 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { DynamicActionButton } from "@/components/shared";
-import { CheckCircle2, FileText, Upload } from "lucide-react";
-import type { Opportunity } from "@/app/mock-data";
+import { CheckCircle2, FileText, Building2 } from "lucide-react";
+import { toast } from "sonner";
+import { useMyVentures } from "@/hooks/useMarketplace";
+import { useApplyToOpportunity } from "@/hooks/useComplementors";
+import type { ComplementorProfile, Opportunity } from "@/lib/rows";
 
-export function ApplicationOverlay({ 
-  opportunity, 
-  open, 
-  onOpenChange 
-}: { 
-  opportunity: Opportunity | null; 
-  open: boolean; 
+type OpportunityWithComplementor = Opportunity & { complementor_profiles: ComplementorProfile };
+
+export function ApplicationOverlay({
+  opportunity,
+  open,
+  onOpenChange,
+}: {
+  opportunity: OpportunityWithComplementor | null;
+  open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [status, setStatus] = useState<"idle" | "submitting" | "success">("idle");
+  const [status, setStatus] = useState<"idle" | "success">("idle");
+  const [ventureId, setVentureId] = useState<string>("");
+
+  const { data: ventures, isLoading: venturesLoading } = useMyVentures();
+  const applyToOpportunity = useApplyToOpportunity();
+
+  useEffect(() => {
+    if (open && ventures && ventures.length > 0 && !ventureId) {
+      setVentureId(ventures[0].id);
+    }
+  }, [open, ventures, ventureId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setStatus("submitting");
-    // Simulate network request
-    setTimeout(() => {
-      setStatus("success");
-    }, 1500);
+    if (!opportunity || !ventureId) return;
+    applyToOpportunity.mutate(
+      { opportunityId: opportunity.id, ventureId },
+      {
+        onSuccess: () => {
+          toast.success("Application submitted.");
+          setStatus("success");
+        },
+        onError: (err) => {
+          const message = err instanceof Error ? err.message : "Could not submit your application.";
+          toast.error(
+            message.toLowerCase().includes("duplicate")
+              ? "You've already applied to this opportunity with this venture."
+              : message,
+          );
+        },
+      },
+    );
   };
 
   const handleClose = (newOpen: boolean) => {
     if (!newOpen) {
-      setTimeout(() => setStatus("idle"), 300); // Reset state after close animation
+      setTimeout(() => {
+        setStatus("idle");
+        setVentureId("");
+      }, 300); // Reset state after close animation
     }
     onOpenChange(newOpen);
   };
 
   if (!opportunity) return null;
+
+  const hasVentures = !venturesLoading && (ventures?.length ?? 0) > 0;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -50,14 +89,15 @@ export function ApplicationOverlay({
             <div className="grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-600 mb-6">
               <CheckCircle2 className="size-8" />
             </div>
-            <DialogTitle className="font-display text-2xl font-bold text-navy">Application Submitted</DialogTitle>
+            <DialogTitle className="font-display text-2xl font-bold text-navy">
+              Application Submitted
+            </DialogTitle>
             <DialogDescription className="mt-2 text-muted-foreground text-base">
-              Your application for <span className="font-semibold text-navy">{opportunity.title}</span> has been securely sent to {opportunity.provider}. 
+              Your application for{" "}
+              <span className="font-semibold text-navy">{opportunity.title}</span> has been sent to{" "}
+              {opportunity.complementor_profiles?.organization_name ?? "the provider"}.
             </DialogDescription>
-            <DynamicActionButton 
-              className="mt-8 w-full" 
-              onClick={() => handleClose(false)}
-            >
+            <DynamicActionButton className="mt-8 w-full" onClick={() => handleClose(false)}>
               Back to Opportunities
             </DynamicActionButton>
           </div>
@@ -67,63 +107,82 @@ export function ApplicationOverlay({
               <DialogHeader>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="bg-gold/15 text-gold text-xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    {opportunity.type}
+                    {opportunity.opportunity_type.replace(/_/g, " ")}
                   </span>
-                  <span className="text-xs text-muted-foreground">Deadline: {opportunity.deadline}</span>
+                  <span className="text-xs text-muted-foreground">
+                    Deadline: {new Date(opportunity.deadline).toLocaleDateString()}
+                  </span>
                 </div>
-                <DialogTitle className="font-display text-xl text-navy">Apply for {opportunity.title}</DialogTitle>
+                <DialogTitle className="font-display text-xl text-navy">
+                  Apply for {opportunity.title}
+                </DialogTitle>
                 <DialogDescription>
-                  Review your details before submitting to {opportunity.provider}.
+                  Submitting to{" "}
+                  {opportunity.complementor_profiles?.organization_name ?? "this provider"}.
                 </DialogDescription>
               </DialogHeader>
             </div>
 
             <form onSubmit={handleSubmit} className="px-6 py-6 space-y-6">
-              <div className="space-y-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="startupName">Venture Name</Label>
-                  <Input id="startupName" defaultValue="AgriLink" required className="bg-background" />
-                </div>
-                
-                <div className="grid gap-2">
-                  <Label htmlFor="pitch">Why are you a fit for this opportunity?</Label>
-                  <Textarea 
-                    id="pitch" 
-                    placeholder="Briefly explain your traction and alignment..." 
-                    className="h-24 resize-none bg-background" 
-                    required 
-                  />
-                </div>
+              {venturesLoading && (
+                <p className="text-sm text-muted-foreground">Loading your ventures...</p>
+              )}
 
-                <div className="grid gap-2">
-                  <Label>Pitch Deck (Optional)</Label>
-                  <div className="border-2 border-dashed border-border rounded-lg p-6 text-center bg-background hover:bg-muted/30 transition-colors cursor-pointer">
-                    <Upload className="size-6 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm text-navy font-medium">Click to upload PDF</p>
-                    <p className="text-xs text-muted-foreground mt-1">Max file size 10MB</p>
+              {!venturesLoading && !hasVentures && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex gap-3 items-start">
+                  <Building2 className="size-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-sm text-amber-900/90 leading-relaxed">
+                    You need a venture on YERH before you can apply.{" "}
+                    <Link
+                      to="/marketplace"
+                      className="font-semibold underline hover:text-amber-950"
+                    >
+                      Create your venture first
+                    </Link>
+                    , then come back to apply.
                   </div>
                 </div>
-              </div>
+              )}
+
+              {hasVentures && (
+                <div className="grid gap-2">
+                  <Label htmlFor="ventureId">Applying with venture</Label>
+                  <Select value={ventureId} onValueChange={setVentureId}>
+                    <SelectTrigger id="ventureId">
+                      <SelectValue placeholder="Select a venture" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ventures!.map((v) => (
+                        <SelectItem key={v.id} value={v.id}>
+                          {v.business_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               <div className="bg-blue-50/50 p-4 rounded-lg flex gap-3 items-start border border-blue-100">
                 <FileText className="size-5 text-blue-600 shrink-0 mt-0.5" />
                 <p className="text-xs text-blue-900/80 leading-relaxed">
-                  By submitting this application, your YERH public profile will be shared with the opportunity provider. Make sure your metrics and team info are up to date.
+                  By submitting this application, your selected venture's public profile will be
+                  shared with the opportunity provider.
                 </p>
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
-                <DynamicActionButton 
-                  type="button" 
-                  variant="outline" 
+                <DynamicActionButton
+                  type="button"
+                  variant="outline"
                   onClick={() => handleClose(false)}
-                  disabled={status === "submitting"}
+                  disabled={applyToOpportunity.isPending}
                 >
                   Cancel
                 </DynamicActionButton>
-                <DynamicActionButton 
-                  type="submit" 
-                  loading={status === "submitting"}
+                <DynamicActionButton
+                  type="submit"
+                  loading={applyToOpportunity.isPending}
+                  disabled={applyToOpportunity.isPending || !hasVentures || !ventureId}
                 >
                   Submit Application
                 </DynamicActionButton>

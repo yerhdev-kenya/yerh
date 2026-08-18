@@ -27,7 +27,9 @@ export function AuthQuickNav() {
           className={`flex items-center p-2.5 bg-white text-muted-foreground hover:text-navy hover:shadow-md rounded-xl transition-all shadow-sm w-full overflow-hidden ${isHovered ? "justify-start" : "justify-center"}`}
         >
           <Icon className="size-[18px] shrink-0" />
-          <span className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}>
+          <span
+            className={`text-sm font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${isHovered ? "max-w-[120px] opacity-100 ml-3" : "max-w-0 opacity-0 ml-0"}`}
+          >
             {label}
           </span>
         </Link>

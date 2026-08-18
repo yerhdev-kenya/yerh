@@ -35,7 +35,7 @@ export function ScrollReveal({
         root: null,
         rootMargin: "50px", // Trigger slightly before it completely enters, works better on mobile
         threshold: 0,
-      }
+      },
     );
 
     observer.observe(currentRef);

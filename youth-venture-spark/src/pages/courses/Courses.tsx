@@ -1,34 +1,45 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, Progress } from "@/components/shared";
+import { Pill, Progress, EmptyHint } from "@/components/shared";
 import { Input } from "@/components/ui/input";
-import { COURSES, COURSE_CATEGORIES } from "@/app/mock-data";
-import { Search, GraduationCap, BookOpen, Clock, Award } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
+import { Search, GraduationCap, BookOpen, Award } from "lucide-react";
 
 export default function Courses() {
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState<string>("All");
-  const enrolled = COURSES.filter((c) => c.progress != null);
-  const filtered = COURSES.filter(
-    (c) => (cat === "All" || c.category === cat) && c.title.toLowerCase().includes(q.toLowerCase()),
+  const { data: courses = [], isLoading } = useCourses();
+  const { data: enrollments = [] } = useMyEnrollments();
+
+  const inProgress = enrollments.filter((e) => e.status !== "completed");
+
+  const filtered = useMemo(
+    () => courses.filter((c) => c.title.toLowerCase().includes(q.toLowerCase())),
+    [courses, q],
   );
 
   return (
-    <AppShell title="Courses" subtitle="Practical, founder-taught learning paths.">
-      {enrolled.length > 0 && (
+    <AppShell
+      title="Courses"
+      subtitle="Practical, KCA University-backed entrepreneurship learning."
+    >
+      {inProgress.length > 0 && (
         <section className="mb-8">
           <h2 className="font-display text-base font-semibold text-navy">Continue learning</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
-            {enrolled.map((c) => (
-              <Link to={`/courses/${c.id}`} key={c.id} className="card-soft overflow-hidden">
+            {inProgress.map((e) => (
+              <Link
+                to={`/courses/${e.courses.id}`}
+                key={e.id}
+                className="card-soft overflow-hidden"
+              >
                 <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[#1a2e4a]" />
                 <div className="p-4">
-                  <div className="text-xs text-gold">{c.category}</div>
-                  <div className="mt-1 font-display font-semibold text-navy">{c.title}</div>
+                  <div className="mt-1 font-display font-semibold text-navy">{e.courses.title}</div>
                   <div className="mt-3 flex items-center gap-2">
-                    <Progress value={c.progress!} tone="gold" />
-                    <span className="text-xs font-medium text-navy">{c.progress}%</span>
+                    <Progress value={e.progress_percentage} tone="gold" />
+                    <span className="text-xs font-medium text-navy">{e.progress_percentage}%</span>
                   </div>
                 </div>
               </Link>
@@ -47,22 +58,23 @@ export default function Courses() {
             className="pl-9"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {["All", ...COURSE_CATEGORIES].map((c) => (
-            <button
-              key={c}
-              onClick={() => setCat(c)}
-              className={`rounded-full border px-3 py-1 text-xs transition ${
-                cat === c
-                  ? "border-gold bg-gold/15 text-navy"
-                  : "border-border text-muted-foreground hover:border-navy/30"
-              }`}
-            >
-              {c}
-            </button>
+      </div>
+
+      {isLoading && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
           ))}
         </div>
-      </div>
+      )}
+
+      {!isLoading && filtered.length === 0 && (
+        <EmptyHint>
+          <GraduationCap className="mx-auto mb-2 size-6 text-muted-foreground" />
+          No courses match your search. Try a different keyword, or check back soon — new courses
+          are added regularly.
+        </EmptyHint>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((c) => (
@@ -73,24 +85,19 @@ export default function Courses() {
           >
             <div className="relative aspect-[16/9] bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
               <div className="absolute right-3 top-3">
-                <Pill tone="gold">{c.level}</Pill>
+                <Pill tone="gold">Pass mark {c.pass_mark_percentage}%</Pill>
               </div>
               <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-                <GraduationCap className="size-4" /> {c.modules} modules · {c.lessons} lessons
+                <GraduationCap className="size-4" /> {c.module_count} modules · {c.lesson_count}{" "}
+                lessons
               </div>
             </div>
             <div className="p-5">
-              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
-                {c.category}
-              </div>
-              <h3 className="mt-1 font-display text-lg font-semibold text-navy">{c.title}</h3>
+              <h3 className="font-display text-lg font-semibold text-navy">{c.title}</h3>
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.description}</p>
               <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3.5" /> {c.duration}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <BookOpen className="size-3.5" /> {c.enrolled} enrolled
+                  <BookOpen className="size-3.5" /> {c.lesson_count} lessons
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Award className="size-3.5" /> Certificate

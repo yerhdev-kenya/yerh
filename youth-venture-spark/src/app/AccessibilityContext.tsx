@@ -84,7 +84,6 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
 
     if (state.saturation) body.classList.add("a11y-saturation");
     else body.classList.remove("a11y-saturation");
-
   }, [state]);
 
   return (

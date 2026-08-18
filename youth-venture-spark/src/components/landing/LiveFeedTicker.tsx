@@ -6,7 +6,11 @@ const TICKER_ITEMS = [
   { icon: Handshake, text: "James Kamau is reviewing pitch decks", color: "text-blue-500" },
   { icon: Users, text: "15 new founders joined the Network today", color: "text-emerald-500" },
   { icon: Sparkles, text: "Team Alpha reached 500 likes on their demo video", color: "text-gold" },
-  { icon: Megaphone, text: "GIZ announced a new funding opportunity for clean energy", color: "text-purple-500" },
+  {
+    icon: Megaphone,
+    text: "GIZ announced a new funding opportunity for clean energy",
+    color: "text-purple-500",
+  },
 ];
 
 export function LiveFeedTicker() {

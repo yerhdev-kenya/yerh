@@ -1,12 +1,6 @@
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { Pill } from "@/components/shared/Pill";
-import {
-  GraduationCap,
-  Landmark,
-  Building2,
-  Globe,
-  Building,
-} from "lucide-react";
+import { GraduationCap, Landmark, Building2, Globe, Building } from "lucide-react";
 
 const PARTNERS_LIST = [
   { name: "KCA University", icon: GraduationCap },
@@ -16,12 +10,7 @@ const PARTNERS_LIST = [
   { name: "GIZ", icon: Building },
 ];
 
-const MARQUEE_PARTNERS = [
-  ...PARTNERS_LIST,
-  ...PARTNERS_LIST,
-  ...PARTNERS_LIST,
-  ...PARTNERS_LIST,
-];
+const MARQUEE_PARTNERS = [...PARTNERS_LIST, ...PARTNERS_LIST, ...PARTNERS_LIST, ...PARTNERS_LIST];
 
 export function PartnersMarquee() {
   return (
@@ -42,7 +31,9 @@ export function PartnersMarquee() {
               <div className="grid size-10 place-items-center rounded-lg bg-navy/5 text-navy">
                 <partner.icon className="size-5" />
               </div>
-              <span className="font-display font-semibold text-lg text-navy/80">{partner.name}</span>
+              <span className="font-display font-semibold text-lg text-navy/80">
+                {partner.name}
+              </span>
             </div>
           ))}
         </div>

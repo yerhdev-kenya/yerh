@@ -1,68 +1,100 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
+import type { Profile, ProfileUpdate } from "@/lib/rows";
 
-export type UserRole = "entrepreneur" | "mentor" | "admin" | "complementor";
+// The raw role names seeded in supabase/seed.sql — kept as-is (not collapsed)
+// so the admin portal can gate sections by real permission, not a bucket.
+export type DbRoleName =
+  | "guest_public"
+  | "youth_entrepreneur"
+  | "mentor"
+  | "incubation_participant"
+  | "complementor"
+  | "trainer_facilitator"
+  | "moderator"
+  | "me_officer"
+  | "platform_admin";
+
+const ADMIN_PORTAL_ROLES: DbRoleName[] = [
+  "platform_admin",
+  "moderator",
+  "me_officer",
+  "trainer_facilitator",
+];
 
 export interface AppUser {
   id: string;
-  name: string;
   email: string;
-  role: UserRole;
-  onboarded: boolean;
-}
-
-interface ProfilePatch {
-  full_name?: string;
-  phone?: string;
-  age_range?: string;
-  onboarded?: boolean;
+  profile: Profile;
+  role: DbRoleName;
+  permissions: Set<string>;
+  canAccessAdminPortal: boolean;
+  isPlatformAdmin: boolean;
 }
 
 interface AuthCtx {
   user: AppUser | null;
   loading: boolean;
   signInWithPassword: (email: string, password: string) => Promise<AppUser>;
-  signUpWithPassword: (email: string, password: string, fullName: string) => Promise<AppUser | null>;
+  signUpWithPassword: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<AppUser | null>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  updateProfile: (patch: ProfilePatch) => Promise<void>;
-  demoLogin: (role: UserRole) => Promise<AppUser>;
+  updateProfile: (patch: ProfileUpdate) => Promise<void>;
+  refreshUser: () => Promise<void>;
+  hasPermission: (permissionName: string) => boolean;
 }
-
-// Maps the app's simplified role to the seeded `roles.name` values (see supabase/seed.sql).
-const DB_TO_ROLE: Record<string, UserRole> = {
-  youth_entrepreneur: "entrepreneur",
-  incubation_participant: "entrepreneur",
-  guest_public: "entrepreneur",
-  mentor: "mentor",
-  complementor: "complementor",
-  platform_admin: "admin",
-  moderator: "admin",
-  me_officer: "admin",
-  trainer_facilitator: "admin",
-};
 
 const Ctx = createContext<AuthCtx | null>(null);
 
+class SuspendedAccountError extends Error {
+  constructor() {
+    super("This account has been suspended. Contact a YERH administrator for help.");
+  }
+}
+
 async function loadAppUser(session: Session): Promise<AppUser> {
-  const [{ data: profile }, { data: roleRows }] = await Promise.all([
-    supabase.from("profiles").select("full_name, onboarded").eq("id", session.user.id).single(),
-    supabase
-      .from("user_roles")
-      .select("roles(name)")
-      .eq("user_id", session.user.id)
-      .returns<{ roles: { name: string } | null }[]>(),
+  const uid = session.user.id;
+
+  const [{ data: profile, error: profileError }, { data: roleRows }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", uid).single(),
+    supabase.from("user_roles").select("role_id, roles(name)").eq("user_id", uid),
   ]);
 
-  const dbRoleName = roleRows?.[0]?.roles?.name;
+  if (profileError || !profile) {
+    throw new Error("Could not load your profile. Please try signing in again.");
+  }
+  if (!profile.is_active) {
+    await supabase.auth.signOut();
+    throw new SuspendedAccountError();
+  }
+
+  const roleId = roleRows?.[0]?.role_id ?? null;
+  const roleName = (roleRows?.[0]?.roles?.name as DbRoleName | undefined) ?? "youth_entrepreneur";
+
+  let permissions = new Set<string>();
+  if (roleId != null) {
+    const { data: permRows } = await supabase
+      .from("role_permissions")
+      .select("permissions(name)")
+      .eq("role_id", roleId);
+    permissions = new Set(
+      (permRows ?? []).map((r) => r.permissions?.name).filter((n): n is string => !!n),
+    );
+  }
 
   return {
-    id: session.user.id,
+    id: uid,
     email: session.user.email ?? "",
-    name: profile?.full_name ?? session.user.email ?? "YERH Member",
-    role: DB_TO_ROLE[dbRoleName ?? ""] ?? "entrepreneur",
-    onboarded: profile?.onboarded ?? false,
+    profile,
+    role: roleName,
+    permissions,
+    canAccessAdminPortal: ADMIN_PORTAL_ROLES.includes(roleName),
+    isPlatformAdmin: roleName === "platform_admin",
   };
 }
 
@@ -73,24 +105,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    const savedDemo = localStorage.getItem("mock_demo_user");
-    if (savedDemo) {
-      setUser(JSON.parse(savedDemo));
-      setLoading(false);
-      return;
-    }
-
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      const appUser = session ? await loadAppUser(session) : null;
-      if (active) {
-        setUser(appUser);
-        setLoading(false);
+      try {
+        const appUser = session ? await loadAppUser(session) : null;
+        if (active) setUser(appUser);
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
       }
     });
 
     const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      const appUser = session ? await loadAppUser(session) : null;
-      if (active) setUser(appUser);
+      try {
+        const appUser = session ? await loadAppUser(session) : null;
+        if (active) setUser(appUser);
+      } catch {
+        if (active) setUser(null);
+      }
     });
 
     return () => {
@@ -129,33 +161,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut: AuthCtx["signOut"] = async () => {
-    localStorage.removeItem("mock_demo_user");
     await supabase.auth.signOut();
     setUser(null);
   };
 
   const updateProfile: AuthCtx["updateProfile"] = async (patch) => {
-    // Resolve the current user from Supabase directly rather than the `user` state
-    // closure, which can still be stale (e.g. right after signUpWithPassword resolves
-    // but before this component re-renders with the freshly-set user).
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
     if (!authUser) return;
 
-    const { error } = await supabase.from("profiles").update(patch).eq("id", authUser.id);
+    const { data: updated, error } = await supabase
+      .from("profiles")
+      .update(patch)
+      .eq("id", authUser.id)
+      .select("*")
+      .single();
     if (error) throw error;
 
-    setUser((u) =>
-      u
-        ? {
-            ...u,
-            name: patch.full_name ?? u.name,
-            onboarded: patch.onboarded ?? u.onboarded,
-          }
-        : u,
-    );
+    setUser((u) => (u && updated ? { ...u, profile: updated } : u));
   };
+
+  const refreshUser = useCallback(async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      setUser(null);
+      return;
+    }
+    const appUser = await loadAppUser(session);
+    setUser(appUser);
+  }, []);
+
+  const hasPermission = useCallback(
+    (permissionName: string) =>
+      !!user && (user.isPlatformAdmin || user.permissions.has(permissionName)),
+    [user],
+  );
 
   if (loading) {
     return (
@@ -165,22 +208,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  const demoLogin: AuthCtx["demoLogin"] = async (role) => {
-    const mockUser: AppUser = {
-      id: `demo-${role}-123`,
-      name: role.charAt(0).toUpperCase() + role.slice(1) + " Demo",
-      email: `${role}@demo.com`,
-      role,
-      onboarded: true,
-    };
-    setUser(mockUser);
-    localStorage.setItem("mock_demo_user", JSON.stringify(mockUser));
-    return mockUser;
-  };
-
   return (
     <Ctx.Provider
-      value={{ user, loading, signInWithPassword, signUpWithPassword, signInWithGoogle, signOut, updateProfile, demoLogin }}
+      value={{
+        user,
+        loading,
+        signInWithPassword,
+        signUpWithPassword,
+        signInWithGoogle,
+        signOut,
+        updateProfile,
+        refreshUser,
+        hasPermission,
+      }}
     >
       {children}
     </Ctx.Provider>

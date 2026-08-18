@@ -8,11 +8,11 @@ export default function Accelerators() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       {/* Hero */}
       <section className="relative w-full bg-navy overflow-hidden py-24 lg:py-32">
         <div className="absolute inset-0 z-0 bg-navy">
-          <img 
+          <img
             src="https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1200&q=80"
             alt="Startup team collaborating"
             className="w-full h-full object-cover opacity-30 mix-blend-overlay"
@@ -24,11 +24,16 @@ export default function Accelerators() {
               Scale your venture with elite support.
             </h1>
             <p className="text-xl text-white/70 leading-relaxed font-medium mb-10 max-w-2xl">
-              Our 12-week intensive accelerator connects high-growth African startups with world-class mentors, corporate partners, and the capital needed to dominate the market.
+              Our 12-week intensive accelerator connects high-growth African startups with
+              world-class mentors, corporate partners, and the capital needed to dominate the
+              market.
             </p>
             <div className="flex flex-wrap gap-4">
               <Link to="/register">
-                <DynamicActionButton size="lg" className="h-14 px-8 text-lg font-bold rounded-full bg-gold text-navy hover:bg-gold/90">
+                <DynamicActionButton
+                  size="lg"
+                  className="h-14 px-8 text-lg font-bold rounded-full bg-gold text-navy hover:bg-gold/90"
+                >
                   Apply for the Next Cohort
                 </DynamicActionButton>
               </Link>
@@ -46,15 +51,21 @@ export default function Accelerators() {
                 <Rocket size={24} />
               </div>
               <h3 className="font-display text-xl font-bold text-navy mb-3">Intensive Growth</h3>
-              <p className="text-muted-foreground">12 weeks of rigorous curriculum focused purely on scaling your operations and user base.</p>
+              <p className="text-muted-foreground">
+                12 weeks of rigorous curriculum focused purely on scaling your operations and user
+                base.
+              </p>
             </div>
-            
+
             <div className="p-6 rounded-2xl bg-surface border border-border/50 hover:border-gold/30 transition-colors">
               <div className="size-12 rounded-full bg-navy/5 text-navy flex items-center justify-center mb-6">
                 <Network size={24} />
               </div>
               <h3 className="font-display text-xl font-bold text-navy mb-3">Elite Network</h3>
-              <p className="text-muted-foreground">Direct access to industry leaders, technical experts, and successful alumni founders.</p>
+              <p className="text-muted-foreground">
+                Direct access to industry leaders, technical experts, and successful alumni
+                founders.
+              </p>
             </div>
 
             <div className="p-6 rounded-2xl bg-surface border border-border/50 hover:border-gold/30 transition-colors">
@@ -62,7 +73,10 @@ export default function Accelerators() {
                 <Target size={24} />
               </div>
               <h3 className="font-display text-xl font-bold text-navy mb-3">Market Access</h3>
-              <p className="text-muted-foreground">Tap into our B2B marketplace and corporate partner network to secure your first major contracts.</p>
+              <p className="text-muted-foreground">
+                Tap into our B2B marketplace and corporate partner network to secure your first
+                major contracts.
+              </p>
             </div>
 
             <div className="p-6 rounded-2xl bg-surface border border-border/50 hover:border-gold/30 transition-colors">
@@ -70,7 +84,9 @@ export default function Accelerators() {
                 <Trophy size={24} />
               </div>
               <h3 className="font-display text-xl font-bold text-navy mb-3">Funding Preparation</h3>
-              <p className="text-muted-foreground">Dedicated pitch coaching and introductions to active Seed and Series A investors.</p>
+              <p className="text-muted-foreground">
+                Dedicated pitch coaching and introductions to active Seed and Series A investors.
+              </p>
             </div>
           </div>
         </div>
@@ -81,10 +97,14 @@ export default function Accelerators() {
         <div className="mx-auto max-w-[1440px] px-4 lg:px-8 text-center">
           <h2 className="font-display text-4xl font-bold text-navy mb-6">Ready to scale?</h2>
           <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
-            Applications for the Fall 2026 cohort are currently open. Join the ecosystem and transform your idea into an enterprise.
+            Applications for the Fall 2026 cohort are currently open. Join the ecosystem and
+            transform your idea into an enterprise.
           </p>
           <Link to="/register">
-            <DynamicActionButton size="lg" className="h-14 px-10 text-lg font-bold rounded-full bg-navy text-white hover:bg-navy/90 shadow-lg">
+            <DynamicActionButton
+              size="lg"
+              className="h-14 px-10 text-lg font-bold rounded-full bg-navy text-white hover:bg-navy/90 shadow-lg"
+            >
               Start Application <ArrowRight className="ml-2 size-5" />
             </DynamicActionButton>
           </Link>
