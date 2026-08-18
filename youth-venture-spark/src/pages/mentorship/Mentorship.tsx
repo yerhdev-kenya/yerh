@@ -1,21 +1,67 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill } from "@/components/shared";
+import { EmptyHint, Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MENTORS } from "@/app/mock-data";
-import { Search, Star, MessageCircle, Calendar } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAuth } from "@/app/auth-context";
+import { useMentors, useMyMentorshipMatches, useRequestMentor } from "@/hooks/useMentorship";
+import { useMyVentures } from "@/hooks/useMarketplace";
+import type { MentorProfile, Profile } from "@/lib/rows";
+import { Search, Clock, Briefcase, UserCheck } from "lucide-react";
+
+type MentorRow = MentorProfile & { profiles: Profile };
+type Pathway = "career_growth" | "virtual_incubation";
 
 export default function Mentorship() {
+  const { user } = useAuth();
   const [q, setQ] = useState("");
-  const [ind, setInd] = useState<string>("All");
-  const industries = ["All", ...Array.from(new Set(MENTORS.map((m) => m.industry)))];
-  const filtered = MENTORS.filter(
-    (m) =>
-      (ind === "All" || m.industry === ind) &&
-      (m.name.toLowerCase().includes(q.toLowerCase()) ||
-        m.skills.join(" ").toLowerCase().includes(q.toLowerCase())),
-  );
+  const [sector, setSector] = useState<string>("All");
+  const [requesting, setRequesting] = useState<MentorRow | null>(null);
+
+  const { data: mentors, isLoading } = useMentors();
+  const { data: myMatches } = useMyMentorshipMatches();
+
+  const sectors = [
+    "All",
+    ...Array.from(new Set((mentors ?? []).flatMap((m) => m.industry_sectors))),
+  ];
+
+  const filtered = (mentors ?? []).filter((m) => {
+    const name = m.profiles?.full_name ?? "";
+    const haystack =
+      `${name} ${m.expertise.join(" ")} ${m.industry_sectors.join(" ")}`.toLowerCase();
+    return (
+      (sector === "All" || m.industry_sectors.includes(sector)) &&
+      haystack.includes(q.toLowerCase())
+    );
+  });
+
+  function existingMatch(mentor: MentorRow) {
+    return myMatches?.find(
+      (mm) =>
+        mm.mentor_id === mentor.user_id &&
+        mm.mentee_id === user?.id &&
+        (mm.status === "pending" || mm.status === "active"),
+    );
+  }
 
   return (
     <AppShell title="Mentorship" subtitle="Find an experienced operator to guide your next step.">
@@ -25,74 +71,206 @@ export default function Mentorship() {
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by name, skill or industry…"
+            placeholder="Search by name or expertise…"
             className="pl-9"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {industries.map((i) => (
+          {sectors.map((s) => (
             <button
-              key={i}
-              onClick={() => setInd(i)}
+              key={s}
+              onClick={() => setSector(s)}
               className={`rounded-full border px-3 py-1 text-xs transition ${
-                ind === i
+                sector === s
                   ? "border-gold bg-gold/15 text-navy"
                   : "border-border text-muted-foreground hover:border-navy/30"
               }`}
             >
-              {i}
+              {s}
             </button>
           ))}
         </div>
       </div>
 
+      {isLoading && <div className="text-sm text-muted-foreground">Loading mentors…</div>}
+
+      {!isLoading && filtered.length === 0 && (
+        <EmptyHint>No mentors match your search yet. Try a different filter.</EmptyHint>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((m) => (
-          <div key={m.id} className="card-soft p-5">
-            <div className="flex items-start gap-3">
-              <div className="grid size-12 shrink-0 place-items-center rounded-full bg-navy font-display text-lg font-bold text-navy-foreground">
-                {m.name.charAt(0)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="truncate font-display text-lg font-semibold text-navy">{m.name}</h3>
-                <div className="truncate text-xs text-muted-foreground">{m.title}</div>
-                <div className="mt-1 inline-flex items-center gap-1 text-xs text-navy">
-                  <Star className="size-3.5 fill-gold text-gold" /> {m.rating} · {m.sessions}{" "}
-                  sessions
+        {filtered.map((m) => {
+          const match = existingMatch(m);
+          return (
+            <div key={m.id} className="card-soft p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-12 shrink-0 place-items-center rounded-full bg-navy font-display text-lg font-bold text-navy-foreground">
+                  {(m.profiles?.full_name ?? "?").charAt(0)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate font-display text-lg font-semibold text-navy">
+                    {m.profiles?.full_name ?? "Mentor"}
+                  </h3>
+                  <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Briefcase className="size-3.5" /> {m.years_experience} yrs experience
+                  </div>
+                  <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="size-3.5" /> capacity: {m.mentorship_capacity} mentees
+                  </div>
                 </div>
               </div>
-              <Pill
-                tone={
-                  m.availability === "Open"
-                    ? "success"
-                    : m.availability === "Limited"
-                      ? "warning"
-                      : "danger"
-                }
-              >
-                {m.availability}
-              </Pill>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {m.industry_sectors.map((s) => (
+                  <Pill key={s} tone="navy">
+                    {s}
+                  </Pill>
+                ))}
+                {m.expertise.map((s) => (
+                  <Pill key={s}>{s}</Pill>
+                ))}
+              </div>
+              <div className="mt-4">
+                {match ? (
+                  <Pill
+                    tone={match.status === "active" ? "success" : "warning"}
+                    className="w-full justify-center py-1.5"
+                  >
+                    <UserCheck className="mr-1 size-3.5" />
+                    {match.status === "active" ? "Active mentorship" : "Request pending"}
+                  </Pill>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
+                    onClick={() => setRequesting(m)}
+                  >
+                    Request mentor
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {m.skills.map((s) => (
-                <Pill key={s}>{s}</Pill>
-              ))}
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button size="sm" variant="outline">
-                <MessageCircle className="size-4" /> Chat
-              </Button>
-              <Button
-                size="sm"
-                className="bg-navy text-navy-foreground hover:bg-navy/90"
-                disabled={m.availability === "Booked"}
-              >
-                <Calendar className="size-4" /> Book
-              </Button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      <RequestMentorDialog mentor={requesting} onClose={() => setRequesting(null)} />
     </AppShell>
+  );
+}
+
+function RequestMentorDialog({
+  mentor,
+  onClose,
+}: {
+  mentor: MentorRow | null;
+  onClose: () => void;
+}) {
+  const [pathway, setPathway] = useState<Pathway>("career_growth");
+  const [ventureId, setVentureId] = useState<string>("");
+  const { data: myVentures } = useMyVentures();
+  const requestMentor = useRequestMentor();
+
+  function handleOpenChange(open: boolean) {
+    if (!open) {
+      onClose();
+      setPathway("career_growth");
+      setVentureId("");
+    }
+  }
+
+  function handleSubmit() {
+    if (!mentor) return;
+    if (pathway === "virtual_incubation" && !ventureId) {
+      toast.error("Pick a venture for the incubation pathway.");
+      return;
+    }
+    requestMentor.mutate(
+      {
+        mentorId: mentor.user_id,
+        pathway,
+        ventureId: pathway === "virtual_incubation" ? ventureId : undefined,
+      },
+      {
+        onSuccess: () => {
+          toast.success(`Request sent to ${mentor.profiles?.full_name ?? "the mentor"}.`);
+          handleOpenChange(false);
+        },
+        onError: (err: Error) => {
+          toast.error(err.message || "Could not send the request. Please try again.");
+        },
+      },
+    );
+  }
+
+  return (
+    <Dialog open={!!mentor} onOpenChange={handleOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Request {mentor?.profiles?.full_name ?? "mentor"}</DialogTitle>
+          <DialogDescription>Choose the track you'd like to work on together.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <Label>Pathway</Label>
+            <Select value={pathway} onValueChange={(v) => setPathway(v as Pathway)}>
+              <SelectTrigger className="mt-1.5">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="career_growth">Career growth</SelectItem>
+                <SelectItem value="virtual_incubation">Virtual business incubation</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {pathway === "virtual_incubation" && (
+            <div>
+              <Label>Venture</Label>
+              {myVentures && myVentures.length > 0 ? (
+                <Select value={ventureId} onValueChange={setVentureId}>
+                  <SelectTrigger className="mt-1.5">
+                    <SelectValue placeholder="Select a venture…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {myVentures.map((v) => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.business_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="mt-1.5">
+                  <EmptyHint>
+                    You need a venture profile before applying for incubation.{" "}
+                    <Link to="/marketplace" className="font-medium text-navy underline">
+                      Create one first
+                    </Link>
+                    .
+                  </EmptyHint>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            className="bg-navy text-navy-foreground hover:bg-navy/90"
+            onClick={handleSubmit}
+            disabled={
+              requestMentor.isPending ||
+              (pathway === "virtual_incubation" && (!myVentures || myVentures.length === 0))
+            }
+          >
+            {requestMentor.isPending ? "Sending…" : "Send request"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

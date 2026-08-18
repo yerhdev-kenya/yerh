@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Menu, Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Menu } from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 
 interface AppTopbarProps {
   title?: string;
@@ -24,9 +24,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
         </div>
         <div className="flex items-center gap-2">
           {actions}
-          <Button variant="ghost" size="icon">
-            <Bell className="size-4" />
-          </Button>
+          <NotificationBell />
         </div>
       </div>
     </header>

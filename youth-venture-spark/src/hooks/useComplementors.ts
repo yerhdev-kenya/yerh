@@ -1,0 +1,188 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/lib/client";
+import { useAuth } from "@/app/auth-context";
+import type {
+  ComplementorProfile,
+  ComplementorProfileInsert,
+  Opportunity,
+  OpportunityInsert,
+  OpportunityApplication,
+  Venture,
+} from "@/lib/rows";
+
+export function useMyComplementorProfile() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["complementor_profiles", "mine", user?.id],
+    queryFn: async (): Promise<ComplementorProfile | null> => {
+      const { data, error } = await supabase
+        .from("complementor_profiles")
+        .select("*")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+}
+
+export function useCreateComplementorProfile() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: Omit<ComplementorProfileInsert, "user_id">) => {
+      if (!user) throw new Error("Sign in required.");
+      const { data, error } = await supabase
+        .from("complementor_profiles")
+        .insert({ ...input, user_id: user.id })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["complementor_profiles"] }),
+  });
+}
+
+export function useOpportunities(filters: { type?: string; search?: string } = {}) {
+  return useQuery({
+    queryKey: ["opportunities", filters],
+    queryFn: async (): Promise<
+      (Opportunity & { complementor_profiles: ComplementorProfile })[]
+    > => {
+      let query = supabase
+        .from("opportunities")
+        .select("*, complementor_profiles(*)")
+        .eq("approval_status", "approved")
+        .gte("deadline", new Date().toISOString());
+      if (filters.type) query = query.eq("opportunity_type", filters.type);
+      if (filters.search) query = query.ilike("title", `%${filters.search}%`);
+      const { data, error } = await query.order("deadline", { ascending: true });
+      if (error) throw error;
+      return data as unknown as (Opportunity & { complementor_profiles: ComplementorProfile })[];
+    },
+  });
+}
+
+export function useMyOpportunities() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["opportunities", "mine", user?.id],
+    queryFn: async (): Promise<Opportunity[]> => {
+      const { data: cp } = await supabase
+        .from("complementor_profiles")
+        .select("id")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (!cp) return [];
+      const { data, error } = await supabase
+        .from("opportunities")
+        .select("*")
+        .eq("complementor_id", cp.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!user,
+  });
+}
+
+export function useCreateOpportunity() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: OpportunityInsert) => {
+      const { data, error } = await supabase
+        .from("opportunities")
+        .insert(input)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["opportunities"] }),
+  });
+}
+
+export function useApplyToOpportunity() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { opportunityId: string; ventureId: string }) => {
+      if (!user) throw new Error("Sign in required.");
+      const { error } = await supabase.from("opportunity_applications").insert({
+        opportunity_id: input.opportunityId,
+        venture_id: input.ventureId,
+        applicant_id: user.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["opportunity_applications"] }),
+  });
+}
+
+export function useMyApplications() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["opportunity_applications", "mine", user?.id],
+    queryFn: async (): Promise<(OpportunityApplication & { opportunities: Opportunity })[]> => {
+      const { data, error } = await supabase
+        .from("opportunity_applications")
+        .select("*, opportunities(*)")
+        .order("applied_at", { ascending: false });
+      if (error) throw error;
+      return data as unknown as (OpportunityApplication & { opportunities: Opportunity })[];
+    },
+    enabled: !!user,
+  });
+}
+
+export function useOpportunityApplications(opportunityId: string | undefined) {
+  return useQuery({
+    queryKey: ["opportunity_applications", "for_opportunity", opportunityId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("opportunity_applications")
+        .select("*, ventures(*), applicant:profiles(*)")
+        .eq("opportunity_id", opportunityId!);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!opportunityId,
+  });
+}
+
+export function useUpdateApplicationStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: OpportunityApplication["status"];
+    }) => {
+      const { error } = await supabase
+        .from("opportunity_applications")
+        .update({ status })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["opportunity_applications"] }),
+  });
+}
+
+/** Ventures a complementor can browse to proactively identify promising ones. */
+export function useVentureDiscovery(filters: { sector?: string; stage?: string } = {}) {
+  return useQuery({
+    queryKey: ["venture_discovery", filters],
+    queryFn: async (): Promise<Venture[]> => {
+      let query = supabase.from("ventures").select("*").eq("approval_status", "approved");
+      if (filters.sector) query = query.eq("sector", filters.sector);
+      if (filters.stage) query = query.eq("stage", filters.stage);
+      const { data, error } = await query.order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}

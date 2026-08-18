@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/shared";
-import type { Course, CourseModule, ModuleLesson } from "@/app/mock-data";
+import type { CourseModule, CourseLesson } from "@/lib/rows";
 import {
   X,
   ChevronLeft,
@@ -10,37 +10,29 @@ import {
   PlayCircle,
   BookOpen,
   FileText,
-  Link2,
-  HelpCircle,
-  ClipboardList,
   CheckCircle2,
-  Download,
   ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 
-const TYPE_ICON: Record<ModuleLesson["type"], typeof PlayCircle> = {
+type ModuleWithLessons = CourseModule & { course_lessons: CourseLesson[] };
+
+const TYPE_ICON: Record<CourseLesson["content_type"], typeof PlayCircle> = {
   video: PlayCircle,
   reading: BookOpen,
-  pdf: FileText,
-  link: Link2,
-  quiz: HelpCircle,
-  assignment: ClipboardList,
+  file: FileText,
 };
 
-const TYPE_LABEL: Record<ModuleLesson["type"], string> = {
+const TYPE_LABEL: Record<CourseLesson["content_type"], string> = {
   video: "Video lesson",
   reading: "Reading",
-  pdf: "Document",
-  link: "External resource",
-  quiz: "Knowledge check",
-  assignment: "Assignment",
+  file: "Downloadable file",
 };
 
-function findLocation(modules: CourseModule[], flatIndex: number) {
+function findLocation(modules: ModuleWithLessons[], lessonId: string) {
   for (let mi = 0; mi < modules.length; mi++) {
-    const li = modules[mi].lessons.findIndex((l) => l.index === flatIndex);
-    if (li !== -1) return { moduleIndex: mi, lessonIndex: li, lesson: modules[mi].lessons[li] };
+    const li = modules[mi].course_lessons.findIndex((l) => l.id === lessonId);
+    if (li !== -1) return { moduleIndex: mi, lesson: modules[mi].course_lessons[li] };
   }
   return null;
 }
@@ -48,58 +40,47 @@ function findLocation(modules: CourseModule[], flatIndex: number) {
 export function LearningPlayerModal({
   open,
   onOpenChange,
-  course,
+  courseTitle,
   modules,
-  activeIndex,
-  completedLessons,
+  activeLessonId,
+  completedLessonIds,
   onComplete,
   onNavigate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  course: Course;
-  modules: CourseModule[];
-  activeIndex: number;
-  completedLessons: number[];
-  onComplete: (flatIndex: number) => void;
-  onNavigate: (flatIndex: number) => void;
+  courseTitle: string;
+  modules: ModuleWithLessons[];
+  activeLessonId: string;
+  completedLessonIds: Set<string>;
+  onComplete: (lessonId: string) => void;
+  onNavigate: (lessonId: string) => void;
 }) {
-  const flat = modules.flatMap((m) => m.lessons);
+  const flat = modules.flatMap((m) => m.course_lessons);
   const total = flat.length;
-  const location = findLocation(modules, activeIndex);
-  const [quizChoice, setQuizChoice] = useState<number | null>(null);
-  const [quizCorrect, setQuizCorrect] = useState(false);
+  const activeIndex = flat.findIndex((l) => l.id === activeLessonId);
+  const location = findLocation(modules, activeLessonId);
 
-  useEffect(() => {
-    setQuizChoice(null);
-    setQuizCorrect(false);
-  }, [activeIndex]);
+  useEffect(() => {}, [activeLessonId]);
 
   if (!location) return null;
   const { moduleIndex, lesson } = location;
   const module = modules[moduleIndex];
-  const isDone = completedLessons.includes(activeIndex);
-  const Icon = TYPE_ICON[lesson.type];
+  const isDone = completedLessonIds.has(lesson.id);
+  const Icon = TYPE_ICON[lesson.content_type];
   const hasPrev = activeIndex > 0;
   const hasNext = activeIndex < total - 1;
 
   const handleMarkComplete = () => {
-    onComplete(activeIndex);
+    onComplete(lesson.id);
     if (hasNext) {
-      onNavigate(activeIndex + 1);
+      onNavigate(flat[activeIndex + 1].id);
     } else {
       toast.success("Module complete", {
         description: "You've finished every lesson in this course.",
       });
       onOpenChange(false);
     }
-  };
-
-  const handleQuizPick = (i: number) => {
-    setQuizChoice(i);
-    const correct = i === lesson.quizAnswerIndex;
-    setQuizCorrect(correct);
-    if (!correct) toast("Not quite — take another look and try again.");
   };
 
   return (
@@ -111,11 +92,10 @@ export function LearningPlayerModal({
         <DialogTitle className="sr-only">{lesson.title}</DialogTitle>
 
         <div className="flex h-full flex-col">
-          {/* Focused header — no sidebar/app nav, just course context + close */}
           <header className="flex shrink-0 items-center justify-between border-b border-border bg-navy px-4 py-3 text-navy-foreground sm:px-8">
             <div className="min-w-0">
               <div className="truncate text-xs uppercase tracking-widest text-navy-foreground/60">
-                {course.title} · {module.title}
+                {courseTitle} · {module.title}
               </div>
               <div className="truncate font-display text-base font-semibold sm:text-lg">
                 {lesson.title}
@@ -130,17 +110,16 @@ export function LearningPlayerModal({
             </button>
           </header>
 
-          {/* Progress dots */}
           <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-muted/30 px-4 py-2 sm:px-8">
             {flat.map((l) => (
               <button
                 key={l.id}
-                onClick={() => onNavigate(l.index)}
+                onClick={() => onNavigate(l.id)}
                 aria-label={`Go to ${l.title}`}
                 className={`h-1.5 flex-1 min-w-6 rounded-full transition ${
-                  l.index === activeIndex
+                  l.id === activeLessonId
                     ? "bg-gold"
-                    : completedLessons.includes(l.index)
+                    : completedLessonIds.has(l.id)
                       ? "bg-navy/60"
                       : "bg-border"
                 }`}
@@ -148,12 +127,11 @@ export function LearningPlayerModal({
             ))}
           </div>
 
-          {/* Content */}
           <div className="flex-1 overflow-y-auto">
             <div className="mx-auto max-w-2xl px-4 py-8 sm:px-8">
               <div className="mb-4 flex items-center gap-2">
                 <Pill tone="gold">
-                  <Icon className="mr-1 inline size-3.5" /> {TYPE_LABEL[lesson.type]}
+                  <Icon className="mr-1 inline size-3.5" /> {TYPE_LABEL[lesson.content_type]}
                 </Pill>
                 {isDone && (
                   <Pill>
@@ -162,162 +140,69 @@ export function LearningPlayerModal({
                 )}
               </div>
 
-              {lesson.type === "video" && (
+              {lesson.content_type === "video" && (
                 <div>
-                  <div className="flex aspect-video items-center justify-center rounded-lg bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f] text-navy-foreground/80">
-                    <div className="text-center">
-                      <PlayCircle className="mx-auto size-14" />
-                      <div className="mt-3 text-sm">{lesson.videoTitle}</div>
-                      <div className="text-xs text-navy-foreground/60">{lesson.videoDuration}</div>
+                  {lesson.media_url ? (
+                    <a
+                      href={lesson.media_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex aspect-video items-center justify-center rounded-lg bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f] text-navy-foreground/80 transition hover:opacity-90"
+                    >
+                      <div className="text-center">
+                        <PlayCircle className="mx-auto size-14" />
+                        <div className="mt-3 text-sm">Watch video</div>
+                      </div>
+                    </a>
+                  ) : (
+                    <div className="flex aspect-video items-center justify-center rounded-lg bg-muted/40 text-muted-foreground">
+                      No video link added for this lesson yet.
                     </div>
-                  </div>
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    Watch the full video, then mark this lesson complete to unlock the next one.
-                  </p>
+                  )}
+                  {lesson.content_body && (
+                    <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">
+                      {lesson.content_body}
+                    </p>
+                  )}
                 </div>
               )}
 
-              {lesson.type === "reading" && (
+              {lesson.content_type === "reading" && (
                 <div className="prose prose-sm max-w-none whitespace-pre-line text-[15px] leading-7 text-foreground">
-                  {lesson.richText}
+                  {lesson.content_body || "No reading content added for this lesson yet."}
                 </div>
               )}
 
-              {lesson.type === "pdf" && (
+              {lesson.content_type === "file" && (
                 <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border bg-muted/30 p-10 text-center">
                   <FileText className="size-12 text-gold" />
                   <div>
                     <div className="font-display text-base font-semibold text-navy">
-                      {lesson.document}
+                      {lesson.title}
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Read through this document, then mark it complete.
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      toast(lesson.document, {
-                        description:
-                          "Prototype only — document viewing connects once storage is in place.",
-                      })
-                    }
-                  >
-                    <Download className="size-4" /> Open document
-                  </Button>
-                </div>
-              )}
-
-              {lesson.type === "link" && (
-                <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border bg-muted/30 p-10 text-center">
-                  <Link2 className="size-12 text-gold" />
-                  <div>
-                    <div className="font-display text-base font-semibold text-navy">
-                      External resource
-                    </div>
-                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                      This lesson links out to further reading curated by your facilitator.
-                    </p>
-                  </div>
-                  <a href={lesson.externalUrl} target="_blank" rel="noopener noreferrer">
-                    <Button className="bg-navy text-navy-foreground hover:bg-navy/90">
-                      <ExternalLink className="size-4" /> Open resource
-                    </Button>
-                  </a>
-                </div>
-              )}
-
-              {lesson.type === "assignment" && (
-                <div className="rounded-lg border border-border bg-muted/20 p-6">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-navy">
-                    <ClipboardList className="size-4 text-gold" /> Assignment brief
-                  </div>
-                  <p className="mt-2 text-sm text-muted-foreground">{lesson.assignment}</p>
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    disabled
-                    title="Submission storage is coming in a future release"
-                  >
-                    Upload submission (coming soon)
-                  </Button>
-                </div>
-              )}
-
-              {lesson.type === "quiz" && (
-                <div>
-                  <p className="font-display text-lg font-semibold text-navy">
-                    {lesson.quizPrompt}
-                  </p>
-                  <div className="mt-4 space-y-2">
-                    {(lesson.quizOptions ?? []).map((opt, i) => {
-                      const picked = quizChoice === i;
-                      const showCorrect = quizChoice !== null && i === lesson.quizAnswerIndex;
-                      const showWrong = picked && !quizCorrect;
-                      return (
-                        <button
-                          key={i}
-                          onClick={() => handleQuizPick(i)}
-                          className={`flex w-full items-center gap-3 rounded-md border px-4 py-3 text-left text-sm transition ${
-                            showCorrect
-                              ? "border-emerald-500 bg-emerald-50 text-emerald-800"
-                              : showWrong
-                                ? "border-rose-400 bg-rose-50 text-rose-700"
-                                : "border-border text-muted-foreground hover:border-navy/30"
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {lesson.resources.length > 0 && (
-                <div className="mt-8 border-t border-border pt-5">
-                  <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    Downloadable resources
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {lesson.resources.map((r) =>
-                      r.type === "Link" && r.url ? (
-                        <a
-                          key={r.name}
-                          href={r.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-navy hover:border-gold/60"
-                        >
-                          <ExternalLink className="size-3.5 text-gold" /> {r.name}
-                        </a>
-                      ) : (
-                        <button
-                          key={r.name}
-                          onClick={() =>
-                            toast(r.name, {
-                              description:
-                                "Prototype only — file downloads connect once storage is in place.",
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-navy hover:border-gold/60"
-                        >
-                          <FileText className="size-3.5 text-gold" /> {r.name}
-                        </button>
-                      ),
+                    {lesson.content_body && (
+                      <p className="mt-1 text-sm text-muted-foreground">{lesson.content_body}</p>
                     )}
                   </div>
+                  {lesson.media_url ? (
+                    <a href={lesson.media_url} target="_blank" rel="noopener noreferrer">
+                      <Button variant="outline">
+                        <ExternalLink className="size-4" /> Open file
+                      </Button>
+                    </a>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No file link added yet.</p>
+                  )}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Footer navigation */}
           <footer className="flex shrink-0 items-center justify-between border-t border-border bg-background px-4 py-3 sm:px-8">
             <Button
               variant="outline"
               disabled={!hasPrev}
-              onClick={() => onNavigate(activeIndex - 1)}
+              onClick={() => onNavigate(flat[activeIndex - 1].id)}
             >
               <ChevronLeft className="size-4" /> Previous
             </Button>
@@ -328,14 +213,13 @@ export function LearningPlayerModal({
               <Button
                 className="bg-navy text-navy-foreground hover:bg-navy/90"
                 disabled={!hasNext}
-                onClick={() => hasNext && onNavigate(activeIndex + 1)}
+                onClick={() => hasNext && onNavigate(flat[activeIndex + 1].id)}
               >
                 Next <ChevronRight className="size-4" />
               </Button>
             ) : (
               <Button
                 className="bg-navy text-navy-foreground hover:bg-navy/90"
-                disabled={lesson.type === "quiz" && !quizCorrect}
                 onClick={handleMarkComplete}
               >
                 <CheckCircle2 className="size-4" /> Mark complete{hasNext ? " & next" : ""}

@@ -19,9 +19,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Star, ThumbsUp, ThumbsDown } from "lucide-react";
-import type { SurveyQuestion } from "@/app/mock-data";
+import type { SurveyQuestion, SurveyAnswers } from "@/config/surveys";
 
-export type SurveyAnswers = Record<string, string | number | string[]>;
+export type { SurveyAnswers };
 
 export function SurveyModal({
   open,

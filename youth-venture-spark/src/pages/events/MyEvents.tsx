@@ -1,180 +1,243 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { EmptyHint, Pill, SectionTitle, Progress } from "@/components/shared";
+import { EmptyHint, Pill, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { useProgress } from "@/app/progress-context";
-import { COURSES, EVENTS, MENTORS } from "@/app/mock-data";
-import { ArrowLeft, Calendar, MapPin, Award, Video, GraduationCap, PlayCircle } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
+import {
+  useMyEventRegistrations,
+  useSubmitEventFeedback,
+  useMyEventFeedback,
+} from "@/hooks/useEvents";
+import { useIssueEventCertificate } from "@/hooks/useCertificates";
+import type { EventRegistration, EventRow } from "@/lib/rows";
+import { ArrowLeft, Calendar, MapPin, Award, Video, Star } from "lucide-react";
+
+function deliveryLocation(event: EventRow) {
+  if (event.delivery_mode === "virtual") return "Online";
+  if (event.delivery_mode === "hybrid") return "Online + in person";
+  return "In person";
+}
+
+function formatEventDate(startIso: string) {
+  return new Date(startIso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function FeedbackForm({ eventId }: { eventId: string }) {
+  const [rating, setRating] = useState(0);
+  const [text, setText] = useState("");
+  const submitFeedback = useSubmitEventFeedback();
+
+  const handleSubmit = () => {
+    if (rating < 1) {
+      toast.error("Please choose a rating before submitting.");
+      return;
+    }
+    submitFeedback.mutate(
+      { event_id: eventId, rating, feedback_text: text.trim() || undefined },
+      {
+        onSuccess: () =>
+          toast.success("Feedback submitted", { description: "Thanks for helping us improve." }),
+        onError: (err) => toast.error("Could not submit feedback", { description: err.message }),
+      },
+    );
+  };
+
+  return (
+    <div className="mt-4 rounded-lg border border-border/60 bg-surface/50 p-3">
+      <div className="text-xs font-semibold text-navy mb-2">Rate this event</div>
+      <div className="flex items-center gap-1 mb-2">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setRating(n)}
+            aria-label={`Rate ${n} out of 5`}
+            className="p-0.5"
+          >
+            <Star
+              className={`size-5 ${n <= rating ? "fill-gold text-gold" : "text-muted-foreground"}`}
+            />
+          </button>
+        ))}
+      </div>
+      <Textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Optional comments…"
+        rows={2}
+        className="mb-2 bg-white"
+      />
+      <Button
+        size="sm"
+        className="bg-navy text-navy-foreground hover:bg-navy/90"
+        onClick={handleSubmit}
+        disabled={submitFeedback.isPending}
+      >
+        {submitFeedback.isPending ? "Submitting…" : "Submit feedback"}
+      </Button>
+    </div>
+  );
+}
+
+function MyEventCard({
+  registration,
+  variant,
+}: {
+  registration: EventRegistration & { events: EventRow };
+  variant: "upcoming" | "past";
+}) {
+  const navigate = useNavigate();
+  const event = registration.events;
+  const { data: feedback, isLoading: feedbackLoading } = useMyEventFeedback(event.id);
+  const issueCert = useIssueEventCertificate();
+
+  const handleGetCertificate = () => {
+    issueCert.mutate(event.id, {
+      onSuccess: (cert) => {
+        toast.success("Certificate issued", { description: event.title });
+        navigate(`/certificates/${cert.id}`);
+      },
+      onError: (err) => toast.error("Could not issue certificate", { description: err.message }),
+    });
+  };
+
+  const isLive =
+    variant === "upcoming" &&
+    Date.now() >= new Date(event.start_time).getTime() &&
+    Date.now() < new Date(event.end_time).getTime();
+
+  return (
+    <div className="card-soft p-5">
+      <div className="flex items-center justify-between">
+        <Pill tone={variant === "past" ? "success" : "default"}>
+          {variant === "past" ? "Completed" : registration.attended ? "Attended" : "Registered"}
+        </Pill>
+        {isLive && <Pill tone="gold">Live now</Pill>}
+      </div>
+      <h3 className="mt-3 font-display text-lg font-semibold text-navy">{event.title}</h3>
+      <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <Calendar className="size-3.5" /> {formatEventDate(event.start_time)}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <MapPin className="size-3.5" /> {deliveryLocation(event)}
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {variant === "upcoming" && event.meeting_link && (
+          <a href={event.meeting_link} target="_blank" rel="noreferrer">
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-gold/60 text-navy hover:bg-gold/10"
+            >
+              <Video className="size-4 text-gold" /> Join
+            </Button>
+          </a>
+        )}
+        {variant === "upcoming" && (
+          <Link to="/dashboard/events">
+            <Button size="sm" variant="ghost">
+              Manage
+            </Button>
+          </Link>
+        )}
+        {variant === "past" && registration.attended && event.certificate_eligible && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-gold/60 text-navy hover:bg-gold/10"
+            onClick={handleGetCertificate}
+            disabled={issueCert.isPending}
+          >
+            <Award className="size-4 text-gold" />{" "}
+            {issueCert.isPending ? "Issuing…" : "Get certificate"}
+          </Button>
+        )}
+      </div>
+
+      {variant === "past" && !feedbackLoading && !feedback && <FeedbackForm eventId={event.id} />}
+      {variant === "past" && feedback && (
+        <div className="mt-3 text-xs text-muted-foreground">
+          You rated this event {feedback.rating}/5. Thanks for the feedback!
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardsSkeleton() {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {Array.from({ length: 2 }).map((_, i) => (
+        <div key={i} className="card-soft p-5 space-y-3">
+          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-8 w-32" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function MyEvents() {
-  const { data, getCourseProgress, getCertificatesFor } = useProgress();
+  const { data: registrations, isLoading } = useMyEventRegistrations();
 
-  const registered = EVENTS.filter((e) => data.events[e.id]?.registered);
-  const upcoming = registered.filter((e) => !data.events[e.id]?.feedbackSubmitted);
-  const completed = registered.filter((e) => data.events[e.id]?.feedbackSubmitted);
-  const myCourses = COURSES.filter((c) => data.courses[c.id]?.enrolled);
+  const all = registrations ?? [];
+  const now = Date.now();
+  const upcoming = all.filter((r) => new Date(r.events.end_time).getTime() >= now);
+  const past = all.filter((r) => new Date(r.events.end_time).getTime() < now);
 
   return (
     <AppShell
-      title="My Events & Courses"
-      subtitle="Everything you've registered for or enrolled in — upcoming, ongoing and completed."
+      title="My Events"
+      subtitle="Everything you've registered for — upcoming, ongoing and completed."
       actions={
-        <Link to="/events">
+        <Link to="/dashboard/events">
           <Button size="sm" variant="outline">
             <ArrowLeft className="size-4" /> All events
           </Button>
         </Link>
       }
     >
-      <SectionTitle
-        title="Registered courses"
-        subtitle="Jump back in or join the next live session."
-      />
-      {myCourses.length === 0 ? (
-        <EmptyHint>No enrolled courses yet. Browse the catalog to get started.</EmptyHint>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {myCourses.map((c) => {
-            const pct = getCourseProgress(c);
-            const facilitator = MENTORS.find((m) => m.id === c.facilitatorId);
-            const certificate = getCertificatesFor("Course", c.id)[0];
-            return (
-              <div key={c.id} className="card-soft p-5">
-                <div className="flex items-center justify-between">
-                  <Pill tone="gold">{c.category}</Pill>
-                  {certificate ? <Pill tone="success">Complete</Pill> : <Pill>{pct}% done</Pill>}
-                </div>
-                <h3 className="mt-3 font-display text-lg font-semibold text-navy">{c.title}</h3>
-                {facilitator && (
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    Facilitated by <b className="text-navy">{facilitator.name}</b>
-                  </div>
-                )}
-                <div className="mt-3">
-                  <Progress value={pct} tone="gold" />
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  {c.meetingLink && (
-                    <a href={c.meetingLink} target="_blank" rel="noreferrer">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-gold/60 text-navy hover:bg-gold/10"
-                      >
-                        <Video className="size-4 text-gold" /> Join session
-                      </Button>
-                    </a>
-                  )}
-                  {certificate ? (
-                    <Link to={`/certificates/${certificate.id}`}>
-                      <Button size="sm" variant="outline">
-                        <Award className="size-4" /> Certificate
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Link to={`/courses/${c.id}`}>
-                      <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
-                        <PlayCircle className="size-4" /> Continue learning
-                      </Button>
-                    </Link>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="mt-10">
+      <div>
         <SectionTitle
-          title="Upcoming events"
+          title="Upcoming & ongoing"
           subtitle="Registered or checked in, not yet complete."
         />
-        {upcoming.length === 0 ? (
+        {isLoading ? (
+          <CardsSkeleton />
+        ) : upcoming.length === 0 ? (
           <EmptyHint>No upcoming events. Browse the events catalog to register for one.</EmptyHint>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {upcoming.map((e) => {
-              const es = data.events[e.id];
-              const facilitator = MENTORS.find((m) => m.id === e.facilitatorId);
-              return (
-                <div key={e.id} className="card-soft p-5">
-                  <div className="flex items-center justify-between">
-                    <Pill tone="gold">{e.type}</Pill>
-                    <Pill tone={es?.attended ? "success" : "default"}>
-                      {es?.attended ? "Attended" : "Registered"}
-                    </Pill>
-                  </div>
-                  <h3 className="mt-3 font-display text-lg font-semibold text-navy">{e.name}</h3>
-                  <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="size-3.5" /> {e.date}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="size-3.5" /> {e.location}
-                    </span>
-                  </div>
-                  {facilitator && (
-                    <div className="mt-2 text-xs text-muted-foreground">
-                      Facilitated by <b className="text-navy">{facilitator.name}</b>
-                    </div>
-                  )}
-                  <div className="mt-4 flex items-center gap-2">
-                    {e.meetingLink && (
-                      <a href={e.meetingLink} target="_blank" rel="noreferrer">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gold/60 text-navy hover:bg-gold/10"
-                        >
-                          <Video className="size-4 text-gold" /> Join
-                        </Button>
-                      </a>
-                    )}
-                    <Link to="/events">
-                      <Button size="sm" variant="ghost">
-                        Manage
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
+            {upcoming.map((r) => (
+              <MyEventCard key={r.id} registration={r} variant="upcoming" />
+            ))}
           </div>
         )}
       </div>
 
       <div className="mt-10">
-        <SectionTitle title="Completed" subtitle="Feedback submitted — certificate on file." />
-        {completed.length === 0 ? (
+        <SectionTitle title="Past events" subtitle="Share feedback and claim your certificate." />
+        {isLoading ? (
+          <CardsSkeleton />
+        ) : past.length === 0 ? (
           <EmptyHint>Nothing completed yet.</EmptyHint>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {completed.map((e) => {
-              const certificate = getCertificatesFor("Bootcamp", e.id)[0];
-              return (
-                <div key={e.id} className="card-soft p-5">
-                  <Pill tone="success">Completed</Pill>
-                  <h3 className="mt-3 font-display text-lg font-semibold text-navy">{e.name}</h3>
-                  <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="size-3.5" /> {e.date}
-                    </span>
-                  </div>
-                  {certificate && (
-                    <Link to={`/certificates/${certificate.id}`}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="mt-4 border-gold/60 text-navy hover:bg-gold/10"
-                      >
-                        <Award className="size-4 text-gold" /> View certificate
-                      </Button>
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
+            {past.map((r) => (
+              <MyEventCard key={r.id} registration={r} variant="past" />
+            ))}
           </div>
         )}
       </div>

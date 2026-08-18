@@ -23,10 +23,13 @@ export function AboutPlatformSection() {
         {/* Right Side */}
         <div>
           <ScrollReveal direction="left" distance="60px">
-            <h2 className="font-display text-3xl font-bold tracking-tight text-navy md:text-5xl">What is YERH?</h2>
+            <h2 className="font-display text-3xl font-bold tracking-tight text-navy md:text-5xl">
+              What is YERH?
+            </h2>
             <p className="mt-6 text-lg text-muted-foreground leading-relaxed">
-              We empower young African entrepreneurs with world-class education, dedicated mentorship, and
-              real investment opportunities. We don't just teach entrepreneurship; we help build it in the real world.
+              We empower young African entrepreneurs with world-class education, dedicated
+              mentorship, and real investment opportunities. We don't just teach entrepreneurship;
+              we help build it in the real world.
             </p>
           </ScrollReveal>
 
@@ -38,7 +41,8 @@ export function AboutPlatformSection() {
                 </div>
                 <h3 className="font-display text-xl font-bold mb-4">Background</h3>
                 <p className="text-sm text-white/80 leading-relaxed">
-                  Bridging the gap between brilliant ideas and market-ready enterprises for millions of African youth.
+                  Bridging the gap between brilliant ideas and market-ready enterprises for millions
+                  of African youth.
                 </p>
               </div>
             </ScrollReveal>
@@ -50,7 +54,8 @@ export function AboutPlatformSection() {
                 </div>
                 <h3 className="font-display text-xl font-bold mb-4">Mission Statement</h3>
                 <p className="text-sm text-white/80 leading-relaxed">
-                  To democratize access to world-class entrepreneurial education, transforming potential into investable ventures.
+                  To democratize access to world-class entrepreneurial education, transforming
+                  potential into investable ventures.
                 </p>
               </div>
             </ScrollReveal>

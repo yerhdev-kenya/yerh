@@ -1,10 +1,15 @@
 import { Link } from "react-router-dom";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { PremiumCard } from "@/components/shared/PremiumCard";
-import { COURSES } from "@/app/mock-data";
-import { Users, ArrowRight } from "lucide-react";
+import { useCourses } from "@/hooks/useCourses";
+import { BookOpen, ArrowRight } from "lucide-react";
 
 export function FeaturedCoursesSection() {
+  const { data: courses = [], isLoading } = useCourses();
+  const featured = courses.slice(0, 4);
+
+  if (!isLoading && featured.length === 0) return null;
+
   return (
     <ScrollReveal>
       <section id="courses" className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
@@ -15,34 +20,41 @@ export function FeaturedCoursesSection() {
                 Learn the mechanics of business.
               </h2>
             </div>
-            <Link to="/courses" className="group flex items-center gap-1 text-sm font-medium text-navy hover:text-gold transition-colors">
+            <Link
+              to="/courses/catalog"
+              className="group flex items-center gap-1 text-sm font-medium text-navy hover:text-gold transition-colors"
+            >
               View all courses
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {COURSES.slice(0, 4).map((c) => (
-              <PremiumCard key={c.id} className="p-0 flex flex-col">
-                <div className="aspect-[4/3] bg-gradient-to-br from-navy to-navy/80 p-5 text-white flex flex-col justify-end">
-                  <span className="inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-wider bg-white/20 rounded-md backdrop-blur-sm w-fit mb-auto">
-                    {c.level}
-                  </span>
-                  <h3 className="font-display font-semibold text-lg leading-tight mt-4">{c.title}</h3>
-                  <p className="text-xs text-white/70 mt-1">Instructor: {c.instructor}</p>
-                </div>
-                <div className="p-5 flex flex-col flex-1">
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{c.description}</p>
-                  <div className="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs font-medium">
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <Users className="size-3.5" />
-                      {c.enrolled.toLocaleString()}
+            {isLoading &&
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-muted/40" />
+              ))}
+            {!isLoading &&
+              featured.map((c) => (
+                <Link key={c.id} to={`/courses/${c.id}`}>
+                  <PremiumCard className="p-0 flex h-full flex-col">
+                    <div className="aspect-[4/3] bg-gradient-to-br from-navy to-navy/80 p-5 text-white flex flex-col justify-end">
+                      <BookOpen className="size-5 text-gold/80 mb-auto" />
+                      <h3 className="font-display font-semibold text-lg leading-tight mt-4">
+                        {c.title}
+                      </h3>
+                      <p className="text-xs text-white/70 mt-1">
+                        {c.module_count} modules · {c.lesson_count} lessons
+                      </p>
                     </div>
-                    <div className="text-navy">{c.duration}</div>
-                  </div>
-                </div>
-              </PremiumCard>
-            ))}
+                    <div className="p-5 flex flex-col flex-1">
+                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
+                        {c.description}
+                      </p>
+                    </div>
+                  </PremiumCard>
+                </Link>
+              ))}
           </div>
         </ScrollReveal>
       </section>

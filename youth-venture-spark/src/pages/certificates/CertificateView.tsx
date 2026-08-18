@@ -1,26 +1,42 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { CertificateCard } from "@/components/yerh/CertificateCard";
 import { EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { useProgress } from "@/app/progress-context";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMyCertificatesWithDetails } from "@/hooks/useCertificates";
 import { downloadCertificatePdf } from "@/lib/certificate-pdf";
 import { ArrowLeft, Download, Link2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
 
 export default function CertificateView() {
   const { id } = useParams();
-  const { allCertificates } = useProgress();
-  const certificate = allCertificates.find((c) => c.id === id);
-  const verifyUrl = `yerh.kcau.ac.ke/verify/${id}`;
+  const { data: certificates = [], isLoading } = useMyCertificatesWithDetails();
+  const certificate = certificates.find((c) => c.id === id);
+  const verifyUrl = certificate
+    ? `${window.location.origin}/verify/${certificate.certificate_number}`
+    : "";
   const [downloading, setDownloading] = useState(false);
 
   const handleDownload = async () => {
     if (!certificate) return;
     setDownloading(true);
     try {
-      await downloadCertificatePdf(certificate, verifyUrl);
+      await downloadCertificatePdf({
+        certificateNumber: certificate.certificate_number,
+        certificateType: certificate.certificate_type,
+        recipientName: certificate.recipientName,
+        credentialTitle: certificate.credentialTitle,
+        issuedAt: certificate.issued_at,
+        signatoryName: certificate.template?.signatory_name ?? "YERH Programme Lead",
+        signatoryTitle:
+          certificate.template?.signatory_title ?? "Youth Entrepreneurship Resource Hub",
+        footerText:
+          certificate.template?.footer_text ??
+          "Issued by the Youth Entrepreneurship Resource Hub, KCA University.",
+        verifyUrl,
+      });
       toast.success("Certificate downloaded", {
         description: "A clean PDF file was saved, with a scannable QR code.",
       });
@@ -33,12 +49,20 @@ export default function CertificateView() {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(`https://${verifyUrl}`);
+      await navigator.clipboard.writeText(verifyUrl);
       toast.success("Verification link copied");
     } catch {
-      toast("Verification link: https://" + verifyUrl);
+      toast(`Verification link: ${verifyUrl}`);
     }
   };
+
+  if (isLoading) {
+    return (
+      <AppShell title="Certificate">
+        <Skeleton className="mx-auto h-96 max-w-3xl rounded-xl" />
+      </AppShell>
+    );
+  }
 
   if (!certificate) {
     return (
@@ -60,7 +84,7 @@ export default function CertificateView() {
   return (
     <AppShell
       title="Certificate"
-      subtitle={certificate.refTitle}
+      subtitle={certificate.credentialTitle}
       actions={
         <Link to="/certificates">
           <Button size="sm" variant="outline">
@@ -70,7 +94,22 @@ export default function CertificateView() {
       }
     >
       <div className="mx-auto max-w-3xl">
-        <CertificateCard certificate={certificate} verifyUrl={verifyUrl} />
+        <CertificateCard
+          certificate={{
+            certificateNumber: certificate.certificate_number,
+            certificateType: certificate.certificate_type,
+            recipientName: certificate.recipientName,
+            credentialTitle: certificate.credentialTitle,
+            issuedAt: certificate.issued_at,
+            signatoryName: certificate.template?.signatory_name ?? "YERH Programme Lead",
+            signatoryTitle:
+              certificate.template?.signatory_title ?? "Youth Entrepreneurship Resource Hub",
+            footerText:
+              certificate.template?.footer_text ??
+              "Issued by the Youth Entrepreneurship Resource Hub, KCA University.",
+            verifyUrl,
+          }}
+        />
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 print:hidden">
           <Button
@@ -83,7 +122,7 @@ export default function CertificateView() {
           <Button onClick={handleCopyLink} variant="outline">
             <Link2 className="size-4" /> Copy verification link
           </Button>
-          <Link to={`/verify/${certificate.id}`}>
+          <Link to={`/verify/${certificate.certificate_number}`}>
             <Button variant="ghost">
               <ShieldCheck className="size-4" /> Preview public verification page
             </Button>

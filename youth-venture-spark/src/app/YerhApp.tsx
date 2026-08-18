@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/app/auth-context";
-import { ProgressProvider } from "@/app/progress-context";
 import { AccessibilityProvider } from "@/app/AccessibilityContext";
 import { AccessibilityWidget } from "@/components/layout/AccessibilityWidget";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
+import { ScrollRevealProvider } from "@/components/shared/ScrollRevealProvider";
 
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
@@ -44,13 +46,50 @@ import AdminEvents from "@/pages/admin/AdminEvents";
 import EventAttendance from "@/pages/admin/EventAttendance";
 import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
+import AdminApprovals from "@/pages/admin/AdminApprovals";
+import AdminMentorship from "@/pages/admin/AdminMentorship";
+import AdminComplementors from "@/pages/admin/AdminComplementors";
+import AdminModeration from "@/pages/admin/AdminModeration";
+import AdminResourcesCms from "@/pages/admin/AdminResourcesCms";
+import AdminAuditLog from "@/pages/admin/AdminAuditLog";
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicCourseCatalog from "@/pages/PublicCourseCatalog";
 import PublicOpportunities from "@/pages/PublicOpportunities";
 import Blog from "@/pages/Blog";
+import BlogPostDetail from "@/pages/BlogPostDetail";
 import Newsletter from "@/pages/Newsletter";
+import Community from "@/pages/Community";
+import EducationHub from "@/pages/EducationHub";
+import Help from "@/pages/Help";
+import Inbox from "@/pages/Inbox";
+import Profile from "@/pages/Profile";
+import ApplyOverview from "@/pages/apply/ApplyOverview";
+import ApplyInfo from "@/pages/apply/ApplyInfo";
+import ApplyForm from "@/pages/apply/ApplyForm";
+import AdminBlogCms from "@/pages/admin/AdminBlogCms";
 import NotFound from "@/pages/NotFound";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+const ADMIN_PORTAL_ROLES = ["platform_admin", "content_manager"] as const;
+
+/** Roles that have a dashboard — guests must apply and be approved first. */
+const DASHBOARD_ROLES = [
+  "youth_entrepreneur",
+  "mentor",
+  "complementor",
+  "content_manager",
+  "platform_admin",
+] as const;
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -60,18 +99,10 @@ function ScrollToTop() {
   return null;
 }
 
-function LocalStorageCleaner() {
-  useEffect(() => {
-    localStorage.removeItem("yerh_cms_data");
-  }, []);
-  return null;
-}
-
 function AppRoutes() {
   return (
     <>
       <ScrollToTop />
-      <LocalStorageCleaner />
       <ScrollToTopButton />
       <AccessibilityWidget />
       <Routes>
@@ -85,39 +116,197 @@ function AppRoutes() {
         <Route path="/courses/catalog" element={<PublicCourseCatalog />} />
         <Route path="/hub-opportunities" element={<PublicOpportunities />} />
         <Route path="/blog" element={<Blog />} />
+        <Route path="/blog/:slug" element={<BlogPostDetail />} />
         <Route path="/newsletter" element={<Newsletter />} />
         <Route path="/accelerators" element={<Accelerators />} />
         <Route path="/pre-accelerator" element={<PreAccelerator />} />
+        <Route path="/community" element={<Community />} />
+        <Route path="/education" element={<EducationHub />} />
+        <Route path="/help" element={<Help />} />
 
-        <Route path="/dashboard" element={<EntrepreneurDashboard />} />
-        <Route path="/mentor" element={<MentorDashboard />} />
-        <Route path="/complementor" element={<ComplementorDashboard />} />
-        
+        {/* Applying for a role — reachable by guests, who have no dashboard yet. */}
+        <Route path="/apply" element={<ApplyOverview />} />
+        <Route path="/apply/:type" element={<ApplyInfo />} />
+        <Route
+          path="/apply/:type/form"
+          element={
+            <ProtectedRoute requiresDashboard={false}>
+              <ApplyForm />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
+              <EntrepreneurDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/inbox"
+          element={
+            <ProtectedRoute>
+              <Inbox />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute requiresDashboard={false}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/mentor"
+          element={
+            <ProtectedRoute roles={["mentor"]}>
+              <MentorDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/complementor"
+          element={
+            <ProtectedRoute roles={["complementor"]}>
+              <ComplementorDashboard />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/admin" element={<Navigate to="/admin/analytics" replace />} />
-        <Route path="/admin/analytics" element={<AdminAnalytics />} />
-        <Route path="/admin/users" element={<AdminUsers />} />
-        <Route path="/admin/courses" element={<AdminCourses />} />
-        <Route path="/admin/marketplace" element={<AdminMarketplace />} />
-        <Route path="/admin/events" element={<AdminEvents />} />
-        <Route path="/admin/events/:id/attendance" element={<EventAttendance />} />
-        <Route path="/admin/reports" element={<Reports />} />
+        <Route
+          path="/admin/analytics"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="me:dashboard_view">
+              <AdminAnalytics />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/approvals"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:access_admin_portal">
+              <AdminApprovals />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="user:read">
+              <AdminUsers />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/courses"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="lms:course_manage">
+              <AdminCourses />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/marketplace"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="mkt:listing_moderate">
+              <AdminMarketplace />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/events"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="evt:event_manage">
+              <AdminEvents />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/events/:id/attendance"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="evt:attendance_track">
+              <EventAttendance />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/mentorship"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="inc:program_manage">
+              <AdminMentorship />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/complementors"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:access_admin_portal">
+              <AdminComplementors />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/moderation"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="net:content_moderate">
+              <AdminModeration />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/blog"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+              <AdminBlogCms />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/resources"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="res:library_manage">
+              <AdminResourcesCms />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/reports"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="me:report_export">
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/audit-log"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:view_audit_logs">
+              <AdminAuditLog />
+            </ProtectedRoute>
+          }
+        />
 
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
-        
+
         <Route path="/courses" element={<Courses />} />
         <Route path="/courses/:id" element={<CourseDetail />} />
         <Route path="/courses/:id/quiz" element={<CourseQuiz />} />
-        
+
         <Route path="/mentorship" element={<Mentorship />} />
         <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/marketplace/:id" element={<ProductDetail />} />
         <Route path="/marketplace/venture/:id" element={<VentureProfile />} />
-        
+
         <Route path="/events" element={<PublicEvents />} />
         <Route path="/dashboard/events" element={<Events />} />
         <Route path="/events/mine" element={<MyEvents />} />
-        
+
         <Route path="/network" element={<Network />} />
         <Route path="/opportunities" element={<OpportunitiesDirectory />} />
         <Route path="/venture-discovery" element={<VentureDiscovery />} />
@@ -125,7 +314,7 @@ function AppRoutes() {
         <Route path="/certificates" element={<MyCertificates />} />
         <Route path="/certificates/:id" element={<CertificateView />} />
         <Route path="/verify/:id" element={<VerifyCertificate />} />
-        
+
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>
@@ -143,17 +332,19 @@ export function YerhApp() {
     );
   }
   return (
-    <AccessibilityProvider>
-      <AuthProvider>
-        <ProgressProvider>
+    <QueryClientProvider client={queryClient}>
+      <AccessibilityProvider>
+        <AuthProvider>
           <TooltipProvider>
             <Toaster richColors position="top-right" />
             <BrowserRouter>
+              <ScrollRevealProvider />
               <AppRoutes />
             </BrowserRouter>
           </TooltipProvider>
-        </ProgressProvider>
-      </AuthProvider>
-    </AccessibilityProvider>
+        </AuthProvider>
+      </AccessibilityProvider>
+    </QueryClientProvider>
   );
 }
+
