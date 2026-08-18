@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { 
   Settings, X, Sun, Link, Type, 
   MoveHorizontal, PauseCircle, Image, MessageSquare, 
@@ -8,7 +8,25 @@ import { useAccessibility } from "@/app/AccessibilityContext";
 
 export function AccessibilityWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isAutoHidden, setIsAutoHidden] = useState(false);
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
   const { state, toggleFeature, resetAll } = useAccessibility();
+
+  const resetHideTimer = () => {
+    setIsAutoHidden(false);
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    hideTimeoutRef.current = setTimeout(() => {
+      if (!isOpen) setIsAutoHidden(true);
+    }, 4000);
+  };
+
+  useEffect(() => {
+    resetHideTimer();
+    return () => {
+      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    };
+  }, [isOpen]);
 
   const features = [
     { id: "highContrast", label: "Contrast +", icon: Sun },
@@ -29,11 +47,17 @@ export function AccessibilityWidget() {
     <>
       {/* Floating Action Button */}
       <button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 left-6 z-[9999] size-14 bg-navy text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 transition-transform border-2 border-white/20"
+        onClick={() => { setIsOpen(true); resetHideTimer(); }}
+        onMouseEnter={resetHideTimer}
+        onFocus={resetHideTimer}
+        className={`fixed bottom-24 z-[9999] size-14 bg-navy text-white rounded-r-full lg:rounded-full flex items-center justify-center shadow-xl border-2 border-white/20 transition-all duration-500 ease-in-out ${
+          isAutoHidden 
+            ? "left-0 -translate-x-[60%] opacity-60 hover:opacity-100 hover:translate-x-0" 
+            : "left-6 lg:left-6 hover:scale-110 opacity-100"
+        }`}
         aria-label="Open accessibility menu"
       >
-        <Settings size={28} />
+        <Settings size={28} className={isAutoHidden ? "ml-4 lg:ml-0" : ""} />
       </button>
 
       {/* Widget Modal */}
