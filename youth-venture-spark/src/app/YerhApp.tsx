@@ -320,14 +320,6 @@ function AppRoutes() {
   );
 }
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
-  return null;
-}
-
 export function YerhApp() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -345,7 +337,6 @@ export function YerhApp() {
           <TooltipProvider>
             <Toaster richColors position="top-right" />
             <BrowserRouter>
-              <ScrollToTop />
               <ScrollRevealProvider />
               <AppRoutes />
             </BrowserRouter>
