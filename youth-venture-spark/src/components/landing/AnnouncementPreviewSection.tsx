@@ -18,21 +18,21 @@ export function AnnouncementPreviewSection() {
   if (isLoading || announcements.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden bg-navy py-8 text-white border-y border-border/10">
+    <section className="relative overflow-hidden bg-navy py-4 text-white border-y border-border/10">
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-navy/80 mix-blend-multiply" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
       </div>
       
       <div className="relative mx-auto max-w-7xl px-4 lg:px-8 z-10">
-        <div className="flex items-center justify-center mb-8">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-white md:text-3xl text-center">
-            <span className="text-gold">Announcements</span>
+        <div className="mb-4">
+          <h2 className="font-display text-xl font-bold tracking-tight text-white md:text-2xl text-left">
+            Latest <span className="text-gold">Announcements</span>
           </h2>
         </div>
 
         {/* 3D Carousel Container */}
-        <div className="relative h-[160px] md:h-[180px] w-full max-w-5xl mx-auto">
+        <div className="relative h-[90px] md:h-[110px] w-full max-w-5xl mx-auto">
           {announcements.map((announcement, idx) => {
             // Calculate relative offset based on active index
             let offset = idx - activeIndex;
@@ -90,17 +90,17 @@ export function AnnouncementPreviewSection() {
                 <div 
                   className={`flex flex-col items-center text-center`}
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <Megaphone className="size-5 text-gold shrink-0" />
-                    <h4 className="font-bold text-lg md:text-xl text-white line-clamp-1 leading-tight">{announcement.title}</h4>
+                  <div className="flex items-center justify-center gap-2 mb-1 w-full">
+                    <Megaphone className="size-4 text-gold shrink-0" />
+                    <h4 className="font-bold text-base md:text-lg text-white line-clamp-1 leading-tight">{announcement.title}</h4>
                   </div>
-                  <p className="text-white/80 text-sm md:text-base leading-relaxed overflow-hidden max-w-xl mx-auto">
-                    <span className="line-clamp-2 md:line-clamp-3">{announcement.body}</span>
+                  <p className="text-white/80 text-xs md:text-sm leading-relaxed overflow-hidden max-w-xl mx-auto">
+                    <span className="line-clamp-2">{announcement.body}</span>
                   </p>
                   
                   {isActive && (
-                    <div className="mt-3 animate-in fade-in duration-500">
-                      <Link to="/blog" className="text-gold/80 hover:text-gold text-xs font-bold hover:underline flex items-center justify-center gap-1 transition-colors">
+                    <div className="mt-1 animate-in fade-in duration-500">
+                      <Link to="/blog" className="text-gold/80 hover:text-gold text-[10px] font-bold hover:underline flex items-center justify-center gap-1 transition-colors">
                         Read full update <ArrowRight className="size-3" />
                       </Link>
                     </div>
