@@ -9,6 +9,7 @@ import {
   adminNav,
   type NavItem,
 } from "@/components/layout/nav-config";
+import { ROLE_LABEL } from "@/config/roles";
 
 interface AppSidebarProps {
   open: boolean;
@@ -21,18 +22,6 @@ interface AppSidebarProps {
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 }
-
-const ROLE_LABEL: Record<DbRoleName, string> = {
-  guest_public: "Guest",
-  youth_entrepreneur: "Youth Entrepreneur",
-  mentor: "Mentor",
-  incubation_participant: "Incubation Participant",
-  complementor: "Complementor",
-  trainer_facilitator: "Trainer / Facilitator",
-  moderator: "Moderator",
-  me_officer: "M&E Officer",
-  platform_admin: "Platform Admin",
-};
 
 function getNav(role: DbRoleName, canAccessAdminPortal: boolean): NavItem[] {
   if (canAccessAdminPortal) return adminNav;

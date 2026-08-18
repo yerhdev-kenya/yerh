@@ -15,6 +15,10 @@ import {
   LayoutTemplate,
   ScrollText,
   Sprout,
+  Inbox,
+  UserCircle,
+  Newspaper,
+  MessagesSquare,
 } from "lucide-react";
 
 export interface NavItem {
@@ -27,6 +31,7 @@ export interface NavItem {
 
 export const entrepreneurNav: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/projects", label: "My Venture", icon: FolderKanban },
   { to: "/courses", label: "Courses", icon: GraduationCap },
   { to: "/mentorship", label: "Mentorship", icon: Users },
@@ -34,31 +39,37 @@ export const entrepreneurNav: NavItem[] = [
   { to: "/dashboard/events", label: "Bootcamps & Events", icon: CalendarDays },
   { to: "/events/mine", label: "My Events", icon: CalendarCheck },
   { to: "/network", label: "Network", icon: NetIcon },
+  { to: "/community", label: "Community", icon: MessagesSquare },
   { to: "/opportunities", label: "Opportunities", icon: Sprout },
   { to: "/resources", label: "Resources", icon: BookOpen },
   { to: "/certificates", label: "Certificates", icon: Award },
+  { to: "/profile", label: "My Profile", icon: UserCircle },
 ];
 
 export const mentorNav: NavItem[] = [
   { to: "/mentor", label: "Mentor Hub", icon: LayoutDashboard },
+  { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/mentorship", label: "Directory", icon: Users },
   { to: "/network", label: "Network", icon: NetIcon },
+  { to: "/community", label: "Community", icon: MessagesSquare },
   { to: "/resources", label: "Resources", icon: BookOpen },
+  { to: "/profile", label: "My Profile", icon: UserCircle },
 ];
 
 export const complementorNav: NavItem[] = [
   { to: "/complementor", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/venture-discovery", label: "Discover Ventures", icon: NetIcon },
+  { to: "/inbox", label: "Inbox", icon: Inbox },
+  { to: "/venture-discovery", label: "Discover Ventures", icon: Sprout },
   { to: "/opportunities", label: "Opportunities", icon: ShoppingBag },
   { to: "/network", label: "Network", icon: NetIcon },
+  { to: "/community", label: "Community", icon: MessagesSquare },
+  { to: "/profile", label: "My Profile", icon: UserCircle },
 ];
 
-// Admin portal — shared by platform_admin, moderator, me_officer and
-// trainer_facilitator. Each item's `permission` gates visibility so a
-// moderator sees Moderation but not Users, a trainer sees Courses but not
-// Reports, and platform_admin (which bypasses every permission check) sees
-// everything. This is the fix for the "nine roles collapse into one admin
-// bucket" gap raised in the implementation audit.
+// Admin portal — shared by platform_admin and content_manager. Each item's
+// `permission` gates visibility, so a content_manager sees Courses, Blog,
+// Moderation and Resources but not Users or Audit Log, while platform_admin
+// (which bypasses every permission check) sees everything.
 export const adminNav: NavItem[] = [
   {
     to: "/admin/analytics",
@@ -66,6 +77,7 @@ export const adminNav: NavItem[] = [
     icon: LayoutDashboard,
     permission: "me:dashboard_view",
   },
+  { to: "/inbox", label: "Inbox", icon: Inbox },
   {
     to: "/admin/approvals",
     label: "Approvals",
@@ -94,6 +106,7 @@ export const adminNav: NavItem[] = [
     permission: "sys:access_admin_portal",
   },
   { to: "/admin/moderation", label: "Moderation", icon: Flag, permission: "net:content_moderate" },
+  { to: "/admin/blog", label: "Blog & News", icon: Newspaper, permission: "cms:manage" },
   {
     to: "/admin/resources",
     label: "Resources & CMS",
@@ -107,4 +120,5 @@ export const adminNav: NavItem[] = [
     icon: ScrollText,
     permission: "sys:view_audit_logs",
   },
+  { to: "/profile", label: "My Profile", icon: UserCircle },
 ];

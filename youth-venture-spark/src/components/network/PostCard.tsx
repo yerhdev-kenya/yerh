@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Heart, MessageSquare, Share2, MoreHorizontal, Flag } from "lucide-react";
+import { Heart, MoreHorizontal, Flag, CornerUpLeft } from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -17,11 +17,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { DynamicActionButton } from "@/components/shared";
-import { useReportContent } from "@/hooks/useNetworking";
-import type { ForumPost, Profile } from "@/lib/rows";
+import { DynamicActionButton, ShareButton } from "@/components/shared";
+import { useReportContent, type ForumPostWithAuthor } from "@/hooks/useNetworking";
 
-export type ForumPostWithAuthor = ForumPost & { profiles: Profile };
+export type { ForumPostWithAuthor };
 
 function timeAgo(iso: string): string {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -37,7 +36,13 @@ function timeAgo(iso: string): string {
     .toUpperCase();
 }
 
-export function PostCard({ post }: { post: ForumPostWithAuthor }) {
+interface PostCardProps {
+  post: ForumPostWithAuthor;
+  /** Wired by the feed to focus the composer with a "replying to" chip. */
+  onReply?: (post: ForumPostWithAuthor) => void;
+}
+
+export function PostCard({ post, onReply }: PostCardProps) {
   const [isLiked, setIsLiked] = useState(false);
   const [likes, setLikes] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
@@ -117,9 +122,23 @@ export function PostCard({ post }: { post: ForumPostWithAuthor }) {
         </DropdownMenu>
       </div>
 
+      {/* Quoted parent — WhatsApp-style reply context */}
+      {post.parent && (
+        <div className="px-4 pb-3">
+          <div className="rounded-lg border-l-4 border-gold bg-surface/70 px-3 py-2">
+            <p className="text-xs font-bold text-navy">
+              {post.parent.profiles?.full_name ?? "YERH member"}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">
+              {post.parent.content}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Post Text Body */}
       <div className="px-4 pb-3">
-        <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
+        <p className="text-sm text-navy leading-relaxed whitespace-pre-wrap">
           {post.content}
         </p>
       </div>
@@ -157,19 +176,23 @@ export function PostCard({ post }: { post: ForumPostWithAuthor }) {
             <span>{likes}</span>
           </button>
 
-          <span
-            className="flex items-center gap-2 text-sm font-medium text-muted-foreground/60 cursor-default"
-            title="Comments aren't available yet"
-          >
-            <MessageSquare className="w-5 h-5" />
-            <span>0</span>
-          </span>
+          {onReply && (
+            <button
+              onClick={() => onReply(post)}
+              className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-navy transition-colors"
+            >
+              <CornerUpLeft className="w-5 h-5" />
+              <span className="hidden sm:inline">Reply</span>
+            </button>
+          )}
         </div>
 
-        <button className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-navy transition-colors">
-          <Share2 className="w-5 h-5" />
-          <span className="hidden sm:inline">Share</span>
-        </button>
+        <ShareButton
+          url={`/network?post=${post.id}`}
+          title={`${author?.full_name ?? "A YERH member"} on the YERH Network`}
+          text={post.content.slice(0, 160)}
+          label="Share"
+        />
       </div>
 
       {/* Report Dialog */}

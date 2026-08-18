@@ -56,7 +56,17 @@ import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicCourseCatalog from "@/pages/PublicCourseCatalog";
 import PublicOpportunities from "@/pages/PublicOpportunities";
 import Blog from "@/pages/Blog";
+import BlogPostDetail from "@/pages/BlogPostDetail";
 import Newsletter from "@/pages/Newsletter";
+import Community from "@/pages/Community";
+import EducationHub from "@/pages/EducationHub";
+import Help from "@/pages/Help";
+import Inbox from "@/pages/Inbox";
+import Profile from "@/pages/Profile";
+import ApplyOverview from "@/pages/apply/ApplyOverview";
+import ApplyInfo from "@/pages/apply/ApplyInfo";
+import ApplyForm from "@/pages/apply/ApplyForm";
+import AdminBlogCms from "@/pages/admin/AdminBlogCms";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -69,11 +79,15 @@ const queryClient = new QueryClient({
   },
 });
 
-const ADMIN_PORTAL_ROLES = [
+const ADMIN_PORTAL_ROLES = ["platform_admin", "content_manager"] as const;
+
+/** Roles that have a dashboard — guests must apply and be approved first. */
+const DASHBOARD_ROLES = [
+  "youth_entrepreneur",
+  "mentor",
+  "complementor",
+  "content_manager",
   "platform_admin",
-  "moderator",
-  "me_officer",
-  "trainer_facilitator",
 ] as const;
 
 function ScrollToTop() {
@@ -101,11 +115,50 @@ function AppRoutes() {
         <Route path="/courses/catalog" element={<PublicCourseCatalog />} />
         <Route path="/hub-opportunities" element={<PublicOpportunities />} />
         <Route path="/blog" element={<Blog />} />
+        <Route path="/blog/:slug" element={<BlogPostDetail />} />
         <Route path="/newsletter" element={<Newsletter />} />
         <Route path="/accelerators" element={<Accelerators />} />
         <Route path="/pre-accelerator" element={<PreAccelerator />} />
+        <Route path="/community" element={<Community />} />
+        <Route path="/education" element={<EducationHub />} />
+        <Route path="/help" element={<Help />} />
 
-        <Route path="/dashboard" element={<EntrepreneurDashboard />} />
+        {/* Applying for a role — reachable by guests, who have no dashboard yet. */}
+        <Route path="/apply" element={<ApplyOverview />} />
+        <Route path="/apply/:type" element={<ApplyInfo />} />
+        <Route
+          path="/apply/:type/form"
+          element={
+            <ProtectedRoute requiresDashboard={false}>
+              <ApplyForm />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
+              <EntrepreneurDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/inbox"
+          element={
+            <ProtectedRoute>
+              <Inbox />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute requiresDashboard={false}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/mentor"
           element={
@@ -205,6 +258,14 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/admin/blog"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+              <AdminBlogCms />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/resources"
           element={
             <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="res:library_manage">
@@ -259,6 +320,14 @@ function AppRoutes() {
   );
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export function YerhApp() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -276,6 +345,8 @@ export function YerhApp() {
           <TooltipProvider>
             <Toaster richColors position="top-right" />
             <BrowserRouter>
+              <ScrollToTop />
+              <ScrollRevealProvider />
               <AppRoutes />
             </BrowserRouter>
           </TooltipProvider>
@@ -284,3 +355,4 @@ export function YerhApp() {
     </QueryClientProvider>
   );
 }
+

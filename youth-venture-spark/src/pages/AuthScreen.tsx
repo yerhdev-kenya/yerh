@@ -1,30 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
-import { useAuth, type DbRoleName } from "@/app/auth-context";
-import { Home } from "lucide-react";
+import { useAuth } from "@/app/auth-context";
+import { ROLE_HOME } from "@/config/roles";
+import { mapAuthError, type MappedAuthError } from "@/lib/auth-errors";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { RegisterForm, type RegisterFormData } from "@/components/auth/RegisterForm";
 import { AuthSideNav } from "@/components/auth/AuthSideNav";
-import { AuthQuickNav } from "@/components/auth/AuthQuickNav";
+import { AuthQuickNav, AuthMobileNav } from "@/components/auth/AuthQuickNav";
 import { Logo } from "@/components/yerh/Logo";
-import { BookOpen, Briefcase } from "lucide-react";
-
-const ROLE_HOME: Record<DbRoleName, string> = {
-  guest_public: "/dashboard",
-  youth_entrepreneur: "/dashboard",
-  incubation_participant: "/dashboard",
-  mentor: "/mentor",
-  complementor: "/complementor",
-  trainer_facilitator: "/admin/courses",
-  moderator: "/admin/moderation",
-  me_officer: "/admin/analytics",
-  platform_admin: "/admin/analytics",
-};
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Something went wrong. Please try again.";
-}
 
 export default function AuthScreen() {
   const location = useLocation();
@@ -32,14 +16,29 @@ export default function AuthScreen() {
   const { signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState<MappedAuthError | null>(null);
+  const [registerError, setRegisterError] = useState<MappedAuthError | null>(null);
+
+  function reportError(err: unknown, set: (e: MappedAuthError) => void) {
+    const mapped = mapAuthError(err);
+    // Inline is the primary signal; the toast stays as a secondary cue.
+    set(mapped);
+    toast.error(mapped.message);
+  }
 
   async function handleSignIn(email: string, password: string) {
     setSubmitting(true);
+    setLoginError(null);
     try {
       const user = await signInWithPassword(email, password);
-      navigate(user.profile.onboarded ? ROLE_HOME[user.role] : "/onboarding");
+      if (!user.profile.onboarded) {
+        navigate("/onboarding");
+        return;
+      }
+      // Guests have no dashboard — ROLE_HOME.guest_public sends them to /apply.
+      navigate(user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public);
     } catch (err) {
-      toast.error(errorMessage(err));
+      reportError(err, setLoginError);
     } finally {
       setSubmitting(false);
     }
@@ -47,6 +46,7 @@ export default function AuthScreen() {
 
   async function handleSignUp(data: RegisterFormData) {
     setSubmitting(true);
+    setRegisterError(null);
     try {
       const user = await signUpWithPassword(data.email, data.password, data.name || "YERH Member");
       if (!user) {
@@ -67,42 +67,34 @@ export default function AuthScreen() {
       });
       navigate("/onboarding");
     } catch (err) {
-      toast.error(errorMessage(err));
+      reportError(err, setRegisterError);
     } finally {
       setSubmitting(false);
     }
   }
 
   function handleGoogle() {
-    signInWithGoogle().catch((err) => toast.error(errorMessage(err)));
+    signInWithGoogle().catch((err) => {
+      reportError(err, isLogin ? setLoginError : setRegisterError);
+    });
   }
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-4 lg:p-8 font-sans overflow-hidden">
-      <div className="w-full max-w-[400px] sm:max-w-[500px] mb-6 flex items-center justify-between z-50 lg:hidden px-2">
-        <Link to="/" className="text-navy hover:scale-105 transition-transform">
-          <Logo size={40} withWordmark={true} />
-        </Link>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/courses/catalog"
-            className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"
-          >
-            <BookOpen className="size-5" />
-          </Link>
-          <Link
-            to="/hub-opportunities"
-            className="p-2 bg-white/50 rounded-full text-muted-foreground hover:text-navy shadow-sm"
-          >
-            <Briefcase className="size-5" />
+    <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-3 lg:p-4 font-sans">
+      {/* Mobile header: brand + full nav breadth in a scrollable chip strip */}
+      <div className="w-full max-w-[520px] mb-3 z-50 lg:hidden">
+        <div className="flex items-center justify-between px-1 mb-2">
+          <Link to="/" className="text-navy hover:scale-105 transition-transform">
+            <Logo size={36} withWordmark={true} />
           </Link>
         </div>
+        <AuthMobileNav />
       </div>
 
       <div className="flex w-full max-w-6xl gap-3 xl:gap-6 items-center justify-center">
         <AuthQuickNav />
 
-        <div className="relative w-full max-w-5xl bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(26,42,82,0.3)] overflow-hidden h-auto min-h-[600px] lg:h-[750px] flex flex-col lg:block shrink-0">
+        <div className="relative w-full max-w-5xl bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(26,42,82,0.3)] overflow-hidden h-auto min-h-[520px] lg:h-[620px] flex flex-col lg:block shrink-0">
           <div
             className={`lg:absolute top-0 left-0 w-full lg:w-1/2 h-full bg-white transition-all duration-700 ease-in-out z-20 overflow-y-auto custom-scrollbar ${isLogin ? "opacity-100 lg:translate-x-0" : "opacity-0 lg:translate-x-[-20%] pointer-events-none hidden lg:block"}`}
           >
@@ -111,6 +103,7 @@ export default function AuthScreen() {
               onGoogle={handleGoogle}
               submitting={submitting}
               onSwitchToRegister={() => setIsLogin(false)}
+              error={loginError}
             />
           </div>
 
@@ -122,6 +115,7 @@ export default function AuthScreen() {
               onGoogle={handleGoogle}
               submitting={submitting}
               onSwitchToLogin={() => setIsLogin(true)}
+              error={registerError}
             />
           </div>
 
@@ -131,16 +125,6 @@ export default function AuthScreen() {
             onSwitchToRegister={() => setIsLogin(false)}
           />
         </div>
-      </div>
-
-      <div className="w-full max-w-[400px] sm:max-w-[500px] mt-6 flex justify-center z-50 lg:hidden px-2">
-        <Link
-          to="/"
-          className="flex items-center gap-2 px-6 py-3 bg-white/50 backdrop-blur-md rounded-full shadow-sm text-navy hover:bg-white hover:shadow-md transition-all font-medium border border-white"
-        >
-          <Home className="size-5" />
-          Back to Home
-        </Link>
       </div>
     </div>
   );

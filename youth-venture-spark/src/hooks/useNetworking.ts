@@ -55,27 +55,50 @@ export function useJoinForum() {
   });
 }
 
+/** The quoted post a reply is answering, as embedded by `useForumPosts`. */
+export interface ForumPostParent {
+  id: string;
+  content: string;
+  profiles: Pick<Profile, "full_name"> | null;
+}
+
+export type ForumPostWithAuthor = ForumPost & {
+  profiles: Profile;
+  /** Present (non-null) only when this post is a reply to another post. */
+  parent: ForumPostParent | null;
+};
+
 export function useForumPosts(forumId: string | undefined) {
   return useQuery({
     queryKey: ["forum_posts", forumId],
-    queryFn: async (): Promise<(ForumPost & { profiles: Profile })[]> => {
+    queryFn: async (): Promise<ForumPostWithAuthor[]> => {
       const { data, error } = await supabase
         .from("forum_posts")
-        .select("*, profiles(*)")
+        .select(
+          "*, profiles(*), parent:forum_posts!forum_posts_parent_post_id_fkey(id, content, profiles(full_name))",
+        )
         .eq("forum_id", forumId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as unknown as (ForumPost & { profiles: Profile })[];
+      return (data ?? []) as unknown as ForumPostWithAuthor[];
     },
     enabled: !!forumId,
   });
+}
+
+export interface CreatePostInput {
+  forum_id: string;
+  content: string;
+  attachment_url?: string;
+  /** Set to thread this post as a reply to an existing post. */
+  parent_post_id?: string;
 }
 
 export function useCreatePost() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { forum_id: string; content: string; attachment_url?: string }) => {
+    mutationFn: async (input: CreatePostInput) => {
       if (!user) throw new Error("Sign in required.");
       const { data, error } = await supabase
         .from("forum_posts")
@@ -85,7 +108,44 @@ export function useCreatePost() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forum_posts"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["forum_posts"] });
+      queryClient.invalidateQueries({ queryKey: ["community_activity"] });
+    },
+  });
+}
+
+/**
+ * Recent posts across every PUBLIC forum, for the landing-page live feed and
+ * the public Community page. Private-forum posts are excluded at the query
+ * level (`forums!inner` + `is_private = false`) so group-only conversation is
+ * never surfaced to anonymous visitors.
+ */
+export interface CommunityActivityItem {
+  id: string;
+  content: string;
+  created_at: string;
+  attachment_url: string | null;
+  profiles: Pick<Profile, "full_name" | "profile_photo_url"> | null;
+  forums: Pick<Forum, "title" | "is_private"> | null;
+}
+
+export function useRecentCommunityActivity(limit = 10) {
+  return useQuery({
+    queryKey: ["community_activity", limit],
+    queryFn: async (): Promise<CommunityActivityItem[]> => {
+      const { data, error } = await supabase
+        .from("forum_posts")
+        .select(
+          "id, content, created_at, attachment_url, profiles(full_name, profile_photo_url), forums!inner(title, is_private)",
+        )
+        .eq("forums.is_private", false)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return (data ?? []) as unknown as CommunityActivityItem[];
+    },
+    staleTime: 60_000,
   });
 }
 

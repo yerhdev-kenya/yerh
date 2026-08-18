@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
 import { AGE_GROUPS, GENDER_OPTIONS, INSTITUTION_STATUS_OPTIONS } from "@/config/profile-options";
+import type { MappedAuthError } from "@/lib/auth-errors";
 
 export interface RegisterFormData {
   name: string;
@@ -23,13 +24,20 @@ interface RegisterFormProps {
   onGoogle: () => void;
   submitting: boolean;
   onSwitchToLogin: () => void;
+  /** Server-side error mapped by the parent, rendered inline under its field. */
+  error?: MappedAuthError | null;
 }
+
+type FieldErrors = { name?: string; email?: string; password?: string; form?: string };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterForm({
   onSubmit,
   onGoogle,
   submitting,
   onSwitchToLogin,
+  error,
 }: RegisterFormProps) {
   const [showPwd, setShowPwd] = useState(false);
   const [form, setForm] = useState<RegisterFormData>({
@@ -46,22 +54,63 @@ export function RegisterForm({
     storyConsent: false,
   });
   const [consentError, setConsentError] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
-  const set = <K extends keyof RegisterFormData>(k: K, v: RegisterFormData[K]) =>
+  // Fold the parent's server error into the same inline slots as local ones.
+  useEffect(() => {
+    if (!error) return;
+    const next: FieldErrors = {};
+    if (error.field === "email") next.email = error.message;
+    else if (error.field === "password") next.password = error.message;
+    else if (error.field === "name") next.name = error.message;
+    else next.form = error.message;
+    setErrors(next);
+  }, [error]);
+
+  const clearError = (field: keyof FieldErrors) =>
+    setErrors((e) => {
+      if (!e[field]) return e;
+      const next: FieldErrors = { ...e };
+      delete next[field];
+      return next;
+    });
+
+  const set = <K extends keyof RegisterFormData>(k: K, v: RegisterFormData[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
+    if (k === "name" || k === "email" || k === "password") clearError(k);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.dataConsent) {
-      setConsentError(true);
-      return;
-    }
-    setConsentError(false);
-    onSubmit(form);
+
+    const next: FieldErrors = {};
+    if (!form.name.trim()) next.name = "Please enter your full name";
+    if (!form.email.trim()) next.email = "Please enter your email";
+    else if (!EMAIL_RE.test(form.email.trim())) next.email = "Please enter a valid email address";
+    if (!form.password) next.password = "Please choose a password";
+    else if (form.password.length < 6) next.password = "Use at least 6 characters.";
+
+    setErrors(next);
+    const missingConsent = !form.dataConsent;
+    setConsentError(missingConsent);
+
+    if (next.name || next.email || next.password || missingConsent) return;
+
+    onSubmit({ ...form, name: form.name.trim(), email: form.email.trim() });
   };
 
+  const fieldClass = (invalid?: string) =>
+    `bg-surface h-10 px-4 ${invalid ? "border border-rose-400 focus-visible:ring-rose-400" : "border-none"}`;
+
+  const errorText = (id: string, message?: string) =>
+    message ? (
+      <p id={id} className="mt-1 text-xs font-medium text-rose-500">
+        {message}
+      </p>
+    ) : null;
+
   return (
-    <div className="h-full w-full flex flex-col justify-start px-8 sm:px-12 py-6 overflow-y-auto custom-scrollbar">
+    <div className="h-full w-full flex flex-col justify-start px-6 sm:px-10 py-5 overflow-y-auto custom-scrollbar">
       <h2 className="text-2xl font-display font-bold text-navy text-center mb-3">Create Account</h2>
 
       <div className="flex justify-center mb-3">
@@ -96,15 +145,19 @@ export function RegisterForm({
 
       <p className="text-center text-sm text-muted-foreground mb-3">or use your email</p>
 
-      <form onSubmit={handleSubmit} className="space-y-2.5 pb-2">
+      <form onSubmit={handleSubmit} noValidate className="space-y-2.5 pb-2">
         <div className="grid grid-cols-2 gap-3">
-          <Input
-            placeholder="Full Name"
-            value={form.name}
-            onChange={(e) => set("name", e.target.value)}
-            required
-            className="bg-surface border-none h-10 px-4"
-          />
+          <div>
+            <Input
+              placeholder="Full Name"
+              value={form.name}
+              onChange={(e) => set("name", e.target.value)}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "register-name-error" : undefined}
+              className={fieldClass(errors.name)}
+            />
+            {errorText("register-name-error", errors.name)}
+          </div>
           <Input
             placeholder="Phone (Optional)"
             value={form.phone}
@@ -112,32 +165,41 @@ export function RegisterForm({
             className="bg-surface border-none h-10 px-4"
           />
         </div>
-        <Input
-          type="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={(e) => set("email", e.target.value)}
-          required
-          className="bg-surface border-none h-10 px-4"
-        />
 
-        <div className="relative">
+        <div>
           <Input
-            type={showPwd ? "text" : "password"}
-            placeholder="Password"
-            value={form.password}
-            onChange={(e) => set("password", e.target.value)}
-            required
-            minLength={6}
-            className="bg-surface border-none h-10 px-4 pr-10"
+            type="email"
+            placeholder="Email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "register-email-error" : undefined}
+            className={fieldClass(errors.email)}
           />
-          <button
-            type="button"
-            onClick={() => setShowPwd(!showPwd)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy"
-          >
-            {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
+          {errorText("register-email-error", errors.email)}
+        </div>
+
+        <div>
+          <div className="relative">
+            <Input
+              type={showPwd ? "text" : "password"}
+              placeholder="Password"
+              value={form.password}
+              onChange={(e) => set("password", e.target.value)}
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? "register-password-error" : undefined}
+              className={`${fieldClass(errors.password)} pr-10`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPwd(!showPwd)}
+              aria-label={showPwd ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy"
+            >
+              {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
+          {errorText("register-password-error", errors.password)}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -179,18 +241,20 @@ export function RegisterForm({
           ))}
         </select>
 
-        <Input
-          placeholder="County / location (optional)"
-          value={form.countyLocation}
-          onChange={(e) => set("countyLocation", e.target.value)}
-          className="bg-surface border-none h-10 px-4"
-        />
-        <Input
-          placeholder="Accessibility support need (optional)"
-          value={form.disabilitySupportNeed}
-          onChange={(e) => set("disabilitySupportNeed", e.target.value)}
-          className="bg-surface border-none h-10 px-4"
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            placeholder="County / location (optional)"
+            value={form.countyLocation}
+            onChange={(e) => set("countyLocation", e.target.value)}
+            className="bg-surface border-none h-10 px-4"
+          />
+          <Input
+            placeholder="Accessibility need (optional)"
+            value={form.disabilitySupportNeed}
+            onChange={(e) => set("disabilitySupportNeed", e.target.value)}
+            className="bg-surface border-none h-10 px-4"
+          />
+        </div>
 
         <div className="space-y-1.5 rounded-md bg-surface p-3">
           <label className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -227,6 +291,12 @@ export function RegisterForm({
           )}
         </div>
 
+        {errors.form && (
+          <div className="rounded-md bg-rose-50 px-3 py-2">
+            <p className="text-xs font-medium text-rose-500">{errors.form}</p>
+          </div>
+        )}
+
         <Button
           type="submit"
           disabled={submitting}
@@ -236,7 +306,7 @@ export function RegisterForm({
         </Button>
       </form>
 
-      <div className="mt-4 pb-8 text-center lg:hidden">
+      <div className="mt-3 pb-4 text-center lg:hidden">
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}
           <button type="button" onClick={onSwitchToLogin} className="text-navy font-bold underline">

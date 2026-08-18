@@ -3,24 +3,27 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import type { Profile, ProfileUpdate } from "@/lib/rows";
 
-// The raw role names seeded in supabase/seed.sql — kept as-is (not collapsed)
-// so the admin portal can gate sections by real permission, not a bucket.
+// The role names seeded in supabase/seed.sql, consolidated to the six the
+// platform actually operates with (migration 20260819090000). Investor and
+// Partner both map to `complementor`, distinguished by
+// complementor_profiles.org_type rather than by separate roles.
 export type DbRoleName =
   | "guest_public"
   | "youth_entrepreneur"
   | "mentor"
-  | "incubation_participant"
   | "complementor"
-  | "trainer_facilitator"
-  | "moderator"
-  | "me_officer"
+  | "content_manager"
   | "platform_admin";
 
-const ADMIN_PORTAL_ROLES: DbRoleName[] = [
+const ADMIN_PORTAL_ROLES: DbRoleName[] = ["platform_admin", "content_manager"];
+
+/** Roles that have a dashboard. Guests browse only until an application is approved. */
+const DASHBOARD_ROLES: DbRoleName[] = [
+  "youth_entrepreneur",
+  "mentor",
+  "complementor",
+  "content_manager",
   "platform_admin",
-  "moderator",
-  "me_officer",
-  "trainer_facilitator",
 ];
 
 export interface AppUser {
@@ -31,6 +34,8 @@ export interface AppUser {
   permissions: Set<string>;
   canAccessAdminPortal: boolean;
   isPlatformAdmin: boolean;
+  /** False for guest_public — they must apply for a role and be approved first. */
+  hasDashboard: boolean;
 }
 
 interface AuthCtx {
@@ -74,7 +79,9 @@ async function loadAppUser(session: Session): Promise<AppUser> {
   }
 
   const roleId = roleRows?.[0]?.role_id ?? null;
-  const roleName = (roleRows?.[0]?.roles?.name as DbRoleName | undefined) ?? "youth_entrepreneur";
+  // Default to guest_public: an unrecognised or missing role should grant the
+  // least access, never a dashboard.
+  const roleName = (roleRows?.[0]?.roles?.name as DbRoleName | undefined) ?? "guest_public";
 
   let permissions = new Set<string>();
   if (roleId != null) {
@@ -95,6 +102,7 @@ async function loadAppUser(session: Session): Promise<AppUser> {
     permissions,
     canAccessAdminPortal: ADMIN_PORTAL_ROLES.includes(roleName),
     isPlatformAdmin: roleName === "platform_admin",
+    hasDashboard: DASHBOARD_ROLES.includes(roleName),
   };
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth, type DbRoleName } from "@/app/auth-context";
+import { useAuth } from "@/app/auth-context";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/shared";
+import { ROLE_HOME } from "@/config/roles";
 import { CheckCircle2 } from "lucide-react";
 
 const STEPS = [
@@ -31,18 +32,6 @@ const GOALS = [
   "Find a mentor",
 ];
 
-const ROLE_HOME: Record<DbRoleName, string> = {
-  guest_public: "/dashboard",
-  youth_entrepreneur: "/dashboard",
-  incubation_participant: "/dashboard",
-  mentor: "/mentor",
-  complementor: "/complementor",
-  trainer_facilitator: "/admin/courses",
-  moderator: "/admin/moderation",
-  me_officer: "/admin/analytics",
-  platform_admin: "/admin/analytics",
-};
-
 export default function Onboarding() {
   const { updateProfile, user } = useAuth();
   const navigate = useNavigate();
@@ -62,7 +51,7 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) setStep(step + 1);
     else {
       updateProfile({ onboarded: true }).catch(() => {});
-      navigate(user ? ROLE_HOME[user.role] : "/dashboard");
+      navigate(user ? ROLE_HOME[user.role] : "/apply");
     }
   }
 

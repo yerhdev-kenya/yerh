@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
-import { Link as LinkIcon, Send, Lock, Users, X } from "lucide-react";
+import { Link as LinkIcon, Send, Lock, Users, X, CornerUpLeft } from "lucide-react";
 import { toast } from "sonner";
 import { PostCard } from "@/components/network/PostCard";
 import { ConnectionsSidebar } from "@/components/network/ConnectionsSidebar";
@@ -14,6 +14,7 @@ import {
   useJoinForum,
   useForumPosts,
   useCreatePost,
+  type ForumPostWithAuthor,
 } from "@/hooks/useNetworking";
 
 export default function Network() {
@@ -22,6 +23,8 @@ export default function Network() {
   const [text, setText] = useState("");
   const [showLinkField, setShowLinkField] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [replyTo, setReplyTo] = useState<ForumPostWithAuthor | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: forums, isLoading: forumsLoading } = useForums();
   const { data: membership, isLoading: membershipLoading } = useForumMembership(selectedForumId);
@@ -34,6 +37,11 @@ export default function Network() {
       setSelectedForumId(forums[0].id);
     }
   }, [forums, selectedForumId]);
+
+  // Switching groups clears a dangling reply target from the previous group.
+  useEffect(() => {
+    setReplyTo(null);
+  }, [selectedForumId]);
 
   const selectedForum = forums?.find((f) => f.id === selectedForumId);
   const isMember = !!membership;
@@ -48,20 +56,33 @@ export default function Network() {
     });
   }
 
+  function handleReply(post: ForumPostWithAuthor) {
+    if (!user) {
+      toast.error("Sign in to reply to this post.");
+      return;
+    }
+    setReplyTo(post);
+    composerRef.current?.focus();
+    composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   function handlePost() {
     if (!text.trim() || !user || !selectedForumId) return;
+    const isReply = !!replyTo;
     createPost.mutate(
       {
         forum_id: selectedForumId,
         content: text.trim(),
         attachment_url: attachmentUrl.trim() || undefined,
+        parent_post_id: replyTo?.id,
       },
       {
         onSuccess: () => {
-          toast.success("Posted to the group.");
+          toast.success(isReply ? "Reply sent." : "Posted to the group.");
           setText("");
           setAttachmentUrl("");
           setShowLinkField(false);
+          setReplyTo(null);
         },
         onError: (err) =>
           toast.error(err instanceof Error ? err.message : "Could not publish your post."),
@@ -123,16 +144,40 @@ export default function Network() {
                       {user.profile.full_name?.charAt(0)?.toUpperCase() ?? "U"}
                     </div>
                     <div className="flex-1">
+                      {replyTo && (
+                        <div className="mb-2 flex items-start gap-2 rounded-lg border-l-4 border-gold bg-surface/70 px-3 py-2">
+                          <CornerUpLeft className="mt-0.5 w-3.5 h-3.5 shrink-0 text-gold" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-navy">
+                              Replying to {replyTo.profiles?.full_name ?? "YERH member"}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">
+                              {replyTo.content}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setReplyTo(null)}
+                            aria-label="Cancel reply"
+                            className="text-muted-foreground hover:text-navy p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                       <textarea
+                        ref={composerRef}
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         rows={2}
                         placeholder={
-                          selectedForum
-                            ? `Share an update in ${selectedForum.title}...`
-                            : "Share an update..."
+                          replyTo
+                            ? `Reply to ${replyTo.profiles?.full_name ?? "this post"}...`
+                            : selectedForum
+                              ? `Share an update in ${selectedForum.title}...`
+                              : "Share an update..."
                         }
-                        className="w-full resize-none rounded-xl border-none bg-surface/50 p-4 text-sm text-foreground focus:ring-0 focus:bg-surface placeholder:text-muted-foreground transition-colors custom-scrollbar"
+                        className="w-full resize-none rounded-xl border-none bg-surface/50 p-4 text-sm text-navy focus:ring-0 focus:bg-surface placeholder:text-muted-foreground transition-colors custom-scrollbar"
                       />
 
                       {showLinkField && (
@@ -172,7 +217,7 @@ export default function Network() {
                           disabled={!text.trim() || !selectedForumId || createPost.isPending}
                           className="bg-navy text-white hover:bg-navy/90 rounded-full px-6 font-bold uppercase tracking-wider text-xs shadow-md shadow-navy/10 transition-all disabled:opacity-50 disabled:shadow-none"
                         >
-                          {createPost.isPending ? "Posting..." : "Post"}{" "}
+                          {createPost.isPending ? "Posting..." : replyTo ? "Reply" : "Post"}{" "}
                           <Send className="w-3 h-3 ml-2" />
                         </Button>
                       </div>
@@ -217,7 +262,7 @@ export default function Network() {
                 )}
                 {posts?.map((p) => (
                   <div key={p.id} className="relative group/post">
-                    <PostCard post={p} />
+                    <PostCard post={p} onReply={user ? handleReply : undefined} />
                     {!user && (
                       <Link
                         to="/login"

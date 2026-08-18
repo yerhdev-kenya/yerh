@@ -18,6 +18,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
+import { ROLE_HOME } from "@/config/roles";
 
 const NAV_DATA = [
   {
@@ -27,24 +28,24 @@ const NAV_DATA = [
       { label: "Pre-Accelerator", href: "/pre-accelerator" },
       { label: "Events", href: "/events" },
       { label: "Mentorship", href: "/mentorship" },
-      { label: "Apply", href: "/register" },
+      { label: "Apply", href: "/apply" },
     ],
   },
   {
     title: "I Am...",
     links: [
-      { label: "a Founder", href: "/register" },
-      { label: "a Mentor", href: "/mentor" },
-      { label: "a Partner", href: "/contact" },
-      { label: "an Investor", href: "/register" },
+      { label: "a Founder", href: "/apply/founder" },
+      { label: "a Mentor", href: "/apply/mentor" },
+      { label: "a Partner", href: "/apply/partner" },
+      { label: "an Investor", href: "/apply/investor" },
     ],
   },
   {
     title: "Resources",
     links: [
-      { label: "Help", href: "/contact" },
+      { label: "Help & FAQs", href: "/help" },
       { label: "Blog", href: "/blog" },
-      { label: "Education", href: "/curriculum" },
+      { label: "Education", href: "/education" },
       { label: "Newsletter", href: "/newsletter" },
     ],
   },
@@ -157,6 +158,16 @@ export function Navbar() {
                   <span className="ml-1 px-1.5 py-0.5 bg-gold text-navy text-[10px] font-bold rounded-md animate-pulse uppercase tracking-wider shadow-sm">
                     New!
                   </span>
+                </Link>
+                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
+              </li>
+
+              <li className="relative flex items-center h-full px-3 cursor-pointer group">
+                <Link
+                  to="/community"
+                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors"
+                >
+                  Community
                 </Link>
                 <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
               </li>
@@ -317,11 +328,18 @@ export function Navbar() {
                       <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                     </div>
                     <Link
-                      to="/dashboard"
+                      to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
                       className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors"
                     >
                       <LayoutDashboard className="size-4" />
-                      Dashboard
+                      {user.hasDashboard ? "Dashboard" : "Apply for access"}
+                    </Link>
+                    <Link
+                      to="/profile"
+                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors"
+                    >
+                      <UserCircle className="size-4" />
+                      My Profile
                     </Link>
                     <button
                       onClick={signOut}
@@ -388,11 +406,34 @@ export function Navbar() {
             </button>
           </div>
           <div className="flex flex-col flex-1">
+            <div className="border-b border-gold/30">
+              <Link
+                to="/events"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+              >
+                Events
+                <span className="rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy">
+                  New!
+                </span>
+              </Link>
+            </div>
+            <div className="border-b border-gold/30">
+              <Link
+                to="/community"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+              >
+                Community
+              </Link>
+            </div>
             {NAV_DATA.map((item) => (
               <div key={item.title} className="border-b border-gold/30">
                 <button
                   className="flex justify-between items-center w-full py-4 text-left font-display font-bold text-white text-lg hover:text-gold transition-colors"
-                  onClick={() => setExpandedMobileMenu(expandedMobileMenu === item.title ? null : item.title)}
+                  onClick={() =>
+                    setExpandedMobileMenu(expandedMobileMenu === item.title ? null : item.title)
+                  }
                 >
                   {item.title}
                   <ChevronDown
@@ -403,7 +444,9 @@ export function Navbar() {
                 </button>
                 <div
                   className={`overflow-hidden transition-all duration-300 ${
-                    expandedMobileMenu === item.title ? "max-h-[500px] pb-4 opacity-100" : "max-h-0 opacity-0"
+                    expandedMobileMenu === item.title
+                      ? "max-h-[500px] pb-4 opacity-100"
+                      : "max-h-0 opacity-0"
                   }`}
                 >
                   <ul className="flex flex-col gap-3 pl-4 border-l-2 border-gold/50">
@@ -422,9 +465,9 @@ export function Navbar() {
                 </div>
               </div>
             ))}
-            
+
             <div className="pt-8">
-              <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
+              <Link to="/apply" onClick={() => setMobileMenuOpen(false)}>
                 <Button className="w-full bg-gold hover:bg-gold/90 text-navy font-bold h-12 rounded-full shadow-lg">
                   Apply Today
                 </Button>

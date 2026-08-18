@@ -7,6 +7,7 @@ import {
   DynamicActionButton,
   EmptyHint,
   Pill,
+  ImageUploadField,
 } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,10 +72,12 @@ const EMPTY_SUBMIT_FORM = {
   location: "",
   description: "",
   website_url: "",
+  logo_url: null as string | null,
   listing_title: "",
   listing_category: SECTOR_OPTIONS[0],
   listing_description: "",
   price_indicator: "",
+  listing_image_url: null as string | null,
 };
 
 function SubmitVentureDialog() {
@@ -104,6 +107,7 @@ function SubmitVentureDialog() {
         location: form.location.trim() || null,
         description: form.description.trim() || null,
         website_url: form.website_url.trim() || null,
+        logo_url: form.logo_url,
       });
       await createListing.mutateAsync({
         venture_id: venture.id,
@@ -111,6 +115,7 @@ function SubmitVentureDialog() {
         category: form.listing_category,
         description: form.listing_description.trim() || null,
         price_indicator: form.price_indicator.trim() || null,
+        image_urls: form.listing_image_url ? [form.listing_image_url] : null,
       });
       toast.success("Submitted for review", {
         description:
@@ -211,6 +216,12 @@ function SubmitVentureDialog() {
                   rows={3}
                 />
               </div>
+              <ImageUploadField
+                label="Venture logo (optional)"
+                value={form.logo_url}
+                onChange={(url) => update({ logo_url: url })}
+                hint="Square images work best. If you skip this, the YERH logo is shown instead."
+              />
             </div>
 
             <div className="space-y-3 border-t border-border pt-4">
@@ -262,6 +273,12 @@ function SubmitVentureDialog() {
                   rows={3}
                 />
               </div>
+              <ImageUploadField
+                label="Product photo (optional)"
+                value={form.listing_image_url}
+                onChange={(url) => update({ listing_image_url: url })}
+                hint="A clear photo helps buyers. Skipping it shows the YERH logo instead."
+              />
             </div>
 
             <DialogFooter>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { SectionTitle, Pill, EmptyHint } from "@/components/shared";
+import { SectionTitle, Pill, EmptyHint, DocumentUploadField } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMyVentures } from "@/hooks/useMarketplace";
@@ -253,22 +253,30 @@ function MilestoneRow({
       )}
 
       {status !== "complete" && (
-        <div className="mt-4 flex flex-wrap items-end gap-2">
-          <div className="flex-1 min-w-60">
-            <Input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="Link to your submission (doc, deck, repo…)"
-            />
+        <div className="mt-4 space-y-3">
+          <DocumentUploadField
+            label="Upload your submission"
+            value={url && !/^https?:\/\//i.test(url) ? url : null}
+            onChange={(path) => setUrl(path ?? "")}
+            hint="Upload the document, deck or evidence for this stage — or paste a link below instead."
+          />
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-60 flex-1">
+              <Input
+                value={/^https?:\/\//i.test(url) ? url : ""}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="…or paste a link (Google Doc, Figma, repo…)"
+              />
+            </div>
+            <Button
+              size="sm"
+              className="bg-navy text-navy-foreground hover:bg-navy/90"
+              onClick={handleSubmit}
+              disabled={submitMilestone.isPending}
+            >
+              {submitMilestone.isPending ? "Submitting…" : submission ? "Resubmit" : "Submit"}
+            </Button>
           </div>
-          <Button
-            size="sm"
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-            onClick={handleSubmit}
-            disabled={submitMilestone.isPending}
-          >
-            {submitMilestone.isPending ? "Submitting…" : submission ? "Resubmit" : "Submit"}
-          </Button>
         </div>
       )}
     </div>

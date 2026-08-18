@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill } from "@/components/shared";
+import { Pill, ImageUploadField, DocumentUploadField } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +48,15 @@ import {
 import type { Course, CourseLesson } from "@/lib/rows";
 import { Plus, Pencil, Trash2, BarChart3, Layers, FileQuestion } from "lucide-react";
 import { toast } from "sonner";
+
+/** Mirrors ventures.stage so the Education Hub can match courses to a founder's stage. */
+const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
+  { value: "idea", label: "Idea" },
+  { value: "validation", label: "Validation" },
+  { value: "mvp", label: "MVP" },
+  { value: "early_growth", label: "Early growth" },
+  { value: "scaling", label: "Scaling" },
+];
 
 interface QuizQuestionDraft {
   question: string;
@@ -275,6 +284,12 @@ function CourseEditor({
   const [description, setDescription] = useState(course?.description ?? "");
   const [passMark, setPassMark] = useState(course?.pass_mark_percentage ?? 70);
   const [isPublished, setIsPublished] = useState(course?.is_published ?? false);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(
+    course?.cover_image_url ?? null,
+  );
+  const [recommendedStage, setRecommendedStage] = useState<string[]>(
+    course?.recommended_stage ?? [],
+  );
   const [newModuleTitle, setNewModuleTitle] = useState("");
 
   const [quizTitle, setQuizTitle] = useState(course?.quizzes?.[0]?.title ?? "Final Quiz");
@@ -289,6 +304,8 @@ function CourseEditor({
     setDescription(course.description ?? "");
     setPassMark(course.pass_mark_percentage);
     setIsPublished(course.is_published);
+    setCoverImageUrl(course.cover_image_url ?? null);
+    setRecommendedStage(course.recommended_stage ?? []);
     setQuizTitle(course.quizzes?.[0]?.title ?? "Final Quiz");
     setQuizPassMark(course.quizzes?.[0]?.pass_mark ?? 70);
     setQuestions(
@@ -305,6 +322,8 @@ function CourseEditor({
         description,
         pass_mark_percentage: passMark,
         is_published: isPublished,
+        cover_image_url: coverImageUrl,
+        recommended_stage: recommendedStage,
       });
       toast.success("Course details saved");
     } catch (err) {
@@ -407,6 +426,46 @@ function CourseEditor({
                   <Label htmlFor="published">Published (visible in the catalog)</Label>
                 </div>
               </div>
+
+              <ImageUploadField
+                label="Course cover image"
+                scope="cms"
+                value={coverImageUrl}
+                onChange={setCoverImageUrl}
+                hint="Shown on the catalog and Education Hub. Without one, the YERH logo is used."
+              />
+
+              <div>
+                <Label>Recommended business stage</Label>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Used by the Education Hub to suggest this course. Leave all unticked to show it at
+                  every stage.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {COURSE_STAGE_OPTIONS.map((stage) => {
+                    const active = recommendedStage.includes(stage.value);
+                    return (
+                      <button
+                        key={stage.value}
+                        type="button"
+                        onClick={() =>
+                          setRecommendedStage((prev) =>
+                            active ? prev.filter((s) => s !== stage.value) : [...prev, stage.value],
+                          )
+                        }
+                        className={`rounded-full border px-3 py-1 text-xs transition ${
+                          active
+                            ? "border-gold bg-gold/15 text-navy"
+                            : "border-border text-muted-foreground hover:border-navy/30"
+                        }`}
+                      >
+                        {stage.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <Button
                 size="sm"
                 onClick={saveDetails}
@@ -640,11 +699,28 @@ function LessonRow({
         rows={2}
         className="mt-2 text-sm"
       />
+      {contentType === "file" ? (
+        <DocumentUploadField
+          label=""
+          className="mt-2"
+          scope="cms"
+          value={mediaUrl && !/^https?:\/\//i.test(mediaUrl) ? mediaUrl : null}
+          onChange={(path) => setMediaUrl(path ?? "")}
+          hint="Upload the lesson file, or paste a link below."
+        />
+      ) : null}
+
       <div className="mt-2 flex items-center gap-2">
         <Input
-          value={mediaUrl}
+          value={/^https?:\/\//i.test(mediaUrl) || contentType !== "file" ? mediaUrl : ""}
           onChange={(e) => setMediaUrl(e.target.value)}
-          placeholder={contentType === "reading" ? "Optional link" : "Video/file URL"}
+          placeholder={
+            contentType === "reading"
+              ? "Optional link"
+              : contentType === "video"
+                ? "Video URL (YouTube, Vimeo, Drive…)"
+                : "…or paste a file link"
+          }
           className="h-8 flex-1 text-sm"
         />
         <Button size="sm" variant="outline" onClick={save} disabled={onUpdate.isPending}>

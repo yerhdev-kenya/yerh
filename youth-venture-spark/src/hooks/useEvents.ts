@@ -41,6 +41,28 @@ export function useEvent(id: string | undefined) {
   });
 }
 
+/**
+ * Registered-seat count per event, keyed by event id.
+ *
+ * One flat `event_id` select grouped client-side — cheap at this scale and it
+ * avoids maintaining a database view just for a badge.
+ */
+export function useEventCapacities() {
+  return useQuery({
+    queryKey: ["event_registrations", "counts"],
+    queryFn: async (): Promise<Record<string, number>> => {
+      const { data, error } = await supabase.from("event_registrations").select("event_id");
+      if (error) throw error;
+      const counts: Record<string, number> = {};
+      for (const row of data ?? []) {
+        counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+      }
+      return counts;
+    },
+    staleTime: 30_000,
+  });
+}
+
 export function useMyEventRegistrations() {
   const { user } = useAuth();
   return useQuery({

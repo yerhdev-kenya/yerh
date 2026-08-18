@@ -61,6 +61,11 @@ export type OpportunityApplication = Row<"opportunity_applications">;
 
 export type Resource = Row<"resources">;
 export type SuccessStory = Row<"success_stories">;
+export type BlogPost = Row<"blog_posts">;
+export type BlogPostInsert = Insert<"blog_posts">;
+export type BlogPostUpdate = Update<"blog_posts">;
+export type RoleApplication = Row<"role_applications">;
+export type RoleApplicationInsert = Insert<"role_applications">;
 export type Faq = Row<"faqs">;
 export type Banner = Row<"banners">;
 export type Announcement = Row<"announcements">;

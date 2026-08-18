@@ -157,7 +157,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  to="/curriculum"
+                  to="/education"
                   className="inline-block hover:text-gold hover:translate-x-2 transition-all duration-300"
                 >
                   Education

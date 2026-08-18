@@ -1,26 +1,74 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
+import type { MappedAuthError } from "@/lib/auth-errors";
 
 interface LoginFormProps {
   onSubmit: (email: string, password: string) => Promise<void>;
   onGoogle: () => void;
   submitting: boolean;
   onSwitchToRegister: () => void;
+  /** Server-side error mapped by the parent, rendered inline under its field. */
+  error?: MappedAuthError | null;
 }
 
-export function LoginForm({ onSubmit, onGoogle, submitting, onSwitchToRegister }: LoginFormProps) {
+type FieldErrors = { email?: string; password?: string; form?: string };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function LoginForm({
+  onSubmit,
+  onGoogle,
+  submitting,
+  onSwitchToRegister,
+  error,
+}: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  // Fold the parent's server error into the same inline slots as local ones.
+  useEffect(() => {
+    if (!error) return;
+    const next: FieldErrors = {};
+    if (error.field === "email") next.email = error.message;
+    else if (error.field === "password") next.password = error.message;
+    else next.form = error.message;
+    setErrors(next);
+  }, [error]);
+
+  const clear = (field: keyof FieldErrors) =>
+    setErrors((e) => {
+      if (!e[field]) return e;
+      const next: FieldErrors = { ...e };
+      delete next[field];
+      return next;
+    });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next: FieldErrors = {};
+    if (!email.trim()) next.email = "Please enter your email";
+    else if (!EMAIL_RE.test(email.trim())) next.email = "Please enter a valid email address";
+    if (!password) next.password = "Please enter your password";
+
+    setErrors(next);
+    if (next.email || next.password) return;
+
+    onSubmit(email.trim(), password);
+  };
+
+  const fieldClass = (invalid?: string) =>
+    `bg-surface h-11 px-4 ${invalid ? "border border-rose-400 focus-visible:ring-rose-400" : "border-none"}`;
 
   return (
-    <div className="h-full w-full flex flex-col justify-center px-8 sm:px-16 py-10 overflow-y-auto custom-scrollbar">
-      <h2 className="text-4xl font-display font-bold text-navy text-center mb-6">Sign In</h2>
+    <div className="h-full w-full flex flex-col justify-center px-6 sm:px-10 lg:px-12 py-6 overflow-y-auto custom-scrollbar">
+      <h2 className="text-3xl font-display font-bold text-navy text-center mb-4">Sign In</h2>
 
-      <div className="flex justify-center mb-6">
+      <div className="flex justify-center mb-4">
         <Button
           variant="outline"
           type="button"
@@ -50,43 +98,60 @@ export function LoginForm({ onSubmit, onGoogle, submitting, onSwitchToRegister }
         </Button>
       </div>
 
-      <p className="text-center text-sm text-muted-foreground mb-6">or use your email account</p>
+      <p className="text-center text-sm text-muted-foreground mb-4">or use your email account</p>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit(email, password);
-        }}
-        className="space-y-4"
-      >
-        <Input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="bg-surface border-none h-11 px-4"
-        />
-
-        <div className="relative">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
+        <div>
           <Input
-            type={showPwd ? "text" : "password"}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="bg-surface border-none h-11 px-4 pr-10"
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clear("email");
+            }}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
+            className={fieldClass(errors.email)}
           />
-          <button
-            type="button"
-            onClick={() => setShowPwd(!showPwd)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy"
-          >
-            {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
+          {errors.email && (
+            <p id="login-email-error" className="mt-1 text-xs font-medium text-rose-500">
+              {errors.email}
+            </p>
+          )}
         </div>
 
-        <div className="flex justify-between items-center py-1">
+        <div>
+          <div className="relative">
+            <Input
+              type={showPwd ? "text" : "password"}
+              placeholder="Password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clear("password");
+              }}
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? "login-password-error" : undefined}
+              className={`${fieldClass(errors.password)} pr-10`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPwd(!showPwd)}
+              aria-label={showPwd ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy"
+            >
+              {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
+          {errors.password && (
+            <p id="login-password-error" className="mt-1 text-xs font-medium text-rose-500">
+              {errors.password}
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -102,16 +167,22 @@ export function LoginForm({ onSubmit, onGoogle, submitting, onSwitchToRegister }
           </Link>
         </div>
 
+        {errors.form && (
+          <div className="rounded-md bg-rose-50 px-3 py-2">
+            <p className="text-xs font-medium text-rose-500">{errors.form}</p>
+          </div>
+        )}
+
         <Button
           type="submit"
           disabled={submitting}
-          className="w-full bg-navy text-white hover:bg-navy/90 h-12 rounded-full font-bold uppercase tracking-widest mt-4 shadow-lg shadow-navy/20 transition-transform hover:scale-[1.02]"
+          className="w-full bg-navy text-white hover:bg-navy/90 h-12 rounded-full font-bold uppercase tracking-widest mt-2 shadow-lg shadow-navy/20 transition-transform hover:scale-[1.02]"
         >
           {submitting ? "Signing in..." : "Sign In"}
         </Button>
       </form>
 
-      <div className="mt-6 text-center lg:hidden">
+      <div className="mt-4 text-center lg:hidden">
         <p className="text-sm text-muted-foreground">
           Don't have an account?{" "}
           <button

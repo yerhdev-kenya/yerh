@@ -1,10 +1,15 @@
 import { Link } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { DynamicActionButton, PremiumCard, Pill } from "@/components/shared";
+import { DynamicActionButton, PremiumCard } from "@/components/shared";
 import { Rocket, Target, Users, Landmark, ChevronRight, CheckCircle2 } from "lucide-react";
+import { useBanners } from "@/hooks/useCms";
 
 export default function PublicOpportunities() {
+  const { data: heroBanners } = useBanners("opportunities_hero");
+  const heroBanner = heroBanners?.[0];
+  const heroImage = heroBanner?.image_url ?? null;
+
   const benefits = [
     {
       title: "Venture Incubation & Acceleration",
@@ -50,17 +55,42 @@ export default function PublicOpportunities() {
 
       {/* Hero Section */}
       <section className="relative pt-32 pb-24 overflow-hidden bg-gradient-to-b from-navy to-[#10203a] text-white">
+        {/* CMS banner image (placement: opportunities_hero) sits behind the navy gradient */}
+        {heroImage && (
+          <>
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${heroImage})` }}
+              role="img"
+              aria-label={heroBanner?.title ?? "Opportunities"}
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-navy to-[#10203a] opacity-80" />
+          </>
+        )}
         <div className="absolute top-1/4 left-0 w-[800px] h-[800px] bg-gold/10 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-gold/5 rounded-full blur-[100px] translate-x-1/3 translate-y-1/3" />
 
         <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
           <ScrollReveal>
-            <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto leading-tight">
-              More than just learning. <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold to-[#e6c15c]">
-                We build businesses.
-              </span>
-            </h1>
+            {heroBanner?.title ? (
+              <>
+                <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto leading-tight">
+                  {heroBanner.title}
+                </h1>
+                {heroBanner.subtitle && (
+                  <p className="mt-6 max-w-2xl mx-auto text-lg text-white/80">
+                    {heroBanner.subtitle}
+                  </p>
+                )}
+              </>
+            ) : (
+              <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto leading-tight">
+                More than just learning. <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold to-[#e6c15c]">
+                  We build businesses.
+                </span>
+              </h1>
+            )}
             <div className="mt-10">
               <Link to="/register">
                 <DynamicActionButton className="px-8 py-6 text-base font-semibold shadow-[0_0_30px_rgba(212,175,55,0.4)] hover:shadow-[0_0_45px_rgba(212,175,55,0.6)]">

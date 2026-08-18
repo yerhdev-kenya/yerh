@@ -2,7 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { AppShell } from "@/components/layout/AppShell";
-import { EmptyHint, Pill, SectionTitle } from "@/components/shared";
+import {
+  EmptyHint,
+  Pill,
+  SectionTitle,
+  ImageUploadField,
+  DocumentUploadField,
+} from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +34,7 @@ import {
   useCreateEvent,
   useUpdateEvent,
   useUploadEventResource,
+  useEventCapacities,
 } from "@/hooks/useEvents";
 import type { EventRow, EventInsert } from "@/lib/rows";
 import {
@@ -39,6 +46,7 @@ import {
   Link2,
   Eye,
   EyeOff,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -59,6 +67,7 @@ type EventFormState = {
   cohort_name: string;
   certificate_eligible: boolean;
   is_published: boolean;
+  cover_image_url: string | null;
 };
 
 const emptyForm: EventFormState = {
@@ -72,6 +81,7 @@ const emptyForm: EventFormState = {
   cohort_name: "",
   certificate_eligible: true,
   is_published: false,
+  cover_image_url: null,
 };
 
 function toDatetimeLocal(iso: string): string {
@@ -94,6 +104,7 @@ function toForm(event: EventRow): EventFormState {
     cohort_name: event.cohort_name ?? "",
     certificate_eligible: event.certificate_eligible,
     is_published: event.is_published,
+    cover_image_url: event.cover_image_url ?? null,
   };
 }
 
@@ -114,6 +125,7 @@ function EventCardsSkeleton() {
 
 export default function AdminEvents() {
   const { data: events, isLoading } = useAdminEvents();
+  const { data: capacities = {} } = useEventCapacities();
   const createEvent = useCreateEvent();
   const updateEvent = useUpdateEvent();
   const uploadResource = useUploadEventResource();
@@ -160,6 +172,7 @@ export default function AdminEvents() {
       capacity: form.capacity.trim() ? Number(form.capacity) : null,
       cohort_name: form.cohort_name.trim() || null,
       certificate_eligible: form.certificate_eligible,
+      cover_image_url: form.cover_image_url,
       is_published: form.is_published,
     };
 
@@ -263,10 +276,18 @@ export default function AdminEvents() {
                       <CalendarLucide className="size-3.5" />{" "}
                       {format(new Date(e.start_time), "PP p")}
                     </span>
-                    {e.capacity != null && (
-                      <span className="inline-flex items-center gap-1">Capacity: {e.capacity}</span>
-                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="size-3.5" />
+                      {e.capacity != null
+                        ? `${capacities[e.id] ?? 0} / ${e.capacity} registered`
+                        : `${capacities[e.id] ?? 0} registered · unlimited`}
+                    </span>
                   </div>
+                  {e.capacity != null && (capacities[e.id] ?? 0) >= e.capacity && (
+                    <div className="mt-2">
+                      <Pill tone="danger">Sold out</Pill>
+                    </div>
+                  )}
                   {e.cohort_name && (
                     <div className="mt-2 text-xs text-navy">
                       Cohort: <b>{e.cohort_name}</b>
@@ -417,6 +438,14 @@ export default function AdminEvents() {
               </div>
             </div>
 
+            <ImageUploadField
+              label="Event cover image"
+              scope="cms"
+              value={form.cover_image_url}
+              onChange={(url) => setForm((f) => ({ ...f, cover_image_url: url }))}
+              hint="Shown on the events listing. Without one, the YERH logo is used."
+            />
+
             <div className="rounded-md border border-border p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
@@ -480,11 +509,18 @@ export default function AdminEvents() {
                 placeholder="e.g. Slide deck: MVP Fundamentals"
               />
             </div>
+            <DocumentUploadField
+              label="Resource file"
+              scope="cms"
+              value={resourceUrl && !/^https?:\/\//i.test(resourceUrl) ? resourceUrl : null}
+              onChange={(path) => setResourceUrl(path ?? "")}
+              hint="Upload the deck, recording or template — or paste an external link below."
+            />
             <div>
-              <Label htmlFor="resourceUrl">Resource link (URL)</Label>
+              <Label htmlFor="resourceUrl">…or paste a link</Label>
               <Input
                 id="resourceUrl"
-                value={resourceUrl}
+                value={/^https?:\/\//i.test(resourceUrl) ? resourceUrl : ""}
                 onChange={(e) => setResourceUrl(e.target.value)}
                 placeholder="https://…"
               />

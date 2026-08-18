@@ -1,5 +1,5 @@
 import { Bell } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -81,6 +81,12 @@ export function NotificationBell() {
             </DropdownMenuItem>
           ))}
         </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="justify-center py-2">
+          <Link to="/inbox" className="text-sm font-medium text-navy">
+            View all notifications
+          </Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

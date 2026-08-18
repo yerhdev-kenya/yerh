@@ -134,6 +134,56 @@ export type Database = {
           },
         ];
       };
+      blog_posts: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          category: string;
+          cover_image_url: string | null;
+          created_at: string;
+          excerpt: string | null;
+          id: string;
+          is_published: boolean;
+          published_at: string | null;
+          slug: string;
+          title: string;
+        };
+        Insert: {
+          author_id?: string | null;
+          body: string;
+          category?: string;
+          cover_image_url?: string | null;
+          created_at?: string;
+          excerpt?: string | null;
+          id?: string;
+          is_published?: boolean;
+          published_at?: string | null;
+          slug: string;
+          title: string;
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          category?: string;
+          cover_image_url?: string | null;
+          created_at?: string;
+          excerpt?: string | null;
+          id?: string;
+          is_published?: boolean;
+          published_at?: string | null;
+          slug?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "blog_posts_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       certificate_templates: {
         Row: {
           certificate_type: string;
@@ -416,6 +466,7 @@ export type Database = {
           id: string;
           is_published: boolean;
           pass_mark_percentage: number;
+          recommended_stage: string[];
           title: string;
           updated_at: string;
         };
@@ -428,6 +479,7 @@ export type Database = {
           id?: string;
           is_published?: boolean;
           pass_mark_percentage?: number;
+          recommended_stage?: string[];
           title: string;
           updated_at?: string;
         };
@@ -440,6 +492,7 @@ export type Database = {
           id?: string;
           is_published?: boolean;
           pass_mark_percentage?: number;
+          recommended_stage?: string[];
           title?: string;
           updated_at?: string;
         };
@@ -584,6 +637,7 @@ export type Database = {
           capacity: number | null;
           certificate_eligible: boolean;
           cohort_name: string | null;
+          cover_image_url: string | null;
           created_at: string;
           created_by: string | null;
           delivery_mode: string;
@@ -599,6 +653,7 @@ export type Database = {
           capacity?: number | null;
           certificate_eligible?: boolean;
           cohort_name?: string | null;
+          cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
           delivery_mode: string;
@@ -614,6 +669,7 @@ export type Database = {
           capacity?: number | null;
           certificate_eligible?: boolean;
           cohort_name?: string | null;
+          cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
           delivery_mode?: string;
@@ -712,6 +768,7 @@ export type Database = {
           created_at: string;
           forum_id: string;
           id: string;
+          parent_post_id: string | null;
         };
         Insert: {
           attachment_url?: string | null;
@@ -720,6 +777,7 @@ export type Database = {
           created_at?: string;
           forum_id: string;
           id?: string;
+          parent_post_id?: string | null;
         };
         Update: {
           attachment_url?: string | null;
@@ -728,6 +786,7 @@ export type Database = {
           created_at?: string;
           forum_id?: string;
           id?: string;
+          parent_post_id?: string | null;
         };
         Relationships: [
           {
@@ -742,6 +801,13 @@ export type Database = {
             columns: ["forum_id"];
             isOneToOne: false;
             referencedRelation: "forums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "forum_posts_parent_post_id_fkey";
+            columns: ["parent_post_id"];
+            isOneToOne: false;
+            referencedRelation: "forum_posts";
             referencedColumns: ["id"];
           },
         ];
@@ -1518,6 +1584,57 @@ export type Database = {
           },
         ];
       };
+      role_applications: {
+        Row: {
+          answers: Json;
+          applicant_subtype: string | null;
+          applied_role: string;
+          created_at: string;
+          id: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          user_id: string;
+        };
+        Insert: {
+          answers?: Json;
+          applicant_subtype?: string | null;
+          applied_role: string;
+          created_at?: string;
+          id?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          answers?: Json;
+          applicant_subtype?: string | null;
+          applied_role?: string;
+          created_at?: string;
+          id?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "role_applications_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "role_applications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       role_permissions: {
         Row: {
           id: number;
@@ -1773,6 +1890,10 @@ export type Database = {
       };
     };
     Functions: {
+      admin_decide_role_application: {
+        Args: { p_application_id: string; p_decision: string };
+        Returns: undefined;
+      };
       admin_list_users: {
         Args: never;
         Returns: {

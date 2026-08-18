@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { Pill } from "@/components/shared";
+import { Pill, EventCapacityPill, eventCapacityState } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { useAuth } from "@/app/auth-context";
-import { useEvents, useEventRegistration } from "@/hooks/useEvents";
+import { useEvents, useEventRegistration, useEventCapacities } from "@/hooks/useEvents";
 import type { EventRow } from "@/lib/rows";
 import {
   Calendar as CalendarIcon,
@@ -187,16 +187,20 @@ function EventsGridSkeleton() {
 
 function PublicEventCard({
   event,
+  registeredCount,
   isExpanded,
   onToggleExpand,
   onBook,
 }: {
   event: EventRow;
+  registeredCount: number;
   isExpanded: boolean;
   onToggleExpand: () => void;
   onBook: (event: EventRow) => void;
 }) {
   const { data: registration } = useEventRegistration(event.id);
+  const { isFull, spotsLeft } = eventCapacityState(event.capacity, registeredCount);
+  const soldOut = isFull && !registration;
 
   return (
     <div
@@ -212,10 +216,13 @@ function PublicEventCard({
         </div>
 
         <div className="flex-1 p-6 md:p-8 flex flex-col">
-          <div className="flex justify-between items-start mb-4">
-            <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
-              {deliveryModeLabel(event.delivery_mode)}
-            </Pill>
+          <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
+                {deliveryModeLabel(event.delivery_mode)}
+              </Pill>
+              <EventCapacityPill capacity={event.capacity} registered={registeredCount} />
+            </div>
             {registration && (
               <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
                 Booked
@@ -260,10 +267,11 @@ function PublicEventCard({
               </Link>
             ) : (
               <DynamicActionButton
-                className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md"
+                className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
                 onClick={() => onBook(event)}
+                disabled={soldOut}
               >
-                Book Spot
+                {soldOut ? "Sold out" : "Book Spot"}
               </DynamicActionButton>
             )}
 
@@ -305,7 +313,10 @@ function PublicEventCard({
                   <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">
                     Capacity
                   </h4>
-                  <div className="text-sm font-medium text-navy">{event.capacity} spots</div>
+                  <div className="text-sm font-medium text-navy">
+                    {registeredCount} of {event.capacity} spots taken
+                    {!isFull && spotsLeft !== null && ` · ${spotsLeft} left`}
+                  </div>
                 </div>
               )}
             </div>
@@ -320,6 +331,7 @@ export default function PublicEvents() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: events, isLoading } = useEvents();
+  const { data: capacities = {} } = useEventCapacities();
 
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
@@ -405,6 +417,7 @@ export default function PublicEvents() {
                 <PublicEventCard
                   key={e.id}
                   event={e}
+                  registeredCount={capacities[e.id] ?? 0}
                   isExpanded={expandedEventId === e.id}
                   onToggleExpand={() => setExpandedEventId(expandedEventId === e.id ? null : e.id)}
                   onBook={handleBook}
