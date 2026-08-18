@@ -103,16 +103,18 @@ export function HeroSection() {
                   />
 
                   {/* Gradients for readability */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy/95 via-navy/40 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy/95 via-navy/40 to-transparent lg:bg-gradient-to-t" />
                   <div className="absolute inset-0 bg-gradient-to-r from-navy/60 to-transparent" />
+                  {/* Top gradient for mobile since text is at the top */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-navy/90 via-navy/20 to-transparent lg:hidden" />
 
                   {/* Creative Text Layout */}
-                  <div className="absolute bottom-6 lg:bottom-20 right-6 lg:right-auto lg:left-[15%] flex flex-col lg:flex-row items-end gap-1 lg:gap-6 text-right lg:text-left z-10 lg:pr-12">
+                  <div className="absolute top-4 lg:top-auto lg:bottom-20 right-4 lg:right-auto lg:left-[15%] flex flex-col lg:flex-row items-end gap-1 lg:gap-6 text-right lg:text-left z-10 lg:pr-12">
                     <div className="flex flex-row lg:flex-col items-baseline lg:items-center gap-2 lg:gap-0 text-gold">
-                      <span className="font-display font-extrabold text-5xl lg:text-7xl leading-none">
+                      <span className="font-display font-extrabold text-5xl lg:text-7xl leading-none drop-shadow-md">
                         {day}
                       </span>
-                      <span className="text-xs lg:text-base font-bold tracking-[0.2em] uppercase lg:mt-1">
+                      <span className="text-xs lg:text-base font-bold tracking-[0.2em] uppercase lg:mt-1 drop-shadow-md">
                         {month}
                       </span>
                     </div>
@@ -120,17 +122,17 @@ export function HeroSection() {
                     <div className="hidden lg:block h-20 w-[2px] bg-gold/30 rounded-full" />
 
                     <div className="flex flex-col pb-0.5 lg:pb-1">
-                      <span className="text-white/80 font-bold text-[9px] lg:text-xs tracking-widest uppercase mb-1 lg:mb-2 line-clamp-1">
+                      <span className="text-white/90 font-bold text-[9px] lg:text-xs tracking-widest uppercase mb-1 lg:mb-2 line-clamp-1 drop-shadow-md">
                         {ev.category} • {year}
                       </span>
-                      <h4 className="font-display font-bold text-base lg:text-4xl text-white group-hover:text-gold transition-colors leading-tight max-w-[200px] lg:max-w-lg line-clamp-2">
+                      <h4 className="font-display font-bold text-base lg:text-4xl text-white group-hover:text-gold transition-colors leading-tight max-w-[200px] lg:max-w-lg line-clamp-2 drop-shadow-md">
                         {ev.title}
                       </h4>
                     </div>
                   </div>
 
                   {/* Vertical text on mobile only, tucked in the arc */}
-                  <div className="lg:hidden absolute right-[-2rem] top-[40%] -translate-y-1/2 rotate-90 origin-center text-white/60 font-display font-bold text-[10px] tracking-[0.3em] uppercase whitespace-nowrap select-none z-20 mix-blend-overlay">
+                  <div className="lg:hidden absolute right-[-2rem] bottom-10 -translate-y-1/2 rotate-90 origin-center text-white/60 font-display font-bold text-[10px] tracking-[0.3em] uppercase whitespace-nowrap select-none z-20 mix-blend-overlay">
                     Upcoming Events
                   </div>
                 </div>
