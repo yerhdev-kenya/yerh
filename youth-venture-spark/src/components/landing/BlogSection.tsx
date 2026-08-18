@@ -82,7 +82,10 @@ export function BlogSection() {
                           <h3 className="font-display text-xl font-bold text-white mb-3 group-hover/card:text-gold transition-colors line-clamp-2 leading-snug">
                             {post.title}
                           </h3>
-                          <p className="text-white/70 line-clamp-2 text-sm">{post.excerpt}</p>
+                          <p className="text-white/70 line-clamp-2 text-sm mb-4">{post.excerpt}</p>
+                          <div className="mt-auto flex items-center gap-1 text-gold text-sm font-bold opacity-80 group-hover/card:opacity-100 transition-opacity">
+                            View More <ArrowRight className="size-4" />
+                          </div>
                         </div>
                       </div>
                     </div>
