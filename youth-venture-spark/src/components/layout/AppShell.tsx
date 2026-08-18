@@ -1,3 +1,4 @@
+import { DashboardAnnouncementBanner } from "@/components/layout/DashboardAnnouncementBanner";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
@@ -66,15 +67,19 @@ export function AppShell({
         <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
       )}
 
-      <div className={`transition-all duration-300 ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}>
+
+      <div className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}>
+        <DashboardAnnouncementBanner />
         <AppTopbar
           title={title}
           subtitle={subtitle}
           actions={actions}
           onMenuOpen={() => setOpen(true)}
         />
-        <main className="px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="px-4 py-6 lg:px-8 lg:py-8 flex-1">{children}</main>
       </div>
     </div>
   );
 }
+
+
