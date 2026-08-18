@@ -6,6 +6,7 @@ import { AccessibilityProvider } from "@/app/AccessibilityContext";
 import { AccessibilityWidget } from "@/components/layout/AccessibilityWidget";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
+import { ScrollRevealProvider } from "@/components/shared/ScrollRevealProvider";
 
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
