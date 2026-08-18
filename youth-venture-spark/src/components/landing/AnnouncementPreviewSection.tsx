@@ -94,7 +94,7 @@ export function AnnouncementPreviewSection() {
                 onClick={() => setActiveIndex(idx)}
               >
                 <div 
-                  className={\g-white/10 backdrop-blur-md rounded-3xl border \ p-6 md:p-8 flex flex-col h-[280px] md:h-[300px]\}
+                  className={`bg-white/10 backdrop-blur-md rounded-3xl border ${isActive ? 'border-gold shadow-[0_0_40px_rgba(212,175,55,0.2)] bg-white/15' : 'border-white/10'} p-6 md:p-8 flex flex-col h-[280px] md:h-[300px]`}
                 >
                   <div className="flex items-center gap-4 mb-4 md:mb-6">
                     <div className="bg-gold/20 p-3 rounded-full text-gold shrink-0">
@@ -134,8 +134,8 @@ export function AnnouncementPreviewSection() {
                 <button
                   key={idx}
                   onClick={() => setActiveIndex(idx)}
-                  className={\h-2 rounded-full transition-all duration-500 \\}
-                  aria-label={\Go to slide \\}
+                  className={`h-2 rounded-full transition-all duration-500 ${activeIndex === idx ? 'bg-gold w-8' : 'bg-white/20 hover:bg-white/40 w-2'}`}
+                  aria-label={`Go to slide ${idx + 1}`}
                 />
               ))}
             </div>
