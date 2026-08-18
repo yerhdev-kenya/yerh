@@ -79,9 +79,9 @@ export function HeroSection() {
   }, [emblaApi]);
 
   return (
-    <section className="relative w-full h-[90vh] min-h-[650px] bg-slate-50 overflow-hidden flex items-center">
+    <section className="relative w-full h-[90vh] min-h-[650px] bg-slate-100 overflow-hidden flex items-center">
       {/* Background Massive C-Shape Container filling the entire right half on desktop, and top right arc on mobile */}
-      <div className="absolute right-0 top-0 lg:bottom-0 w-[65vw] lg:w-[50vw] h-[45vh] lg:h-full rounded-bl-full lg:rounded-bl-none lg:rounded-l-full overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.1)] z-0 border-l-[8px] lg:border-l-[12px] border-b-[8px] lg:border-b-0 border-white">
+      <div className="absolute right-0 top-0 lg:bottom-0 w-[55vw] lg:w-[50vw] h-[35vh] lg:h-full rounded-bl-[100%] lg:rounded-bl-none lg:rounded-l-full overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.1)] z-0 border-l-[6px] lg:border-l-[12px] border-b-[6px] lg:border-b-0 border-white">
         <div className="w-full h-full overflow-hidden" ref={emblaRef}>
           <div className="flex flex-col h-full">
             {EVENTS.map((ev) => {
@@ -107,30 +107,30 @@ export function HeroSection() {
                   <div className="absolute inset-0 bg-gradient-to-r from-navy/60 to-transparent" />
 
                   {/* Creative Text Layout */}
-                  <div className="absolute bottom-20 left-[15%] flex items-end gap-6 text-left z-10 pr-12">
+                  <div className="absolute bottom-4 lg:bottom-20 left-4 lg:left-[15%] flex items-end gap-3 lg:gap-6 text-left z-10 pr-2 lg:pr-12">
                     <div className="flex flex-col items-center text-gold">
-                      <span className="font-display font-extrabold text-7xl leading-none">
+                      <span className="font-display font-extrabold text-4xl lg:text-7xl leading-none">
                         {day}
                       </span>
-                      <span className="text-base font-bold tracking-[0.2em] uppercase mt-1">
+                      <span className="text-[10px] lg:text-base font-bold tracking-[0.2em] uppercase mt-1">
                         {month}
                       </span>
                     </div>
 
-                    <div className="h-20 w-[2px] bg-gold/30 rounded-full" />
+                    <div className="h-10 lg:h-20 w-[2px] bg-gold/30 rounded-full" />
 
-                    <div className="flex flex-col pb-1">
-                      <span className="text-white/80 font-bold text-[10px] lg:text-xs tracking-widest uppercase mb-1 lg:mb-2 line-clamp-1">
+                    <div className="flex flex-col pb-0.5 lg:pb-1">
+                      <span className="text-white/80 font-bold text-[8px] lg:text-xs tracking-widest uppercase mb-1 lg:mb-2 line-clamp-1">
                         {ev.category} • {year}
                       </span>
-                      <h4 className="font-display font-bold text-lg lg:text-4xl text-white group-hover:text-gold transition-colors leading-tight lg:max-w-lg line-clamp-2">
+                      <h4 className="font-display font-bold text-sm lg:text-4xl text-white group-hover:text-gold transition-colors leading-tight lg:max-w-lg line-clamp-2">
                         {ev.title}
                       </h4>
                     </div>
                   </div>
 
-                  {/* Vertical text on the absolute right edge of the screen */}
-                  <div className="absolute right-[-2.5rem] lg:-right-4 top-[35%] lg:top-1/2 -translate-y-1/2 rotate-90 origin-center text-white/40 lg:text-white/50 font-display font-bold text-xs lg:text-xl tracking-[0.3em] lg:tracking-[0.4em] uppercase whitespace-nowrap select-none z-20 mix-blend-overlay">
+                  {/* Vertical text on mobile only, tucked in the arc */}
+                  <div className="lg:hidden absolute right-[-2rem] top-[40%] -translate-y-1/2 rotate-90 origin-center text-white/60 font-display font-bold text-[10px] tracking-[0.3em] uppercase whitespace-nowrap select-none z-20 mix-blend-overlay">
                     Upcoming Events
                   </div>
                 </div>
@@ -204,6 +204,11 @@ export function HeroSection() {
                 aria-label={`Go to slide ${idx + 1}`}
               />
             ))}
+          </div>
+
+          {/* Vertical text on the absolute right edge of the screen */}
+          <div className="absolute -right-4 top-1/2 -translate-y-1/2 rotate-90 origin-center text-white/50 font-display font-bold text-xl tracking-[0.4em] uppercase whitespace-nowrap select-none z-20 mix-blend-overlay">
+            Upcoming Events
           </div>
         </div>
       </div>

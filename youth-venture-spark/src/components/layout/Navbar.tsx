@@ -16,6 +16,7 @@ import {
   UserCircle,
   LayoutDashboard,
   LogOut,
+  ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
 
@@ -365,15 +366,15 @@ export function Navbar() {
 
       {/* Mobile Menu Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-[50vw] bg-navy text-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
+        className={`fixed inset-y-0 right-0 z-50 w-[75vw] bg-navy text-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto flex flex-col ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
       >
-        <div className="flex flex-col h-full p-4 lg:p-6">
+        <div className="flex flex-col flex-1 p-4 lg:p-6">
           <div className="flex justify-end mb-6">
             <button onClick={() => setMobileMenuOpen(false)}>
               <X size={28} className="text-white hover:text-gold transition-colors" />
             </button>
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col flex-1">
             {NAV_DATA.map((item) => (
               <div key={item.title} className="border-b border-gold/30">
                 <button
@@ -381,9 +382,11 @@ export function Navbar() {
                   onClick={() => setExpandedMobileMenu(expandedMobileMenu === item.title ? null : item.title)}
                 >
                   {item.title}
-                  <span className="text-gold text-2xl leading-none">
-                    {expandedMobileMenu === item.title ? "−" : "+"}
-                  </span>
+                  <ChevronDown
+                    className={`size-5 text-gold transition-transform duration-300 ${
+                      expandedMobileMenu === item.title ? "rotate-180" : ""
+                    }`}
+                  />
                 </button>
                 <div
                   className={`overflow-hidden transition-all duration-300 ${
@@ -406,12 +409,57 @@ export function Navbar() {
                 </div>
               </div>
             ))}
+            
             <div className="pt-8">
               <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                 <Button className="w-full bg-gold hover:bg-gold/90 text-navy font-bold h-12 rounded-full shadow-lg">
                   Apply Today
                 </Button>
               </Link>
+            </div>
+
+            {/* Mobile Contact Icons */}
+            <div className="mt-auto pt-10 pb-4">
+              <div className="flex items-center justify-around w-full">
+                <a
+                  href="https://wa.me/254768980297"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex flex-col items-center gap-2 group/wa"
+                  title="WhatsApp"
+                >
+                  <div className="p-3 rounded-full text-white bg-[#25D366] group-hover/wa:bg-[#1DA851] transition-all">
+                    <Phone className="size-6 text-current transition-colors" />
+                  </div>
+                  <span className="text-[10px] font-bold text-white uppercase tracking-wider">
+                    WhatsApp
+                  </span>
+                </a>
+                <a
+                  href="mailto:yerhdev@gmail.com"
+                  className="flex flex-col items-center gap-2 group/email"
+                  title="Email Us"
+                >
+                  <div className="p-3 rounded-full text-navy bg-gold group-hover/email:bg-gold/80 transition-all">
+                    <Mail className="size-6 text-current transition-colors" />
+                  </div>
+                  <span className="text-[10px] font-bold text-white uppercase tracking-wider">
+                    Email
+                  </span>
+                </a>
+                <a
+                  href="sms:+254768980297"
+                  className="flex flex-col items-center gap-2 group/sms"
+                  title="SMS"
+                >
+                  <div className="p-3 rounded-full text-white bg-blue-500 group-hover/sms:bg-blue-600 transition-all">
+                    <MessageSquare className="size-6 text-current transition-colors" />
+                  </div>
+                  <span className="text-[10px] font-bold text-white uppercase tracking-wider">
+                    SMS
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
