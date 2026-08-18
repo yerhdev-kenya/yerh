@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useAnnouncements } from "@/hooks/useCms";
 import { Megaphone, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 
 export function AnnouncementPreviewSection() {
   const { data: announcements = [], isLoading } = useAnnouncements();
@@ -19,26 +18,21 @@ export function AnnouncementPreviewSection() {
   if (isLoading || announcements.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden bg-navy py-16 text-white border-y border-border/10">
+    <section className="relative overflow-hidden bg-navy py-8 text-white border-y border-border/10">
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-navy/80 mix-blend-multiply" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
       </div>
       
       <div className="relative mx-auto max-w-7xl px-4 lg:px-8 z-10">
-        <div className="flex items-center justify-between gap-6 mb-12">
-          <h2 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
+        <div className="flex items-center justify-center mb-8">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-white md:text-3xl text-center">
             <span className="text-gold">Announcements</span>
           </h2>
-          <Link to="/blog">
-            <Button variant="outline" className="border-gold text-gold hover:bg-gold hover:text-navy rounded-full font-bold uppercase tracking-wider flex items-center gap-2">
-              View All <ArrowRight className="size-4" />
-            </Button>
-          </Link>
         </div>
 
         {/* 3D Carousel Container */}
-        <div className="relative h-[320px] md:h-[350px] w-full max-w-5xl mx-auto">
+        <div className="relative h-[160px] md:h-[180px] w-full max-w-5xl mx-auto">
           {announcements.map((announcement, idx) => {
             // Calculate relative offset based on active index
             let offset = idx - activeIndex;
@@ -60,24 +54,24 @@ export function AnnouncementPreviewSection() {
             let opacity = 0;
 
             if (isActive) {
-              transform = "translate(-50%, -50%) scale(1)";
+              transform = "translate(-50%, -50%) scale(1.1)";
               zIndex = 30;
               opacity = 1;
             } else if (isNext) {
               // Move right
-              transform = "translate(15%, -50%) scale(0.85)";
+              transform = "translate(15%, -50%) scale(0.75)";
               zIndex = 20;
-              opacity = 0.5;
+              opacity = 0.4;
             } else if (isPrev) {
               // Move left
-              transform = "translate(-115%, -50%) scale(0.85)";
+              transform = "translate(-115%, -50%) scale(0.75)";
               zIndex = 20;
-              opacity = 0.5;
+              opacity = 0.4;
             }
 
             // Fallback for when there's only 1 item
             if (announcements.length === 1) {
-              transform = "translate(-50%, -50%) scale(1)";
+              transform = "translate(-50%, -50%) scale(1.1)";
               zIndex = 30;
               opacity = 1;
             }
@@ -94,30 +88,19 @@ export function AnnouncementPreviewSection() {
                 onClick={() => setActiveIndex(idx)}
               >
                 <div 
-                  className={`bg-white/10 backdrop-blur-md rounded-3xl border ${isActive ? 'border-gold shadow-[0_0_40px_rgba(212,175,55,0.2)] bg-white/15' : 'border-white/10'} p-6 md:p-8 flex flex-col h-[280px] md:h-[300px]`}
+                  className={`flex flex-col items-center text-center`}
                 >
-                  <div className="flex items-center gap-4 mb-4 md:mb-6">
-                    <div className="bg-gold/20 p-3 rounded-full text-gold shrink-0">
-                      <Megaphone className="size-6" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-lg md:text-xl text-white line-clamp-2 leading-tight">{announcement.title}</h4>
-                      <p className="text-xs md:text-sm text-white/60 mt-1">
-                        {new Date(announcement.created_at).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric"
-                        })}
-                      </p>
-                    </div>
+                  <div className="flex items-center gap-3 mb-2">
+                    <Megaphone className="size-5 text-gold shrink-0" />
+                    <h4 className="font-bold text-lg md:text-xl text-white line-clamp-1 leading-tight">{announcement.title}</h4>
                   </div>
-                  <p className="text-white/80 text-sm md:text-base leading-relaxed flex-1 overflow-hidden">
-                    <span className="line-clamp-4 md:line-clamp-5">{announcement.body}</span>
+                  <p className="text-white/80 text-sm md:text-base leading-relaxed overflow-hidden max-w-xl mx-auto">
+                    <span className="line-clamp-2 md:line-clamp-3">{announcement.body}</span>
                   </p>
                   
                   {isActive && (
-                    <div className="mt-4 pt-4 border-t border-white/10 flex justify-end animate-in fade-in duration-500">
-                      <Link to="/blog" className="text-gold text-sm font-bold hover:underline flex items-center gap-1">
+                    <div className="mt-3 animate-in fade-in duration-500">
+                      <Link to="/blog" className="text-gold/80 hover:text-gold text-xs font-bold hover:underline flex items-center justify-center gap-1 transition-colors">
                         Read full update <ArrowRight className="size-3" />
                       </Link>
                     </div>
@@ -129,12 +112,12 @@ export function AnnouncementPreviewSection() {
 
           {/* Dots Indicator */}
           {announcements.length > 1 && (
-            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-40">
+            <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex gap-2 z-40">
               {announcements.map((_, idx) => (
                 <button
                   key={idx}
                   onClick={() => setActiveIndex(idx)}
-                  className={`h-2 rounded-full transition-all duration-500 ${activeIndex === idx ? 'bg-gold w-8' : 'bg-white/20 hover:bg-white/40 w-2'}`}
+                  className={`h-1.5 rounded-full transition-all duration-500 ${activeIndex === idx ? 'bg-gold w-6' : 'bg-white/20 hover:bg-white/40 w-1.5'}`}
                   aria-label={`Go to slide ${idx + 1}`}
                 />
               ))}
