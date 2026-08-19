@@ -92,3 +92,39 @@ export interface MentorshipMatchIncubationInterim {
   admin_notes: string | null;
   selected_for_demo_day: boolean;
 }
+
+// forum_post_reactions, forum_post_mentions, and
+// opportunity_applications.contact_shared_at
+// (supabase/migrations/20260820103000_community_partners.sql) — same
+// situation: written and committed, not yet applied. Once regenerated,
+// source OpportunityApplication straight from Row<"opportunity_applications">
+// and drop the two Row/Insert interim pairs below in favour of
+// Row<"forum_post_reactions"> / Row<"forum_post_mentions">.
+
+export interface ForumPostReactionRowInterim {
+  id: string;
+  post_id: string;
+  user_id: string;
+  created_at: string;
+}
+
+export type ForumPostReactionInsertInterim = Pick<
+  ForumPostReactionRowInterim,
+  "post_id" | "user_id"
+>;
+
+export interface ForumPostMentionRowInterim {
+  id: string;
+  post_id: string;
+  mentioned_user_id: string;
+  created_at: string;
+}
+
+export type ForumPostMentionInsertInterim = Pick<
+  ForumPostMentionRowInterim,
+  "post_id" | "mentioned_user_id"
+>;
+
+export interface OpportunityApplicationContactInterim {
+  contact_shared_at: string | null;
+}

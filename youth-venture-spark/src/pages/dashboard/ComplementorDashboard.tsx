@@ -42,6 +42,8 @@ import {
   useCreateOpportunity,
   useOpportunityApplications,
   useUpdateApplicationStatus,
+  useRevealApplicantContact,
+  type OpportunityApplicationWithParties,
 } from "@/hooks/useComplementors";
 import type {
   ComplementorProfile,
@@ -49,8 +51,6 @@ import type {
   Opportunity,
   OpportunityInsert,
   OpportunityApplication,
-  Venture,
-  Profile,
 } from "@/lib/rows";
 import { COMPLEMENTOR_ORG_TYPES } from "@/config/apply-content";
 
@@ -88,15 +88,42 @@ function statusToneClass(status: string) {
   }
 }
 
+/** COM-005: reveals the applicant's phone once they've shared it — gated server-side. */
+function ContactCell({ app }: { app: OpportunityApplicationWithParties }) {
+  const reveal = useRevealApplicantContact();
+  const [phone, setPhone] = useState<string | null>(null);
+
+  if (!app.contact_shared_at) {
+    return <span className="text-xs text-muted-foreground">Not shared</span>;
+  }
+  if (phone) {
+    return <span className="text-sm font-medium text-navy">{phone}</span>;
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-7 text-xs text-navy hover:bg-navy/5"
+      disabled={reveal.isPending}
+      onClick={() =>
+        reveal.mutate(app.id, {
+          onSuccess: (value) => setPhone(value || "—"),
+          onError: (err) =>
+            toast.error(err instanceof Error ? err.message : "Could not reveal contact."),
+        })
+      }
+    >
+      {reveal.isPending ? "Revealing…" : "Reveal contact"}
+    </Button>
+  );
+}
+
 /** Applicant pipeline for a single opportunity, loaded only when its card is expanded. */
 function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
   const { data: applications, isLoading } = useOpportunityApplications(opportunity.id);
   const updateStatus = useUpdateApplicationStatus();
 
-  const apps = (applications ?? []) as unknown as (OpportunityApplication & {
-    ventures: Venture | null;
-    applicant: Profile | null;
-  })[];
+  const apps = applications ?? [];
 
   function setStatus(id: string, status: OpportunityApplication["status"]) {
     updateStatus.mutate(
@@ -119,6 +146,7 @@ function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
           <tr>
             <th className="px-4 py-3">Venture</th>
             <th className="px-4 py-3">Applicant</th>
+            <th className="px-4 py-3">Contact</th>
             <th className="px-4 py-3">Applied</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3 text-right">Actions</th>
@@ -137,6 +165,9 @@ function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
               </td>
               <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                 {app.applicant?.full_name ?? "—"}
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap">
+                <ContactCell app={app} />
               </td>
               <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                 {new Date(app.applied_at).toLocaleDateString()}

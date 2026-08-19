@@ -14,6 +14,11 @@ import type {
   MentorshipEscalationInsertInterim,
   MentorshipEscalationUpdateInterim,
   MentorshipMatchIncubationInterim,
+  ForumPostReactionRowInterim,
+  ForumPostReactionInsertInterim,
+  ForumPostMentionRowInterim,
+  ForumPostMentionInsertInterim,
+  OpportunityApplicationContactInterim,
 } from "@/lib/database.types.interim";
 
 type Tables = Database["public"]["Tables"];
@@ -51,12 +56,20 @@ export type ForumMember = Row<"forum_members">;
 export type ModerationReport = Row<"moderation_reports">;
 export type ModerationReportInsert = Insert<"moderation_reports">;
 export type Connection = Row<"connections">;
+// forum_post_reactions / forum_post_mentions aren't in database.types.ts yet
+// — see database.types.interim.ts.
+export type ForumPostReaction = ForumPostReactionRowInterim;
+export type ForumPostReactionInsert = ForumPostReactionInsertInterim;
+export type ForumPostMention = ForumPostMentionRowInterim;
+export type ForumPostMentionInsert = ForumPostMentionInsertInterim;
 
 export type ComplementorProfile = Row<"complementor_profiles">;
 export type ComplementorProfileInsert = Insert<"complementor_profiles">;
 export type Opportunity = Row<"opportunities">;
 export type OpportunityInsert = Insert<"opportunities">;
-export type OpportunityApplication = Row<"opportunity_applications">;
+// .contact_shared_at is interim — see database.types.interim.ts.
+export type OpportunityApplication = Row<"opportunity_applications"> &
+  OpportunityApplicationContactInterim;
 
 export type AuditLog = Row<"audit_logs">;
 

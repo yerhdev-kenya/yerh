@@ -14,8 +14,12 @@ import {
   useJoinForum,
   useForumPosts,
   useCreatePost,
+  useMemberDirectory,
   type ForumPostWithAuthor,
 } from "@/hooks/useNetworking";
+
+/** The trailing "@partial name" the user is actively typing, if any — NET-002. */
+const MENTION_TAIL = /@([a-zA-Z0-9 ]{0,20})$/;
 
 export default function Network() {
   const { user } = useAuth();
@@ -24,7 +28,21 @@ export default function Network() {
   const [showLinkField, setShowLinkField] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState("");
   const [replyTo, setReplyTo] = useState<ForumPostWithAuthor | null>(null);
+  const [mentioned, setMentioned] = useState<{ id: string; full_name: string }[]>([]);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+
+  const mentionMatch = text.match(MENTION_TAIL);
+  const mentionQuery = mentionMatch ? mentionMatch[1].trim() : null;
+  const { data: mentionResults } = useMemberDirectory(mentionQuery ?? "");
+  const showMentionDropdown = mentionMatch !== null && (mentionResults?.length ?? 0) > 0;
+
+  function selectMention(memberId: string, fullName: string) {
+    setText((t) => t.replace(MENTION_TAIL, `@${fullName} `));
+    setMentioned((prev) =>
+      prev.some((m) => m.id === memberId) ? prev : [...prev, { id: memberId, full_name: fullName }],
+    );
+    composerRef.current?.focus();
+  }
 
   const { data: forums, isLoading: forumsLoading } = useForums();
   const { data: membership, isLoading: membershipLoading } = useForumMembership(selectedForumId);
@@ -75,6 +93,7 @@ export default function Network() {
         content: text.trim(),
         attachment_url: attachmentUrl.trim() || undefined,
         parent_post_id: replyTo?.id,
+        mentionedUserIds: mentioned.map((m) => m.id),
       },
       {
         onSuccess: () => {
@@ -83,6 +102,7 @@ export default function Network() {
           setAttachmentUrl("");
           setShowLinkField(false);
           setReplyTo(null);
+          setMentioned([]);
         },
         onError: (err) =>
           toast.error(err instanceof Error ? err.message : "Could not publish your post."),
@@ -165,20 +185,39 @@ export default function Network() {
                           </button>
                         </div>
                       )}
-                      <textarea
-                        ref={composerRef}
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        rows={2}
-                        placeholder={
-                          replyTo
-                            ? `Reply to ${replyTo.profiles?.full_name ?? "this post"}...`
-                            : selectedForum
-                              ? `Share an update in ${selectedForum.title}...`
-                              : "Share an update..."
-                        }
-                        className="w-full resize-none rounded-xl border-none bg-surface/50 p-4 text-sm text-navy focus:ring-0 focus:bg-surface placeholder:text-muted-foreground transition-colors custom-scrollbar"
-                      />
+                      <div className="relative">
+                        <textarea
+                          ref={composerRef}
+                          value={text}
+                          onChange={(e) => setText(e.target.value)}
+                          rows={2}
+                          placeholder={
+                            replyTo
+                              ? `Reply to ${replyTo.profiles?.full_name ?? "this post"}...`
+                              : selectedForum
+                                ? `Share an update in ${selectedForum.title}... Type @ to mention someone.`
+                                : "Share an update... Type @ to mention someone."
+                          }
+                          className="w-full resize-none rounded-xl border-none bg-surface/50 p-4 text-sm text-navy focus:ring-0 focus:bg-surface placeholder:text-muted-foreground transition-colors custom-scrollbar"
+                        />
+                        {showMentionDropdown && (
+                          <div className="absolute left-2 right-2 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-border/50 bg-white shadow-xl">
+                            {mentionResults?.map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => selectMention(m.id, m.full_name ?? "Member")}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-navy hover:bg-surface"
+                              >
+                                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-navy/10 text-xs font-bold text-navy">
+                                  {(m.full_name ?? "?").charAt(0).toUpperCase()}
+                                </span>
+                                {m.full_name ?? "Member"}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
 
                       {showLinkField && (
                         <div className="mt-2 flex items-center gap-2">
@@ -262,7 +301,11 @@ export default function Network() {
                 )}
                 {posts?.map((p) => (
                   <div key={p.id} className="relative group/post">
-                    <PostCard post={p} onReply={user ? handleReply : undefined} />
+                    <PostCard
+                      post={p}
+                      viewerId={user?.id}
+                      onReply={user ? handleReply : undefined}
+                    />
                     {!user && (
                       <Link
                         to="/login"
