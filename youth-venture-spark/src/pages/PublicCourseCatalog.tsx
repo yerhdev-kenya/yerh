@@ -14,8 +14,8 @@ export default function PublicCourseCatalog() {
     <div className="min-h-screen flex flex-col bg-background selection:bg-gold/20 selection:text-navy">
       <PublicNav />
 
-      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-28 overflow-hidden bg-navy text-white">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop')] bg-cover bg-center opacity-10 mix-blend-overlay" />
+      <section className="hero-reveal relative pt-32 pb-20 lg:pt-40 lg:pb-28 overflow-hidden bg-navy text-white">
+        <div className="hero-reveal-media absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop')] bg-cover bg-center opacity-10 mix-blend-overlay" />
         <div className="absolute -top-32 -right-32 size-[500px] rounded-full bg-gold/15 blur-[100px]" />
 
         <div className="relative mx-auto max-w-7xl px-4 lg:px-8">

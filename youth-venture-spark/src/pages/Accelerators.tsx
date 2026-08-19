@@ -10,15 +10,15 @@ export default function Accelerators() {
       <Navbar />
 
       {/* Hero */}
-      <section className="relative w-full bg-navy overflow-hidden py-24 lg:py-32">
-        <div className="absolute inset-0 z-0 bg-navy">
+      <section className="hero-reveal relative w-full bg-navy overflow-hidden py-24 lg:py-32">
+        <div className="hero-reveal-media absolute inset-0 z-0 bg-navy">
           <img
             src="https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1200&q=80"
             alt="Startup team collaborating"
             className="w-full h-full object-cover opacity-30 mix-blend-overlay"
           />
         </div>
-        <div className="mx-auto max-w-[1440px] px-4 lg:px-8 relative z-10">
+        <div className="hero-reveal-content mx-auto max-w-[1440px] px-4 lg:px-8 relative z-10">
           <div className="max-w-3xl">
             <h1 className="font-display text-5xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-6xl md:text-7xl mb-8 mt-6">
               Scale your venture with elite support.

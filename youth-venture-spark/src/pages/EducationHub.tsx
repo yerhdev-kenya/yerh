@@ -82,8 +82,8 @@ export default function EducationHub() {
       <PublicNav />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-navy py-20 text-white lg:py-24 mt-16">
-        <div className="absolute inset-0 z-0">
+      <section className="hero-reveal relative overflow-hidden bg-navy py-20 text-white lg:py-24 mt-16">
+        <div className="hero-reveal-media absolute inset-0 z-0">
           <img
             src={heroImages.education}
             alt=""
@@ -93,7 +93,7 @@ export default function EducationHub() {
           <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
         </div>
         <div className="absolute -right-24 -top-24 z-0 size-96 rounded-full bg-gold/15 blur-[100px]" />
-        <div className="relative z-10 mx-auto max-w-5xl px-4 lg:px-8">
+        <div className="hero-reveal-content relative z-10 mx-auto max-w-5xl px-4 lg:px-8">
           <div className="text-xs font-semibold uppercase tracking-widest text-gold">
             Education Hub
           </div>

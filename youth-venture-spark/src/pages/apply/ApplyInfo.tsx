@@ -37,8 +37,8 @@ export default function ApplyInfo() {
       <PublicNav />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-navy py-16 text-white lg:py-20">
-        <div className="absolute inset-0 z-0">
+      <section className="hero-reveal relative overflow-hidden bg-navy py-16 text-white lg:py-20">
+        <div className="hero-reveal-media absolute inset-0 z-0">
           <img
             src={heroImages[applicationType]}
             alt=""
@@ -49,7 +49,7 @@ export default function ApplyInfo() {
         </div>
         <div className="absolute -right-24 -top-24 z-0 size-96 rounded-full bg-gold/15 blur-[100px]" />
 
-        <div className="relative z-10 mx-auto max-w-4xl px-4 lg:px-8">
+        <div className="hero-reveal-content relative z-10 mx-auto max-w-4xl px-4 lg:px-8">
           <Link
             to="/apply"
             className="inline-flex items-center gap-1.5 text-sm text-white/70 transition hover:text-gold"
