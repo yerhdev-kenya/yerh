@@ -1,0 +1,142 @@
+// Stephen's track — Platform, People, Ventures.
+import type { RouteObject } from "react-router-dom";
+import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
+import { ADMIN_PORTAL_ROLES, DASHBOARD_ROLES } from "@/app/routes/shared";
+
+import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
+import MentorDashboard from "@/pages/dashboard/MentorDashboard";
+import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
+import Projects from "@/pages/projects/Projects";
+import ProjectDetail from "@/pages/projects/ProjectDetail";
+import Mentorship from "@/pages/mentorship/Mentorship";
+import Marketplace from "@/pages/marketplace/Marketplace";
+import VentureProfile from "@/pages/marketplace/VentureProfile";
+import ProductDetail from "@/pages/marketplace/ProductDetail";
+import Network from "@/pages/network/Network";
+import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
+import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
+import PublicOpportunities from "@/pages/PublicOpportunities";
+import Community from "@/pages/Community";
+import AdminUsers from "@/pages/admin/AdminUsers";
+import AdminMarketplace from "@/pages/admin/AdminMarketplace";
+import AdminApprovals from "@/pages/admin/AdminApprovals";
+import AdminMentorship from "@/pages/admin/AdminMentorship";
+import AdminComplementors from "@/pages/admin/AdminComplementors";
+import AdminModeration from "@/pages/admin/AdminModeration";
+import AdminAuditLog from "@/pages/admin/AdminAuditLog";
+import AdminBlogCms from "@/pages/admin/AdminBlogCms";
+import AdminSiteContent from "@/pages/admin/AdminSiteContent";
+
+export const platformRoutes: RouteObject[] = [
+  {
+    path: "/dashboard",
+    element: (
+      <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
+        <EntrepreneurDashboard />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/mentor",
+    element: (
+      <ProtectedRoute roles={["mentor"]}>
+        <MentorDashboard />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/complementor",
+    element: (
+      <ProtectedRoute roles={["complementor"]}>
+        <ComplementorDashboard />
+      </ProtectedRoute>
+    ),
+  },
+
+  { path: "/community", element: <Community /> },
+  { path: "/projects", element: <Projects /> },
+  { path: "/projects/:id", element: <ProjectDetail /> },
+
+  { path: "/mentorship", element: <Mentorship /> },
+  { path: "/marketplace", element: <Marketplace /> },
+  { path: "/marketplace/:id", element: <ProductDetail /> },
+  { path: "/marketplace/venture/:id", element: <VentureProfile /> },
+
+  { path: "/network", element: <Network /> },
+  { path: "/opportunities", element: <OpportunitiesDirectory /> },
+  { path: "/venture-discovery", element: <VentureDiscovery /> },
+  { path: "/hub-opportunities", element: <PublicOpportunities /> },
+
+  {
+    path: "/admin/approvals",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:access_admin_portal">
+        <AdminApprovals />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/users",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="user:read">
+        <AdminUsers />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/marketplace",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="mkt:listing_moderate">
+        <AdminMarketplace />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/mentorship",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="inc:program_manage">
+        <AdminMentorship />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/complementors",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:access_admin_portal">
+        <AdminComplementors />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/moderation",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="net:content_moderate">
+        <AdminModeration />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/blog",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+        <AdminBlogCms />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/site-content",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+        <AdminSiteContent />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/audit-log",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:view_audit_logs">
+        <AdminAuditLog />
+      </ProtectedRoute>
+    ),
+  },
+];
