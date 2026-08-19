@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { AGE_GROUPS, GENDER_OPTIONS, INSTITUTION_STATUS_OPTIONS } from "@/config/profile-options";
 import type { MappedAuthError } from "@/lib/auth-errors";
@@ -269,8 +270,12 @@ export function RegisterForm({
             />
             <span>
               I agree that YERH may use my information to deliver the programme and report
-              anonymised, aggregated participation data to KCA University and its funders.{" "}
-              <span className="text-rose-500">*</span>
+              anonymised, aggregated participation data to KCA University and its funders, as
+              described in the{" "}
+              <Link to="/privacy" target="_blank" className="font-medium text-navy underline">
+                Privacy Notice
+              </Link>
+              . <span className="text-rose-500">*</span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-xs text-muted-foreground">

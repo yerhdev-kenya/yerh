@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { SectionTitle, ImageUploadField, Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -191,7 +192,12 @@ export default function Profile() {
 
             <p className="text-xs text-muted-foreground">
               Gender, age and location are used only for anonymised, aggregated programme reporting
-              to KCA University and its funders. They are never shown on your public profile.
+              to KCA University and its funders. They are never shown on your public profile. See
+              our{" "}
+              <Link to="/privacy" className="font-medium text-navy underline">
+                Privacy Notice
+              </Link>{" "}
+              for the full detail.
             </p>
           </div>
         </div>

@@ -14,6 +14,8 @@ import Blog from "@/pages/Blog";
 import BlogPostDetail from "@/pages/BlogPostDetail";
 import Newsletter from "@/pages/Newsletter";
 import Help from "@/pages/Help";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsOfService from "@/pages/TermsOfService";
 import Inbox from "@/pages/Inbox";
 import Profile from "@/pages/Profile";
 import ApplyOverview from "@/pages/apply/ApplyOverview";
@@ -35,6 +37,8 @@ export const publicRoutes: RouteObject[] = [
   { path: "/accelerators", element: <Accelerators /> },
   { path: "/pre-accelerator", element: <PreAccelerator /> },
   { path: "/help", element: <Help /> },
+  { path: "/privacy", element: <PrivacyPolicy /> },
+  { path: "/terms", element: <TermsOfService /> },
 
   // Applying for a role — reachable by guests, who have no dashboard yet.
   { path: "/apply", element: <ApplyOverview /> },

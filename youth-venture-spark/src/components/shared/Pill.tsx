@@ -5,10 +5,12 @@ export function Pill({
   children,
   tone = "default",
   className,
+  title,
 }: {
   children: ReactNode;
   tone?: "default" | "gold" | "navy" | "success" | "warning" | "danger";
   className?: string;
+  title?: string;
 }) {
   const tones = {
     default: "bg-muted text-foreground",
@@ -20,6 +22,7 @@ export function Pill({
   };
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
         tones[tone],
