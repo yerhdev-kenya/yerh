@@ -2,6 +2,11 @@
 // Ventures. Regenerate rather than hand-edit when the schema changes (see
 // database.types.ts header). See rows.ts for the frozen barrel this feeds.
 import type { Database } from "@/lib/database.types";
+import type {
+  NavItemRowInterim,
+  NavItemInsertInterim,
+  NavItemUpdateInterim,
+} from "@/lib/database.types.interim";
 
 type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Tables[T]["Row"];
@@ -40,3 +45,9 @@ export type AuditLog = Row<"audit_logs">;
 
 export type AdminListedUser =
   Database["public"]["Functions"]["admin_list_users"]["Returns"][number];
+
+// nav_items isn't in database.types.ts yet — see database.types.interim.ts.
+export type NavItemRow = NavItemRowInterim;
+export type NavItemInsert = NavItemInsertInterim;
+export type NavItemUpdate = NavItemUpdateInterim;
+export type NavGroup = "entrepreneur" | "mentor" | "complementor" | "admin";

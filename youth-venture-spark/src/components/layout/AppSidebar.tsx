@@ -2,13 +2,8 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { PanelLeftClose, PanelLeftOpen, X, LogOut } from "lucide-react";
 import { useAuth, type DbRoleName } from "@/app/auth-context";
-import {
-  entrepreneurNav,
-  mentorNav,
-  complementorNav,
-  adminNav,
-  type NavItem,
-} from "@/components/layout/nav-config";
+import { useNavItems } from "@/hooks/useNav";
+import type { NavGroup } from "@/lib/rows";
 import { ROLE_LABEL } from "@/config/roles";
 import { useNavUnreadCounts } from "@/hooks/useNotifications";
 
@@ -24,11 +19,11 @@ interface AppSidebarProps {
   onMouseLeave: () => void;
 }
 
-function getNav(role: DbRoleName, canAccessAdminPortal: boolean): NavItem[] {
-  if (canAccessAdminPortal) return adminNav;
-  if (role === "mentor") return mentorNav;
-  if (role === "complementor") return complementorNav;
-  return entrepreneurNav;
+function navGroupFor(role: DbRoleName, canAccessAdminPortal: boolean): NavGroup {
+  if (canAccessAdminPortal) return "admin";
+  if (role === "mentor") return "mentor";
+  if (role === "complementor") return "complementor";
+  return "entrepreneur";
 }
 
 export function AppSidebar({
@@ -42,11 +37,10 @@ export function AppSidebar({
   const { user, signOut, hasPermission } = useAuth();
   const navigate = useNavigate();
 
-  const nav = user
-    ? getNav(user.role, user.canAccessAdminPortal).filter(
-        (item) => !item.permission || hasPermission(item.permission),
-      )
-    : [];
+  const { data: navItems = [] } = useNavItems(
+    user ? navGroupFor(user.role, user.canAccessAdminPortal) : null,
+  );
+  const nav = navItems.filter((item) => !item.permission || hasPermission(item.permission));
   const unreadCounts = useNavUnreadCounts(nav.map((item) => item.to));
 
   if (!user) return null;

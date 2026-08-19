@@ -11,7 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PremiumCard, Pill, DynamicActionButton, EmptyHint } from "@/components/shared";
+import {
+  PremiumCard,
+  Pill,
+  DynamicActionButton,
+  EmptyHint,
+  NextActionsCard,
+  type NextAction,
+} from "@/components/shared";
 import {
   Search,
   Target,
@@ -476,6 +483,26 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
     (o) => o.approval_status === "approved" && new Date(o.deadline) > new Date(),
   ).length;
 
+  const nextActions = [
+    opportunityList.length === 0 && {
+      key: "post-opportunity",
+      icon: <Plus className="size-5" />,
+      title: "Post your first opportunity",
+      description: "Grants, calls for applications or an incubation slot — get discovered.",
+      onClick: () => {
+        setActiveTab("opportunities");
+        setShowPostForm(true);
+      },
+    },
+    profile.approval_status === "approved" && {
+      key: "discover",
+      icon: <Search className="size-5" />,
+      title: "Discover ventures",
+      description: "Browse founders whose sector focus matches yours.",
+      to: "/venture-discovery",
+    },
+  ].filter(Boolean) as NextAction[];
+
   return (
     <AppShell
       title={`Dashboard - ${profile.organization_name}`}
@@ -490,6 +517,8 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
             : "Contact YERH support for details."}
         </div>
       )}
+
+      <NextActionsCard actions={nextActions} />
 
       <div className="flex flex-col lg:flex-row gap-6 mb-8">
         <PremiumCard className="flex-1 p-6 lg:p-8 bg-navy text-white border-transparent shadow-lg">

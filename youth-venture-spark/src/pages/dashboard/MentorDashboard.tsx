@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { StatCard, SectionTitle, Pill, EmptyHint } from "@/components/shared";
+import {
+  StatCard,
+  SectionTitle,
+  Pill,
+  EmptyHint,
+  NextActionsCard,
+  type NextAction,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
@@ -34,7 +41,15 @@ import {
 } from "@/hooks/useMentorship";
 import { useAuth } from "@/app/auth-context";
 import type { MentorProfile, MentorshipMatch, MentorshipSession, Profile } from "@/lib/rows";
-import { Users, Calendar, CheckCircle2, XCircle, Clock, MessageSquare } from "lucide-react";
+import {
+  Users,
+  Calendar,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  MessageSquare,
+  ClipboardCheck,
+} from "lucide-react";
 
 type MatchRow = MentorshipMatch & { mentor: Profile | null; mentee: Profile | null };
 
@@ -42,12 +57,38 @@ export default function MentorDashboard() {
   const { user } = useAuth();
   const { data: profile, isLoading: profileLoading } = useMyMentorProfile();
   const { data: matches } = useMyMentorshipMatches();
+  const { data: submissionQueue = [] } = useMentorSubmissionQueue();
   const [workspaceMatch, setWorkspaceMatch] = useState<MatchRow | null>(null);
 
   const myMatches = (matches ?? []).filter((m) => m.mentor_id === user?.id);
   const pending = myMatches.filter((m) => m.status === "pending");
   const active = myMatches.filter((m) => m.status === "active");
   const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated");
+  const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
+
+  const nextActions = [
+    pending.length > 0 && {
+      key: "requests",
+      icon: <Users className="size-5" />,
+      title: `Respond to ${pending.length} pending request${pending.length === 1 ? "" : "s"}`,
+      description: "A founder is waiting to hear back from you.",
+      to: "/mentor",
+    },
+    pendingSubmissions.length > 0 && {
+      key: "milestones",
+      icon: <ClipboardCheck className="size-5" />,
+      title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
+      description: "Signing off the final milestone releases their incubation certificate.",
+      to: "/mentor",
+    },
+    active.length > 0 && {
+      key: "session",
+      icon: <Calendar className="size-5" />,
+      title: "Log a mentorship session",
+      description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
+      to: "/mentor",
+    },
+  ].filter(Boolean) as NextAction[];
 
   return (
     <AppShell title="Mentor hub" subtitle="Sessions, requests and the founders you're supporting.">
@@ -60,6 +101,8 @@ export default function MentorDashboard() {
       {!profileLoading && profile && (
         <>
           <MentorProfileCard profile={profile} />
+
+          <NextActionsCard actions={nextActions} />
 
           <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
             <StatCard

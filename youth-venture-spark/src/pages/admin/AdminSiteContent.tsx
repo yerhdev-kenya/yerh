@@ -22,6 +22,7 @@ import { APPLICATION_TYPES, APPLICATION_CONFIG, type ApplicationType } from "@/c
 import type { ContactChannels, SocialLinks, PageHeroImages } from "@/config/site-contact";
 import type { Testimonial } from "@/lib/rows";
 import { LivePreview } from "@/components/admin/LivePreview";
+import { NavigationEditor } from "@/components/admin/NavigationEditor";
 import { TestimonialCard } from "@/components/landing/TestimonialCard";
 import { whatsappUrl } from "@/config/site-contact";
 import {
@@ -49,6 +50,7 @@ export default function AdminSiteContent() {
       title="Admin · Site Content"
       subtitle="Testimonials, contact channels and social links — everything the public site shows that isn't a blog post or an event."
     >
+      <NavigationEditor />
       <TestimonialsSection />
       <RoleHeroSection />
       <PageHeroSection />
