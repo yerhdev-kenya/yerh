@@ -1,6 +1,22 @@
 -- ============================================================================
 -- YERH Platform - Default Roles & Permissions Seed Data
--- Source: YERH_SEED_DB.md
+--
+-- Mirrors the CONSOLIDATED 6-role model, not the original 9. Migration
+-- 20260819090000 folded trainer_facilitator + moderator + me_officer into a
+-- single `content_manager` and dropped `incubation_participant` (which was
+-- always a venture's pathway state, `mentorship_matches.pathway`, never an
+-- access-control distinction). Migration 20260819095000 then took course and
+-- assessment control back off content_manager and gave grading to mentors.
+--
+-- WHY THIS FILE MATTERS: `supabase db reset` replays every migration and THEN
+-- applies this seed (see config.toml [db.seed]). While this file still listed
+-- the retired roles, a reset re-created the four roles the migrations had just
+-- deleted and never created content_manager at all — so a local database could
+-- not exercise the CMS permission model, and did not match production.
+--
+-- Keep this in step with supabase/migrations/20260819090000_role_consolidation.sql
+-- and 20260819095000_assessment_ownership.sql. Everything is ON CONFLICT DO
+-- NOTHING, so re-running is safe.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -59,22 +75,21 @@ INSERT INTO public.permissions (name) VALUES
   ('res:library_manage'),
   ('res:library_read'),
   ('me:dashboard_view'),
-  ('me:report_export')
+  ('me:report_export'),
+  -- CMS (added by 20260819090000 alongside the content_manager role)
+  ('cms:manage')
 ON CONFLICT (name) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
--- 2. Default system roles
+-- 2. Default system roles — the six the platform actually operates with
 -- ----------------------------------------------------------------------------
 
 INSERT INTO public.roles (name) VALUES
   ('guest_public'),
   ('youth_entrepreneur'),
   ('mentor'),
-  ('incubation_participant'),
   ('complementor'),
-  ('trainer_facilitator'),
-  ('moderator'),
-  ('me_officer'),
+  ('content_manager'),
   ('platform_admin')
 ON CONFLICT (name) DO NOTHING;
 
@@ -82,6 +97,8 @@ ON CONFLICT (name) DO NOTHING;
 -- 3. Role -> Permission assignments
 -- ----------------------------------------------------------------------------
 
+-- Guest: browse-only. New signups land here (handle_new_user) and stay until a
+-- role application is approved.
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -94,6 +111,7 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
 WHERE r.name = 'guest_public'
 ON CONFLICT DO NOTHING;
 
+-- Youth entrepreneur / learner.
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -119,6 +137,9 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
 WHERE r.name = 'youth_entrepreneur'
 ON CONFLICT DO NOTHING;
 
+-- Mentor. Holds lms:assessment_grade because signing off an incubation
+-- milestone is the only human assessment in the platform — course quizzes are
+-- auto-scored against quizzes.pass_mark (see 20260819095000).
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -136,32 +157,8 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
 WHERE r.name = 'mentor'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.role_permissions (role_id, permission_id)
-SELECT r.id, p.id
-FROM public.roles r
-JOIN public.permissions p ON p.name = ANY(ARRAY[
-  'user:read',
-  'user:update',
-  'lms:course_view',
-  'lms:course_enroll',
-  'lms:assessment_take',
-  'mkt:venture_create',
-  'mkt:listing_create',
-  'mkt:listing_view',
-  'mkt:inquiry_send',
-  'evt:event_view',
-  'evt:event_register',
-  'men:request_create',
-  'men:session_manage',
-  'inc:application_apply',
-  'net:forum_read',
-  'net:forum_post',
-  'opp:opportunity_apply',
-  'res:library_read'
-])
-WHERE r.name = 'incubation_participant'
-ON CONFLICT DO NOTHING;
-
+-- Complementor: investor or partner, distinguished by
+-- complementor_profiles.complementor_type rather than by separate roles.
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -177,52 +174,39 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
 WHERE r.name = 'complementor'
 ON CONFLICT DO NOTHING;
 
+-- Content manager: the union of the retired trainer_facilitator, moderator and
+-- me_officer, plus cms:manage — MINUS course and assessment control, which
+-- 20260819095000 moved to platform_admin (authoring quiz answers and pass marks
+-- is de facto grading, and deciding what learners study is an admin call).
+-- Deliberately absent: lms:course_manage, lms:assessment_grade,
+-- lms:certificate_issue.
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
 JOIN public.permissions p ON p.name = ANY(ARRAY[
   'user:read',
-  'user:update',
   'lms:course_view',
-  'lms:course_manage',
-  'lms:assessment_grade',
-  'lms:certificate_issue',
   'evt:event_view',
   'evt:event_manage',
   'evt:attendance_track',
   'res:library_manage',
+  'res:library_read',
   'net:forum_read',
-  'net:forum_post'
-])
-WHERE r.name = 'trainer_facilitator'
-ON CONFLICT DO NOTHING;
-
-INSERT INTO public.role_permissions (role_id, permission_id)
-SELECT r.id, p.id
-FROM public.roles r
-JOIN public.permissions p ON p.name = ANY(ARRAY[
-  'user:read',
+  'net:forum_post',
+  'net:content_moderate',
   'mkt:listing_view',
   'mkt:listing_moderate',
-  'net:forum_read',
-  'net:content_moderate',
-  'sys:access_admin_portal'
-])
-WHERE r.name = 'moderator'
-ON CONFLICT DO NOTHING;
-
-INSERT INTO public.role_permissions (role_id, permission_id)
-SELECT r.id, p.id
-FROM public.roles r
-JOIN public.permissions p ON p.name = ANY(ARRAY[
-  'user:read',
   'me:dashboard_view',
   'me:report_export',
-  'sys:access_admin_portal'
+  'sys:access_admin_portal',
+  'cms:manage'
 ])
-WHERE r.name = 'me_officer'
+WHERE r.name = 'content_manager'
 ON CONFLICT DO NOTHING;
 
+-- Platform administrator. is_admin() bypasses every permission check at the RLS
+-- layer, but the explicit grants are kept complete so the admin UI's
+-- hasPermission() gating and any future non-bypassing check both behave.
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM public.roles r
@@ -237,8 +221,11 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
   'sys:view_audit_logs',
   'lms:course_view',
   'lms:course_manage',
+  'lms:assessment_take',
   'lms:assessment_grade',
   'lms:certificate_issue',
+  'lms:certificate_verify',
+  'mkt:venture_create',
   'mkt:listing_view',
   'mkt:listing_moderate',
   'evt:event_view',
@@ -260,8 +247,8 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
   'res:library_manage',
   'res:library_read',
   'me:dashboard_view',
-  'me:report_export'
+  'me:report_export',
+  'cms:manage'
 ])
 WHERE r.name = 'platform_admin'
 ON CONFLICT DO NOTHING;
-
