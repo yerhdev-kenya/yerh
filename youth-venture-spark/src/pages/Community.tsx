@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AppImage, Pill } from "@/components/shared";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { useForums, useRecentCommunityActivity } from "@/hooks/useNetworking";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { timeAgoShort } from "@/lib/relative-time";
 import {
   ArrowRight,
@@ -42,6 +43,7 @@ const GROUND_RULES = [
 
 export default function Community() {
   const { user } = useAuth();
+  const heroImages = usePageHeroImages();
   const { data: forums = [], isLoading: forumsLoading } = useForums();
   const { data: activity = [], isLoading: activityLoading } = useRecentCommunityActivity(6);
 
@@ -53,8 +55,17 @@ export default function Community() {
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-navy py-20 text-white lg:py-28 pt-28 lg:pt-36">
-        <div className="absolute -right-24 -top-24 size-96 rounded-full bg-gold/15 blur-[100px]" />
-        <div className="relative mx-auto max-w-4xl px-4 lg:px-8">
+        <div className="absolute inset-0 z-0">
+          <img
+            src={heroImages.community}
+            alt=""
+            aria-hidden="true"
+            className="size-full object-cover opacity-60 mix-blend-overlay"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
+        </div>
+        <div className="absolute -right-24 -top-24 z-0 size-96 rounded-full bg-gold/15 blur-[100px]" />
+        <div className="relative z-10 mx-auto max-w-4xl px-4 lg:px-8">
           <div className="text-xs font-semibold uppercase tracking-widest text-gold">
             The YERH Community
           </div>

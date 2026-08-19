@@ -2,6 +2,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatCard, SectionTitle, Pill, EmptyHint } from "@/components/shared";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -138,6 +140,8 @@ export default function MentorDashboard() {
               )}
             </div>
           </div>
+
+          <MilestoneReviewSection />
 
           {history.length > 0 && (
             <section className="mt-8">
@@ -567,5 +571,131 @@ function SessionEditor({ session }: { session: MentorshipSession }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Milestone submissions from the founders this mentor supports.
+ *
+ * This is the platform's real assessment step: course quizzes score themselves
+ * against a pass mark, so a mentor signing off a milestone is the only place a
+ * human judges a learner's work. Course authoring — questions, answers and pass
+ * marks — belongs to platform_admin.
+ */
+function MilestoneReviewSection() {
+  const { data: submissions = [], isLoading } = useMentorSubmissionQueue();
+  const validate = useValidateMilestone();
+  const [notes, setNotes] = useState<Record<string, string>>({});
+
+  const pending = submissions.filter((s) => s.status === "pending");
+  const reviewed = submissions.filter((s) => s.status !== "pending");
+
+  const decide = async (id: string, status: "complete" | "needs_revision") => {
+    try {
+      await validate.mutateAsync({ submissionId: id, status, mentorNotes: notes[id] });
+      toast.success(status === "complete" ? "Milestone signed off" : "Sent back for revision");
+      setNotes((n) => ({ ...n, [id]: "" }));
+    } catch (err) {
+      toast.error("Couldn't record your decision", { description: (err as Error).message });
+    }
+  };
+
+  if (!isLoading && submissions.length === 0) return null;
+
+  return (
+    <section className="mt-8">
+      <SectionTitle
+        title="Milestones to validate"
+        subtitle="Work submitted by the founders you support. Signing off the final milestone releases their incubation certificate."
+      />
+
+      {isLoading && <Skeleton className="h-28 rounded-xl" />}
+
+      {!isLoading && pending.length === 0 && (
+        <EmptyHint>Nothing waiting on you — every submission has been reviewed.</EmptyHint>
+      )}
+
+      <div className="space-y-3">
+        {pending.map((sub) => (
+          <div key={sub.id} className="card-soft p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-semibold text-navy">
+                  {sub.ventures?.business_name ?? "Venture"}
+                </div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  Stage {sub.incubation_milestones?.stage_number ?? "?"} ·{" "}
+                  {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                </div>
+              </div>
+              <Pill tone="warning">awaiting review</Pill>
+            </div>
+
+            {sub.submission_file_url && (
+              <a
+                href={sub.submission_file_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block text-sm font-semibold text-navy underline underline-offset-2 hover:text-gold"
+              >
+                Open submitted file
+              </a>
+            )}
+
+            <Textarea
+              rows={2}
+              className="mt-3"
+              placeholder="Notes for the founder (optional for a sign-off, expected when sending back)"
+              value={notes[sub.id] ?? ""}
+              onChange={(e) => setNotes((n) => ({ ...n, [sub.id]: e.target.value }))}
+            />
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => decide(sub.id, "complete")}
+                disabled={validate.isPending}
+                className="bg-navy text-navy-foreground hover:bg-navy/90"
+              >
+                Sign off
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => decide(sub.id, "needs_revision")}
+                disabled={validate.isPending}
+              >
+                Send back for revision
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {reviewed.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Already reviewed
+          </h4>
+          <div className="grid gap-2 md:grid-cols-2">
+            {reviewed.map((sub) => (
+              <div key={sub.id} className="card-soft flex items-center justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-navy">
+                    {sub.ventures?.business_name ?? "Venture"}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                  </div>
+                </div>
+                <Pill tone={sub.status === "complete" ? "success" : "warning"}>
+                  {sub.status === "complete" ? "signed off" : "needs revision"}
+                </Pill>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

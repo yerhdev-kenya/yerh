@@ -315,6 +315,13 @@ function CourseEditor({
   }
 
   const saveDetails = async () => {
+    if (isPublished && recommendedStage.length === 0) {
+      toast.error("Pick at least one business stage", {
+        description:
+          "Published courses are listed by stage on the Education Hub. Without one, this course only appears under 'All stages'.",
+      });
+      return;
+    }
     try {
       await onSaveDetails.mutateAsync({
         id: courseId,
@@ -436,10 +443,13 @@ function CourseEditor({
               />
 
               <div>
-                <Label>Recommended business stage</Label>
+                <Label>
+                  Business stage <span className="text-rose-500">*</span>
+                </Label>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Used by the Education Hub to suggest this course. Leave all unticked to show it at
-                  every stage.
+                  Which stage is this course for? Founders filter the Education Hub by these, so a
+                  published course needs at least one — otherwise it only ever shows under "All
+                  stages". Pick as many as apply.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {COURSE_STAGE_OPTIONS.map((stage) => {
@@ -464,6 +474,11 @@ function CourseEditor({
                     );
                   })}
                 </div>
+                {isPublished && recommendedStage.length === 0 && (
+                  <p className="mt-2 text-xs font-medium text-rose-600">
+                    Required before this course can be published.
+                  </p>
+                )}
               </div>
 
               <Button

@@ -14,7 +14,7 @@ export function ScrollRevealProvider() {
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" },
     );
 
     // Wait a tick for DOM to update after route change

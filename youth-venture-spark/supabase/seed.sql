@@ -128,6 +128,7 @@ JOIN public.permissions p ON p.name = ANY(ARRAY[
   'men:profile_create',
   'men:session_manage',
   'inc:milestone_validate',
+  'lms:assessment_grade',
   'net:forum_read',
   'net:forum_post',
   'res:library_read'

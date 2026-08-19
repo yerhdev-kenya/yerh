@@ -249,6 +249,7 @@ export type Database = {
       complementor_profiles: {
         Row: {
           approval_status: string;
+          complementor_type: string | null;
           contact_person: string;
           created_at: string;
           eligibility_criteria: string | null;
@@ -262,6 +263,7 @@ export type Database = {
         };
         Insert: {
           approval_status?: string;
+          complementor_type?: string | null;
           contact_person: string;
           created_at?: string;
           eligibility_criteria?: string | null;
@@ -275,6 +277,7 @@ export type Database = {
         };
         Update: {
           approval_status?: string;
+          complementor_type?: string | null;
           contact_person?: string;
           created_at?: string;
           eligibility_criteria?: string | null;
@@ -1762,6 +1765,50 @@ export type Database = {
             columns: ["venture_id"];
             isOneToOne: false;
             referencedRelation: "ventures";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      testimonials: {
+        Row: {
+          author_name: string;
+          author_role: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          image_url: string | null;
+          is_published: boolean;
+          order_index: number;
+          quote: string;
+        };
+        Insert: {
+          author_name: string;
+          author_role: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          image_url?: string | null;
+          is_published?: boolean;
+          order_index?: number;
+          quote: string;
+        };
+        Update: {
+          author_name?: string;
+          author_role?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          image_url?: string | null;
+          is_published?: boolean;
+          order_index?: number;
+          quote?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "testimonials_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, SectionTitle, EmptyHint, AppImage, ImageUploadField } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LivePreview } from "@/components/admin/LivePreview";
+import { previewHighlight } from "@/components/admin/preview-highlight";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -255,6 +257,23 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
   const [coverUrl, setCoverUrl] = useState<string | null>(post?.cover_image_url ?? null);
   const [isPublished, setIsPublished] = useState(post?.is_published ?? false);
 
+  /** Which editor field has focus, so the preview can highlight what it drives. */
+  const [activeField, setActiveField] = useState<PreviewField | null>(null);
+  /** A post shows up in two places; the preview follows whichever is relevant. */
+  const [surface, setSurface] = useState<PreviewSurface>("article");
+
+  // Body only exists on the article page — jump there rather than leaving the
+  // manager typing against a card that cannot show what they are writing.
+  useEffect(() => {
+    if (activeField === "body") setSurface("article");
+  }, [activeField]);
+
+  // Focus/blur handlers for a field, wired onto the inputs below.
+  const fieldProps = (field: PreviewField) => ({
+    onFocus: () => setActiveField(field),
+    onBlur: () => setActiveField((current) => (current === field ? null : current)),
+  });
+
   const isPending = createPost.isPending || updatePost.isPending;
 
   const handleTitleChange = (value: string) => {
@@ -328,6 +347,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
             <Label htmlFor="blog-title">Title</Label>
             <Input
               id="blog-title"
+              {...fieldProps("title")}
               value={title}
               onChange={(e) => handleTitleChange(e.target.value)}
               placeholder="e.g. How AgriLink Scaled to 10k Farmers"
@@ -339,6 +359,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
               <Label htmlFor="blog-slug">URL slug</Label>
               <Input
                 id="blog-slug"
+                {...fieldProps("slug")}
                 value={slug}
                 onChange={(e) => {
                   setSlugLocked(true);
@@ -354,6 +375,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
               <Label htmlFor="blog-category">Category</Label>
               <Input
                 id="blog-category"
+                {...fieldProps("category")}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="e.g. Success Story"
@@ -364,18 +386,24 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
             </div>
           </div>
 
-          <ImageUploadField
-            label="Cover image"
-            scope="cms"
-            value={coverUrl}
-            onChange={setCoverUrl}
-            hint="Shown on the blog grid and at the top of the article. Landscape works best."
-          />
+          <div
+            onFocusCapture={() => setActiveField("cover")}
+            onBlurCapture={() => setActiveField((c) => (c === "cover" ? null : c))}
+          >
+            <ImageUploadField
+              label="Cover image"
+              scope="cms"
+              value={coverUrl}
+              onChange={setCoverUrl}
+              hint="Shown on the blog grid and at the top of the article. Landscape works best."
+            />
+          </div>
 
           <div>
             <Label htmlFor="blog-excerpt">Excerpt</Label>
             <Textarea
               id="blog-excerpt"
+              {...fieldProps("excerpt")}
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
               rows={2}
@@ -387,6 +415,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
             <Label htmlFor="blog-body">Body</Label>
             <Textarea
               id="blog-body"
+              {...fieldProps("body")}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={16}
@@ -394,6 +423,55 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
               placeholder="Write the full article here. Line breaks are preserved exactly as typed."
             />
           </div>
+
+          <LivePreview
+            description={
+              activeField
+                ? `editing ${FIELD_LABELS[activeField]} \u2014 highlighted below`
+                : "focus any field above to see what it controls"
+            }
+            contentHeight={560}
+            activeAnchor={activeField}
+            toolbar={
+              <div className="flex items-center gap-1 rounded-lg bg-background p-0.5 ring-1 ring-border">
+                {SURFACES.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setSurface(item.key)}
+                    aria-pressed={surface === item.key}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      surface === item.key
+                        ? "bg-gold text-navy"
+                        : "text-muted-foreground hover:bg-muted hover:text-navy"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            {surface === "article" ? (
+              <ArticlePreview
+                title={title}
+                excerpt={excerpt}
+                body={body}
+                coverUrl={coverUrl}
+                category={category}
+                slug={slugify(slug || title)}
+                activeField={activeField}
+              />
+            ) : (
+              <CardPreview
+                title={title}
+                excerpt={excerpt}
+                coverUrl={coverUrl}
+                category={category}
+                activeField={activeField}
+              />
+            )}
+          </LivePreview>
 
           <div className="flex items-center gap-3 rounded-md border border-border p-3">
             <Switch id="blog-published" checked={isPublished} onCheckedChange={setIsPublished} />
@@ -420,5 +498,178 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type PreviewField = "title" | "slug" | "category" | "excerpt" | "body" | "cover";
+type PreviewSurface = "article" | "card";
+
+const FIELD_LABELS: Record<PreviewField, string> = {
+  title: "the title",
+  slug: "the URL",
+  category: "the category",
+  excerpt: "the excerpt",
+  body: "the body",
+  cover: "the cover image",
+};
+
+const SURFACES: { key: PreviewSurface; label: string }[] = [
+  { key: "article", label: "Article page" },
+  { key: "card", label: "News card" },
+];
+
+/**
+ * Mirrors the public article layout (see BlogPostDetail). Each region carries a
+ * `data-preview-anchor` so LivePreview can scroll it into frame, plus a
+ * highlight outline driven by whichever editor field currently has focus.
+ */
+function ArticlePreview({
+  title,
+  excerpt,
+  body,
+  coverUrl,
+  category,
+  slug,
+  activeField,
+}: {
+  title: string;
+  excerpt: string;
+  body: string;
+  coverUrl: string | null;
+  category: string;
+  slug: string;
+  activeField: PreviewField | null;
+}) {
+  return (
+    <article className="min-h-full bg-background">
+      <div data-preview-anchor="cover" className={previewHighlight("cover", activeField)}>
+        {coverUrl ? (
+          <img src={coverUrl} alt="" className="h-48 w-full object-cover" aria-hidden="true" />
+        ) : (
+          <div className="flex h-24 items-center justify-center bg-muted text-sm text-muted-foreground">
+            No cover image
+          </div>
+        )}
+      </div>
+
+      <div className="px-10 py-8">
+        <div
+          data-preview-anchor="slug"
+          className={`mb-3 inline-block text-xs text-muted-foreground ${previewHighlight("slug", activeField)}`}
+        >
+          /blog/{slug || "\u2026"}
+        </div>
+
+        <div
+          data-preview-anchor="category"
+          className={`block ${previewHighlight("category", activeField)}`}
+        >
+          <span className="text-xs font-semibold uppercase tracking-widest text-gold">
+            {category.trim() || "general"}
+          </span>
+        </div>
+
+        <h1
+          data-preview-anchor="title"
+          className={`mt-3 font-display text-4xl font-bold leading-tight text-navy ${previewHighlight("title", activeField)}`}
+        >
+          {title.trim() || "Your headline appears here"}
+        </h1>
+
+        <div data-preview-anchor="excerpt" className={previewHighlight("excerpt", activeField)}>
+          {excerpt.trim() ? (
+            <p className="mt-4 border-l-2 border-gold pl-4 text-lg text-muted-foreground">
+              {excerpt}
+            </p>
+          ) : (
+            <p className="mt-4 border-l-2 border-dashed border-border pl-4 text-lg italic text-muted-foreground/60">
+              No excerpt yet
+            </p>
+          )}
+        </div>
+
+        <div className="mt-6 flex items-center justify-between border-y border-border/60 py-3">
+          <span className="text-xs font-semibold uppercase tracking-widest text-gold">
+            YERH Insights
+          </span>
+        </div>
+
+        <div
+          data-preview-anchor="body"
+          className={`mt-8 whitespace-pre-line text-base leading-relaxed text-foreground ${previewHighlight("body", activeField)}`}
+        >
+          {body.trim() || "The article body will render here, preserving your line breaks."}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Mirrors the card used on /blog and in the landing News & Updates grid - the
+ * surface most readers see first, and the one the excerpt is written for.
+ */
+function CardPreview({
+  title,
+  excerpt,
+  coverUrl,
+  category,
+  activeField,
+}: {
+  title: string;
+  excerpt: string;
+  coverUrl: string | null;
+  category: string;
+  activeField: PreviewField | null;
+}) {
+  return (
+    <div className="min-h-full bg-surface/40 p-10">
+      <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        As it appears in the News &amp; Updates grid
+      </p>
+      <article className="flex max-w-sm flex-col overflow-hidden rounded-2xl border border-border/50 bg-white shadow-sm">
+        <div
+          data-preview-anchor="cover"
+          className={`relative block aspect-video overflow-hidden bg-muted ${previewHighlight("cover", activeField)}`}
+        >
+          {coverUrl ? (
+            <img src={coverUrl} alt="" aria-hidden="true" className="size-full object-cover" />
+          ) : (
+            <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
+              No cover image
+            </div>
+          )}
+          <div
+            data-preview-anchor="category"
+            className={`absolute right-4 top-4 rounded bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-navy backdrop-blur-sm ${previewHighlight("category", activeField)}`}
+          >
+            {category.trim() || "general"}
+          </div>
+        </div>
+
+        <div className="flex flex-grow flex-col p-6">
+          <div className="mb-4 flex items-center gap-4 text-xs font-medium text-muted-foreground">
+            <span>Today</span>
+            <span>YERH Team</span>
+          </div>
+
+          <h2
+            data-preview-anchor="title"
+            className={`mb-3 line-clamp-2 font-display text-xl font-bold text-navy ${previewHighlight("title", activeField)}`}
+          >
+            {title.trim() || "Your headline appears here"}
+          </h2>
+
+          <p
+            data-preview-anchor="excerpt"
+            className={`mb-6 line-clamp-3 flex-grow text-sm text-muted-foreground ${previewHighlight("excerpt", activeField)}`}
+          >
+            {excerpt.trim() || "The excerpt teases the article on this card."}
+          </p>
+
+          <span className="mt-auto w-max text-sm font-bold text-navy">Read more</span>
+        </div>
+      </article>
+    </div>
   );
 }

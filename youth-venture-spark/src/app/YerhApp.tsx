@@ -68,6 +68,7 @@ import ApplyOverview from "@/pages/apply/ApplyOverview";
 import ApplyInfo from "@/pages/apply/ApplyInfo";
 import ApplyForm from "@/pages/apply/ApplyForm";
 import AdminBlogCms from "@/pages/admin/AdminBlogCms";
+import AdminSiteContent from "@/pages/admin/AdminSiteContent";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -267,6 +268,14 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/admin/site-content"
+          element={
+            <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+              <AdminSiteContent />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/resources"
           element={
             <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="res:library_manage">
@@ -347,4 +356,3 @@ export function YerhApp() {
     </QueryClientProvider>
   );
 }
-

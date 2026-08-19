@@ -79,7 +79,7 @@ export function HeroSection() {
   }, [emblaApi]);
 
   return (
-    <section className="relative w-full h-[90vh] min-h-[650px] bg-slate-200 overflow-hidden flex items-center">
+    <section className="relative w-full min-h-[650px] lg:h-[90vh] bg-slate-200 overflow-hidden flex items-center">
       {/* Background Massive C-Shape Container filling the entire right half on desktop, and top right arc on mobile */}
       <div className="absolute right-0 top-0 lg:bottom-0 w-[60vw] lg:w-[50vw] h-[40vh] lg:h-full rounded-tl-none rounded-bl-[100%] lg:rounded-tl-full lg:rounded-bl-full overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.1)] z-0 border-l-[6px] lg:border-l-[12px] border-b-[6px] lg:border-b-0 border-white">
         <div className="w-full h-full overflow-hidden" ref={emblaRef}>
@@ -142,14 +142,26 @@ export function HeroSection() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 lg:px-8 relative z-10 grid lg:grid-cols-2 gap-8 items-center h-full">
+      <div className="mx-auto w-full max-w-[1440px] px-4 lg:px-8 relative z-10 grid lg:grid-cols-2 gap-8 items-center lg:h-full">
         {/* Left Side Content */}
-        <div className="py-12 lg:py-0 relative z-20">
+        {/* The arc is rounded-bl-[100%], so it curves away from the left edge and
+            the column sits far higher than the arc's 40vh bottom. Two steps,
+            because the limit is "business." (207px wide) versus the arc's left
+            edge at 40vw: under 640px that word still reaches past the edge and
+            needs 20vh; at 640px+ the edge has cleared it, so 14vh is safe.
+            Measured across 16 viewports (320x568 to 820x1180, plus landscape):
+            worst-case clearance 19px on 320x568, 75px+ everywhere above sm. */}
+        <div className="pt-[20vh] pb-12 sm:pt-[14vh] lg:pt-0 lg:pb-0 relative z-20">
+          {/* One word per line on mobile; a single flowing line from lg up.
+              min-content sizing is not enough here - "Idea to" is narrower than
+              "business.", so it would still share a line. */}
           <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-navy sm:text-6xl md:text-7xl lg:text-[5.5rem] drop-shadow-sm">
-            Idea to business.
+            <span className="block lg:inline">Idea</span>{" "}
+            <span className="block lg:inline">to</span>{" "}
+            <span className="block lg:inline">business.</span>
           </h1>
 
-          <p className="mt-8 max-w-xl text-xl text-muted-foreground leading-relaxed font-medium">
+          <p className="mt-8 max-w-[22rem] lg:max-w-xl text-xl text-muted-foreground leading-relaxed font-medium">
             A digital hub connecting young innovators with critical resources, mentorship, and
             opportunities to scale in Africa's rapidly growing markets.
           </p>
@@ -166,9 +178,9 @@ export function HeroSection() {
           </div>
 
           {/* Animated Stats */}
-          <div className="grid grid-cols-3 gap-6 max-w-lg">
+          <div className="grid grid-cols-3 gap-3 sm:gap-6 max-w-lg">
             <div>
-              <div className="font-display text-4xl font-bold text-navy">
+              <div className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-navy">
                 {youthCount.toLocaleString()}+
               </div>
               <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
@@ -176,13 +188,17 @@ export function HeroSection() {
               </div>
             </div>
             <div>
-              <div className="font-display text-4xl font-bold text-navy">{coursesCount}+</div>
+              <div className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-navy">
+                {coursesCount}+
+              </div>
               <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Courses
               </div>
             </div>
             <div>
-              <div className="font-display text-4xl font-bold text-navy">{mentorsCount}</div>
+              <div className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-navy">
+                {mentorsCount}
+              </div>
               <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Mentors
               </div>

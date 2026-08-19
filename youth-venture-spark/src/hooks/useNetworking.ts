@@ -74,13 +74,34 @@ export function useForumPosts(forumId: string | undefined) {
     queryFn: async (): Promise<ForumPostWithAuthor[]> => {
       const { data, error } = await supabase
         .from("forum_posts")
-        .select(
-          "*, profiles(*), parent:forum_posts!forum_posts_parent_post_id_fkey(id, content, profiles(full_name))",
-        )
+        .select("*, profiles(*)")
         .eq("forum_id", forumId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as unknown as ForumPostWithAuthor[];
+
+      // The quoted parent is resolved here rather than with a PostgREST embed.
+      // `parent:forum_posts!forum_posts_parent_post_id_fkey(...)` returns
+      // PGRST200 — PostgREST will not resolve a *self*-referencing foreign key
+      // by constraint name, and hinting the column instead resolves the
+      // opposite direction (a post's replies, not the post it replies to).
+      // Every reply lives in the same forum as its parent, so the rows we just
+      // fetched already contain it: no embed, no second round trip.
+      const rows = (data ?? []) as unknown as (ForumPost & { profiles: Profile })[];
+      const byId = new Map(rows.map((r) => [r.id, r]));
+
+      return rows.map((row) => {
+        const parentRow = row.parent_post_id ? byId.get(row.parent_post_id) : undefined;
+        return {
+          ...row,
+          parent: parentRow
+            ? {
+                id: parentRow.id,
+                content: parentRow.content,
+                profiles: parentRow.profiles ? { full_name: parentRow.profiles.full_name } : null,
+              }
+            : null,
+        };
+      });
     },
     enabled: !!forumId,
   });

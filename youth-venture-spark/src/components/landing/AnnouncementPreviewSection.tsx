@@ -23,7 +23,7 @@ export function AnnouncementPreviewSection() {
         <div className="absolute inset-0 bg-navy/80 mix-blend-multiply" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
       </div>
-      
+
       <div className="relative mx-auto max-w-7xl px-4 lg:px-8 z-10">
         <div className="mb-4">
           <h2 className="font-display text-xl font-bold tracking-tight text-white md:text-2xl text-left">
@@ -47,7 +47,7 @@ export function AnnouncementPreviewSection() {
             const isActive = offset === 0;
             const isPrev = offset === -1 || (offset < 0 && announcements.length === 2);
             const isNext = offset === 1 || (offset > 0 && announcements.length === 2);
-            
+
             // Default center is -50% -50%
             let transform = "translate(-50%, -50%) scale(0) opacity-0";
             let zIndex = 0;
@@ -87,20 +87,23 @@ export function AnnouncementPreviewSection() {
                 }}
                 onClick={() => setActiveIndex(idx)}
               >
-                <div 
-                  className={`flex flex-col items-center text-center`}
-                >
+                <div className={`flex flex-col items-center text-center`}>
                   <div className="flex items-center justify-center gap-2 mb-1 w-full">
                     <Megaphone className="size-4 text-gold shrink-0" />
-                    <h4 className="font-bold text-base md:text-lg text-white line-clamp-1 leading-tight">{announcement.title}</h4>
+                    <h4 className="font-bold text-base md:text-lg text-white line-clamp-1 leading-tight">
+                      {announcement.title}
+                    </h4>
                   </div>
                   <p className="text-white/80 text-xs md:text-sm leading-relaxed overflow-hidden max-w-xl mx-auto">
                     <span className="line-clamp-2">{announcement.body}</span>
                   </p>
-                  
+
                   {isActive && (
                     <div className="mt-1 animate-in fade-in duration-500">
-                      <Link to="/blog" className="text-gold/80 hover:text-gold text-[10px] font-bold hover:underline flex items-center justify-center gap-1 transition-colors">
+                      <Link
+                        to="/blog"
+                        className="text-gold/80 hover:text-gold text-[10px] font-bold hover:underline flex items-center justify-center gap-1 transition-colors"
+                      >
                         Read full update <ArrowRight className="size-3" />
                       </Link>
                     </div>
@@ -117,7 +120,7 @@ export function AnnouncementPreviewSection() {
                 <button
                   key={idx}
                   onClick={() => setActiveIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all duration-500 ${activeIndex === idx ? 'bg-gold w-6' : 'bg-white/20 hover:bg-white/40 w-1.5'}`}
+                  className={`h-1.5 rounded-full transition-all duration-500 ${activeIndex === idx ? "bg-gold w-6" : "bg-white/20 hover:bg-white/40 w-1.5"}`}
                   aria-label={`Go to slide ${idx + 1}`}
                 />
               ))}

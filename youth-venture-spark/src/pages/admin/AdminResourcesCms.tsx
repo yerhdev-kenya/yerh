@@ -7,6 +7,7 @@ import {
   ImageUploadField,
   DocumentUploadField,
 } from "@/components/shared";
+import { LivePreview } from "@/components/admin/LivePreview";
 import type { Banner } from "@/lib/rows";
 
 type BannerPlacement = Banner["placement"];
@@ -266,6 +267,14 @@ export default function AdminResourcesCms() {
             hint="Wide landscape images work best. Text is overlaid, so avoid busy centres."
           />
 
+          <LivePreview description="the banner as it will appear on its page" contentHeight={280}>
+            <BannerPreview
+              title={bannerTitle}
+              subtitle={bannerSubtitle}
+              imageUrl={bannerImageUrl}
+            />
+          </LivePreview>
+
           <Button
             onClick={addBanner}
             disabled={createBanner.isPending}
@@ -316,6 +325,14 @@ export default function AdminResourcesCms() {
             onChange={(e) => setAnnouncementBody(e.target.value)}
             rows={2}
           />
+          <LivePreview
+            description="the dashboard announcement bar"
+            devices={["desktop"]}
+            contentHeight={120}
+          >
+            <AnnouncementPreview title={announcementTitle} body={announcementBody} />
+          </LivePreview>
+
           <Button
             onClick={addAnnouncement}
             disabled={createAnnouncement.isPending}
@@ -783,6 +800,52 @@ function AboutTeamEditor({ initial }: { initial: AboutTeamContent }) {
         >
           <Save className="size-4" /> Save team
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Mirrors the hero banner treatment used on the homepage / Opportunities page. */
+function BannerPreview({
+  title,
+  subtitle,
+  imageUrl,
+}: {
+  title: string;
+  subtitle: string;
+  imageUrl: string | null;
+}) {
+  return (
+    <div className="relative flex h-full items-center justify-center overflow-hidden bg-navy text-center text-white">
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 size-full object-cover opacity-60 mix-blend-overlay"
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-navy to-transparent opacity-80" />
+      <div className="relative px-10">
+        <h2 className="font-display text-4xl font-bold leading-tight">
+          {title.trim() || "Your headline appears here"}
+        </h2>
+        {subtitle.trim() && <p className="mt-3 text-lg text-white/90">{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Mirrors the dashboard announcement bar. */
+function AnnouncementPreview({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="flex h-full items-center gap-3 border-b border-gold/30 bg-navy px-6 text-white">
+      <Megaphone className="size-5 shrink-0 text-gold" />
+      <div className="min-w-0">
+        <div className="truncate font-bold">{title.trim() || "Announcement title"}</div>
+        <p className="truncate text-sm text-white/70">
+          {body.trim() || "Your message appears here."}
+        </p>
       </div>
     </div>
   );

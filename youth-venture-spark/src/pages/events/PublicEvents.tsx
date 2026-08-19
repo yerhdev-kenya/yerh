@@ -381,7 +381,7 @@ export default function PublicEvents() {
       <main className="flex-grow container mx-auto px-4 md:px-8 py-12">
         <div className="grid lg:grid-cols-[1fr_350px] gap-8 max-w-7xl mx-auto mb-20">
           {/* Main Events Column */}
-          <div className="flex flex-col gap-6">
+          <div className="order-2 flex flex-col gap-6 lg:order-1">
             <div className="flex items-center justify-between mb-2">
               <h2 className="font-display font-bold text-3xl text-navy">
                 {selectedDate ? `Events on ${selectedDate.toDateString()}` : "All Events"}
@@ -448,9 +448,9 @@ export default function PublicEvents() {
             )}
           </div>
 
-          {/* Sidebar */}
-          <div className="flex flex-col gap-8">
-            <div className="sticky top-28">
+          {/* Sidebar — first on mobile so the date filter sits under the hero */}
+          <div className="order-1 flex flex-col gap-8 lg:order-2">
+            <div className="lg:sticky lg:top-28">
               <h3 className="font-display font-bold text-2xl text-navy mb-4">Filter by Date</h3>
               <MiniCalendar selectedDate={selectedDate} onSelect={setSelectedDate} />
             </div>

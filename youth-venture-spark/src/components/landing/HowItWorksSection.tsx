@@ -47,7 +47,7 @@ export function HowItWorksSection() {
                 <p className="text-sm font-bold text-navy mb-4">
                   Are you ready to take the first step?
                 </p>
-                <Link to="/register">
+                <Link to="/apply/founder">
                   <Button className="h-12 px-8 bg-gold hover:bg-gold/90 text-navy font-bold rounded-md tracking-wide uppercase">
                     Reserve Your Spot
                   </Button>

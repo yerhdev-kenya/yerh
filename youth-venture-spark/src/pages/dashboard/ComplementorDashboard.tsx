@@ -45,14 +45,11 @@ import type {
   Venture,
   Profile,
 } from "@/lib/rows";
+import { COMPLEMENTOR_ORG_TYPES } from "@/config/apply-content";
 
-const ORG_TYPES = [
-  "Investor",
-  "Accelerator / Incubator",
-  "Corporate Partner",
-  "Government Agency",
-  "NGO / Foundation",
-  "Other",
+const COMPLEMENTOR_TYPES: { value: "investor" | "partner"; label: string }[] = [
+  { value: "investor", label: "Investor" },
+  { value: "partner", label: "Partner" },
 ];
 
 const OPPORTUNITY_TYPES: { value: string; label: string }[] = [
@@ -187,6 +184,7 @@ export default function ComplementorDashboard() {
 
   const [profileForm, setProfileForm] = useState({
     organization_name: "",
+    complementor_type: "" as "" | "investor" | "partner",
     org_type: "",
     sector_focus: [] as string[],
     sectorInput: "",
@@ -213,15 +211,19 @@ export default function ComplementorDashboard() {
     e.preventDefault();
     if (
       !profileForm.organization_name.trim() ||
+      !profileForm.complementor_type ||
       !profileForm.org_type ||
       !profileForm.contact_person.trim() ||
       profileForm.sector_focus.length === 0
     ) {
-      toast.error("Organization name, type, contact person, and at least one sector are required.");
+      toast.error(
+        "Organization name, Investor/Partner, type, contact person and at least one sector are required.",
+      );
       return;
     }
     const payload: Omit<ComplementorProfileInsert, "user_id"> = {
       organization_name: profileForm.organization_name.trim(),
+      complementor_type: profileForm.complementor_type || null,
       org_type: profileForm.org_type,
       sector_focus: profileForm.sector_focus,
       contact_person: profileForm.contact_person.trim(),
@@ -269,16 +271,52 @@ export default function ComplementorDashboard() {
               </div>
 
               <div className="grid gap-2">
+                <Label htmlFor="complementor_type">You are joining as</Label>
+                <Select
+                  value={profileForm.complementor_type}
+                  onValueChange={(v) =>
+                    setProfileForm((f) => ({
+                      ...f,
+                      complementor_type: v as "investor" | "partner",
+                      // The two entities pick from different lists.
+                      org_type: "",
+                    }))
+                  }
+                >
+                  <SelectTrigger id="complementor_type">
+                    <SelectValue placeholder="Investor or Partner" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {COMPLEMENTOR_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-2">
                 <Label htmlFor="org_type">Organization Type</Label>
                 <Select
                   value={profileForm.org_type}
+                  disabled={!profileForm.complementor_type}
                   onValueChange={(v) => setProfileForm((f) => ({ ...f, org_type: v }))}
                 >
                   <SelectTrigger id="org_type">
-                    <SelectValue placeholder="Select a type" />
+                    <SelectValue
+                      placeholder={
+                        profileForm.complementor_type
+                          ? "Select a type"
+                          : "Choose Investor or Partner first"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
-                    {ORG_TYPES.map((t) => (
+                    {(profileForm.complementor_type
+                      ? COMPLEMENTOR_ORG_TYPES[profileForm.complementor_type]
+                      : []
+                    ).map((t) => (
                       <SelectItem key={t} value={t}>
                         {t}
                       </SelectItem>
@@ -694,7 +732,12 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
               <div className="flex-1 space-y-4">
                 <div>
                   <h4 className="text-2xl font-bold text-navy">{profile.organization_name}</h4>
-                  <p className="text-muted-foreground">{profile.org_type}</p>
+                  <p className="text-muted-foreground">
+                    {profile.org_type}
+                    {profile.complementor_type
+                      ? ` · ${profile.complementor_type === "investor" ? "Investor" : "Partner"}`
+                      : ""}
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

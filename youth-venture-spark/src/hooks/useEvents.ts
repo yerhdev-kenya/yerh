@@ -275,3 +275,41 @@ export function useUploadEventResource() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["events"] }),
   });
 }
+
+/** How recently an event must have been posted to still count as "new". */
+export const NEW_EVENT_WINDOW_DAYS = 3;
+
+/**
+ * Whether the "New!" badge on the Events nav item should show.
+ *
+ * An event is "new" for this purpose when all three hold:
+ *   1. it was published within the last NEW_EVENT_WINDOW_DAYS days,
+ *   2. it has not already finished (end_time is still ahead), and
+ *   3. the viewer has not already attended it.
+ *
+ * Guests only get 1 + 2 — they have no attendance to check, and the badge is
+ * still honest for them. Signed-in users additionally stop seeing it once they
+ * have actually shown up, so the badge tracks "something here for you" rather
+ * than "this site posted something".
+ *
+ * Both queries are already cached elsewhere in the app under the same keys, so
+ * this adds no extra round-trip on pages that render events.
+ */
+export function useHasNewEvents(): boolean {
+  const { user } = useAuth();
+  const { data: events = [] } = useEvents();
+  const { data: registrations = [] } = useMyEventRegistrations();
+
+  const now = Date.now();
+  const cutoff = now - NEW_EVENT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+  const attendedEventIds = new Set(registrations.filter((r) => r.attended).map((r) => r.event_id));
+
+  return events.some((e) => {
+    const postedAt = new Date(e.created_at).getTime();
+    if (Number.isNaN(postedAt) || postedAt < cutoff) return false;
+    const endsAt = new Date(e.end_time).getTime();
+    if (!Number.isNaN(endsAt) && endsAt <= now) return false;
+    return !(user && attendedEventIds.has(e.id));
+  });
+}

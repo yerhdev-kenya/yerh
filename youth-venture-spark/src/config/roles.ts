@@ -62,3 +62,20 @@ export const APPLICATION_CONFIG: Record<ApplicationType, ApplicationTypeConfig> 
     tagline: "Offer programmes, markets or technical support to the YERH ecosystem.",
   },
 };
+
+/**
+ * What to call a complementor in founder-facing prose ("<descriptor> in the
+ * YERH ecosystem"). org_type carries the readable sub-category, but it is
+ * self-selected and every list offers "Other" — which would render as "Other
+ * in the YERH ecosystem". Fall back to the entity they applied as.
+ */
+export function complementorDescriptor(profile: {
+  org_type?: string | null;
+  complementor_type?: string | null;
+}): string {
+  const orgType = profile.org_type?.trim();
+  if (orgType && orgType.toLowerCase() !== "other") return orgType;
+  if (profile.complementor_type === "investor") return "Investor";
+  if (profile.complementor_type === "partner") return "Partner";
+  return "Organisation";
+}
