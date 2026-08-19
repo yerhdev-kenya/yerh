@@ -41,10 +41,21 @@ CREATE INDEX idx_forum_post_reactions_post_id ON public.forum_post_reactions(pos
 
 ALTER TABLE public.forum_post_reactions ENABLE ROW LEVEL SECURITY;
 
--- Mirrors forum_posts_select_authenticated — reactions are exactly as
--- visible as the post they're attached to.
-CREATE POLICY "forum_post_reactions_select_authenticated" ON public.forum_post_reactions
-  FOR SELECT TO authenticated USING (true);
+-- Mirrors forum_posts_select_public_or_member_or_admin
+-- (20260818175000_fix_public_forums_anon.sql) — a reaction is exactly as
+-- visible as the post it's attached to: readable in a public forum, but
+-- gated to members for a private one. Getting this wrong (e.g. a bare
+-- `USING (true)`) would leak which users reacted to a private-forum post
+-- to non-members even though the post content itself stays hidden from them.
+CREATE POLICY "forum_post_reactions_select_public_or_member_or_admin" ON public.forum_post_reactions
+  FOR SELECT TO authenticated USING (
+    public.is_admin() OR EXISTS (
+      SELECT 1 FROM public.forum_posts fp
+      JOIN public.forums f ON f.id = fp.forum_id
+      WHERE fp.id = forum_post_reactions.post_id
+        AND (NOT f.is_private OR public.is_forum_member(f.id))
+    )
+  );
 
 CREATE POLICY "forum_post_reactions_insert_own" ON public.forum_post_reactions
   FOR INSERT WITH CHECK (user_id = auth.uid());
@@ -70,8 +81,17 @@ CREATE INDEX idx_forum_post_mentions_user_id ON public.forum_post_mentions(menti
 
 ALTER TABLE public.forum_post_mentions ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "forum_post_mentions_select_authenticated" ON public.forum_post_mentions
-  FOR SELECT TO authenticated USING (true);
+-- Same reasoning as forum_post_reactions above — gated to the post's own
+-- visibility, not a blanket `USING (true)`.
+CREATE POLICY "forum_post_mentions_select_public_or_member_or_admin" ON public.forum_post_mentions
+  FOR SELECT TO authenticated USING (
+    public.is_admin() OR EXISTS (
+      SELECT 1 FROM public.forum_posts fp
+      JOIN public.forums f ON f.id = fp.forum_id
+      WHERE fp.id = forum_post_mentions.post_id
+        AND (NOT f.is_private OR public.is_forum_member(f.id))
+    )
+  );
 
 CREATE POLICY "forum_post_mentions_insert_via_post_author" ON public.forum_post_mentions
   FOR INSERT WITH CHECK (
