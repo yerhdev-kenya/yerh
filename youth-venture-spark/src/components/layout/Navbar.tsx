@@ -148,8 +148,8 @@ export function Navbar() {
         </a>
       </div>
 
-      <header className="sticky top-0 z-40 bg-white border-b border-border/40 shadow-sm relative">
-        <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between px-4 lg:px-8">
+      <header className="sticky top-0 z-40 bg-white border-b border-border/40 shadow-sm">
+        <div className="mx-auto flex h-20 w-full max-w-360 items-center justify-between px-4 lg:px-8">
           <div className="flex shrink-0 mr-4">
             <Link to="/" className="group inline-block" onClick={() => setActiveMenu(null)}>
               <Logo size={40} />
@@ -205,10 +205,10 @@ export function Navbar() {
 
                   {/* Mega Menu Dropdown */}
                   <div
-                    className={`fixed left-0 top-[112px] w-full bg-white border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
+                    className={`fixed left-0 top-28 w-full bg-white border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
                     style={{ zIndex: -1 }}
                   >
-                    <div className="mx-auto max-w-[1440px] px-8 py-12">
+                    <div className="mx-auto max-w-360 px-8 py-12">
                       <div className="grid grid-cols-12 gap-8">
                         <div className="col-span-4 border-r border-border/40 pr-8">
                           <h3 className="text-3xl font-display font-bold text-navy mb-4">
@@ -224,7 +224,7 @@ export function Navbar() {
                             {item.links.map((link) => (
                               <li
                                 key={link.label}
-                                className="border-b-[2px] border-navy/20 last:border-0"
+                                className="border-b-2 border-navy/20 last:border-0"
                               >
                                 <Link
                                   to={link.href}
@@ -259,7 +259,7 @@ export function Navbar() {
                 <Phone className="size-5 stroke-[1.5]" />
               </Link>
 
-              <div className="absolute right-0 top-full mt-2 w-[220px] rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover/phone:opacity-100 group-hover/phone:visible transition-all duration-300 translate-y-2 group-hover/phone:translate-y-0 z-50 overflow-hidden flex flex-col pt-3 pb-1 px-3">
+              <div className="absolute right-0 top-full mt-2 w-55 rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover/phone:opacity-100 group-hover/phone:visible transition-all duration-300 translate-y-2 group-hover/phone:translate-y-0 z-50 overflow-hidden flex flex-col pt-3 pb-1 px-3">
                 <div className="flex items-center justify-around w-full mb-3">
                   <a
                     href={whatsappUrl(contact.whatsapp)}
@@ -394,7 +394,7 @@ export function Navbar() {
         {/* Backdrop for Mega Menu */}
         {activeMenu && (
           <div
-            className="fixed inset-0 top-[112px] bg-black/20 backdrop-blur-sm z-[-2]"
+            className="fixed inset-0 top-28 bg-black/20 backdrop-blur-sm z-[-2]"
             onMouseEnter={() => setActiveMenu(null)}
           />
         )}
@@ -537,7 +537,7 @@ export function Navbar() {
                 <div
                   className={`overflow-hidden transition-all duration-300 ${
                     expandedMobileMenu === item.title
-                      ? "max-h-[500px] pb-4 opacity-100"
+                      ? "max-h-125 pb-4 opacity-100"
                       : "max-h-0 opacity-0"
                   }`}
                 >

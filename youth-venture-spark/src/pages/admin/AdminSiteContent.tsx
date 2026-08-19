@@ -666,7 +666,7 @@ function RoleHeroSection() {
                   aria-hidden="true"
                   className="absolute inset-0 size-full object-cover opacity-60 mix-blend-overlay"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
+                <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/80 to-navy/50" />
                 <div className="relative p-5">
                   <div className="text-[10px] font-semibold uppercase tracking-widest text-gold">
                     {APPLICATION_CONFIG[type].label}
@@ -812,7 +812,7 @@ function PageHeroSection() {
                   aria-hidden="true"
                   className="absolute inset-0 size-full object-cover opacity-60 mix-blend-overlay"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
+                <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/80 to-navy/50" />
                 <div className="relative p-5">
                   <div className="text-[10px] font-semibold uppercase tracking-widest text-gold">
                     {label}

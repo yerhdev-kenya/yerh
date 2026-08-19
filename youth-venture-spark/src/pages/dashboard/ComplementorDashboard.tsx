@@ -593,13 +593,13 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
         <div className="flex items-center gap-4">
           <button
             onClick={() => setActiveTab("opportunities")}
-            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "opportunities" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+            className={`font-medium pb-4 -mb-4.25 transition-colors ${activeTab === "opportunities" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
           >
             My Opportunities
           </button>
           <button
             onClick={() => setActiveTab("profile")}
-            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "profile" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+            className={`font-medium pb-4 -mb-4.25 transition-colors ${activeTab === "profile" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
           >
             Organization Profile
           </button>
@@ -732,12 +732,12 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
                       <Pill className="mb-3 bg-slate-100 text-navy font-semibold">
                         {typeLabel(opp.opportunity_type)}
                       </Pill>
-                      <h4 className="font-display text-xl font-bold text-navy leading-tight break-words">
+                      <h4 className="font-display text-xl font-bold text-navy leading-tight wrap-break-word">
                         {opp.title}
                       </h4>
                     </div>
                     <div
-                      className={`shrink-0 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-sm capitalize ${
+                      className={`shrink-0 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-sm ${
                         opp.approval_status === "approved" && !isPastDeadline
                           ? "bg-emerald-100 text-emerald-700"
                           : opp.approval_status === "pending"

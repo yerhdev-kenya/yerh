@@ -166,8 +166,8 @@ export function TeamSection() {
 
   return (
     <section className="bg-surface relative overflow-hidden py-32">
-      <div className="absolute top-0 right-0 size-[800px] bg-gold/5 rounded-full blur-[120px] -z-10" />
-      <div className="absolute bottom-0 left-0 size-[600px] bg-navy/5 rounded-full blur-[100px] -z-10" />
+      <div className="absolute top-0 right-0 size-200 bg-gold/5 rounded-full blur-[120px] -z-10" />
+      <div className="absolute bottom-0 left-0 size-150 bg-navy/5 rounded-full blur-[100px] -z-10" />
 
       <div className="mx-auto max-w-7xl px-4 lg:px-8 relative">
         <ScrollReveal>
@@ -184,7 +184,7 @@ export function TeamSection() {
         {/* Tree Structure Container */}
         <div className="relative">
           {/* Central Animated Trunk Line (Always Visible) */}
-          <div className="absolute left-1/2 top-0 bottom-0 w-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 rounded-full z-0" />
+          <div className="absolute left-1/2 top-0 bottom-0 w-0.75 bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 rounded-full z-0" />
 
           <div className="space-y-64">
             {tiers.map((tier, tierIdx) => {
@@ -200,10 +200,10 @@ export function TeamSection() {
                   <ScrollReveal distance="60px" duration={1000}>
                     <div className="flex flex-col items-start sm:items-center text-center mb-16 relative">
                       {/* Header connecting line */}
-                      <div className="absolute top-1/2 left-1/2 w-16 md:w-32 h-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 -translate-y-1/2 -z-10" />
+                      <div className="absolute top-1/2 left-1/2 w-16 md:w-32 h-0.75 bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -translate-x-1/2 -translate-y-1/2 -z-10" />
 
                       <div className="bg-white px-8 py-4 rounded-2xl shadow-elevated border border-gold/50 inline-flex flex-col items-center">
-                        <div className="size-14 rounded-2xl bg-gradient-to-br from-navy to-[#004466] flex items-center justify-center text-white mb-4 shadow-lg transform -translate-y-8 absolute">
+                        <div className="size-14 rounded-2xl bg-linear-to-br from-navy to-[#004466] flex items-center justify-center text-white mb-4 shadow-lg transform -translate-y-8 absolute">
                           <TierIcon className="size-7" />
                         </div>
                         <h3 className="font-display text-2xl font-bold text-navy mt-6">
@@ -242,7 +242,7 @@ export function TeamSection() {
                       >
                         {/* Branching lines connecting cards to trunk (desktop only) */}
                         {members.length > 1 && (
-                          <div className="hidden md:block absolute top-28 left-1/2 w-full h-[3px] bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -z-10 -translate-x-1/2" />
+                          <div className="hidden md:block absolute top-28 left-1/2 w-full h-0.75 bg-gold shadow-[0_0_15px_rgba(212,175,55,0.6)] -z-10 -translate-x-1/2" />
                         )}
 
                         <PremiumCard

@@ -253,7 +253,7 @@ export default function EntrepreneurDashboard() {
                 key={e.id}
                 className="card-soft overflow-hidden"
               >
-                <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[#17294a]" />
+                <div className="aspect-video bg-linear-to-br from-navy to-[#17294a]" />
                 <div className="p-5">
                   <div className="mt-1 font-display font-semibold text-navy">{e.courses.title}</div>
                   <div className="mt-4 flex items-center gap-3">

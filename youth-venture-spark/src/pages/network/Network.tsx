@@ -119,7 +119,7 @@ export default function Network() {
           <button
             key={forum.id}
             onClick={() => setSelectedForumId(forum.id)}
-            className={`flex-shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors ${
+            className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors ${
               selectedForumId === forum.id
                 ? "bg-navy text-white shadow-md"
                 : "bg-white border border-border/50 text-muted-foreground hover:text-navy hover:border-navy/30"
@@ -135,7 +135,7 @@ export default function Network() {
         {/* Main Feed Column */}
         <div className="space-y-6 lg:col-span-2 xl:col-span-3">
           {isGated ? (
-            <div className="bg-gradient-to-r from-navy to-navy/80 rounded-2xl shadow-sm p-8 text-white text-center flex flex-col items-center gap-4">
+            <div className="bg-linear-to-r from-navy to-navy/80 rounded-2xl shadow-sm p-8 text-white text-center flex flex-col items-center gap-4">
               <Lock className="w-8 h-8 text-gold" />
               <div>
                 <h3 className="font-display font-bold text-lg">
@@ -160,7 +160,7 @@ export default function Network() {
                 /* Post Creation Box for Logged in Users */
                 <div className="bg-white rounded-2xl shadow-sm border border-border/50 p-4 lg:p-5">
                   <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-full overflow-hidden bg-navy/10 flex-shrink-0 grid place-items-center text-navy font-bold text-sm">
+                    <div className="w-10 h-10 rounded-full overflow-hidden bg-navy/10 shrink-0 grid place-items-center text-navy font-bold text-sm">
                       {user.profile.full_name?.charAt(0)?.toUpperCase() ?? "U"}
                     </div>
                     <div className="flex-1">
@@ -265,7 +265,7 @@ export default function Network() {
                 </div>
               ) : (
                 /* Read-Only Banner for Public Visitors */
-                <div className="bg-gradient-to-r from-navy to-navy/80 rounded-2xl shadow-sm p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="bg-linear-to-r from-navy to-navy/80 rounded-2xl shadow-sm p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
                     <h3 className="font-display font-bold text-lg">Join the Conversation</h3>
                     <p className="text-white/80 text-sm mt-1">

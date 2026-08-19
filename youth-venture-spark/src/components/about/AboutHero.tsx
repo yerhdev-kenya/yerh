@@ -19,8 +19,8 @@ export function AboutHero() {
   const content = useSiteSetting<AboutHeroContent>("about_hero").data ?? DEFAULT_ABOUT_HERO;
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[#0a1628] text-white py-24 lg:py-32">
-      <div className="absolute -top-32 -left-32 size-[600px] rounded-full bg-gold/10 blur-[100px]" />
+    <section className="relative overflow-hidden bg-linear-to-br from-navy via-navy to-[#0a1628] text-white py-24 lg:py-32">
+      <div className="absolute -top-32 -left-32 size-150 rounded-full bg-gold/10 blur-[100px]" />
       <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
         <ScrollReveal>
           <Link

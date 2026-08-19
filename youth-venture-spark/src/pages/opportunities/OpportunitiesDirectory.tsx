@@ -248,7 +248,7 @@ export default function OpportunitiesDirectory() {
           {selectedOpp ? (
             <div className="flex-1 overflow-y-auto">
               {/* Detail Header */}
-              <div className="p-8 border-b border-border bg-gradient-to-br from-surface to-background">
+              <div className="p-8 border-b border-border bg-linear-to-br from-surface to-background">
                 <div className="flex items-start justify-between gap-4">
                   <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-white shadow-sm border border-border">
                     <Briefcase className="size-8 text-navy" />

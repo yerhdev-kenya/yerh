@@ -118,7 +118,7 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
       {/* Post Header */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface flex-shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
+          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
             {author?.profile_photo_url ? (
               <img
                 src={author.profile_photo_url}
@@ -184,7 +184,7 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
       {/* Attachment (Instagram Vibe) */}
       {post.attachment_url && (
         <div
-          className="w-full bg-surface max-h-[500px] overflow-hidden cursor-pointer relative group"
+          className="w-full bg-surface max-h-125 overflow-hidden cursor-pointer relative group"
           onDoubleClick={toggleLike}
         >
           <img
