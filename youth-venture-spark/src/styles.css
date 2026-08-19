@@ -291,6 +291,58 @@ body.a11y-saturation {
   filter: saturate(2) !important;
 }
 
+/* ---------------------------------------------------------------------------
+   Hero entrance animation
+   
+   Public page heroes sit above the fold, so an IntersectionObserver reveal
+   fires instantly and reads as a flicker. These are CSS animations instead:
+   they replay on mount, which is exactly once per client-side navigation,
+   so arriving on a page always feels like it woke up.
+
+   The photo settles (a slight scale-down, as if a camera came to rest) and
+   the copy rises just behind it. Mark the hero container `hero-reveal` so
+   ScrollRevealProvider leaves it alone and only one animation runs.
+--------------------------------------------------------------------------- */
+@keyframes hero-media-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hero-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-reveal-media {
+  animation: hero-media-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.hero-reveal-content {
+  animation: hero-content-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  will-change: opacity, transform;
+}
+
+/* Motion is decoration here — the content is identical without it. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-reveal-media,
+  .hero-reveal-content {
+    animation: none;
+  }
+}
+
 /* Scroll Reveal Classes */
 .reveal-on-scroll {
   opacity: 0;

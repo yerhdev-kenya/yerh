@@ -52,8 +52,8 @@ export default function Blog() {
       <Navbar />
 
       {/* Hero Section */}
-      <div className="bg-navy pt-16 pb-24 relative overflow-hidden">
-        <div className="absolute inset-0 z-0">
+      <div className="hero-reveal bg-navy pt-16 pb-24 relative overflow-hidden">
+        <div className="hero-reveal-media absolute inset-0 z-0">
           <img
             src="https://images.unsplash.com/photo-1542744094-24638ea0bc40?w=1600&q=80"
             alt="Blog hero"
@@ -62,7 +62,7 @@ export default function Blog() {
           <div className="absolute inset-0 bg-navy/80 mix-blend-multiply" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
         </div>
-        <div className="container mx-auto px-4 lg:px-8 relative z-10 text-center">
+        <div className="hero-reveal-content container mx-auto px-4 lg:px-8 relative z-10 text-center">
           <h1 className="font-display text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6">
             News & <span className="text-gold">Insights</span>
           </h1>

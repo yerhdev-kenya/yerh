@@ -2,43 +2,29 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { CommunityLiveFeed } from "./CommunityLiveFeed";
+import { AppImage } from "@/components/shared";
+import { useBlogPosts, type BlogPostWithAuthor } from "@/hooks/useBlog";
 
-const POSTS = [
-  {
-    id: 1,
-    category: "Success Story",
-    title: "How AgriLink Scaled to 10k Farmers",
-    excerpt:
-      "Discover how one young founder used the YERH platform to connect smallholder farmers with buyers across East Africa.",
-    image: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=600&q=80",
-    date: "October 12, 2026",
-  },
-  {
-    id: 2,
-    category: "Resource",
-    title: "5 Things Investors Look for in Seed Rounds",
-    excerpt:
-      "Preparing for your first raise? Here is what top venture capitalists in our network are looking for.",
-    image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=600&q=80",
-    date: "September 05, 2026",
-  },
-  {
-    id: 3,
-    category: "Platform Update",
-    title: "New Modules Added to YERH Curriculum",
-    excerpt:
-      "We've just launched 3 new intensive courses on Financial Modeling and Go-to-Market strategy.",
-    image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&q=80",
-    date: "August 28, 2026",
-  },
-];
+function formatDate(post: BlogPostWithAuthor) {
+  return new Date(post.published_at ?? post.created_at).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "2-digit",
+  });
+}
 
 export function BlogSection() {
+  const { data: posts = [], isLoading } = useBlogPosts();
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" }, [
     Autoplay({ delay: 6000 }),
   ]);
+
+  // Slides arrive after the first render, so embla has to recount them.
+  useEffect(() => {
+    emblaApi?.reInit();
+  }, [emblaApi, posts.length]);
 
   const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
@@ -61,15 +47,22 @@ export function BlogSection() {
               </Link>
             </div>
 
-            <div className="relative group flex-1">
+            {!isLoading && posts.length === 0 && (
+              <p className="py-10 text-white/60">No news published yet — check back soon.</p>
+            )}
+
+            <div className={`relative group flex-1 ${posts.length === 0 ? "hidden" : ""}`}>
               <div className="overflow-hidden" ref={emblaRef}>
                 <div className="flex -ml-4">
-                  {POSTS.map((post) => (
+                  {posts.map((post) => (
                     <div key={post.id} className="flex-[0_0_100%] md:flex-[0_0_50%] min-w-0 pl-4">
-                      <div className="cursor-pointer h-full flex flex-col group/card">
+                      <Link
+                        to={`/blog/${post.slug}`}
+                        className="cursor-pointer h-full flex flex-col group/card"
+                      >
                         <div className="aspect-video w-full overflow-hidden rounded-xl bg-muted mb-4 relative">
-                          <img
-                            src={post.image}
+                          <AppImage
+                            src={post.cover_image_url}
                             alt={post.title}
                             className="h-full w-full object-cover group-hover/card:scale-105 transition-transform duration-700"
                           />
@@ -78,7 +71,9 @@ export function BlogSection() {
                           </div>
                         </div>
                         <div className="flex flex-col flex-1">
-                          <span className="text-gold font-bold text-sm mb-2">{post.date}</span>
+                          <span className="text-gold font-bold text-sm mb-2">
+                            {formatDate(post)}
+                          </span>
                           <h3 className="font-display text-xl font-bold text-white mb-3 group-hover/card:text-gold transition-colors line-clamp-2 leading-snug">
                             {post.title}
                           </h3>
@@ -87,7 +82,7 @@ export function BlogSection() {
                             View More <ArrowRight className="size-4" />
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     </div>
                   ))}
                 </div>

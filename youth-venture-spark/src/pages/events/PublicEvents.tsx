@@ -357,8 +357,8 @@ export default function PublicEvents() {
       <Navbar />
 
       {/* Hero Section */}
-      <div className="relative w-full h-[40vh] min-h-[350px] flex items-center justify-center overflow-hidden shadow-lg">
-        <div className="absolute inset-0 z-0 bg-navy/80">
+      <div className="hero-reveal relative w-full h-[40vh] min-h-[350px] flex items-center justify-center overflow-hidden shadow-lg">
+        <div className="hero-reveal-media absolute inset-0 z-0 bg-navy/80">
           <img
             src="https://images.unsplash.com/photo-1543269865-cbf427effbad?w=1600&q=80"
             alt="Events Hero"
@@ -367,7 +367,7 @@ export default function PublicEvents() {
           <div className="absolute inset-0 bg-gradient-to-t from-navy to-transparent opacity-80" />
         </div>
 
-        <div className="relative z-10 text-center px-4 max-w-4xl mx-auto mt-8">
+        <div className="hero-reveal-content relative z-10 text-center px-4 max-w-4xl mx-auto mt-8">
           <h1 className="font-display text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6 leading-tight">
             Grow Your Network & Skills with Our Events
           </h1>
