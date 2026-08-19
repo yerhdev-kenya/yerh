@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
+import { useAnnouncementInbox } from "@/hooks/useAnnouncementInbox";
 import type { Notification } from "@/lib/rows";
 
 export function useNotifications() {
@@ -56,4 +57,41 @@ export function useMarkAllNotificationsRead() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications", user?.id] }),
   });
+}
+
+/**
+ * Unread counts keyed by sidebar nav path, for the "something new here" dots.
+ *
+ * Every notification already carries the `link_path` it navigates to, so the
+ * sidebar can be driven off that rather than each feature maintaining its own
+ * unread flag. A notification is attributed to the *most specific* nav path it
+ * matches — `/dashboard/events/123` counts against "Bootcamps & Events", not
+ * "Dashboard" — so a single notification never lights up two items.
+ *
+ * `/inbox` is special-cased to the total unread count: the inbox lists every
+ * notification regardless of where it points, so its dot should reflect all of
+ * them.
+ */
+export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
+  const { data: notifications = [] } = useNotifications();
+  const { unseenCount: unseenAnnouncements } = useAnnouncementInbox();
+
+  const counts: Record<string, number> = {};
+  const unread = notifications.filter((n) => !n.read_at);
+
+  // Longest first so the most specific nav path claims the notification.
+  const ranked = [...navPaths].sort((a, b) => b.length - a.length);
+
+  for (const n of unread) {
+    const path = n.link_path;
+    if (!path) continue;
+    const match = ranked.find((p) => p !== "/inbox" && (path === p || path.startsWith(p + "/")));
+    if (match) counts[match] = (counts[match] ?? 0) + 1;
+  }
+
+  // The inbox carries both personal notifications and broadcast announcements.
+  const inboxTotal = unread.length + unseenAnnouncements;
+  if (navPaths.includes("/inbox") && inboxTotal > 0) counts["/inbox"] = inboxTotal;
+
+  return counts;
 }

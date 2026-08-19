@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YERH Lifecycle & SRS Traceability</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<style>
+  :root {
+    --ground: #ffffff;
+    --surface: #f5f7fa;
+    --surface-2: #eef1f6;
+    --line: #dbe1ea;
+    --line-soft: #e8ecf2;
+    --ink: #02112c;
+    --body: #48546b;
+    --faint: #6f7c92;
+    --accent: #d4af37;
+    --accent-soft: #f0e2b4;
+
+    --st-built: #1b7a55;
+    --st-built-bg: #e6f2ec;
+    --st-partial: #9a5b00;
+    --st-partial-bg: #f7eddd;
+    --st-gap: #b3261e;
+    --st-gap-bg: #fae9e8;
+    --st-ext: #5b6478;
+    --st-ext-bg: #edeff3;
+
+    --display: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --maxw: 1180px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #060d1c;
+      --surface: #0d1729;
+      --surface-2: #131f36;
+      --line: #223251;
+      --line-soft: #1a2740;
+      --ink: #eaeff7;
+      --body: #a3b0c6;
+      --faint: #7d8ba4;
+      --accent: #dcbb55;
+      --accent-soft: #4a3d18;
+
+      --st-built: #5cc79b;
+      --st-built-bg: #102a20;
+      --st-partial: #dda44b;
+      --st-partial-bg: #2e2211;
+      --st-gap: #f08076;
+      --st-gap-bg: #331715;
+      --st-ext: #9aa7bd;
+      --st-ext-bg: #1a2334;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #060d1c;
+    --surface: #0d1729;
+    --surface-2: #131f36;
+    --line: #223251;
+    --line-soft: #1a2740;
+    --ink: #eaeff7;
+    --body: #a3b0c6;
+    --faint: #7d8ba4;
+    --accent: #dcbb55;
+    --accent-soft: #4a3d18;
+
+    --st-built: #5cc79b;
+    --st-built-bg: #102a20;
+    --st-partial: #dda44b;
+    --st-partial-bg: #2e2211;
+    --st-gap: #f08076;
+    --st-gap-bg: #331715;
+    --st-ext: #9aa7bd;
+    --st-ext-bg: #1a2334;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--body);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 { color: var(--ink); text-wrap: balance; margin: 0; }
+  h1 { font-family: var(--display); font-weight: 500; font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08; letter-spacing: -0.015em; }
+  h2 { font-family: var(--display); font-weight: 500; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.15; letter-spacing: -0.01em; }
+  h3 { font-family: var(--sans); font-weight: 600; font-size: 1.06rem; letter-spacing: -0.005em; }
+  h4 { font-family: var(--sans); font-weight: 600; font-size: 0.94rem; }
+  p { margin: 0; }
+  a { color: inherit; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--surface-2); padding: 0.1em 0.38em; border-radius: 3px; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead {
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .masthead-inner {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 3.2rem 1.5rem 2.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .rule-gold { height: 2px; width: 54px; background: var(--accent); border-radius: 2px; }
+  .lede { font-size: 1.06rem; max-width: 62ch; }
+
+  .scorecard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 0.4rem;
+  }
+  .score {
+    background: var(--ground);
+    padding: 0.95rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .score .n {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .score .lbl { font-size: 0.76rem; color: var(--faint); letter-spacing: 0.02em; }
+  .score.built .n { color: var(--st-built); }
+  .score.partial .n { color: var(--st-partial); }
+  .score.gap .n { color: var(--st-gap); }
+
+  /* ---------- shell ---------- */
+  .shell {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 2.6rem 1.5rem 5rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  @media (min-width: 1000px) {
+    .shell { grid-template-columns: 202px 1fr; gap: 3.2rem; align-items: start; }
+    .rail { position: sticky; top: 1.5rem; }
+  }
+
+  .rail nav { display: flex; flex-direction: column; gap: 0.1rem; border-left: 1px solid var(--line); }
+  .rail a {
+    text-decoration: none;
+    color: var(--faint);
+    font-size: 0.83rem;
+    padding: 0.34rem 0 0.34rem 0.85rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .rail a:hover, .rail a:focus-visible { color: var(--ink); border-left-color: var(--accent); }
+  .rail .rail-head { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); padding: 0 0 0.5rem 0.85rem; }
+
+  main { display: flex; flex-direction: column; gap: 3.4rem; min-width: 0; }
+  section { display: flex; flex-direction: column; gap: 1.15rem; scroll-margin-top: 1.5rem; }
+  .sec-head { display: flex; flex-direction: column; gap: 0.4rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
+
+  /* ---------- status ---------- */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.14rem 0.5rem;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+  .pill.built { color: var(--st-built); background: var(--st-built-bg); }
+  .pill.partial { color: var(--st-partial); background: var(--st-partial-bg); }
+  .pill.gap { color: var(--st-gap); background: var(--st-gap-bg); }
+  .pill.ext { color: var(--st-ext); background: var(--st-ext-bg); }
+
+  /* ---------- lifecycle ---------- */
+  .lifecycle { display: flex; flex-direction: column; gap: 1.6rem; }
+  .persona {
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--ground);
+    overflow: hidden;
+  }
+  .persona-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem 0.8rem;
+    padding: 0.95rem 1.15rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .persona-head h3 { font-size: 1.02rem; }
+  .persona-head .role-code {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--faint);
+  }
+  .persona-body { padding: 1.15rem; display: flex; flex-direction: column; gap: 0.9rem; }
+  .persona-note { font-size: 0.9rem; color: var(--faint); }
+
+  ol.stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; counter-reset: st; }
+  ol.stages li {
+    counter-increment: st;
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    gap: 0.85rem;
+    padding: 0.62rem 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  ol.stages li:first-child { border-top: 0; padding-top: 0; }
+  ol.stages li::before {
+    content: counter(st, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--accent);
+    padding-top: 0.18rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .stage-t { color: var(--ink); font-weight: 600; font-size: 0.93rem; }
+  .stage-d { font-size: 0.89rem; }
+  .stage-d .where { font-family: var(--mono); font-size: 0.8em; color: var(--faint); }
+
+  /* ---------- tables ---------- */
+  .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 7px; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.875rem; }
+  thead th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    background: var(--surface);
+    padding: 0.66rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody td { padding: 0.66rem 0.85rem; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface); }
+  td.id { font-family: var(--mono); font-size: 0.8rem; color: var(--ink); white-space: nowrap; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .modname { color: var(--ink); font-weight: 600; }
+  .modsub { color: var(--faint); font-size: 0.8rem; }
+
+  .bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; min-width: 116px; background: var(--surface-2); }
+  .bar i { display: block; height: 100%; }
+  .bar .b { background: var(--st-built); }
+  .bar .p { background: var(--st-partial); }
+  .bar .g { background: var(--st-gap); }
+  .bar .e { background: var(--st-ext); }
+
+  /* ---------- callout ---------- */
+  .callout {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    background: var(--surface);
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .callout.warn { border-left-color: var(--st-gap); }
+  .callout h4 { font-size: 0.92rem; }
+  .callout p { font-size: 0.9rem; }
+
+  ul.tight { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
+  ul.tight li::marker { color: var(--accent); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 760px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 1rem 1.1rem;
+    background: var(--ground);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .card p { font-size: 0.89rem; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 1rem;
+    padding-top: 1.4rem;
+    font-size: 0.83rem;
+    color: var(--faint);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="eyebrow">Youth Entrepreneurship Resource Hub &middot; System Analysis</div>
+    <h1>User lifecycles and SRS traceability</h1>
+    <div class="rule-gold"></div>
+    <p class="lede">
+      What every kind of person does from first visit to graduation, and how far the built platform
+      has travelled against the 100 numbered requirements in the specification. Assessed by reading
+      the codebase, the migration history and the live database &mdash; not the project plan.
+    </p>
+    <div class="scorecard">
+      <div class="score built"><span class="n">68</span><span class="lbl">Requirements built</span></div>
+      <div class="score partial"><span class="n">28</span><span class="lbl">Partially built</span></div>
+      <div class="score gap"><span class="n">3</span><span class="lbl">Not built</span></div>
+      <div class="score"><span class="n">1</span><span class="lbl">Outside the code</span></div>
+      <div class="score"><span class="n">5</span><span class="lbl">Migrations unapplied</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="rail">
+    <nav aria-label="Sections">
+      <span class="rail-head">Contents</span>
+      <a href="#verdict">Headline</a>
+      <a href="#roles">Role model</a>
+      <a href="#lifecycles">Lifecycles</a>
+      <a href="#coverage">SRS coverage</a>
+      <a href="#gaps">Every gap</a>
+      <a href="#blocked">What's blocked</a>
+      <a href="#method">Method</a>
+    </nav>
+  </aside>
+
+  <main>
+    <!-- ============ VERDICT ============ -->
+    <section id="verdict">
+      <div class="sec-head">
+        <span class="eyebrow">Headline</span>
+        <h2>The build is substantially ahead of the gaps</h2>
+      </div>
+      <p>
+        All six SRS modules plus the cross-cutting layer exist as working code with real database
+        tables, row-level security and admin tooling behind them. Sixty-eight of the hundred numbered
+        requirements are fully built. Twenty-eight are partially built &mdash; almost always the
+        <em>data model exists and the surface is missing</em>, rather than the reverse. Only three are
+        genuinely absent.
+      </p>
+      <p>
+        The most consequential finding is not a missing feature. It is that
+        <strong>five migrations have never been applied to the live database</strong>, so a set of
+        requirements that are correct in the repository are not true of the running system. That is a
+        deployment gap, not a development one, and it is the single highest-value thing to close.
+      </p>
+      <div class="grid2">
+        <div class="card">
+          <h4>Strongest areas</h4>
+          <p>
+            Marketplace (8/8) and E&#8209;learning (7/9) are essentially complete, including
+            certificate issuance, PDF export and public QR verification. Networking, Complementors
+            and M&amp;E all have their full data models and admin surfaces.
+          </p>
+        </div>
+        <div class="card">
+          <h4>Weakest areas</h4>
+          <p>
+            Mentorship (4 of 8 only partial) has the matching and capacity logic but a thin shared
+            workspace. Events carry four partials clustered on cohorts, reminders and QR check-in.
+            No outbound email exists anywhere in the system.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ROLES ============ -->
+    <section id="roles">
+      <div class="sec-head">
+        <span class="eyebrow">Role model</span>
+        <h2>Nine roles in the specification, six in the platform</h2>
+      </div>
+      <p>
+        The SRS names nine roles. The platform runs six. This is a deliberate consolidation recorded
+        in migration <code>20260819090000</code>, not drift &mdash; and it was verified before it
+        shipped that no user held any of the retired roles. The duties survive; the access-control
+        distinctions were judged not to earn their keep.
+      </p>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">SRS role</th>
+              <th scope="col">Platform role</th>
+              <th scope="col">How the duties survive</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Guest / Public Visitor</td><td class="id">guest_public</td><td>Unchanged. Now also the landing state for every new signup until an application is approved.</td></tr>
+            <tr><td>Youth Entrepreneur / Learner</td><td class="id">youth_entrepreneur</td><td>Unchanged.</td></tr>
+            <tr><td>Mentor</td><td class="id">mentor</td><td>Unchanged.</td></tr>
+            <tr><td>Complementor</td><td class="id">complementor</td><td>Investor and Partner apply as separate entities on the front end and are distinguished by <code>complementor_type</code>.</td></tr>
+            <tr><td>Trainer / Facilitator</td><td class="id">content_manager</td><td rowspan="3" style="vertical-align: middle;">Merged into one role holding the union of all three permission sets, plus <code>cms:manage</code>. Course, event, moderation and reporting duties are all reachable.</td></tr>
+            <tr><td>Moderator</td><td class="id">content_manager</td></tr>
+            <tr><td>M&amp;E / Project Reporting Officer</td><td class="id">content_manager</td></tr>
+            <tr><td>Platform Administrator</td><td class="id">platform_admin</td><td>Unchanged. Bypasses every permission check.</td></tr>
+            <tr><td>Incubation Participant</td><td class="id">&mdash;</td><td>Dropped as a role. It was always a venture's pathway state (<code>mentorship_matches.pathway = 'virtual_incubation'</code>), never an access boundary.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <h4>Narrowed since this was first written</h4>
+        <p>
+          Collapsing three SRS roles into <code>content_manager</code> handed a content editor
+          control over what learners study and how they are marked. Migration
+          <code>20260819095000</code> takes that back: <code>lms:course_manage</code>,
+          <code>lms:assessment_grade</code> and <code>lms:certificate_issue</code> are revoked from
+          <code>content_manager</code>, so course authoring &mdash; including quiz answers and pass
+          marks &mdash; is <strong>platform_admin only</strong>. Grading moves to
+          <code>mentor</code>, where the SRS puts it.
+        </p>
+        <p>
+          What remains merged is editorial, events, moderation and reporting. Splitting those three
+          apart later is a seed change, not a rewrite &mdash; but today a content manager can still
+          publish blog posts and export grant reporting data from one login.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ LIFECYCLES ============ -->
+    <section id="lifecycles">
+      <div class="sec-head">
+        <span class="eyebrow">Lifecycles</span>
+        <h2>What each person actually does, start to finish</h2>
+      </div>
+      <p class="persona-note">
+        Stages are numbered because these are genuine sequences &mdash; each step gates the next.
+        Monospace notes name the table or route that carries the step.
+      </p>
+
+      <div class="lifecycle">
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Guest / Public Visitor</h3>
+            <span class="role-code">guest_public</span>
+            <span class="pill built">Fully supported</span>
+          </div>
+          <div class="persona-body">
+            <ol class="stages">
+              <li><div><div class="stage-t">Arrives and browses</div><div class="stage-d">Reads the landing page, blog, events, education hub, public opportunities and marketplace listings without an account. <span class="where">/ &middot; /blog &middot; /events &middot; /education</span></div></div></li>
+              <li><div><div class="stage-t">Reads the community</div><div class="stage-d">Sees forums and posts read-only; interaction requires an account. The front end is built for this today. <span class="where">/community &middot; /network</span></div></div></li>
+              <li><div><div class="stage-t">Registers</div><div class="stage-d">Creates an account and lands as <code>guest_public</code> &mdash; browse-only, no dashboard. <span class="where">handle_new_user()</span></div></div></li>
+              <li><div><div class="stage-t">Chooses a track</div><div class="stage-d">Picks Founder, Mentor, Investor or Partner and reads what each unlocks, what is expected back, and how review works. <span class="where">/apply/:type</span></div></div></li>
+              <li><div><div class="stage-t">Applies</div><div class="stage-d">Completes a role-specific form. Answers persist as JSONB against a pending application. <span class="where">role_applications</span></div></div></li>
+              <li><div><div class="stage-t">Waits and is notified</div><div class="stage-d">Sees pending status on the apply page; receives an in-app notification on the decision. No email is sent. <span class="where">notifications</span></div></div></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Youth Entrepreneur / Learner</h3>
+            <span class="role-code">youth_entrepreneur</span>
+            <span class="pill built">Fully supported</span>
+          </div>
+          <div class="persona-body">
+            <ol class="stages">
+              <li><div><div class="stage-t">Approved and onboarded</div><div class="stage-d">An admin approves the founder application; the role is granted and the dashboard unlocks. Baseline profile captures age band, gender, institution and consent. <span class="where">admin_decide_role_application()</span></div></div></li>
+              <li><div><div class="stage-t">Baseline survey</div><div class="stage-d">Completes the pre-training survey that anchors later skills-change reporting. <span class="where">me_records.survey_type='pre_training'</span></div></div></li>
+              <li><div><div class="stage-t">Learns</div><div class="stage-d">Enrols in courses, works through modules and lessons, attempts quizzes against a pass mark. Progress recalculates on each lesson completion. <span class="where">course_enrollments &middot; lesson_completions</span></div></div></li>
+              <li><div><div class="stage-t">Certifies</div><div class="stage-d">On meeting completion rules a certificate issues, downloadable as PDF with a public QR verification link. <span class="where">issue_course_certificate() &middot; /verify/:id</span></div></div></li>
+              <li><div><div class="stage-t">Builds a venture</div><div class="stage-d">Creates a venture profile with sector, stage, team and links. An admin approves it before it is publicly visible. <span class="where">ventures.approval_status</span></div></div></li>
+              <li><div><div class="stage-t">Lists and sells</div><div class="stage-d">Publishes product or service listings, receives inquiries through a form that does not expose personal contact details. Views and click-throughs are counted. <span class="where">marketplace_listings &middot; marketplace_inquiries</span></div></div></li>
+              <li><div><div class="stage-t">Attends events</div><div class="stage-d">Registers for bootcamps and workshops, joins via the meeting link, is marked attended, submits feedback, earns a participation certificate. <span class="where">event_registrations &middot; event_feedback</span></div></div></li>
+              <li><div><div class="stage-t">Requests a mentor</div><div class="stage-d">Selects goals and preferred attributes; the match respects the mentor's approved capacity limit. <span class="where">mentorship_matches &middot; check_mentor_capacity()</span></div></div></li>
+              <li><div><div class="stage-t">Enters incubation</div><div class="stage-d">Applies to a programme and, if accepted, follows the eight-stage pathway with milestone submissions and mentor validation. <span class="where">pathway='virtual_incubation'</span></div></div></li>
+              <li><div><div class="stage-t">Seeks capital and partners</div><div class="stage-d">Applies to opportunities published by investors and partners; outcomes track through shortlisted, rejected and awarded. <span class="where">opportunity_applications.status</span></div></div></li>
+              <li><div><div class="stage-t">Graduates and reports out</div><div class="stage-d">Receives the incubation certificate; post-training survey and venture outcomes (jobs created, revenue milestone) feed grant reporting. <span class="where">me_records</span></div></div></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Incubation Participant</h3>
+            <span class="role-code">a state, not a role</span>
+            <span class="pill built">Fully supported</span>
+          </div>
+          <div class="persona-body">
+            <p class="persona-note">
+              Not a separate login. The same entrepreneur, with a mentorship match on the virtual
+              incubation pathway. All eight SRS stages are seeded in the database.
+            </p>
+            <ol class="stages">
+              <li><div><div class="stage-t">Onboarding and baseline</div><div class="stage-d">Venture diagnostic, goals, baseline survey and mentor assignment.</div></div></li>
+              <li><div><div class="stage-t">Problem and customer validation</div><div class="stage-d">Problem statement, personas, interviews, validation evidence.</div></div></li>
+              <li><div><div class="stage-t">Business model design</div><div class="stage-d">Value proposition, canvas, revenue model, assumptions.</div></div></li>
+              <li><div><div class="stage-t">Product / service development</div><div class="stage-d">MVP plan, prototype evidence, IP considerations, roadmap.</div></div></li>
+              <li><div><div class="stage-t">Market access and sales</div><div class="stage-d">Go-to-market plan, marketplace listing, customer acquisition.</div></div></li>
+              <li><div><div class="stage-t">Financial and operations readiness</div><div class="stage-d">Pricing, costs, cashflow, compliance checklist.</div></div></li>
+              <li><div><div class="stage-t">Pitch and investment readiness</div><div class="stage-d">Deck, ask, impact story, demo day preparation.</div></div></li>
+              <li><div><div class="stage-t">Graduation and follow-up</div><div class="stage-d">Final mentor assessment, certificate, alumni onboarding. <span class="where">issue_incubation_certificate()</span></div></div></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Mentor</h3>
+            <span class="role-code">mentor</span>
+            <span class="pill partial">Thin in the middle</span>
+          </div>
+          <div class="persona-body">
+            <ol class="stages">
+              <li><div><div class="stage-t">Applies and is vetted</div><div class="stage-d">Submits expertise, sectors, years of experience, capacity and motivation; an admin approves before the profile is visible. <span class="where">mentor_profiles.approval_status</span></div></div></li>
+              <li><div><div class="stage-t">Appears in the directory</div><div class="stage-d">Discoverable and filterable by sector, expertise and availability. <span class="where">/mentorship</span></div></div></li>
+              <li><div><div class="stage-t">Receives requests</div><div class="stage-d">Notified of each new match request; accepts or declines within an enforced capacity ceiling.</div></div></li>
+              <li><div><div class="stage-t">Runs sessions</div><div class="stage-d">Logs sessions and notes. <strong>The shared workspace is the weak link</strong> &mdash; goals, action items and document exchange are thinner than <code>YERH-MEN-004</code> describes. <span class="where">mentorship_sessions</span></div></div></li>
+              <li><div><div class="stage-t">Validates milestones</div><div class="stage-d">Signs off incubation submissions, which gates the participant's certificate.</div></div></li>
+              <li><div><div class="stage-t">Escalates</div><div class="stage-d">Can report content, but there is no dedicated safeguarding escalation route to the incubation team. <span class="where">moderation_reports</span></div></div></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Complementor &mdash; Investor or Partner</h3>
+            <span class="role-code">complementor</span>
+            <span class="pill built">Fully supported</span>
+          </div>
+          <div class="persona-body">
+            <ol class="stages">
+              <li><div><div class="stage-t">Applies as a distinct entity</div><div class="stage-d">Investor and Partner are separate tracks on the front end with different forms, though both grant the one <code>complementor</code> role. <span class="where">applicant_subtype</span></div></div></li>
+              <li><div><div class="stage-t">Profile created on approval</div><div class="stage-d">Approval now builds the organisation profile straight from the application answers, pre-vetted &mdash; no retyping, no second approval queue. <span class="where">complementor_profiles</span></div></div></li>
+              <li><div><div class="stage-t">Publishes opportunities</div><div class="stage-d">Grants, calls, incubation slots, office hours, procurement and competitions, each admin-approved before listing. <span class="where">opportunities</span></div></div></li>
+              <li><div><div class="stage-t">Discovers ventures</div><div class="stage-d">Searches approved ventures by sector and stage. <span class="where">/venture-discovery</span></div></div></li>
+              <li><div><div class="stage-t">Reviews applications</div><div class="stage-d">Shortlists, rejects or awards from one queue; every outcome is tracked for reporting.</div></div></li>
+              <li><div><div class="stage-t">Engages, carefully</div><div class="stage-d">Disclaimers make clear nothing is guaranteed funding. First contact routes through the platform.</div></div></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Content Manager</h3>
+            <span class="role-code">content_manager</span>
+            <span class="pill partial">Broad, and arguably too broad</span>
+          </div>
+          <div class="persona-body">
+            <p class="persona-note">Carries the combined duties of the SRS Trainer/Facilitator, Moderator and M&amp;E Officer.</p>
+            <ol class="stages">
+              <li><div><div class="stage-t">Publishes public content</div><div class="stage-d">Blog and news, banners, announcements, FAQs, About Us, testimonials, contact and social details, and page hero images &mdash; each with a live preview. <span class="where">/admin/blog &middot; /admin/site-content</span></div></div></li>
+              <li><div><div class="stage-t">Builds courses</div><div class="stage-d">Creates modules, lessons and quizzes, sets pass marks, and must now tag the business stage a course serves before publishing it.</div></div></li>
+              <li><div><div class="stage-t">Runs events</div><div class="stage-d">Creates events, uploads resources, tracks attendance and exports the roster as CSV.</div></div></li>
+              <li><div><div class="stage-t">Reviews the queue</div><div class="stage-d">Approves role applications, ventures, listings, mentors, complementors and opportunities from one unified surface. <span class="where">/admin/approvals</span></div></div></li>
+              <li><div><div class="stage-t">Moderates</div><div class="stage-d">Works reported content through reviewed, action taken or dismissed.</div></div></li>
+              <li><div><div class="stage-t">Reports</div><div class="stage-d">Views participation dashboards and exports completion data. <strong>Cannot</strong> configure email templates or certificate templates &mdash; no interface exists.</div></div></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="persona">
+          <div class="persona-head">
+            <h3>Platform Administrator</h3>
+            <span class="role-code">platform_admin</span>
+            <span class="pill built">Fully supported</span>
+          </div>
+          <div class="persona-body">
+            <ol class="stages">
+              <li><div><div class="stage-t">Manages people</div><div class="stage-d">Creates, reads, updates and suspends users; assigns roles; triggers password recovery. <span class="where">admin_set_user_role() &middot; admin_set_user_status()</span></div></div></li>
+              <li><div><div class="stage-t">Gates everything public</div><div class="stage-d">Every publishable entity carries an approval status routed through one queue.</div></div></li>
+              <li><div><div class="stage-t">Watches the numbers</div><div class="stage-d">Participation, progress, certificates, attendance, matches and outcomes, with gender-disaggregated reporting for the grant.</div></div></li>
+              <li><div><div class="stage-t">Audits</div><div class="stage-d">Every approval, publication, certificate and role change is written with actor, action, entity and timestamp. <span class="where">audit_logs &middot; log_audit()</span></div></div></li>
+              <li><div><div class="stage-t">Configures</div><div class="stage-d">Site settings via key/value CMS. Certificate numbering and signatory text, and notification templates, remain code-level. </div></div></li>
+            </ol>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ============ COVERAGE ============ -->
+    <section id="coverage">
+      <div class="sec-head">
+        <span class="eyebrow">SRS coverage</span>
+        <h2>All 100 requirements, by module</h2>
+      </div>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Module</th>
+              <th scope="col">Coverage</th>
+              <th scope="col" style="text-align:right">Built</th>
+              <th scope="col" style="text-align:right">Partial</th>
+              <th scope="col" style="text-align:right">Not built</th>
+              <th scope="col" style="text-align:right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="modname">Marketplace</span><br><span class="modsub">MKT</span></td><td><span class="bar"><i class="b" style="width:100%"></i></span></td><td class="num">8</td><td class="num">0</td><td class="num">0</td><td class="num">8</td></tr>
+            <tr><td><span class="modname">E&#8209;learning</span><br><span class="modsub">LMS</span></td><td><span class="bar"><i class="b" style="width:77.8%"></i><i class="p" style="width:11.1%"></i><i class="g" style="width:11.1%"></i></span></td><td class="num">7</td><td class="num">1</td><td class="num">1</td><td class="num">9</td></tr>
+            <tr><td><span class="modname">Global platform</span><br><span class="modsub">GEN</span></td><td><span class="bar"><i class="b" style="width:75%"></i><i class="p" style="width:25%"></i></span></td><td class="num">6</td><td class="num">2</td><td class="num">0</td><td class="num">8</td></tr>
+            <tr><td><span class="modname">Networking</span><br><span class="modsub">NET</span></td><td><span class="bar"><i class="b" style="width:75%"></i><i class="p" style="width:25%"></i></span></td><td class="num">6</td><td class="num">2</td><td class="num">0</td><td class="num">8</td></tr>
+            <tr><td><span class="modname">Complementors</span><br><span class="modsub">COM</span></td><td><span class="bar"><i class="b" style="width:75%"></i><i class="p" style="width:25%"></i></span></td><td class="num">6</td><td class="num">2</td><td class="num">0</td><td class="num">8</td></tr>
+            <tr><td><span class="modname">Monitoring &amp; evaluation</span><br><span class="modsub">ME</span></td><td><span class="bar"><i class="b" style="width:71.4%"></i><i class="p" style="width:28.6%"></i></span></td><td class="num">5</td><td class="num">2</td><td class="num">0</td><td class="num">7</td></tr>
+            <tr><td><span class="modname">Security &amp; safeguarding</span><br><span class="modsub">SEC</span></td><td><span class="bar"><i class="b" style="width:62.5%"></i><i class="p" style="width:12.5%"></i><i class="g" style="width:12.5%"></i><i class="e" style="width:12.5%"></i></span></td><td class="num">5</td><td class="num">1</td><td class="num">1</td><td class="num">8</td></tr>
+            <tr><td><span class="modname">Virtual incubation</span><br><span class="modsub">INC</span></td><td><span class="bar"><i class="b" style="width:62.5%"></i><i class="p" style="width:25%"></i><i class="g" style="width:12.5%"></i></span></td><td class="num">5</td><td class="num">2</td><td class="num">1</td><td class="num">8</td></tr>
+            <tr><td><span class="modname">Resource library &amp; showcase</span><br><span class="modsub">RES</span></td><td><span class="bar"><i class="b" style="width:60%"></i><i class="p" style="width:40%"></i></span></td><td class="num">3</td><td class="num">2</td><td class="num">0</td><td class="num">5</td></tr>
+            <tr><td><span class="modname">Administrator &amp; CMS</span><br><span class="modsub">ADM</span></td><td><span class="bar"><i class="b" style="width:57.1%"></i><i class="p" style="width:42.9%"></i></span></td><td class="num">4</td><td class="num">3</td><td class="num">0</td><td class="num">7</td></tr>
+            <tr><td><span class="modname">User experience</span><br><span class="modsub">UX</span></td><td><span class="bar"><i class="b" style="width:57.1%"></i><i class="p" style="width:42.9%"></i></span></td><td class="num">4</td><td class="num">3</td><td class="num">0</td><td class="num">7</td></tr>
+            <tr><td><span class="modname">Bootcamps &amp; events</span><br><span class="modsub">EVT</span></td><td><span class="bar"><i class="b" style="width:55.6%"></i><i class="p" style="width:44.4%"></i></span></td><td class="num">5</td><td class="num">4</td><td class="num">0</td><td class="num">9</td></tr>
+            <tr><td><span class="modname">Mentor matchmaking</span><br><span class="modsub">MEN</span></td><td><span class="bar"><i class="b" style="width:50%"></i><i class="p" style="width:50%"></i></span></td><td class="num">4</td><td class="num">4</td><td class="num">0</td><td class="num">8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="persona-note">
+        Bar segments are proportional within each module: green built, amber partial, red not built,
+        grey outside the codebase.
+      </p>
+    </section>
+
+    <!-- ============ GAPS ============ -->
+    <section id="gaps">
+      <div class="sec-head">
+        <span class="eyebrow">Every gap</span>
+        <h2>The 32 requirements that are not fully met</h2>
+      </div>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Status</th>
+              <th scope="col">What is missing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="id">GEN&#8209;004</td><td><span class="pill partial">Partial</span></td><td><strong>No outbound email anywhere in the system.</strong> In-app notifications and their database triggers are complete; the SMTP block in <code>config.toml</code> is commented out and no transport, edge function or provider is wired. Every "user receives timely notification" acceptance criterion is met in-app only.</td></tr>
+            <tr><td class="id">GEN&#8209;007</td><td><span class="pill partial">Partial</span></td><td>Banners, announcements, FAQs, contact details, testimonials and page heroes are all admin-editable. <em>Menu items</em> are not &mdash; navigation is hard-coded.</td></tr>
+            <tr><td class="id">LMS&#8209;008</td><td><span class="pill gap">Not built</span></td><td>Course ratings and post-completion feedback. A rating column exists for <em>events</em> only; courses have no equivalent.</td></tr>
+            <tr><td class="id">LMS&#8209;009</td><td><span class="pill partial">Partial</span></td><td>Learning cohorts. <code>cohort_name</code> and <code>cohort_tag</code> columns exist; no interface assigns a course to a group or bootcamp.</td></tr>
+            <tr><td class="id">EVT&#8209;002</td><td><span class="pill partial">Partial</span></td><td>Registration and confirmation work. <em>Reminder</em> notifications need a scheduler; none exists.</td></tr>
+            <tr><td class="id">EVT&#8209;004</td><td><span class="pill partial">Partial</span></td><td>Manual attendance marking and CSV export work. No QR check-in &mdash; QR generation exists but is used only for certificate verification.</td></tr>
+            <tr><td class="id">EVT&#8209;005</td><td><span class="pill partial">Partial</span></td><td>Bootcamp cohorts with multiple sessions, assignments and completion rules. Only the cohort tag exists.</td></tr>
+            <tr><td class="id">EVT&#8209;009</td><td><span class="pill partial">Partial</span></td><td>Dedicated summit and exhibition pages with agenda and speakers. Marked <em>Could</em> in the SRS &mdash; the lowest priority in the whole document.</td></tr>
+            <tr><td class="id">MEN&#8209;004</td><td><span class="pill partial">Partial</span></td><td>Shared mentorship workspace. Session notes and, since <code>20260819095000</code>, milestone review and sign-off exist. Agreed goals, action items and document exchange do not.</td></tr>
+            <tr><td class="id">MEN&#8209;005</td><td><span class="pill partial">Partial</span></td><td>Meeting scheduling. A meeting link field exists; no calendar or scheduling flow.</td></tr>
+            <tr><td class="id">MEN&#8209;006</td><td><span class="pill partial">Partial</span></td><td>Post-session feedback from both sides. Notes are captured; structured mutual feedback is not.</td></tr>
+            <tr><td class="id">MEN&#8209;008</td><td><span class="pill partial">Partial</span></td><td>Mentor escalation to the incubation team. Only the generic content-reporting route exists.</td></tr>
+            <tr><td class="id">INC&#8209;003</td><td><span class="pill partial">Partial</span></td><td>Accept and reject work. <em>Waitlist</em> and <em>request more information</em> are not modelled.</td></tr>
+            <tr><td class="id">INC&#8209;006</td><td><span class="pill partial">Partial</span></td><td>Individual progress tracks. Cohort-level and programme-level rollups do not.</td></tr>
+            <tr><td class="id">INC&#8209;009</td><td><span class="pill gap">Not built</span></td><td>Demo day / showcase selection from incubation cohorts.</td></tr>
+            <tr><td class="id">NET&#8209;002</td><td><span class="pill partial">Partial</span></td><td>Posts, replies and attachments work. <strong>No likes, reactions or @mentions</strong> &mdash; verified absent from both schema and UI.</td></tr>
+            <tr><td class="id">NET&#8209;008</td><td><span class="pill partial">Partial</span></td><td>Community engagement analytics. General analytics exist; active users, response rates and per-topic metrics do not.</td></tr>
+            <tr><td class="id">COM&#8209;005</td><td><span class="pill partial">Partial</span></td><td>Staged disclosure on expressions of interest. Contact routing exists; the explicit "sensitive data withheld until the entrepreneur agrees" gate is not modelled as a state.</td></tr>
+            <tr><td class="id">COM&#8209;007</td><td><span class="pill partial">Partial</span></td><td>Featuring priority opportunities and partner organisations.</td></tr>
+            <tr><td class="id">RES&#8209;003</td><td><span class="pill partial">Partial</span></td><td>A dedicated showcase page for demo day and exhibition participants.</td></tr>
+            <tr><td class="id">RES&#8209;005</td><td><span class="pill partial">Partial</span></td><td>Tagging content by SDG, stage and audience. Sector and topic exist; SDG does not.</td></tr>
+            <tr><td class="id">ME&#8209;005</td><td><span class="pill partial">Partial</span></td><td>Gender-disaggregated reporting across <em>all</em> major outputs. The data is collected; the cross-cutting report surface is incomplete.</td></tr>
+            <tr><td class="id">ME&#8209;006</td><td><span class="pill partial">Partial</span></td><td>CSV export works. <em>PDF</em> report export does not &mdash; the PDF library present is used for certificates only.</td></tr>
+            <tr><td class="id">ADM&#8209;003</td><td><span class="pill partial">Partial</span></td><td>A <code>certificate_templates</code> table exists but <strong>no admin interface reaches it</strong>. Numbering, signatory text and verification branding are effectively code-level.</td></tr>
+            <tr><td class="id">ADM&#8209;006</td><td><span class="pill partial">Partial</span></td><td>Site settings are editable. <em>Email templates and notification settings</em> are not &mdash; consistent with there being no email system.</td></tr>
+            <tr><td class="id">ADM&#8209;007</td><td><span class="pill partial">Partial</span></td><td>Exports exist but cannot be filtered by date, module, cohort, gender, sector and stage as specified.</td></tr>
+            <tr><td class="id">UX&#8209;005</td><td><span class="pill partial">Partial</span></td><td>Dashboards lean toward static data over explicit next actions.</td></tr>
+            <tr><td class="id">UX&#8209;006</td><td><span class="pill partial">Partial</span></td><td>Autosave and progress indicators on long forms. The application forms are single-step with no draft saving.</td></tr>
+            <tr><td class="id">UX&#8209;007</td><td><span class="pill partial">Partial</span></td><td>An accessibility widget ships, but no audit against WCAG has been run &mdash; keyboard traps, contrast and alt-text coverage are unverified.</td></tr>
+            <tr><td class="id">SEC&#8209;004</td><td><span class="pill partial">Partial</span></td><td>Consent flags are stored. Published privacy notices and granular data-use controls are not.</td></tr>
+            <tr><td class="id">SEC&#8209;008</td><td><span class="pill ext">Outside code</span></td><td>Backups and restoration are a hosting-provider configuration, not verifiable from the repository.</td></tr>
+            <tr><td class="id">SEC&#8209;009</td><td><span class="pill gap">Not built</span></td><td>The security and data-protection handover note. A written deliverable, not code.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ BLOCKED ============ -->
+    <section id="blocked">
+      <div class="sec-head">
+        <span class="eyebrow">What's blocked</span>
+        <h2>Five migrations that make the repository and reality disagree</h2>
+      </div>
+      <div class="callout warn">
+        <h4>Requirements correct in code, untrue of the running system</h4>
+        <p>
+          The live database is missing five migrations. Until they are applied, several requirements
+          counted as built above are not actually true for a user of the platform.
+        </p>
+      </div>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Migration</th>
+              <th scope="col">What breaks without it</th>
+              <th scope="col">Requirements affected</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id">20260818175000</td>
+              <td>Anonymous visitors cannot read forums, posts or profiles &mdash; so the community feed is blank for logged-out visitors even though the front end fully supports them. Confirmed live: anon reads courses, events and blog posts, but gets zero rows from <code>profiles</code>, <code>forums</code> and <code>forum_posts</code>.</td>
+              <td class="id">NET&#8209;001, NET&#8209;006, UX&#8209;004</td>
+            </tr>
+            <tr>
+              <td class="id">20260819092000</td>
+              <td>Investor and Partner cannot be told apart after approval, and approved complementors must retype their organisation details and be approved a second time.</td>
+              <td class="id">COM&#8209;001, GEN&#8209;002</td>
+            </tr>
+            <tr>
+              <td class="id">20260819093000</td>
+              <td>The <code>testimonials</code> table does not exist, so publishing one returns HTTP 404 and it never appears on the homepage. Contact and social details fall back to hard-coded defaults.</td>
+              <td class="id">GEN&#8209;007, ADM&#8209;004, RES&#8209;002</td>
+            </tr>
+            <tr>
+              <td class="id">20260819094000</td>
+              <td>Every course carries an empty stage array, so the Education Hub stage filter returns nothing for Idea, Validation, MVP, Early growth or Scaling.</td>
+              <td class="id">LMS&#8209;001, GEN&#8209;006</td>
+            </tr>
+            <tr>
+              <td class="id">20260819095000</td>
+              <td>Content managers keep control of courses, quiz answers and pass marks, and mentors still cannot validate a milestone &mdash; <code>inc:milestone_validate</code> is granted but the row-level policy blocks every write.</td>
+              <td class="id">GEN&#8209;001, INC&#8209;008, MEN&#8209;004</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        All five are bundled, in order and inside a single transaction, in
+        <code>supabase/PENDING_MIGRATIONS.sql</code>. Applying them is the highest-value action
+        available and requires no new development.
+      </p>
+    </section>
+
+    <!-- ============ METHOD ============ -->
+    <section id="method">
+      <div class="sec-head">
+        <span class="eyebrow">Method</span>
+        <h2>How this was assessed, and what it does not cover</h2>
+      </div>
+      <p>
+        Requirement IDs were extracted programmatically from the specification &mdash; 100 distinct
+        IDs across 13 groups, 76 <em>Must</em>, 23 <em>Should</em>, 1 <em>Could</em>. Each was
+        assessed against the repository: 26 migrations, 45 database tables, 44 permissions, 60 routes
+        and the hook layer. Live database state was probed with the public key to separate "written"
+        from "deployed".
+      </p>
+      <ul class="tight">
+        <li><strong>Read as built</strong> where a table, a policy, a route and a working surface all exist.</li>
+        <li><strong>Read as partial</strong> where the data model exists but the surface is missing or narrower than the acceptance criterion.</li>
+        <li><strong>Not covered:</strong> runtime behaviour behind authentication. Signed-in journeys were traced through code, not exercised with a real account.</li>
+        <li><strong>Not covered:</strong> hosting, TLS, backups and any accessibility conformance testing.</li>
+        <li><strong>Judgement calls</strong> on partial-versus-built are mine; a stricter reading of several <em>Should</em> requirements would move a handful either way.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>Assessed 19 August 2026 against the YERH Requirements Specification v1.0 (June 2026).</p>
+      <p>KCA University &middot; IIED Directorate &mdash; confidential working document.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow, format } from "date-fns";
 import { AppShell } from "@/components/layout/AppShell";
@@ -9,7 +10,8 @@ import {
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
 } from "@/hooks/useNotifications";
-import type { Notification } from "@/lib/rows";
+import { useAnnouncementInbox } from "@/hooks/useAnnouncementInbox";
+import type { Announcement, Notification } from "@/lib/rows";
 import {
   Award,
   BellRing,
@@ -17,6 +19,7 @@ import {
   ChevronRight,
   FileCheck2,
   Inbox as InboxIcon,
+  Megaphone,
   MessageSquare,
   UserPlus,
   type LucideIcon,
@@ -97,11 +100,81 @@ function NotificationRow({
   );
 }
 
+/**
+ * A broadcast announcement. Visually distinct from a personal notification —
+ * it is addressed to an audience, not to you, and it has no destination to
+ * navigate to, so it renders as a card rather than a button.
+ */
+function AnnouncementRow({ announcement, isNew }: { announcement: Announcement; isNew: boolean }) {
+  const created = new Date(announcement.created_at);
+
+  return (
+    <article
+      className={`flex items-start gap-4 rounded-xl border p-4 ${
+        isNew ? "border-gold/40 bg-gold/5" : "border-border bg-white"
+      }`}
+    >
+      <span
+        className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
+          isNew ? "bg-gold/20 text-gold-foreground" : "bg-muted text-muted-foreground"
+        }`}
+      >
+        <Megaphone className="size-4" />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone="gold">Announcement</Pill>
+          {announcement.audience !== "all" && (
+            <Pill>{announcement.audience.replace(/_/g, " ")}</Pill>
+          )}
+          {isNew && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-gold-foreground">
+              <span className="size-1.5 rounded-full bg-gold" /> New
+            </span>
+          )}
+        </div>
+
+        <h3 className="mt-1.5 font-display text-base font-semibold text-navy">
+          {announcement.title}
+        </h3>
+        <p className="mt-0.5 whitespace-pre-line text-sm text-muted-foreground">
+          {announcement.body}
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground/70" title={format(created, "PPpp")}>
+          {formatDistanceToNow(created, { addSuffix: true })}
+        </p>
+      </div>
+    </article>
+  );
+}
+
 export default function Inbox() {
   const { data: notifications = [], isLoading } = useNotifications();
+  const {
+    announcements,
+    unseenCount: unseenAnnouncements,
+    isUnseen,
+    isLoading: announcementsLoading,
+    markAllSeen,
+  } = useAnnouncementInbox();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
   const navigate = useNavigate();
+
+  // Freeze which announcements were new *on arrival*, then mark them seen.
+  // Without the snapshot, marking them seen would clear the "New" pills in the
+  // same render and the visitor would never learn what had changed.
+  const newOnArrival = useRef<Set<string> | null>(null);
+  if (newOnArrival.current === null && !announcementsLoading) {
+    newOnArrival.current = new Set(announcements.filter(isUnseen).map((a) => a.id));
+  }
+
+  useEffect(() => {
+    if (!announcementsLoading) markAllSeen();
+    // Runs once the announcements land; markAllSeen is idempotent per timestamp.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [announcementsLoading]);
 
   const unread = notifications.filter((n) => !n.read_at);
   const read = notifications.filter((n) => n.read_at);
@@ -111,10 +184,12 @@ export default function Inbox() {
     if (n.link_path) navigate(n.link_path);
   };
 
+  const nothingAtAll = notifications.length === 0 && announcements.length === 0;
+
   return (
     <AppShell
-      title="Notifications"
-      subtitle="Everything YERH has flagged for you, newest first."
+      title="Inbox"
+      subtitle="Announcements from YERH and everything flagged for you, newest first."
       actions={
         unread.length > 0 ? (
           <Button
@@ -136,16 +211,39 @@ export default function Inbox() {
         </div>
       )}
 
-      {!isLoading && notifications.length === 0 && (
+      {!isLoading && !announcementsLoading && nothingAtAll && (
         <div className="card-soft flex flex-col items-center justify-center px-6 py-16 text-center">
           <InboxIcon className="size-12 text-muted-foreground/30" />
           <h3 className="mt-4 font-display text-xl font-semibold text-navy">
             You're all caught up
           </h3>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Certificates, mentorship requests, application decisions and community replies will land
-            here.
+            Announcements, certificates, mentorship requests, application decisions and community
+            replies all land here.
           </p>
+        </div>
+      )}
+
+      {!announcementsLoading && announcements.length > 0 && (
+        <div className="mx-auto mb-8 max-w-3xl">
+          <section>
+            <div className="mb-3 flex items-center justify-between gap-4">
+              <h2 className="font-display text-lg font-semibold text-navy">
+                Announcements
+                {unseenAnnouncements > 0 && ` (${unseenAnnouncements} new)`}
+              </h2>
+              <span className="text-xs text-muted-foreground">Posted to everyone in your role</span>
+            </div>
+            <div className="space-y-3">
+              {announcements.map((a) => (
+                <AnnouncementRow
+                  key={a.id}
+                  announcement={a}
+                  isNew={newOnArrival.current?.has(a.id) ?? false}
+                />
+              ))}
+            </div>
+          </section>
         </div>
       )}
 

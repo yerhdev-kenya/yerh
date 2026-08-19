@@ -2,8 +2,12 @@ import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Phone, Mail, Linkedin, ArrowRight, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSiteContact } from "@/hooks/useSiteContent";
+import { whatsappUrl } from "@/config/site-contact";
 
 export function Footer() {
+  const { contact, socials } = useSiteContact();
+
   return (
     <footer className="bg-navy text-navy-foreground border-t border-border/10">
       {/* Topmost Social Bar inside Footer */}
@@ -13,7 +17,7 @@ export function Footer() {
             Connect with us
           </span>
           <a
-            href="https://linkedin.com"
+            href={socials.linkedin}
             target="_blank"
             rel="noreferrer"
             className="text-gold hover:text-white hover:scale-125 transition-transform duration-300"
@@ -21,7 +25,7 @@ export function Footer() {
             <Linkedin size={26} />
           </a>
           <a
-            href="https://wa.me/254768980297"
+            href={whatsappUrl(contact.whatsapp)}
             target="_blank"
             rel="noreferrer"
             className="text-gold hover:text-[#25D366] hover:scale-125 transition-all duration-300"
@@ -43,7 +47,7 @@ export function Footer() {
             </svg>
           </a>
           <a
-            href="https://instagram.com"
+            href={socials.instagram}
             target="_blank"
             rel="noreferrer"
             className="text-gold hover:text-white hover:scale-125 transition-transform duration-300"
@@ -51,7 +55,7 @@ export function Footer() {
             <Instagram size={26} />
           </a>
           <a
-            href="https://facebook.com"
+            href={socials.facebook}
             target="_blank"
             rel="noreferrer"
             className="text-gold hover:text-white hover:scale-125 transition-transform duration-300"
@@ -186,14 +190,14 @@ export function Footer() {
             </Link>
 
             <a
-              href="mailto:yerhdev@gmail.com"
+              href={`mailto:${contact.email}`}
               className="inline-flex text-lg font-medium text-navy-foreground/75 mb-3 hover:text-gold hover:translate-x-2 transition-all duration-300 items-center gap-2"
             >
               <Mail size={20} /> yerhdev@gmail.com
             </a>
             <br />
             <a
-              href="https://wa.me/254768980297"
+              href={whatsappUrl(contact.whatsapp)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex text-lg font-medium text-navy-foreground/75 mb-6 hover:text-gold hover:translate-x-2 transition-all duration-300 items-center gap-2"

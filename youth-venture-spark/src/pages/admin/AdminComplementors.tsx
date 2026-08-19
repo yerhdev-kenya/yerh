@@ -60,6 +60,7 @@ export default function AdminComplementors() {
               <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-left">Organization</th>
+                  <th className="px-4 py-3 text-left">Investor / Partner</th>
                   <th className="px-4 py-3 text-left">Type</th>
                   <th className="px-4 py-3 text-left">Sector focus</th>
                   <th className="px-4 py-3 text-left">Status</th>
@@ -69,6 +70,15 @@ export default function AdminComplementors() {
                 {complementors.map((c) => (
                   <tr key={c.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 font-medium text-navy">{c.organization_name}</td>
+                    <td className="px-4 py-3">
+                      {c.complementor_type ? (
+                        <Pill tone="gold">
+                          {c.complementor_type === "investor" ? "Investor" : "Partner"}
+                        </Pill>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{c.org_type}</td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {(c.sector_focus ?? []).join(", ")}

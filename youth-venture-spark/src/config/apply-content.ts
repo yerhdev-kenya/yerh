@@ -390,3 +390,30 @@ export const APPLY_CONTENT: Record<ApplicationType, ApplyContent> = {
     ],
   },
 };
+
+/**
+ * The organisation-type options each complementor entity chose from when they
+ * applied, keyed by subtype. The Complementor dashboard reads these so a
+ * profile edited later offers the same vocabulary the application did, instead
+ * of the third, unrelated list it used to carry.
+ */
+export const COMPLEMENTOR_ORG_TYPES: Record<"investor" | "partner", string[]> = {
+  investor: APPLY_CONTENT.investor.fields.find((f) => f.name === "org_type")?.options ?? [],
+  partner: APPLY_CONTENT.partner.fields.find((f) => f.name === "org_type")?.options ?? [],
+};
+
+/**
+ * Hero background image per role page, mirroring the treatment on the public
+ * Events page (navy wash + overlay-blended photo).
+ *
+ * These defaults reuse imagery already in the project so the pages render
+ * coherently out of the box — they are NOT KCA University photography. A
+ * content manager overrides each one from Admin → Site Content, which is where
+ * real campus photos should go.
+ */
+export const DEFAULT_ROLE_HERO_IMAGES: Record<ApplicationType, string> = {
+  founder: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1600&q=80",
+  mentor: "https://images.unsplash.com/photo-1543269865-cbf427effbad?w=1600&q=80",
+  investor: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1600&q=80",
+  partner: "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1600&q=80",
+};

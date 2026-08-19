@@ -10,6 +10,7 @@ import {
   type NavItem,
 } from "@/components/layout/nav-config";
 import { ROLE_LABEL } from "@/config/roles";
+import { useNavUnreadCounts } from "@/hooks/useNotifications";
 
 interface AppSidebarProps {
   open: boolean;
@@ -41,11 +42,15 @@ export function AppSidebar({
   const { user, signOut, hasPermission } = useAuth();
   const navigate = useNavigate();
 
+  const nav = user
+    ? getNav(user.role, user.canAccessAdminPortal).filter(
+        (item) => !item.permission || hasPermission(item.permission),
+      )
+    : [];
+  const unreadCounts = useNavUnreadCounts(nav.map((item) => item.to));
+
   if (!user) return null;
 
-  const nav = getNav(user.role, user.canAccessAdminPortal).filter(
-    (item) => !item.permission || hasPermission(item.permission),
-  );
   const displayName = user.profile.full_name || user.email;
 
   return (
@@ -98,28 +103,46 @@ export function AppSidebar({
 
       {/* Nav items */}
       <nav className="flex-1 overflow-y-auto space-y-2 px-4 py-6 custom-scrollbar">
-        {nav.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onClick={onClose}
-            className={({ isActive }) =>
-              `flex items-center rounded-lg py-3 text-base font-medium transition-all duration-300 ${
-                isActive
-                  ? "bg-gold/10 text-gold border-l-4 border-gold shadow-sm"
-                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground border-l-4 border-transparent"
-              } ${isCollapsed ? "justify-center px-0" : "gap-4 px-4"}`
-            }
-            title={isCollapsed ? label : undefined}
-          >
-            <Icon className="shrink-0 size-6" />
-            <span
-              className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${isCollapsed ? "w-0 opacity-0 hidden" : "opacity-100"}`}
+        {nav.map(({ to, label, icon: Icon }) => {
+          const unread = unreadCounts[to] ?? 0;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex items-center rounded-lg py-3 text-base font-medium transition-all duration-300 ${
+                  isActive
+                    ? "bg-gold/10 text-gold border-l-4 border-gold shadow-sm"
+                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground border-l-4 border-transparent"
+                } ${isCollapsed ? "justify-center px-0" : "gap-4 px-4"}`
+              }
+              title={isCollapsed ? (unread > 0 ? `${label} (${unread} new)` : label) : undefined}
             >
-              {label}
-            </span>
-          </NavLink>
-        ))}
+              <div className="relative shrink-0">
+                <Icon className="size-6" />
+                {/* Collapsed rail has no room for the pill, so the dot rides
+                    the icon; expanded shows the count instead. */}
+                {unread > 0 && isCollapsed && (
+                  <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-gold ring-2 ring-sidebar" />
+                )}
+              </div>
+              <span
+                className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${isCollapsed ? "w-0 opacity-0 hidden" : "opacity-100"}`}
+              >
+                {label}
+              </span>
+              {unread > 0 && !isCollapsed && (
+                <span
+                  className="ml-auto grid min-w-5 shrink-0 place-items-center rounded-full bg-gold px-1.5 py-0.5 text-xs font-bold text-navy"
+                  aria-label={`${unread} new`}
+                >
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
       {/* User footer */}

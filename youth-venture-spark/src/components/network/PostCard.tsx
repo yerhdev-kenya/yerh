@@ -138,9 +138,7 @@ export function PostCard({ post, onReply }: PostCardProps) {
 
       {/* Post Text Body */}
       <div className="px-4 pb-3">
-        <p className="text-sm text-navy leading-relaxed whitespace-pre-wrap">
-          {post.content}
-        </p>
+        <p className="text-sm text-navy leading-relaxed whitespace-pre-wrap">{post.content}</p>
       </div>
 
       {/* Attachment (Instagram Vibe) */}

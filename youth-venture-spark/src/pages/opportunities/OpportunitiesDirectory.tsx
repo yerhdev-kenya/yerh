@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Briefcase, Calendar, Building2, ArrowRight, Star, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOpportunities } from "@/hooks/useComplementors";
+import { complementorDescriptor } from "@/config/roles";
 import type { ComplementorProfile, Opportunity } from "@/lib/rows";
 
 type OpportunityWithComplementor = Opportunity & { complementor_profiles: ComplementorProfile };
@@ -230,7 +231,8 @@ export default function OpportunitiesDirectory() {
                         About {selectedOpp.complementor_profiles?.organization_name}
                       </h4>
                       <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                        {selectedOpp.complementor_profiles?.org_type} in the YERH ecosystem
+                        {complementorDescriptor(selectedOpp.complementor_profiles ?? {})} in the
+                        YERH ecosystem
                         {selectedOpp.complementor_profiles?.sector_focus?.length
                           ? ` focused on ${selectedOpp.complementor_profiles.sector_focus.join(", ")}.`
                           : "."}

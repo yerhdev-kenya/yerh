@@ -67,8 +67,9 @@ export function AppShell({
         <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
       )}
 
-
-      <div className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}>
+      <div
+        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
+      >
         <DashboardAnnouncementBanner />
         <AppTopbar
           title={title}
@@ -81,5 +82,3 @@ export function AppShell({
     </div>
   );
 }
-
-

@@ -19,6 +19,7 @@ import {
   UserCircle,
   Newspaper,
   MessagesSquare,
+  MessageSquareQuote,
 } from "lucide-react";
 
 export interface NavItem {
@@ -107,6 +108,12 @@ export const adminNav: NavItem[] = [
   },
   { to: "/admin/moderation", label: "Moderation", icon: Flag, permission: "net:content_moderate" },
   { to: "/admin/blog", label: "Blog & News", icon: Newspaper, permission: "cms:manage" },
+  {
+    to: "/admin/site-content",
+    label: "Site Content",
+    icon: MessageSquareQuote,
+    permission: "cms:manage",
+  },
   {
     to: "/admin/resources",
     label: "Resources & CMS",

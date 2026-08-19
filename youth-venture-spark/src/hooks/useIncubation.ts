@@ -169,3 +169,58 @@ export function useAddMilestone() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] }),
   });
 }
+
+/**
+ * Milestone submissions awaiting the signed-in mentor's sign-off.
+ *
+ * This is the one genuine human assessment in the platform — course quizzes are
+ * auto-scored against their pass mark, so a mentor validating a milestone is
+ * what "grading" actually means here. Reachable since migration 20260819095000
+ * added the matched-mentor branch to the incubation_submissions policies; until
+ * then `inc:milestone_validate` was granted but the RLS blocked every write.
+ */
+export function useMentorSubmissionQueue() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["incubation_submissions", "mentor_queue", user?.id],
+    queryFn: async (): Promise<
+      (IncubationSubmission & {
+        ventures: Pick<Venture, "id" | "business_name" | "owner_id"> | null;
+        incubation_milestones: Pick<
+          IncubationMilestone,
+          "id" | "stage_name" | "stage_number"
+        > | null;
+      })[]
+    > => {
+      // Which ventures is this mentor actually matched to?
+      const { data: matches, error: matchError } = await supabase
+        .from("mentorship_matches")
+        .select("venture_id")
+        .eq("mentor_id", user!.id)
+        .in("status", ["active", "completed"]);
+      if (matchError) throw matchError;
+
+      const ventureIds = (matches ?? [])
+        .map((m) => m.venture_id)
+        .filter((id): id is string => !!id);
+      if (ventureIds.length === 0) return [];
+
+      const { data, error } = await supabase
+        .from("incubation_submissions")
+        .select(
+          "*, ventures(id, business_name, owner_id), incubation_milestones(id, stage_name, stage_number)",
+        )
+        .in("venture_id", ventureIds)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as unknown as (IncubationSubmission & {
+        ventures: Pick<Venture, "id" | "business_name" | "owner_id"> | null;
+        incubation_milestones: Pick<
+          IncubationMilestone,
+          "id" | "stage_name" | "stage_number"
+        > | null;
+      })[];
+    },
+    enabled: !!user,
+  });
+}

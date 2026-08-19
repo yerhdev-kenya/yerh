@@ -8,11 +8,16 @@ import { AppImage } from "@/components/shared";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { useCourses } from "@/hooks/useCourses";
 import { cn } from "@/lib/utils";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { Award, BookOpen, ChevronDown, GraduationCap, HelpCircle, Search, X } from "lucide-react";
 
 /**
- * Mirrors `ventures.stage` / `courses.recommended_stage`. A course with an
- * empty `recommended_stage` array is treated as relevant to every stage.
+ * Mirrors `ventures.stage` / `courses.recommended_stage`.
+ *
+ * Selecting a stage shows only courses explicitly tagged for it. Untagged
+ * courses appear under "All stages" only — previously they matched every
+ * stage, which meant that while no course had tags (all of them, in practice)
+ * the filter silently did nothing.
  */
 const STAGES = [
   {
@@ -53,6 +58,7 @@ export default function EducationHub() {
   const { data: courses = [], isLoading } = useCourses();
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<StageValue | "all">("all");
+  const heroImages = usePageHeroImages();
   const [helperOpen, setHelperOpen] = useState(false);
 
   const published = useMemo(() => courses.filter((c) => c.is_published), [courses]);
@@ -62,9 +68,8 @@ export default function EducationHub() {
     return published.filter((c) => {
       const matchesSearch =
         !q || c.title.toLowerCase().includes(q) || (c.description ?? "").toLowerCase().includes(q);
-      // An unset recommended_stage means "useful at any stage" — never hide it.
       const stages = c.recommended_stage ?? [];
-      const matchesStage = stage === "all" || stages.length === 0 || stages.includes(stage);
+      const matchesStage = stage === "all" || stages.includes(stage);
       return matchesSearch && matchesStage;
     });
   }, [published, search, stage]);
@@ -78,8 +83,17 @@ export default function EducationHub() {
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-navy py-20 text-white lg:py-24 mt-16">
-        <div className="absolute -right-24 -top-24 size-96 rounded-full bg-gold/15 blur-[100px]" />
-        <div className="relative mx-auto max-w-5xl px-4 lg:px-8">
+        <div className="absolute inset-0 z-0">
+          <img
+            src={heroImages.education}
+            alt=""
+            aria-hidden="true"
+            className="size-full object-cover opacity-60 mix-blend-overlay"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
+        </div>
+        <div className="absolute -right-24 -top-24 z-0 size-96 rounded-full bg-gold/15 blur-[100px]" />
+        <div className="relative z-10 mx-auto max-w-5xl px-4 lg:px-8">
           <div className="text-xs font-semibold uppercase tracking-widest text-gold">
             Education Hub
           </div>
@@ -224,8 +238,26 @@ export default function EducationHub() {
               <div className="py-16 text-center">
                 <BookOpen className="mx-auto mb-4 size-10 text-muted-foreground/40" />
                 <p className="text-muted-foreground">
-                  Nothing matches that search yet. Try a broader term or clear the stage filter.
+                  {stage !== "all" && !search.trim() ? (
+                    <>
+                      No programmes are tagged for the{" "}
+                      <span className="font-semibold text-navy">{activeStage?.label}</span> stage
+                      yet.
+                    </>
+                  ) : (
+                    <>Nothing matches that search yet. Try a broader term or another stage.</>
+                  )}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setStage("all");
+                  }}
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-navy transition-colors hover:text-gold"
+                >
+                  <X className="size-3.5" /> Show all programmes
+                </button>
               </div>
             )}
 

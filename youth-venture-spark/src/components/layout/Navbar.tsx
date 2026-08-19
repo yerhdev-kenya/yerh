@@ -18,7 +18,10 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
-import { ROLE_HOME } from "@/config/roles";
+import { ROLE_HOME, ROLE_LABEL } from "@/config/roles";
+import { useSiteContact } from "@/hooks/useSiteContent";
+import { useHasNewEvents } from "@/hooks/useEvents";
+import { whatsappUrl } from "@/config/site-contact";
 
 const NAV_DATA = [
   {
@@ -65,6 +68,13 @@ export function Navbar() {
   const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const { user, signOut } = useAuth();
+  const { contact, socials } = useSiteContact();
+  const hasNewEvents = useHasNewEvents();
+
+  const handleMobileSignOut = async () => {
+    setMobileMenuOpen(false);
+    await signOut();
+  };
 
   // Close dropdown on scroll
   useEffect(() => {
@@ -90,7 +100,7 @@ export function Navbar() {
       {/* Top Micro-Bar for Socials */}
       <div className="bg-black text-white h-12 flex items-center justify-end px-4 lg:px-8 gap-6 text-sm">
         <a
-          href="https://linkedin.com"
+          href={socials.linkedin}
           target="_blank"
           rel="noreferrer"
           className="hover:text-gold transition-colors"
@@ -98,7 +108,7 @@ export function Navbar() {
           <Linkedin size={20} />
         </a>
         <a
-          href="https://wa.me/254768980297"
+          href={whatsappUrl(contact.whatsapp)}
           target="_blank"
           rel="noreferrer"
           className="hover:text-[#25D366] transition-colors"
@@ -120,7 +130,7 @@ export function Navbar() {
           </svg>
         </a>
         <a
-          href="https://instagram.com"
+          href={socials.instagram}
           target="_blank"
           rel="noreferrer"
           className="hover:text-gold transition-colors"
@@ -128,7 +138,7 @@ export function Navbar() {
           <Instagram size={20} />
         </a>
         <a
-          href="https://facebook.com"
+          href={socials.facebook}
           target="_blank"
           rel="noreferrer"
           className="hover:text-gold transition-colors"
@@ -155,9 +165,11 @@ export function Navbar() {
                   className="flex items-center gap-1 text-base font-bold text-navy hover:text-navy/80 transition-colors"
                 >
                   Events
-                  <span className="ml-1 px-1.5 py-0.5 bg-gold text-navy text-[10px] font-bold rounded-md animate-pulse uppercase tracking-wider shadow-sm">
-                    New!
-                  </span>
+                  {hasNewEvents && (
+                    <span className="ml-1 px-1.5 py-0.5 bg-gold text-navy text-[10px] font-bold rounded-md animate-pulse uppercase tracking-wider shadow-sm">
+                      New!
+                    </span>
+                  )}
                 </Link>
                 <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
               </li>
@@ -249,7 +261,7 @@ export function Navbar() {
               <div className="absolute right-0 top-full mt-2 w-[220px] rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover/phone:opacity-100 group-hover/phone:visible transition-all duration-300 translate-y-2 group-hover/phone:translate-y-0 z-50 overflow-hidden flex flex-col pt-3 pb-1 px-3">
                 <div className="flex items-center justify-around w-full mb-3">
                   <a
-                    href="https://wa.me/254768980297"
+                    href={whatsappUrl(contact.whatsapp)}
                     target="_blank"
                     rel="noreferrer"
                     className="flex flex-col items-center gap-1 group/wa"
@@ -263,7 +275,7 @@ export function Navbar() {
                     </span>
                   </a>
                   <a
-                    href="mailto:yerhdev@gmail.com"
+                    href={`mailto:${contact.email}`}
                     className="flex flex-col items-center gap-1 group/email"
                     title="Email Us"
                   >
@@ -275,7 +287,7 @@ export function Navbar() {
                     </span>
                   </a>
                   <a
-                    href="sms:+254768980297"
+                    href={`sms:${contact.sms}`}
                     className="flex flex-col items-center gap-1 group/sms"
                     title="SMS"
                   >
@@ -400,10 +412,87 @@ export function Navbar() {
         className={`fixed inset-y-0 right-0 z-50 w-[75vw] bg-navy text-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto flex flex-col ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
       >
         <div className="flex flex-col flex-1 p-4 lg:p-6">
-          <div className="flex justify-end mb-6">
+          <div className="flex justify-end mb-4">
             <button onClick={() => setMobileMenuOpen(false)}>
               <X size={28} className="text-white hover:text-gold transition-colors" />
             </button>
+          </div>
+
+          {/* Account. Identity sits at the top of the drawer so a signed-in
+              user reaches their own dashboard without going through the nav —
+              the mobile drawer previously had no account controls at all. */}
+          <div className="mb-6 rounded-2xl border border-gold/30 bg-white/5 p-4">
+            {user ? (
+              <>
+                <div className="flex items-center gap-3">
+                  <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md">
+                    <span className="font-display text-lg font-bold uppercase text-white">
+                      {user.profile.full_name?.charAt(0) || "Y"}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display font-bold text-white">
+                      {user.profile.full_name}
+                    </p>
+                    <p className="truncate text-xs text-white/60">{user.email}</p>
+                  </div>
+                </div>
+
+                <span className="mt-3 inline-block rounded-full bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
+                  {ROLE_LABEL[user.role]}
+                </span>
+
+                <div className="mt-4 flex flex-col gap-2">
+                  <Link
+                    to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-center gap-2 rounded-full bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90"
+                  >
+                    <LayoutDashboard className="size-4" />
+                    {user.hasDashboard ? "My Dashboard" : "Apply for access"}
+                  </Link>
+
+                  <div className="flex gap-2">
+                    <Link
+                      to="/profile"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/25 py-2.5 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
+                    >
+                      <UserCircle className="size-4" />
+                      Profile
+                    </Link>
+                    <button
+                      onClick={handleMobileSignOut}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-red-400/40 py-2.5 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200"
+                    >
+                      <LogOut className="size-4" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <p className="mb-1 text-sm text-white/70">
+                  Sign in to reach your dashboard and track your applications.
+                </p>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center gap-2 rounded-full border border-white/25 py-2.5 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
+                >
+                  <UserCircle className="size-4" />
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center rounded-full bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90"
+                >
+                  Join Today
+                </Link>
+              </div>
+            )}
           </div>
           <div className="flex flex-col flex-1">
             <div className="border-b border-gold/30">
@@ -413,9 +502,11 @@ export function Navbar() {
                 className="flex items-center gap-2 py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
               >
                 Events
-                <span className="rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy">
-                  New!
-                </span>
+                {hasNewEvents && (
+                  <span className="rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy">
+                    New!
+                  </span>
+                )}
               </Link>
             </div>
             <div className="border-b border-gold/30">
@@ -478,7 +569,7 @@ export function Navbar() {
             <div className="mt-auto pt-10 pb-4">
               <div className="flex items-center justify-around w-full">
                 <a
-                  href="https://wa.me/254768980297"
+                  href={whatsappUrl(contact.whatsapp)}
                   target="_blank"
                   rel="noreferrer"
                   className="flex flex-col items-center gap-2 group/wa"
@@ -492,7 +583,7 @@ export function Navbar() {
                   </span>
                 </a>
                 <a
-                  href="mailto:yerhdev@gmail.com"
+                  href={`mailto:${contact.email}`}
                   className="flex flex-col items-center gap-2 group/email"
                   title="Email Us"
                 >
@@ -504,7 +595,7 @@ export function Navbar() {
                   </span>
                 </a>
                 <a
-                  href="sms:+254768980297"
+                  href={`sms:${contact.sms}`}
                   className="flex flex-col items-center gap-2 group/sms"
                   title="SMS"
                 >

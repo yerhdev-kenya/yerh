@@ -1,6 +1,10 @@
-import { Mail, Phone, MapPin, Twitter, Linkedin, Instagram } from "lucide-react";
+import { Mail, Phone, MapPin, Twitter, Linkedin, Instagram, Facebook } from "lucide-react";
+import { useSiteContact } from "@/hooks/useSiteContent";
+import { whatsappUrl } from "@/config/site-contact";
 
 export function ContactInfoPanel() {
+  const { contact, socials } = useSiteContact();
+
   return (
     <div className="flex-1">
       <h1 className="text-4xl lg:text-5xl font-display font-bold text-navy mb-6">Get in Touch</h1>
@@ -17,10 +21,10 @@ export function ContactInfoPanel() {
           <div>
             <h3 className="font-bold text-navy mb-1">Email Us</h3>
             <a
-              href="mailto:yerhdev@gmail.com"
+              href={`mailto:${contact.email}`}
               className="text-muted-foreground hover:text-gold transition-colors"
             >
-              yerhdev@gmail.com
+              {contact.email}
             </a>
           </div>
         </div>
@@ -32,12 +36,12 @@ export function ContactInfoPanel() {
           <div>
             <h3 className="font-bold text-navy mb-1">Call / WhatsApp</h3>
             <a
-              href="https://wa.me/254768980297"
+              href={whatsappUrl(contact.whatsapp)}
               target="_blank"
               rel="noreferrer"
               className="text-muted-foreground hover:text-gold transition-colors"
             >
-              +254 768 980 297
+              {contact.phone}
             </a>
           </div>
         </div>
@@ -48,11 +52,7 @@ export function ContactInfoPanel() {
           </div>
           <div>
             <h3 className="font-bold text-navy mb-1">Visit Us</h3>
-            <p className="text-muted-foreground">
-              Nairobi, Kenya
-              <br />
-              Innovation Hub, 4th Floor
-            </p>
+            <p className="whitespace-pre-line text-muted-foreground">{contact.address}</p>
           </div>
         </div>
       </div>
@@ -60,24 +60,47 @@ export function ContactInfoPanel() {
       <div className="mt-12 pt-8 border-t border-border">
         <h3 className="font-bold text-navy mb-4">Follow Our Journey</h3>
         <div className="flex items-center gap-4">
-          <a
-            href="#"
-            className="p-2.5 bg-surface rounded-full text-muted-foreground hover:text-white hover:bg-[#1DA1F2] transition-colors shadow-sm"
-          >
-            <Twitter className="size-5" />
-          </a>
-          <a
-            href="#"
-            className="p-2.5 bg-surface rounded-full text-muted-foreground hover:text-white hover:bg-[#0A66C2] transition-colors shadow-sm"
-          >
-            <Linkedin className="size-5" />
-          </a>
-          <a
-            href="#"
-            className="p-2.5 bg-surface rounded-full text-muted-foreground hover:text-white hover:bg-[#E1306C] transition-colors shadow-sm"
-          >
-            <Instagram className="size-5" />
-          </a>
+          {(
+            [
+              {
+                url: socials.twitter,
+                Icon: Twitter,
+                label: "Twitter",
+                hover: "hover:bg-[#1DA1F2]",
+              },
+              {
+                url: socials.linkedin,
+                Icon: Linkedin,
+                label: "LinkedIn",
+                hover: "hover:bg-[#0A66C2]",
+              },
+              {
+                url: socials.instagram,
+                Icon: Instagram,
+                label: "Instagram",
+                hover: "hover:bg-[#E1306C]",
+              },
+              {
+                url: socials.facebook,
+                Icon: Facebook,
+                label: "Facebook",
+                hover: "hover:bg-[#1877F2]",
+              },
+            ] as const
+          )
+            .filter((sLink) => sLink.url)
+            .map(({ url, Icon, label, hover }) => (
+              <a
+                key={label}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={label}
+                className={`p-2.5 bg-surface rounded-full text-muted-foreground hover:text-white ${hover} transition-colors shadow-sm`}
+              >
+                <Icon className="size-5" />
+              </a>
+            ))}
         </div>
       </div>
     </div>

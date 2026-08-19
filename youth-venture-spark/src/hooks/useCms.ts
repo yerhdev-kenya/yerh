@@ -30,7 +30,12 @@ export function useAnnouncements() {
         .eq("is_active", true)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []).filter((a) => a.audience === "all" || a.audience === user?.role);
+      const now = Date.now();
+      return (data ?? []).filter(
+        (a) =>
+          (a.audience === "all" || a.audience === user?.role) &&
+          (!a.expires_at || new Date(a.expires_at).getTime() > now),
+      );
     },
   });
 }
