@@ -82,3 +82,13 @@ export type MentorshipEscalationInsertInterim = Pick<
 export type MentorshipEscalationUpdateInterim = Partial<
   Pick<MentorshipEscalationRowInterim, "status" | "admin_notes" | "resolved_at" | "resolved_by">
 >;
+
+// mentorship_matches.admin_notes / .selected_for_demo_day
+// (supabase/migrations/20260820100000_incubation_admission_demoday.sql) —
+// same situation: written and committed, not yet applied. Fold back into
+// MentorshipMatchGoalsInterim above (or drop entirely, sourcing straight
+// from Row<"mentorship_matches">) once regenerated.
+export interface MentorshipMatchIncubationInterim {
+  admin_notes: string | null;
+  selected_for_demo_day: boolean;
+}

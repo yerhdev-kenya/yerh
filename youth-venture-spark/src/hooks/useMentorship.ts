@@ -148,6 +148,21 @@ export function useRequestMentor() {
   });
 }
 
+/** INC-003: mentee resubmits after being asked for more information. */
+export function useResubmitIncubationApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (matchId: string) => {
+      const { error } = await supabase
+        .from("mentorship_matches")
+        .update({ status: "pending" })
+        .eq("id", matchId);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] }),
+  });
+}
+
 export function useUpdateMatchStatus() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -165,6 +180,66 @@ export function useUpdateMatchStatus() {
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] }),
+  });
+}
+
+/**
+ * INC-003: admit, waitlist, or ask an incubation applicant for more info.
+ * .admin_notes is interim (see database.types.interim.ts) — same isolated
+ * cast as the other new mentorship_matches columns.
+ */
+export function useDecideIncubationAdmission() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      matchId,
+      status,
+      adminNotes,
+    }: {
+      matchId: string;
+      status: "active" | "waitlisted" | "needs_more_info" | "terminated";
+      adminNotes?: string;
+    }) => {
+      const { error } = await (supabase as unknown as SupabaseClient)
+        .from("mentorship_matches")
+        .update({ status, admin_notes: adminNotes ?? null })
+        .eq("id", matchId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_cohort"] });
+    },
+  });
+}
+
+/** INC-009: toggle a venture's selection for demo day. */
+export function useSetDemoDaySelection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      matchId,
+      selected,
+      adminNotes,
+    }: {
+      matchId: string;
+      selected: boolean;
+      adminNotes?: string;
+    }) => {
+      const patch: { selected_for_demo_day: boolean; admin_notes?: string | null } = {
+        selected_for_demo_day: selected,
+      };
+      if (adminNotes !== undefined) patch.admin_notes = adminNotes || null;
+      const { error } = await (supabase as unknown as SupabaseClient)
+        .from("mentorship_matches")
+        .update(patch)
+        .eq("id", matchId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_cohort"] });
+    },
   });
 }
 

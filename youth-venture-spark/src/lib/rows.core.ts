@@ -16,6 +16,8 @@ export type Permission = Row<"permissions">;
 
 export type Resource = Row<"resources">;
 export type SuccessStory = Row<"success_stories">;
+export type SuccessStoryInsert = Insert<"success_stories">;
+export type SuccessStoryUpdate = Update<"success_stories">;
 export type BlogPost = Row<"blog_posts">;
 export type BlogPostInsert = Insert<"blog_posts">;
 export type BlogPostUpdate = Update<"blog_posts">;

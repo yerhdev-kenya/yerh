@@ -26,12 +26,23 @@ import {
   useMentors,
   useMyMentorshipMatches,
   useRequestMentor,
+  useResubmitIncubationApplication,
   type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
 import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { useMyVentures } from "@/hooks/useMarketplace";
 import type { MentorProfile, Profile } from "@/lib/rows";
-import { Search, Clock, Briefcase, UserCheck, MessageSquare } from "lucide-react";
+import {
+  Search,
+  Clock,
+  Briefcase,
+  UserCheck,
+  MessageSquare,
+  AlertCircle,
+  XCircle,
+  Sparkles,
+  RefreshCw,
+} from "lucide-react";
 
 type MentorRow = MentorProfile & { profiles: Profile };
 type Pathway = "career_growth" | "virtual_incubation";
@@ -66,7 +77,7 @@ export default function Mentorship() {
       (mm) =>
         mm.mentor_id === mentor.user_id &&
         mm.mentee_id === user?.id &&
-        (mm.status === "pending" || mm.status === "active"),
+        ["pending", "active", "waitlisted", "needs_more_info"].includes(mm.status),
     );
   }
 
@@ -138,21 +149,10 @@ export default function Mentorship() {
               </div>
               <div className="mt-4">
                 {match ? (
-                  match.status === "active" ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => setWorkspaceMatch(match)}
-                    >
-                      <MessageSquare className="size-4" /> Open workspace
-                    </Button>
-                  ) : (
-                    <Pill tone="warning" className="w-full justify-center py-1.5">
-                      <UserCheck className="mr-1 size-3.5" />
-                      Request pending
-                    </Pill>
-                  )
+                  <MatchStatusAction
+                    match={match}
+                    onOpenWorkspace={() => setWorkspaceMatch(match)}
+                  />
                 ) : (
                   <Button
                     size="sm"
@@ -175,6 +175,93 @@ export default function Mentorship() {
         onClose={() => setWorkspaceMatch(null)}
       />
     </AppShell>
+  );
+}
+
+/** INC-003: reflects the admission decision on an incubation application (or a plain pending mentor request). */
+function MatchStatusAction({
+  match,
+  onOpenWorkspace,
+}: {
+  match: MentorshipMatchWithProfiles;
+  onOpenWorkspace: () => void;
+}) {
+  const resubmit = useResubmitIncubationApplication();
+
+  if (match.status === "active" || match.status === "completed") {
+    return (
+      <div className="space-y-2">
+        {match.selected_for_demo_day && (
+          <Pill tone="gold" className="w-full justify-center py-1.5">
+            <Sparkles className="mr-1 size-3.5" /> Selected for demo day
+          </Pill>
+        )}
+        <Button size="sm" variant="outline" className="w-full" onClick={onOpenWorkspace}>
+          <MessageSquare className="size-4" /> Open workspace
+        </Button>
+      </div>
+    );
+  }
+
+  if (match.status === "waitlisted") {
+    return (
+      <Pill
+        tone="gold"
+        className="w-full justify-center py-1.5 text-center"
+        title={match.admin_notes ?? undefined}
+      >
+        <Clock className="mr-1 size-3.5" /> Waitlisted
+      </Pill>
+    );
+  }
+
+  if (match.status === "needs_more_info") {
+    return (
+      <div className="space-y-2">
+        <Pill
+          tone="warning"
+          className="w-full justify-center py-1.5 text-center"
+          title={match.admin_notes ?? undefined}
+        >
+          <AlertCircle className="mr-1 size-3.5" /> More info requested
+        </Pill>
+        {match.admin_notes && <p className="text-xs text-muted-foreground">{match.admin_notes}</p>}
+        <Button
+          size="sm"
+          variant="outline"
+          className="w-full"
+          disabled={resubmit.isPending}
+          onClick={() =>
+            resubmit.mutate(match.id, {
+              onSuccess: () =>
+                toast.success("Resubmitted — the incubation team will review again."),
+              onError: (err: Error) => toast.error(err.message || "Could not resubmit."),
+            })
+          }
+        >
+          <RefreshCw className="size-4" /> {resubmit.isPending ? "Resubmitting…" : "Resubmit"}
+        </Button>
+      </div>
+    );
+  }
+
+  if (match.status === "terminated") {
+    return (
+      <Pill
+        tone="danger"
+        className="w-full justify-center py-1.5"
+        title={match.admin_notes ?? undefined}
+      >
+        <XCircle className="mr-1 size-3.5" /> Not approved
+      </Pill>
+    );
+  }
+
+  return (
+    <Pill tone="warning" className="w-full justify-center py-1.5">
+      <UserCheck className="mr-1 size-3.5" />
+      Request pending
+    </Pill>
   );
 }
 

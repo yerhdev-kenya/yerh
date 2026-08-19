@@ -25,6 +25,7 @@ import {
   Banknote,
   UserCircle,
   Target,
+  AlertCircle,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
@@ -51,6 +52,9 @@ export default function EntrepreneurDashboard() {
   const activeIncubationMatch = matches.find(
     (m) => m.pathway === "virtual_incubation" && m.status === "active",
   );
+  const incubationNeedsInfo = matches.find(
+    (m) => m.pathway === "virtual_incubation" && m.status === "needs_more_info",
+  );
   const approvedVenture = ventures.find((v) => v.approval_status === "approved");
 
   const nextActions = [
@@ -67,6 +71,15 @@ export default function EntrepreneurDashboard() {
       title: `Continue "${inProgressCourses[0].courses.title}"`,
       description: `${inProgressCourses[0].progress_percentage}% complete`,
       to: `/courses/${inProgressCourses[0].courses.id}`,
+    },
+    incubationNeedsInfo && {
+      key: "incubation-info",
+      icon: <AlertCircle className="size-5" />,
+      title: "Incubation application needs more information",
+      description:
+        incubationNeedsInfo.admin_notes ||
+        "The incubation team is waiting on more details from you before deciding.",
+      to: "/mentorship",
     },
     matches.length === 0 &&
       mentors.length > 0 && {

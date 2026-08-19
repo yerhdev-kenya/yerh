@@ -13,6 +13,7 @@ import Marketplace from "@/pages/marketplace/Marketplace";
 import VentureProfile from "@/pages/marketplace/VentureProfile";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
 import Network from "@/pages/network/Network";
+import Showcase from "@/pages/Showcase";
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicOpportunities from "@/pages/PublicOpportunities";
@@ -63,6 +64,7 @@ export const platformRoutes: RouteObject[] = [
   { path: "/marketplace/venture/:id", element: <VentureProfile /> },
 
   { path: "/network", element: <Network /> },
+  { path: "/showcase", element: <Showcase /> },
   { path: "/opportunities", element: <OpportunitiesDirectory /> },
   { path: "/venture-discovery", element: <VentureDiscovery /> },
   { path: "/hub-opportunities", element: <PublicOpportunities /> },

@@ -50,6 +50,7 @@ const NAV_DATA = [
       { label: "Blog", href: "/blog" },
       { label: "Education", href: "/education" },
       { label: "Newsletter", href: "/newsletter" },
+      { label: "Showcase", href: "/showcase" },
     ],
   },
   {
