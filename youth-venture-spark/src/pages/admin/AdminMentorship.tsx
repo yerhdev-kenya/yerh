@@ -3,6 +3,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Pill, EmptyHint, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -11,7 +12,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useAdminMentorProfiles } from "@/hooks/useMentorship";
+import {
+  useAdminMentorProfiles,
+  useAdminEscalations,
+  useResolveEscalation,
+} from "@/hooks/useMentorship";
 import {
   useIncubationPrograms,
   useIncubationMilestones,
@@ -19,7 +24,7 @@ import {
   useAddMilestone,
   useIncubationCohort,
 } from "@/hooks/useIncubation";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Flag } from "lucide-react";
 import { toast } from "sonner";
 
 export default function AdminMentorship() {
@@ -123,6 +128,8 @@ export default function AdminMentorship() {
           </div>
         )}
       </section>
+
+      <EscalationsSection />
 
       <section className="mt-10">
         <SectionTitle
@@ -272,5 +279,106 @@ export default function AdminMentorship() {
         </DialogContent>
       </Dialog>
     </AppShell>
+  );
+}
+
+/** MEN-008: "Admin receives and tracks mentor escalation." */
+function EscalationsSection() {
+  const { data: escalations = [], isLoading } = useAdminEscalations();
+  const resolve = useResolveEscalation();
+  const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
+
+  const open = escalations.filter((e) => e.status === "open");
+  const resolved = escalations.filter((e) => e.status === "resolved");
+
+  const handleResolve = (id: string) => {
+    resolve.mutate(
+      { id, adminNotes: notesDraft[id] },
+      {
+        onSuccess: () => toast.success("Marked resolved"),
+        onError: (err: Error) => toast.error(err.message || "Could not resolve this."),
+      },
+    );
+  };
+
+  if (!isLoading && escalations.length === 0) return null;
+
+  return (
+    <section className="mt-10">
+      <SectionTitle
+        title="Mentor escalations"
+        subtitle="Issues mentors have flagged for the incubation team."
+      />
+
+      {isLoading && <Skeleton className="h-28 rounded-xl" />}
+
+      {!isLoading && open.length === 0 && (
+        <EmptyHint>Nothing open — every escalation has been resolved.</EmptyHint>
+      )}
+
+      <div className="space-y-3">
+        {open.map((e) => (
+          <div key={e.id} className="card-soft p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-semibold text-navy">
+                  <Flag className="size-4 text-rose-500" />
+                  {e.mentorship_matches?.mentor?.full_name ?? "Mentor"} ·{" "}
+                  {e.mentorship_matches?.mentee?.full_name ?? "Mentee"}
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{e.reason}</p>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {new Date(e.created_at).toLocaleString()}
+                </div>
+              </div>
+              <Pill tone="warning">open</Pill>
+            </div>
+
+            <Textarea
+              rows={2}
+              className="mt-3"
+              placeholder="Notes on how this was resolved (optional)"
+              value={notesDraft[e.id] ?? ""}
+              onChange={(ev) => setNotesDraft((n) => ({ ...n, [e.id]: ev.target.value }))}
+            />
+            <div className="mt-2 flex justify-end">
+              <Button
+                size="sm"
+                onClick={() => handleResolve(e.id)}
+                disabled={resolve.isPending}
+                className="bg-navy text-navy-foreground hover:bg-navy/90"
+              >
+                Mark resolved
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {resolved.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Resolved
+          </h4>
+          <div className="grid gap-2 md:grid-cols-2">
+            {resolved.map((e) => (
+              <div key={e.id} className="card-soft p-3">
+                <div className="text-sm font-medium text-navy">
+                  {e.mentorship_matches?.mentor?.full_name ?? "Mentor"} ·{" "}
+                  {e.mentorship_matches?.mentee?.full_name ?? "Mentee"}
+                </div>
+                <p className="mt-1 truncate text-xs text-muted-foreground">{e.reason}</p>
+                {e.admin_notes && (
+                  <p className="mt-1 text-xs text-navy">
+                    <span className="font-semibold">Resolution: </span>
+                    {e.admin_notes}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

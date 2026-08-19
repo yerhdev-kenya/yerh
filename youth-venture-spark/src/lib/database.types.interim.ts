@@ -30,3 +30,55 @@ export type NavItemInsertInterim = Partial<
   Pick<NavItemRowInterim, "nav_group" | "path" | "label" | "icon">;
 
 export type NavItemUpdateInterim = Partial<NavItemRowInterim>;
+
+// mentorship_matches.goals, mentorship_sessions.meeting_link,
+// mentorship_documents and mentorship_escalations
+// (supabase/migrations/20260819100000_mentorship_workspace.sql) — same
+// situation: written and committed, not yet applied. rows.platform.ts
+// should switch MentorshipMatch/MentorshipSession back to the generated
+// Row<"..."> aliases (they already exist there; only the two new fields and
+// two new tables are interim) once regenerated, and delete the additions
+// below.
+
+export interface MentorshipMatchGoalsInterim {
+  goals: string | null;
+}
+
+export interface MentorshipSessionMeetingLinkInterim {
+  meeting_link: string | null;
+}
+
+export interface MentorshipDocumentRowInterim {
+  id: string;
+  match_id: string;
+  uploaded_by: string | null;
+  file_path: string;
+  file_name: string;
+  created_at: string;
+}
+
+export type MentorshipDocumentInsertInterim = Pick<
+  MentorshipDocumentRowInterim,
+  "match_id" | "uploaded_by" | "file_path" | "file_name"
+>;
+
+export interface MentorshipEscalationRowInterim {
+  id: string;
+  match_id: string;
+  raised_by: string;
+  reason: string;
+  status: "open" | "resolved";
+  admin_notes: string | null;
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by: string | null;
+}
+
+export type MentorshipEscalationInsertInterim = Pick<
+  MentorshipEscalationRowInterim,
+  "match_id" | "raised_by" | "reason"
+>;
+
+export type MentorshipEscalationUpdateInterim = Partial<
+  Pick<MentorshipEscalationRowInterim, "status" | "admin_notes" | "resolved_at" | "resolved_by">
+>;

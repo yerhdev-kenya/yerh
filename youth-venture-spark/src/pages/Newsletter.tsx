@@ -59,10 +59,22 @@ export default function Newsletter() {
 
               <p className="text-[10px] text-muted-foreground mb-8 leading-relaxed">
                 By clicking submit, you are agreeing to receive communications from YERH and to our{" "}
-                <a href="/terms" target="_blank" className="underline hover:text-navy transition-colors">Terms of Use</a>{" "}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  className="underline hover:text-navy transition-colors"
+                >
+                  Terms of Use
+                </a>{" "}
                 and our collection and use of your information in accordance with our{" "}
-                <a href="/privacy" target="_blank" className="underline hover:text-navy transition-colors">Privacy Policy</a>.{" "}
-                If you have questions please reach out to privacy@yerh.org.
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  className="underline hover:text-navy transition-colors"
+                >
+                  Privacy Policy
+                </a>
+                . If you have questions please reach out to privacy@yerh.org.
               </p>
 
               <Button
@@ -81,9 +93,13 @@ export default function Newsletter() {
         <div className="mx-auto flex flex-col md:flex-row h-auto md:h-16 max-w-[1440px] items-center justify-between px-4 lg:px-8 text-white/70 py-4 md:py-0 gap-4">
           <div className="text-[10px] md:text-sm font-bold text-center md:text-left">
             © {new Date().getFullYear()} YERH |{" "}
-            <a href="/privacy" target="_blank" className="hover:text-[#2eb962] transition-colors">Privacy Policy</a>{" "}
+            <a href="/privacy" target="_blank" className="hover:text-[#2eb962] transition-colors">
+              Privacy Policy
+            </a>{" "}
             |{" "}
-            <a href="/terms" target="_blank" className="hover:text-[#2eb962] transition-colors">Terms of Use</a>
+            <a href="/terms" target="_blank" className="hover:text-[#2eb962] transition-colors">
+              Terms of Use
+            </a>
           </div>
           <div className="flex items-center gap-4 md:gap-8">
             <span className="text-sm md:text-base uppercase tracking-widest font-bold hidden sm:block">

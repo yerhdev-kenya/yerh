@@ -6,6 +6,13 @@ import type {
   NavItemRowInterim,
   NavItemInsertInterim,
   NavItemUpdateInterim,
+  MentorshipMatchGoalsInterim,
+  MentorshipSessionMeetingLinkInterim,
+  MentorshipDocumentRowInterim,
+  MentorshipDocumentInsertInterim,
+  MentorshipEscalationRowInterim,
+  MentorshipEscalationInsertInterim,
+  MentorshipEscalationUpdateInterim,
 } from "@/lib/database.types.interim";
 
 type Tables = Database["public"]["Tables"];
@@ -22,8 +29,14 @@ export type MarketplaceInquiry = Row<"marketplace_inquiries">;
 
 export type MentorProfile = Row<"mentor_profiles">;
 export type MentorProfileInsert = Insert<"mentor_profiles">;
-export type MentorshipMatch = Row<"mentorship_matches">;
-export type MentorshipSession = Row<"mentorship_sessions">;
+// .goals / .meeting_link are interim — see database.types.interim.ts.
+export type MentorshipMatch = Row<"mentorship_matches"> & MentorshipMatchGoalsInterim;
+export type MentorshipSession = Row<"mentorship_sessions"> & MentorshipSessionMeetingLinkInterim;
+export type MentorshipDocument = MentorshipDocumentRowInterim;
+export type MentorshipDocumentInsert = MentorshipDocumentInsertInterim;
+export type MentorshipEscalation = MentorshipEscalationRowInterim;
+export type MentorshipEscalationInsert = MentorshipEscalationInsertInterim;
+export type MentorshipEscalationUpdate = MentorshipEscalationUpdateInterim;
 export type IncubationProgram = Row<"incubation_programs">;
 export type IncubationMilestone = Row<"incubation_milestones">;
 export type IncubationSubmission = Row<"incubation_submissions">;

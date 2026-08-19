@@ -22,10 +22,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/app/auth-context";
-import { useMentors, useMyMentorshipMatches, useRequestMentor } from "@/hooks/useMentorship";
+import {
+  useMentors,
+  useMyMentorshipMatches,
+  useRequestMentor,
+  type MentorshipMatchWithProfiles,
+} from "@/hooks/useMentorship";
+import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { useMyVentures } from "@/hooks/useMarketplace";
 import type { MentorProfile, Profile } from "@/lib/rows";
-import { Search, Clock, Briefcase, UserCheck } from "lucide-react";
+import { Search, Clock, Briefcase, UserCheck, MessageSquare } from "lucide-react";
 
 type MentorRow = MentorProfile & { profiles: Profile };
 type Pathway = "career_growth" | "virtual_incubation";
@@ -35,6 +41,7 @@ export default function Mentorship() {
   const [q, setQ] = useState("");
   const [sector, setSector] = useState<string>("All");
   const [requesting, setRequesting] = useState<MentorRow | null>(null);
+  const [workspaceMatch, setWorkspaceMatch] = useState<MentorshipMatchWithProfiles | null>(null);
 
   const { data: mentors, isLoading } = useMentors();
   const { data: myMatches } = useMyMentorshipMatches();
@@ -131,13 +138,21 @@ export default function Mentorship() {
               </div>
               <div className="mt-4">
                 {match ? (
-                  <Pill
-                    tone={match.status === "active" ? "success" : "warning"}
-                    className="w-full justify-center py-1.5"
-                  >
-                    <UserCheck className="mr-1 size-3.5" />
-                    {match.status === "active" ? "Active mentorship" : "Request pending"}
-                  </Pill>
+                  match.status === "active" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => setWorkspaceMatch(match)}
+                    >
+                      <MessageSquare className="size-4" /> Open workspace
+                    </Button>
+                  ) : (
+                    <Pill tone="warning" className="w-full justify-center py-1.5">
+                      <UserCheck className="mr-1 size-3.5" />
+                      Request pending
+                    </Pill>
+                  )
                 ) : (
                   <Button
                     size="sm"
@@ -154,6 +169,11 @@ export default function Mentorship() {
       </div>
 
       <RequestMentorDialog mentor={requesting} onClose={() => setRequesting(null)} />
+      <MentorshipWorkspace
+        match={workspaceMatch}
+        viewerId={user?.id ?? ""}
+        onClose={() => setWorkspaceMatch(null)}
+      />
     </AppShell>
   );
 }
