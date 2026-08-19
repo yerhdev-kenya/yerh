@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Home, Users, Briefcase, LifeBuoy, Info, Mail } from "lucide-react";
 
 /** Shared by the desktop rail and the mobile strip on the auth screen. */
+// eslint-disable-next-line react-refresh/only-export-components -- co-located with the two components that consume it
 export const AUTH_NAV_LINKS = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/community", icon: Users, label: "Community" },

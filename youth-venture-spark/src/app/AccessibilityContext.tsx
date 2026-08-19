@@ -93,6 +93,7 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- standard co-located context-hook pattern
 export function useAccessibility() {
   const context = useContext(AccessibilityContext);
   if (context === undefined) {

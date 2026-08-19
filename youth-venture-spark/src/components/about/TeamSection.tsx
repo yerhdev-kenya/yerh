@@ -52,6 +52,7 @@ const TEAM_ICONS: Record<string, LucideIcon> = {
 export const TEAM_ICON_NAMES = Object.keys(TEAM_ICONS);
 
 /** Ships-with copy — used whenever the `about_team` site setting is absent. */
+// eslint-disable-next-line react-refresh/only-export-components -- ships-with default content, co-located with the component it defaults
 export const DEFAULT_ABOUT_TEAM: AboutTeamContent = {
   heading: "The Architecture of YERH",
   intro:
