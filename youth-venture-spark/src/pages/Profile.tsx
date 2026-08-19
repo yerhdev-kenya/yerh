@@ -194,7 +194,7 @@ export default function Profile() {
               Gender, age and location are used only for anonymised, aggregated programme reporting
               to KCA University and its funders. They are never shown on your public profile. See
               our{" "}
-              <Link to="/privacy" className="font-medium text-navy underline">
+              <Link to="/privacy" target="_blank" className="font-medium text-navy underline">
                 Privacy Notice
               </Link>{" "}
               for the full detail.

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { useSiteSetting } from "@/hooks/useCms";
-import { ShieldCheck, Mail } from "lucide-react";
+import { ShieldCheck, Mail, Linkedin, Twitter, Instagram, Facebook } from "lucide-react";
 
 interface ContactSetting {
   email: string;
@@ -27,29 +27,19 @@ export default function PrivacyPolicy() {
     <div className="min-h-screen flex flex-col bg-background">
       <PublicNav />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[#0a1628] text-white pt-32 pb-16">
-        <div className="absolute -top-32 -left-32 size-[600px] rounded-full bg-gold/10 blur-[100px]" />
-        <div className="relative mx-auto max-w-3xl px-4 lg:px-8 text-center">
-          <ScrollReveal>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-gold mb-6">
-              <ShieldCheck className="size-4" />
-              Privacy notice
-            </div>
-            <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">
-              How we handle your information
-            </h1>
-            <p className="mt-6 text-white/70">
-              Effective 19 August 2026. This notice explains what the Youth Entrepreneurship
-              Resource Hub collects, why, and the choices you have — consistent with Kenya's Data
-              Protection Act, 2019.
-            </p>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      <main className="flex-1">
+      <main className="flex-1 pt-24 pb-16">
         <div className="mx-auto max-w-3xl px-4 lg:px-8 py-16">
-          <div className="card-soft p-8 lg:p-10 space-y-8">
+          <div className="bg-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.12)] rounded-none border border-slate-300 p-8 lg:p-10 space-y-8">
+            <div className="text-center border-b border-border pb-8">
+              <h1 className="font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
+                Privacy policy
+              </h1>
+              <p className="mt-4 text-muted-foreground">
+                Effective 19 August 2026. This notice explains what the Youth Entrepreneurship
+                Resource Hub collects, why, and the choices you have — consistent with Kenya's Data
+                Protection Act, 2019.
+              </p>
+            </div>
             <Section title="Who we are">
               <p>
                 YERH is delivered by the KCA University IIED Directorate. This notice covers every
@@ -150,7 +140,60 @@ export default function PrivacyPolicy() {
         </div>
       </main>
 
-      <PublicFooter />
+      {/* Connect with us & Copyright Bar */}
+      <div className="bg-black/95 border-t-[3px] border-[#2eb962]">
+        <div className="mx-auto flex flex-col md:flex-row h-auto md:h-16 max-w-[1440px] items-center justify-between px-4 lg:px-8 text-white/70 py-4 md:py-0 gap-4">
+          <div className="text-[10px] md:text-sm font-bold text-center md:text-left">
+            © {new Date().getFullYear()} YERH |{" "}
+            <Link to="/privacy" target="_blank" className="hover:text-[#2eb962] transition-colors">
+              Privacy Policy
+            </Link>{" "}
+            |{" "}
+            <Link to="/terms" target="_blank" className="hover:text-[#2eb962] transition-colors">
+              Terms of Use
+            </Link>
+          </div>
+          <div className="flex items-center gap-4 md:gap-8">
+            <span className="text-sm md:text-base uppercase tracking-widest font-bold hidden sm:block">
+              Connect with us
+            </span>
+            <div className="flex gap-4 md:gap-6">
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Linkedin size={20} className="md:w-5 md:h-5" />
+              </a>
+              <a
+                href="https://twitter.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Twitter size={20} className="md:w-5 md:h-5" />
+              </a>
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Instagram size={20} className="md:w-5 md:h-5" />
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white hover:text-[#2eb962] hover:scale-125 transition-transform duration-300"
+              >
+                <Facebook size={20} className="md:w-5 md:h-5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
