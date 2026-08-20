@@ -68,7 +68,7 @@ export function AppShell({
       )}
 
       <div
-        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
+        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-24" : "lg:pl-72"}`}
       >
         <DashboardAnnouncementBanner />
         <AppTopbar
