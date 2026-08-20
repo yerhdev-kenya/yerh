@@ -11,6 +11,7 @@ export interface AboutBackgroundContent {
 }
 
 /** Ships-with copy — used whenever the `about_background` site setting is absent. */
+// eslint-disable-next-line react-refresh/only-export-components -- ships-with default content, co-located with the component it defaults
 export const DEFAULT_ABOUT_BACKGROUND: AboutBackgroundContent = {
   background_heading: "Our Background",
   background_paragraphs: [

@@ -83,7 +83,7 @@ export function ApplicationOverlay({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[550px] p-0 overflow-hidden bg-surface border-border">
+      <DialogContent className="sm:max-w-137.5 p-0 overflow-hidden bg-surface border-border">
         {status === "success" ? (
           <div className="p-10 text-center flex flex-col items-center">
             <div className="grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-600 mb-6">

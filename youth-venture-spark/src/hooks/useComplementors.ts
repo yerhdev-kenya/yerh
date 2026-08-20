@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import type {
@@ -8,6 +9,7 @@ import type {
   OpportunityInsert,
   OpportunityApplication,
   Venture,
+  Profile,
 } from "@/lib/rows";
 
 export function useMyComplementorProfile() {
@@ -58,9 +60,30 @@ export function useOpportunities(filters: { type?: string; search?: string } = {
         .gte("deadline", new Date().toISOString());
       if (filters.type) query = query.eq("opportunity_type", filters.type);
       if (filters.search) query = query.ilike("title", `%${filters.search}%`);
-      const { data, error } = await query.order("deadline", { ascending: true });
+      // COM-007: featured opportunities surface first, then soonest deadline.
+      const { data, error } = await query
+        .order("is_featured", { ascending: false })
+        .order("deadline", { ascending: true });
       if (error) throw error;
       return data as unknown as (Opportunity & { complementor_profiles: ComplementorProfile })[];
+    },
+  });
+}
+
+/** COM-007: admin-curated spotlight — mirrors success_stories' is_showcase pattern. */
+export function useToggleOpportunityFeatured() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, featured }: { id: string; featured: boolean }) => {
+      const { error } = await supabase
+        .from("opportunities")
+        .update({ is_featured: featured })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "opportunities"] });
     },
   });
 }
@@ -137,16 +160,26 @@ export function useMyApplications() {
   });
 }
 
+export type OpportunityApplicationWithParties = OpportunityApplication & {
+  ventures: Venture | null;
+  applicant: Pick<Profile, "id" | "full_name" | "profile_photo_url" | "county_location"> | null;
+};
+
 export function useOpportunityApplications(opportunityId: string | undefined) {
   return useQuery({
     queryKey: ["opportunity_applications", "for_opportunity", opportunityId],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async (): Promise<OpportunityApplicationWithParties[]> => {
+      // .contact_shared_at is interim (see database.types.interim.ts) —
+      // isolated boundary cast. Deliberately not selecting the applicant's
+      // phone here — it stays behind get_applicant_contact() until shared.
+      const { data, error } = await (supabase as unknown as SupabaseClient)
         .from("opportunity_applications")
-        .select("*, ventures(*), applicant:profiles(*)")
+        .select(
+          "*, ventures(*), applicant:profiles(id, full_name, profile_photo_url, county_location)",
+        )
         .eq("opportunity_id", opportunityId!);
       if (error) throw error;
-      return data;
+      return (data ?? []) as OpportunityApplicationWithParties[];
     },
     enabled: !!opportunityId,
   });
@@ -169,6 +202,42 @@ export function useUpdateApplicationStatus() {
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["opportunity_applications"] }),
+  });
+}
+
+/** COM-005: applicant explicitly agrees to share their contact details with the complementor. */
+export function useShareApplicationContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (applicationId: string) => {
+      const { error } = await (supabase as unknown as SupabaseClient).rpc(
+        "share_application_contact",
+        { p_application_id: applicationId },
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["opportunity_applications"] });
+    },
+  });
+}
+
+/**
+ * COM-005: complementor-side reveal, gated server-side by
+ * get_applicant_contact() on contact_shared_at — a mutation (not a query) so
+ * the phone number is fetched only on an explicit click, never prefetched or
+ * cached in the background.
+ */
+export function useRevealApplicantContact() {
+  return useMutation({
+    mutationFn: async (applicationId: string): Promise<string> => {
+      const { data, error } = await (supabase as unknown as SupabaseClient).rpc(
+        "get_applicant_contact",
+        { p_application_id: applicationId },
+      );
+      if (error) throw error;
+      return data as string;
+    },
   });
 }
 

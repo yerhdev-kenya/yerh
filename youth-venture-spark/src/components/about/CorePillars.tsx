@@ -28,6 +28,7 @@ const PILLAR_ICONS: Record<string, LucideIcon> = {
 export const PILLAR_ICON_NAMES = Object.keys(PILLAR_ICONS);
 
 /** Ships-with copy — used whenever the `about_pillars` site setting is absent. */
+// eslint-disable-next-line react-refresh/only-export-components -- ships-with default content, co-located with the component it defaults
 export const DEFAULT_ABOUT_PILLARS: AboutPillarsContent = {
   heading: "Our Core Pillars",
   pillars: [

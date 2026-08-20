@@ -18,11 +18,26 @@ import {
   usePageHeroImages,
   useSavePageHeroImages,
 } from "@/hooks/useSiteContent";
+import {
+  useAllSuccessStories,
+  useCreateSuccessStory,
+  useUpdateSuccessStory,
+  useDeleteSuccessStory,
+} from "@/hooks/useResources";
+import { useVentures } from "@/hooks/useMarketplace";
 import { APPLICATION_TYPES, APPLICATION_CONFIG, type ApplicationType } from "@/config/roles";
 import type { ContactChannels, SocialLinks, PageHeroImages } from "@/config/site-contact";
-import type { Testimonial } from "@/lib/rows";
+import type { Testimonial, SuccessStory } from "@/lib/rows";
 import { LivePreview } from "@/components/admin/LivePreview";
+import { NavigationEditor } from "@/components/admin/NavigationEditor";
 import { TestimonialCard } from "@/components/landing/TestimonialCard";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { whatsappUrl } from "@/config/site-contact";
 import {
   Eye,
@@ -36,6 +51,7 @@ import {
   Phone,
   Plus,
   Save,
+  Star,
   Trash2,
   Twitter,
 } from "lucide-react";
@@ -49,7 +65,9 @@ export default function AdminSiteContent() {
       title="Admin · Site Content"
       subtitle="Testimonials, contact channels and social links — everything the public site shows that isn't a blog post or an event."
     >
+      <NavigationEditor />
       <TestimonialsSection />
+      <SuccessStoriesSection />
       <RoleHeroSection />
       <PageHeroSection />
       <ContactSection />
@@ -251,6 +269,219 @@ function TestimonialsSection() {
 
 /* -------------------------------------------------------------------------- */
 
+const SUCCESS_STORY_EMPTY_FORM = {
+  title: "",
+  body: "",
+  image_url: "",
+  tags: "",
+  venture_id: "",
+};
+
+/** RES-003: content behind the public /showcase page (is_showcase = true). */
+function SuccessStoriesSection() {
+  const { data: stories = [], isLoading } = useAllSuccessStories();
+  const { data: ventures = [] } = useVentures();
+  const create = useCreateSuccessStory();
+  const update = useUpdateSuccessStory();
+  const remove = useDeleteSuccessStory();
+
+  const [form, setForm] = useState(SUCCESS_STORY_EMPTY_FORM);
+  const [showForm, setShowForm] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim() || !form.body.trim()) {
+      toast.error("Title and body are both required.");
+      return;
+    }
+    try {
+      await create.mutateAsync({
+        title: form.title.trim(),
+        body: form.body.trim(),
+        image_url: form.image_url.trim() || null,
+        tags: form.tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        venture_id: form.venture_id || null,
+      });
+      toast.success("Success story added.");
+      setForm(SUCCESS_STORY_EMPTY_FORM);
+      setShowForm(false);
+    } catch (err) {
+      toast.error("Could not add it", { description: (err as Error).message });
+    }
+  };
+
+  const toggle = async (s: SuccessStory, field: "is_published" | "is_showcase") => {
+    try {
+      await update.mutateAsync({ id: s.id, patch: { [field]: !s[field] } });
+    } catch (err) {
+      toast.error("Could not update it", { description: (err as Error).message });
+    }
+  };
+
+  const del = async (s: SuccessStory) => {
+    try {
+      await remove.mutateAsync(s.id);
+      toast.success("Success story deleted.");
+    } catch (err) {
+      toast.error("Could not delete it", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <section className="mb-12">
+      <SectionTitle
+        title="Success stories & showcase"
+        subtitle='Feeds the public "Showcase" page. Only stories marked both published and showcased appear there.'
+        action={
+          <Button
+            size="sm"
+            onClick={() => setShowForm((v) => !v)}
+            className="bg-navy text-white hover:bg-navy/90"
+          >
+            <Plus className="size-4" /> {showForm ? "Cancel" : "Add story"}
+          </Button>
+        }
+      />
+
+      {showForm && (
+        <form onSubmit={submit} className="card-soft mb-4 space-y-4 p-5">
+          <div className="grid gap-2">
+            <Label htmlFor="story_title">Title</Label>
+            <Input
+              id="story_title"
+              value={form.title}
+              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+              placeholder="e.g. From campus project to a five-person team"
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="story_body">Story</Label>
+            <Textarea
+              id="story_body"
+              rows={4}
+              value={form.body}
+              onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="story_image">Photo URL</Label>
+              <Input
+                id="story_image"
+                value={form.image_url}
+                onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
+                placeholder="https://…  (optional)"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="story_tags">Tags</Label>
+              <Input
+                id="story_tags"
+                value={form.tags}
+                onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+                placeholder="agritech, incubation graduate"
+              />
+            </div>
+          </div>
+          <div className="grid gap-2">
+            <Label>Venture (optional)</Label>
+            <Select
+              value={form.venture_id || "none"}
+              onValueChange={(v) => setForm((f) => ({ ...f, venture_id: v === "none" ? "" : v }))}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="No venture linked" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No venture linked</SelectItem>
+                {ventures.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.business_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            type="submit"
+            disabled={create.isPending}
+            className="bg-gold text-navy hover:bg-gold/90"
+          >
+            {create.isPending ? "Saving…" : "Save story"}
+          </Button>
+        </form>
+      )}
+
+      {isLoading && <Skeleton className="h-32 rounded-xl" />}
+
+      {!isLoading && stories.length === 0 && (
+        <EmptyHint>
+          <Star className="mx-auto mb-2 size-6 text-muted-foreground" />
+          No success stories yet.
+        </EmptyHint>
+      )}
+
+      <div className="space-y-2">
+        {stories.map((s) => (
+          <div key={s.id} className="card-soft flex flex-wrap items-start gap-4 p-4">
+            {s.image_url ? (
+              <img
+                src={s.image_url}
+                alt={s.title}
+                className="size-12 shrink-0 rounded-lg object-cover"
+              />
+            ) : (
+              <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-navy font-display font-bold text-white">
+                {s.title.charAt(0)}
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-navy">{s.title}</span>
+                <Pill tone={s.is_published ? "success" : "warning"}>
+                  {s.is_published ? "live" : "hidden"}
+                </Pill>
+                {s.is_showcase && <Pill tone="gold">showcased</Pill>}
+              </div>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{s.body}</p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => toggle(s, "is_showcase")}
+                title={s.is_showcase ? "Remove from showcase" : "Add to showcase"}
+                className={`rounded-lg p-2 transition-colors hover:bg-gold/10 ${s.is_showcase ? "text-gold" : "text-muted-foreground"}`}
+              >
+                <Star className={`size-4 ${s.is_showcase ? "fill-gold" : ""}`} />
+              </button>
+              <button
+                onClick={() => toggle(s, "is_published")}
+                title={s.is_published ? "Hide from the site" : "Publish to the site"}
+                className="rounded-lg p-2 text-navy transition-colors hover:bg-navy/5"
+              >
+                {s.is_published ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+              <button
+                onClick={() => del(s)}
+                title="Delete"
+                className="rounded-lg p-2 text-red-600 transition-colors hover:bg-red-50"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
 const CONTACT_FIELDS: { key: keyof ContactChannels; label: string; helper?: string }[] = [
   { key: "email", label: "Email address", helper: "Used for every mailto: link on the site." },
   {
@@ -435,7 +666,7 @@ function RoleHeroSection() {
                   aria-hidden="true"
                   className="absolute inset-0 size-full object-cover opacity-60 mix-blend-overlay"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
+                <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/80 to-navy/50" />
                 <div className="relative p-5">
                   <div className="text-[10px] font-semibold uppercase tracking-widest text-gold">
                     {APPLICATION_CONFIG[type].label}
@@ -581,7 +812,7 @@ function PageHeroSection() {
                   aria-hidden="true"
                   className="absolute inset-0 size-full object-cover opacity-60 mix-blend-overlay"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
+                <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/80 to-navy/50" />
                 <div className="relative p-5">
                   <div className="text-[10px] font-semibold uppercase tracking-widest text-gold">
                     {label}
