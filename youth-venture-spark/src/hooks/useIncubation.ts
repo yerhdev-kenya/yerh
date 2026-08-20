@@ -1,5 +1,4 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import type {
@@ -117,9 +116,7 @@ export function useIncubationCohort() {
   return useQuery({
     queryKey: ["incubation_cohort"],
     queryFn: async (): Promise<IncubationCohortRow[]> => {
-      // .admin_notes / .selected_for_demo_day are interim (see
-      // database.types.interim.ts) — isolated boundary cast.
-      const { data, error } = await (supabase as unknown as SupabaseClient)
+      const { data, error } = await supabase
         .from("mentorship_matches")
         .select("*, ventures(*), mentee:profiles!mentorship_matches_mentee_id_fkey(*)")
         .eq("pathway", "virtual_incubation")

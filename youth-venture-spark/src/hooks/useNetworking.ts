@@ -1,5 +1,4 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import type {
@@ -11,12 +10,6 @@ import type {
   ModerationReportInsert,
   Profile,
 } from "@/lib/rows";
-
-// forum_post_reactions / forum_post_mentions aren't in the generated
-// Database type yet — see database.types.interim.ts. Isolated boundary
-// cast, same pattern as useMentorship.ts's documentsTable().
-const reactionsTable = () => (supabase as unknown as SupabaseClient).from("forum_post_reactions");
-const mentionsTable = () => (supabase as unknown as SupabaseClient).from("forum_post_mentions");
 
 export function useForums() {
   return useQuery({
@@ -88,9 +81,7 @@ export function useForumPosts(forumId: string | undefined) {
   return useQuery({
     queryKey: ["forum_posts", forumId],
     queryFn: async (): Promise<ForumPostWithAuthor[]> => {
-      // forum_post_reactions/forum_post_mentions embeds are interim (see
-      // database.types.interim.ts) — isolated boundary cast.
-      const { data, error } = await (supabase as unknown as SupabaseClient)
+      const { data, error } = await supabase
         .from("forum_posts")
         .select(
           "*, profiles(*), forum_post_reactions(user_id), forum_post_mentions(mentioned_user_id, profiles(full_name))",
@@ -139,13 +130,16 @@ export function useToggleReaction() {
     mutationFn: async ({ postId, reacted }: { postId: string; reacted: boolean }) => {
       if (!user) throw new Error("Sign in required.");
       if (reacted) {
-        const { error } = await reactionsTable()
+        const { error } = await supabase
+          .from("forum_post_reactions")
           .delete()
           .eq("post_id", postId)
           .eq("user_id", user.id);
         if (error) throw error;
       } else {
-        const { error } = await reactionsTable().insert({ post_id: postId, user_id: user.id });
+        const { error } = await supabase
+          .from("forum_post_reactions")
+          .insert({ post_id: postId, user_id: user.id });
         if (error) throw error;
       }
     },
@@ -180,9 +174,11 @@ export function useCreatePost() {
         (id) => id !== user.id,
       );
       if (uniqueMentions.length > 0) {
-        const { error: mentionError } = await mentionsTable().insert(
-          uniqueMentions.map((mentioned_user_id) => ({ post_id: data.id, mentioned_user_id })),
-        );
+        const { error: mentionError } = await supabase
+          .from("forum_post_mentions")
+          .insert(
+            uniqueMentions.map((mentioned_user_id) => ({ post_id: data.id, mentioned_user_id })),
+          );
         if (mentionError) throw mentionError;
       }
       return data;

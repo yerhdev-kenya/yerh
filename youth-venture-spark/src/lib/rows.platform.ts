@@ -2,24 +2,6 @@
 // Ventures. Regenerate rather than hand-edit when the schema changes (see
 // database.types.ts header). See rows.ts for the frozen barrel this feeds.
 import type { Database } from "@/lib/database.types";
-import type {
-  NavItemRowInterim,
-  NavItemInsertInterim,
-  NavItemUpdateInterim,
-  MentorshipMatchGoalsInterim,
-  MentorshipSessionMeetingLinkInterim,
-  MentorshipDocumentRowInterim,
-  MentorshipDocumentInsertInterim,
-  MentorshipEscalationRowInterim,
-  MentorshipEscalationInsertInterim,
-  MentorshipEscalationUpdateInterim,
-  MentorshipMatchIncubationInterim,
-  ForumPostReactionRowInterim,
-  ForumPostReactionInsertInterim,
-  ForumPostMentionRowInterim,
-  ForumPostMentionInsertInterim,
-  OpportunityApplicationContactInterim,
-} from "@/lib/database.types.interim";
 
 type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Tables[T]["Row"];
@@ -35,17 +17,13 @@ export type MarketplaceInquiry = Row<"marketplace_inquiries">;
 
 export type MentorProfile = Row<"mentor_profiles">;
 export type MentorProfileInsert = Insert<"mentor_profiles">;
-// .goals / .meeting_link / .admin_notes / .selected_for_demo_day are interim
-// — see database.types.interim.ts.
-export type MentorshipMatch = Row<"mentorship_matches"> &
-  MentorshipMatchGoalsInterim &
-  MentorshipMatchIncubationInterim;
-export type MentorshipSession = Row<"mentorship_sessions"> & MentorshipSessionMeetingLinkInterim;
-export type MentorshipDocument = MentorshipDocumentRowInterim;
-export type MentorshipDocumentInsert = MentorshipDocumentInsertInterim;
-export type MentorshipEscalation = MentorshipEscalationRowInterim;
-export type MentorshipEscalationInsert = MentorshipEscalationInsertInterim;
-export type MentorshipEscalationUpdate = MentorshipEscalationUpdateInterim;
+export type MentorshipMatch = Row<"mentorship_matches">;
+export type MentorshipSession = Row<"mentorship_sessions">;
+export type MentorshipDocument = Row<"mentorship_documents">;
+export type MentorshipDocumentInsert = Insert<"mentorship_documents">;
+export type MentorshipEscalation = Row<"mentorship_escalations">;
+export type MentorshipEscalationInsert = Insert<"mentorship_escalations">;
+export type MentorshipEscalationUpdate = Update<"mentorship_escalations">;
 export type IncubationProgram = Row<"incubation_programs">;
 export type IncubationMilestone = Row<"incubation_milestones">;
 export type IncubationSubmission = Row<"incubation_submissions">;
@@ -56,28 +34,23 @@ export type ForumMember = Row<"forum_members">;
 export type ModerationReport = Row<"moderation_reports">;
 export type ModerationReportInsert = Insert<"moderation_reports">;
 export type Connection = Row<"connections">;
-// forum_post_reactions / forum_post_mentions aren't in database.types.ts yet
-// — see database.types.interim.ts.
-export type ForumPostReaction = ForumPostReactionRowInterim;
-export type ForumPostReactionInsert = ForumPostReactionInsertInterim;
-export type ForumPostMention = ForumPostMentionRowInterim;
-export type ForumPostMentionInsert = ForumPostMentionInsertInterim;
+export type ForumPostReaction = Row<"forum_post_reactions">;
+export type ForumPostReactionInsert = Insert<"forum_post_reactions">;
+export type ForumPostMention = Row<"forum_post_mentions">;
+export type ForumPostMentionInsert = Insert<"forum_post_mentions">;
 
 export type ComplementorProfile = Row<"complementor_profiles">;
 export type ComplementorProfileInsert = Insert<"complementor_profiles">;
 export type Opportunity = Row<"opportunities">;
 export type OpportunityInsert = Insert<"opportunities">;
-// .contact_shared_at is interim — see database.types.interim.ts.
-export type OpportunityApplication = Row<"opportunity_applications"> &
-  OpportunityApplicationContactInterim;
+export type OpportunityApplication = Row<"opportunity_applications">;
 
 export type AuditLog = Row<"audit_logs">;
 
 export type AdminListedUser =
   Database["public"]["Functions"]["admin_list_users"]["Returns"][number];
 
-// nav_items isn't in database.types.ts yet — see database.types.interim.ts.
-export type NavItemRow = NavItemRowInterim;
-export type NavItemInsert = NavItemInsertInterim;
-export type NavItemUpdate = NavItemUpdateInterim;
+export type NavItemRow = Row<"nav_items">;
+export type NavItemInsert = Insert<"nav_items">;
+export type NavItemUpdate = Update<"nav_items">;
 export type NavGroup = "entrepreneur" | "mentor" | "complementor" | "admin";

@@ -1,5 +1,4 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import { useUpload } from "@/hooks/useUpload";
@@ -13,14 +12,6 @@ import type {
   MentorshipEscalationUpdate,
   Profile,
 } from "@/lib/rows";
-
-// mentorship_documents / mentorship_escalations aren't in the generated
-// Database type yet — see database.types.interim.ts. Isolated boundary
-// cast, same pattern as useNav.ts's navItems(); every call site below is
-// still checked against the interim Row/Insert/Update aliases.
-const documentsTable = () => (supabase as unknown as SupabaseClient).from("mentorship_documents");
-const escalationsTable = () =>
-  (supabase as unknown as SupabaseClient).from("mentorship_escalations");
 
 export function useMentors() {
   return useQuery({
@@ -183,11 +174,7 @@ export function useUpdateMatchStatus() {
   });
 }
 
-/**
- * INC-003: admit, waitlist, or ask an incubation applicant for more info.
- * .admin_notes is interim (see database.types.interim.ts) — same isolated
- * cast as the other new mentorship_matches columns.
- */
+/** INC-003: admit, waitlist, or ask an incubation applicant for more info. */
 export function useDecideIncubationAdmission() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -200,7 +187,7 @@ export function useDecideIncubationAdmission() {
       status: "active" | "waitlisted" | "needs_more_info" | "terminated";
       adminNotes?: string;
     }) => {
-      const { error } = await (supabase as unknown as SupabaseClient)
+      const { error } = await supabase
         .from("mentorship_matches")
         .update({ status, admin_notes: adminNotes ?? null })
         .eq("id", matchId);
@@ -230,10 +217,7 @@ export function useSetDemoDaySelection() {
         selected_for_demo_day: selected,
       };
       if (adminNotes !== undefined) patch.admin_notes = adminNotes || null;
-      const { error } = await (supabase as unknown as SupabaseClient)
-        .from("mentorship_matches")
-        .update(patch)
-        .eq("id", matchId);
+      const { error } = await supabase.from("mentorship_matches").update(patch).eq("id", matchId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -267,8 +251,7 @@ export function useScheduleSession() {
       scheduled_at: string;
       meeting_link?: string;
     }) => {
-      // meeting_link is interim (see database.types.interim.ts) — isolated cast.
-      const { data, error } = await (supabase as unknown as SupabaseClient)
+      const { data, error } = await supabase
         .from("mentorship_sessions")
         .insert(input)
         .select("*")
@@ -284,7 +267,7 @@ export function useUpdateSession() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...patch }: Partial<MentorshipSession> & { id: string }) => {
-      const { data, error } = await (supabase as unknown as SupabaseClient)
+      const { data, error } = await supabase
         .from("mentorship_sessions")
         .update(patch)
         .eq("id", id)
@@ -305,9 +288,7 @@ export function useUpdateMatchGoals() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ matchId, goals }: { matchId: string; goals: string }) => {
-      // .goals is interim (see database.types.interim.ts) — same isolated
-      // cast as documentsTable()/escalationsTable() above.
-      const { error } = await (supabase as unknown as SupabaseClient)
+      const { error } = await supabase
         .from("mentorship_matches")
         .update({ goals })
         .eq("id", matchId);
@@ -321,7 +302,8 @@ export function useMentorshipDocuments(matchId: string | undefined) {
   return useQuery({
     queryKey: ["mentorship_documents", matchId],
     queryFn: async (): Promise<MentorshipDocument[]> => {
-      const { data, error } = await documentsTable()
+      const { data, error } = await supabase
+        .from("mentorship_documents")
         .select("*")
         .eq("match_id", matchId!)
         .order("created_at", { ascending: false });
@@ -341,7 +323,7 @@ export function useUploadMentorshipDocument() {
       if (!user) throw new Error("Sign in required.");
       const path = await upload(file);
       if (!path) throw new Error("Upload failed. Please try again.");
-      const { error } = await documentsTable().insert({
+      const { error } = await supabase.from("mentorship_documents").insert({
         match_id: matchId,
         uploaded_by: user.id,
         file_path: path,
@@ -357,7 +339,7 @@ export function useDeleteMentorshipDocument() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await documentsTable().delete().eq("id", id);
+      const { error } = await supabase.from("mentorship_documents").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mentorship_documents"] }),
@@ -368,7 +350,8 @@ export function useMentorshipEscalations(matchId: string | undefined) {
   return useQuery({
     queryKey: ["mentorship_escalations", matchId],
     queryFn: async (): Promise<MentorshipEscalation[]> => {
-      const { data, error } = await escalationsTable()
+      const { data, error } = await supabase
+        .from("mentorship_escalations")
         .select("*")
         .eq("match_id", matchId!)
         .order("created_at", { ascending: false });
@@ -385,7 +368,7 @@ export function useRaiseEscalation() {
   return useMutation({
     mutationFn: async ({ matchId, reason }: { matchId: string; reason: string }) => {
       if (!user) throw new Error("Sign in required.");
-      const { error } = await escalationsTable().insert({
+      const { error } = await supabase.from("mentorship_escalations").insert({
         match_id: matchId,
         raised_by: user.id,
         reason,
@@ -412,7 +395,8 @@ export function useAdminEscalations() {
         } | null;
       })[]
     > => {
-      const { data, error } = await escalationsTable()
+      const { data, error } = await supabase
+        .from("mentorship_escalations")
         .select(
           "*, mentorship_matches(mentor:profiles!mentorship_matches_mentor_id_fkey(id,full_name), mentee:profiles!mentorship_matches_mentee_id_fkey(id,full_name))",
         )
@@ -440,7 +424,7 @@ export function useResolveEscalation() {
         resolved_by: user?.id,
         admin_notes: adminNotes,
       };
-      const { error } = await escalationsTable().update(patch).eq("id", id);
+      const { error } = await supabase.from("mentorship_escalations").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
