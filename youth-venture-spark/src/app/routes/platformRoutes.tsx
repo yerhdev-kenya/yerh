@@ -27,6 +27,7 @@ import AdminModeration from "@/pages/admin/AdminModeration";
 import AdminAuditLog from "@/pages/admin/AdminAuditLog";
 import AdminBlogCms from "@/pages/admin/AdminBlogCms";
 import AdminSiteContent from "@/pages/admin/AdminSiteContent";
+import AdminNavigation from "@/pages/admin/AdminNavigation";
 
 export const platformRoutes: RouteObject[] = [
   {
@@ -138,6 +139,14 @@ export const platformRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:view_audit_logs">
         <AdminAuditLog />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/navigation",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:manage_settings">
+        <AdminNavigation />
       </ProtectedRoute>
     ),
   },

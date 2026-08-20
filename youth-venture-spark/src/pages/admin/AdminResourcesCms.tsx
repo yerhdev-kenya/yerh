@@ -54,6 +54,40 @@ import {
 import { Plus, FileText, Image, Megaphone, HelpCircle, Save, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
+function iconLabel(name: string) {
+  return name
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/** Picks from a fixed set of icon keys — a content manager shouldn't have to remember or type one. */
+function IconPicker({
+  value,
+  onChange,
+  options,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly string[];
+  className?: string;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`h-9 rounded-md border border-input bg-background px-2 text-sm ${className ?? ""}`}
+    >
+      {options.map((name) => (
+        <option key={name} value={name}>
+          {iconLabel(name)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export default function AdminResourcesCms() {
   const { user } = useAuth();
   const { data: resources = [], isLoading: resourcesLoading } = useAdminResources();
@@ -565,10 +599,10 @@ function AboutPillarsEditor({ initial }: { initial: AboutPillarsContent }) {
                 onChange={(e) => updatePillar(idx, { title: e.target.value })}
                 className="min-w-40 flex-1"
               />
-              <Input
-                placeholder={`Icon (${PILLAR_ICON_NAMES.join(", ")})`}
-                value={pillar.icon ?? ""}
-                onChange={(e) => updatePillar(idx, { icon: e.target.value })}
+              <IconPicker
+                value={pillar.icon ?? PILLAR_ICON_NAMES[0]}
+                onChange={(icon) => updatePillar(idx, { icon })}
+                options={PILLAR_ICON_NAMES}
                 className="w-44"
               />
               <Button
@@ -686,10 +720,10 @@ function AboutTeamEditor({ initial }: { initial: AboutTeamContent }) {
                 onChange={(e) => updateTier(tierIdx, { subtitle: e.target.value })}
                 className="w-44"
               />
-              <Input
-                placeholder={`Icon (${TEAM_ICON_NAMES.join(", ")})`}
-                value={tier.icon ?? ""}
-                onChange={(e) => updateTier(tierIdx, { icon: e.target.value })}
+              <IconPicker
+                value={tier.icon ?? TEAM_ICON_NAMES[0]}
+                onChange={(icon) => updateTier(tierIdx, { icon })}
+                options={TEAM_ICON_NAMES}
                 className="w-44"
               />
               <Button
