@@ -54,7 +54,7 @@ export default function PublicOpportunities() {
       <PublicNav />
 
       {/* Hero Section */}
-      <section className="relative pt-32 pb-24 overflow-hidden bg-gradient-to-b from-navy to-[#10203a] text-white">
+      <section className="relative pt-32 pb-24 overflow-hidden bg-linear-to-b from-navy to-[#10203a] text-white">
         {/* CMS banner image (placement: opportunities_hero) sits behind the navy gradient */}
         {heroImage && (
           <>
@@ -64,11 +64,11 @@ export default function PublicOpportunities() {
               role="img"
               aria-label={heroBanner?.title ?? "Opportunities"}
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-navy to-[#10203a] opacity-80" />
+            <div className="absolute inset-0 bg-linear-to-b from-navy to-[#10203a] opacity-80" />
           </>
         )}
-        <div className="absolute top-1/4 left-0 w-[800px] h-[800px] bg-gold/10 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-gold/5 rounded-full blur-[100px] translate-x-1/3 translate-y-1/3" />
+        <div className="absolute top-1/4 left-0 w-200 h-200 bg-gold/10 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
+        <div className="absolute bottom-0 right-0 w-150 h-150 bg-gold/5 rounded-full blur-[100px] translate-x-1/3 translate-y-1/3" />
 
         <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
           <ScrollReveal>
@@ -86,7 +86,7 @@ export default function PublicOpportunities() {
             ) : (
               <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-4xl mx-auto leading-tight">
                 More than just learning. <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold to-[#e6c15c]">
+                <span className="text-transparent bg-clip-text bg-linear-to-r from-gold to-[#e6c15c]">
                   We build businesses.
                 </span>
               </h1>

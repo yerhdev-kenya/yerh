@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/shared";
 import {
   Select,
   SelectContent,
@@ -16,10 +17,15 @@ import { useAuth } from "@/app/auth-context";
 import { useSubmitRoleApplication } from "@/hooks/useRoleApplications";
 import { APPLICATION_CONFIG, type ApplicationType } from "@/config/roles";
 import { APPLY_CONTENT } from "@/config/apply-content";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 const VALID: ApplicationType[] = ["founder", "mentor", "investor", "partner"];
+
+/** UX-006: autosave for a long, free-text-heavy form — a lost draft here means redoing 6-8 fields. */
+function draftKey(applicationType: ApplicationType, userId: string) {
+  return `yerh:apply-draft:${applicationType}:${userId}`;
+}
 
 export default function ApplyForm() {
   const { type } = useParams<{ type: string }>();
@@ -29,6 +35,32 @@ export default function ApplyForm() {
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  const restoredRef = useRef(false);
+
+  const validType = !!type && VALID.includes(type as ApplicationType);
+
+  // Restore a draft once, on mount — before the save effect below can run.
+  useEffect(() => {
+    if (!validType || !user || restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = localStorage.getItem(draftKey(type as ApplicationType, user.id));
+    if (!saved) return;
+    try {
+      setAnswers(JSON.parse(saved));
+      setLastSavedAt(Date.now());
+    } catch {
+      localStorage.removeItem(draftKey(type as ApplicationType, user.id));
+    }
+  }, [validType, user, type]);
+
+  // Autosave — restoredRef guards this from firing before the restore above.
+  useEffect(() => {
+    if (!validType || !user || !restoredRef.current) return;
+    if (Object.keys(answers).length === 0) return;
+    localStorage.setItem(draftKey(type as ApplicationType, user.id), JSON.stringify(answers));
+    setLastSavedAt(Date.now());
+  }, [answers, validType, user, type]);
 
   if (!type || !VALID.includes(type as ApplicationType)) {
     return <Navigate to="/apply" replace />;
@@ -40,6 +72,11 @@ export default function ApplyForm() {
   const applicationType = type as ApplicationType;
   const config = APPLICATION_CONFIG[applicationType];
   const content = APPLY_CONTENT[applicationType];
+  const requiredFields = content.fields.filter((f) => f.required);
+  const requiredDone = requiredFields.filter((f) => answers[f.name]?.trim()).length;
+  const progressPct = requiredFields.length
+    ? Math.round((requiredDone / requiredFields.length) * 100)
+    : 100;
 
   const set = (name: string, value: string) => {
     setAnswers((a) => ({ ...a, [name]: value }));
@@ -63,6 +100,7 @@ export default function ApplyForm() {
 
     try {
       await submit.mutateAsync({ type: applicationType, answers });
+      localStorage.removeItem(draftKey(applicationType, user.id));
       toast.success("Application submitted", {
         description: "A YERH administrator will review it and you'll be notified of the decision.",
       });
@@ -90,6 +128,21 @@ export default function ApplyForm() {
           </div>
           <h1 className="mt-2 font-display text-3xl font-bold text-navy">{content.ctaLabel}</h1>
           <p className="mt-2 text-muted-foreground">{content.formIntro}</p>
+
+          <div className="mt-5 flex items-center gap-3">
+            <div className="flex-1">
+              <Progress value={progressPct} tone="gold" />
+            </div>
+            <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">
+              {requiredDone} of {requiredFields.length} required fields
+            </span>
+          </div>
+          {lastSavedAt && (
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <CheckCircle2 className="size-3.5 text-emerald-600" />
+              Draft saved — pick up where you left off if you come back later.
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="card-soft mt-8 space-y-5 p-6">

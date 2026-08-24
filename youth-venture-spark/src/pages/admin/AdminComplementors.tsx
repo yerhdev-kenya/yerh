@@ -4,8 +4,10 @@ import { Pill, EmptyHint, SectionTitle } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
-import { useOpportunityApplications } from "@/hooks/useComplementors";
+import { useOpportunityApplications, useToggleOpportunityFeatured } from "@/hooks/useComplementors";
 import type { ComplementorProfile, Opportunity } from "@/lib/rows";
+import { Star } from "lucide-react";
+import { toast } from "sonner";
 
 function useAllComplementors() {
   return useQuery({
@@ -42,6 +44,19 @@ export default function AdminComplementors() {
   const { data: opportunities = [], isLoading: opportunitiesLoading } = useAllOpportunities();
   const [expanded, setExpanded] = useState<string | null>(null);
   const { data: applications = [] } = useOpportunityApplications(expanded ?? undefined);
+  const toggleFeatured = useToggleOpportunityFeatured();
+
+  const handleToggleFeatured = (o: Opportunity) => {
+    toggleFeatured.mutate(
+      { id: o.id, featured: !o.is_featured },
+      {
+        onSuccess: () =>
+          toast.success(o.is_featured ? "Removed from featured." : "Marked as featured."),
+        onError: (err) =>
+          toast.error(err instanceof Error ? err.message : "Could not update this."),
+      },
+    );
+  };
 
   return (
     <AppShell
@@ -117,30 +132,40 @@ export default function AdminComplementors() {
           <div className="space-y-2">
             {opportunities.map((o) => (
               <div key={o.id} className="card-soft p-4">
-                <button
-                  className="flex w-full items-center justify-between text-left"
-                  onClick={() => setExpanded(expanded === o.id ? null : o.id)}
-                >
-                  <div>
-                    <div className="font-medium text-navy">{o.title}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {o.complementor_profiles.organization_name} ·{" "}
-                      {o.opportunity_type.replace(/_/g, " ")} · deadline{" "}
-                      {new Date(o.deadline).toLocaleDateString()}
-                    </div>
-                  </div>
-                  <Pill
-                    tone={
-                      o.approval_status === "approved"
-                        ? "success"
-                        : o.approval_status === "rejected"
-                          ? "danger"
-                          : "warning"
-                    }
+                <div className="flex w-full items-center justify-between gap-2">
+                  <button
+                    className="flex flex-1 items-center justify-between text-left"
+                    onClick={() => setExpanded(expanded === o.id ? null : o.id)}
                   >
-                    {o.approval_status}
-                  </Pill>
-                </button>
+                    <div>
+                      <div className="font-medium text-navy">{o.title}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {o.complementor_profiles.organization_name} ·{" "}
+                        {o.opportunity_type.replace(/_/g, " ")} · deadline{" "}
+                        {new Date(o.deadline).toLocaleDateString()}
+                      </div>
+                    </div>
+                    <Pill
+                      tone={
+                        o.approval_status === "approved"
+                          ? "success"
+                          : o.approval_status === "rejected"
+                            ? "danger"
+                            : "warning"
+                      }
+                    >
+                      {o.approval_status}
+                    </Pill>
+                  </button>
+                  <button
+                    onClick={() => handleToggleFeatured(o)}
+                    disabled={toggleFeatured.isPending}
+                    title={o.is_featured ? "Remove from featured" : "Mark as featured"}
+                    className={`shrink-0 rounded-lg p-2 transition-colors hover:bg-gold/10 ${o.is_featured ? "text-gold" : "text-muted-foreground"}`}
+                  >
+                    <Star className={`size-4 ${o.is_featured ? "fill-gold" : ""}`} />
+                  </button>
+                </div>
                 {expanded === o.id && (
                   <div className="mt-3 border-t border-border pt-3">
                     {applications.length === 0 ? (
@@ -150,17 +175,24 @@ export default function AdminComplementors() {
                         {applications.map((a) => (
                           <li key={a.id} className="flex items-center justify-between">
                             <span className="text-navy">{a.ventures?.business_name ?? "—"}</span>
-                            <Pill
-                              tone={
-                                a.status === "awarded"
-                                  ? "success"
-                                  : a.status === "rejected"
-                                    ? "danger"
-                                    : "gold"
-                              }
-                            >
-                              {a.status.replace(/_/g, " ")}
-                            </Pill>
+                            <div className="flex items-center gap-2">
+                              {a.contact_shared_at && (
+                                <Pill tone="navy" title="Contact details shared by the applicant">
+                                  contact shared
+                                </Pill>
+                              )}
+                              <Pill
+                                tone={
+                                  a.status === "awarded"
+                                    ? "success"
+                                    : a.status === "rejected"
+                                      ? "danger"
+                                      : "gold"
+                                }
+                              >
+                                {a.status.replace(/_/g, " ")}
+                              </Pill>
+                            </div>
                           </li>
                         ))}
                       </ul>

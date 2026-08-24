@@ -1,15 +1,93 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { PremiumCard, DynamicActionButton } from "@/components/shared";
+import { PremiumCard, DynamicActionButton, Pill } from "@/components/shared";
 import { ApplicationOverlay } from "./ApplicationOverlay";
 import { Input } from "@/components/ui/input";
-import { Briefcase, Calendar, Building2, ArrowRight, Star, Search } from "lucide-react";
+import {
+  Briefcase,
+  Calendar,
+  Building2,
+  ArrowRight,
+  Star,
+  Search,
+  CheckCircle2,
+  Send,
+} from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useOpportunities } from "@/hooks/useComplementors";
+import {
+  useOpportunities,
+  useMyApplications,
+  useShareApplicationContact,
+} from "@/hooks/useComplementors";
 import { complementorDescriptor } from "@/config/roles";
 import type { ComplementorProfile, Opportunity } from "@/lib/rows";
 
 type OpportunityWithComplementor = Opportunity & { complementor_profiles: ComplementorProfile };
+
+function applicationStatusTone(status: string) {
+  switch (status) {
+    case "shortlisted":
+      return "gold" as const;
+    case "awarded":
+      return "success" as const;
+    case "rejected":
+      return "danger" as const;
+    default:
+      return "default" as const;
+  }
+}
+
+/** COM-005: applicant's own pipeline, with the "share my contact" action. */
+function MyApplicationsSection() {
+  const { data: applications = [], isLoading } = useMyApplications();
+  const shareContact = useShareApplicationContact();
+
+  if (isLoading || applications.length === 0) return null;
+
+  return (
+    <div className="mb-4 shrink-0 rounded-xl border border-border bg-surface p-4">
+      <h3 className="mb-3 font-display text-sm font-semibold text-navy">Your applications</h3>
+      <div className="space-y-2">
+        {applications.map((app) => (
+          <div
+            key={app.id}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3 text-sm"
+          >
+            <div className="min-w-0">
+              <div className="truncate font-medium text-navy">{app.opportunities?.title}</div>
+              <div className="text-xs text-muted-foreground">
+                Applied {new Date(app.applied_at).toLocaleDateString()}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Pill tone={applicationStatusTone(app.status)}>{app.status.replace(/_/g, " ")}</Pill>
+              {app.contact_shared_at ? (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                  <CheckCircle2 className="size-3.5" /> Contact shared
+                </span>
+              ) : (
+                <button
+                  onClick={() =>
+                    shareContact.mutate(app.id, {
+                      onSuccess: () => toast.success("Your contact details were shared."),
+                      onError: (err) =>
+                        toast.error(err instanceof Error ? err.message : "Could not share this."),
+                    })
+                  }
+                  disabled={shareContact.isPending}
+                  className="inline-flex items-center gap-1 rounded-full border border-navy/20 px-2.5 py-1 text-xs font-medium text-navy transition hover:border-gold/40"
+                >
+                  <Send className="size-3.5" /> Share my contact
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const OPPORTUNITY_TYPES: { value: string; label: string }[] = [
   { value: "grant", label: "Grant" },
@@ -68,6 +146,7 @@ export default function OpportunitiesDirectory() {
       title="Opportunities & Funding"
       subtitle="Connect with ecosystem complementors and unlock resources for your venture."
     >
+      <MyApplicationsSection />
       <div className="flex flex-col md:flex-row gap-6 h-[calc(100vh-140px)] -mx-4 px-4 sm:mx-0 sm:px-0">
         {/* LEFT PANE: Opportunities List */}
         <div className="md:w-5/12 lg:w-1/3 flex flex-col h-full bg-surface border border-border rounded-xl overflow-hidden shadow-sm shrink-0">
@@ -169,7 +248,7 @@ export default function OpportunitiesDirectory() {
           {selectedOpp ? (
             <div className="flex-1 overflow-y-auto">
               {/* Detail Header */}
-              <div className="p-8 border-b border-border bg-gradient-to-br from-surface to-background">
+              <div className="p-8 border-b border-border bg-linear-to-br from-surface to-background">
                 <div className="flex items-start justify-between gap-4">
                   <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-white shadow-sm border border-border">
                     <Briefcase className="size-8 text-navy" />
@@ -180,9 +259,14 @@ export default function OpportunitiesDirectory() {
                   </DynamicActionButton>
                 </div>
 
-                <h2 className="mt-6 font-display text-2xl font-bold text-navy">
-                  {selectedOpp.title}
-                </h2>
+                <div className="mt-6 flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-2xl font-bold text-navy">{selectedOpp.title}</h2>
+                  {selectedOpp.is_featured && (
+                    <Pill tone="gold" className="gap-1">
+                      <Star className="size-3 fill-gold" /> Featured
+                    </Pill>
+                  )}
+                </div>
                 <div className="text-lg text-muted-foreground mt-1">
                   {selectedOpp.complementor_profiles?.organization_name}
                 </div>

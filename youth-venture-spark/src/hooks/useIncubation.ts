@@ -1,11 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import type {
   IncubationProgram,
   IncubationMilestone,
   IncubationSubmission,
+  MentorshipMatch,
   Venture,
+  Profile,
 } from "@/lib/rows";
 
 export function useIncubationPrograms() {
@@ -99,19 +102,114 @@ export function useValidateMilestone() {
   });
 }
 
-/** Ventures currently in an active virtual_incubation mentorship pathway. */
+/**
+ * Every venture on the virtual_incubation pathway, at any admission stage —
+ * the admin cohort view (INC-003/006/009) needs to see pending applications,
+ * waitlisted/needs-more-info decisions and terminated ones alongside the
+ * active cohort, not just the ones already admitted.
+ */
+export type IncubationCohortRow = MentorshipMatch & {
+  ventures: Venture | null;
+  mentee: Profile | null;
+};
+
 export function useIncubationCohort() {
   return useQuery({
     queryKey: ["incubation_cohort"],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async (): Promise<IncubationCohortRow[]> => {
+      // .admin_notes / .selected_for_demo_day are interim (see
+      // database.types.interim.ts) — isolated boundary cast.
+      const { data, error } = await (supabase as unknown as SupabaseClient)
         .from("mentorship_matches")
         .select("*, ventures(*), mentee:profiles!mentorship_matches_mentee_id_fkey(*)")
         .eq("pathway", "virtual_incubation")
-        .in("status", ["pending", "active", "completed"]);
+        .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+      return (data ?? []) as IncubationCohortRow[];
     },
+  });
+}
+
+export interface IncubationStageRollup {
+  stage_number: number;
+  stage_name: string;
+  total: number;
+  complete: number;
+  pending: number;
+  needs_revision: number;
+  not_started: number;
+}
+
+/**
+ * INC-006: per-stage completion counts for a programme, against the admitted
+ * cohort (active or completed matches — pending/waitlisted applicants have no
+ * venture in the programme yet). One query for milestones, one for the
+ * cohort's matches, one for their submissions — grouped client-side, rather
+ * than N queries per venture.
+ */
+export function useIncubationRollup(programId: string | undefined) {
+  return useQuery({
+    queryKey: ["incubation_rollup", programId],
+    queryFn: async (): Promise<IncubationStageRollup[]> => {
+      const { data: milestones, error: milestoneError } = await supabase
+        .from("incubation_milestones")
+        .select("id, stage_number, stage_name")
+        .eq("program_id", programId!)
+        .order("stage_number", { ascending: true });
+      if (milestoneError) throw milestoneError;
+
+      const { data: matches, error: matchError } = await supabase
+        .from("mentorship_matches")
+        .select("venture_id")
+        .eq("pathway", "virtual_incubation")
+        .in("status", ["active", "completed"]);
+      if (matchError) throw matchError;
+
+      const ventureIds = Array.from(
+        new Set((matches ?? []).map((m) => m.venture_id).filter((id): id is string => !!id)),
+      );
+      const cohortSize = ventureIds.length;
+      const stages = milestones ?? [];
+
+      if (stages.length === 0 || cohortSize === 0) {
+        return stages.map((m) => ({
+          stage_number: m.stage_number,
+          stage_name: m.stage_name,
+          total: cohortSize,
+          complete: 0,
+          pending: 0,
+          needs_revision: 0,
+          not_started: cohortSize,
+        }));
+      }
+
+      const { data: submissions, error: subError } = await supabase
+        .from("incubation_submissions")
+        .select("milestone_id, status")
+        .in(
+          "milestone_id",
+          stages.map((m) => m.id),
+        )
+        .in("venture_id", ventureIds);
+      if (subError) throw subError;
+
+      return stages.map((m) => {
+        const rows = (submissions ?? []).filter((s) => s.milestone_id === m.id);
+        const complete = rows.filter((s) => s.status === "complete").length;
+        const pending = rows.filter((s) => s.status === "pending").length;
+        const needsRevision = rows.filter((s) => s.status === "needs_revision").length;
+        return {
+          stage_number: m.stage_number,
+          stage_name: m.stage_name,
+          total: cohortSize,
+          complete,
+          pending,
+          needs_revision: needsRevision,
+          not_started: cohortSize - complete - pending - needsRevision,
+        };
+      });
+    },
+    enabled: !!programId,
   });
 }
 

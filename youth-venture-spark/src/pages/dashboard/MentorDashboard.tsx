@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { StatCard, SectionTitle, Pill, EmptyHint } from "@/components/shared";
+import {
+  StatCard,
+  SectionTitle,
+  Pill,
+  EmptyHint,
+  NextActionsCard,
+  type NextAction,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -28,26 +28,59 @@ import {
   useUpdateMentorProfile,
   useMyMentorshipMatches,
   useUpdateMatchStatus,
-  useMentorshipSessions,
-  useScheduleSession,
-  useUpdateSession,
+  type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
+import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { useAuth } from "@/app/auth-context";
-import type { MentorProfile, MentorshipMatch, MentorshipSession, Profile } from "@/lib/rows";
-import { Users, Calendar, CheckCircle2, XCircle, Clock, MessageSquare } from "lucide-react";
+import type { MentorProfile } from "@/lib/rows";
+import {
+  Users,
+  Calendar,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  MessageSquare,
+  ClipboardCheck,
+} from "lucide-react";
 
-type MatchRow = MentorshipMatch & { mentor: Profile | null; mentee: Profile | null };
+type MatchRow = MentorshipMatchWithProfiles;
 
 export default function MentorDashboard() {
   const { user } = useAuth();
   const { data: profile, isLoading: profileLoading } = useMyMentorProfile();
   const { data: matches } = useMyMentorshipMatches();
+  const { data: submissionQueue = [] } = useMentorSubmissionQueue();
   const [workspaceMatch, setWorkspaceMatch] = useState<MatchRow | null>(null);
 
   const myMatches = (matches ?? []).filter((m) => m.mentor_id === user?.id);
   const pending = myMatches.filter((m) => m.status === "pending");
   const active = myMatches.filter((m) => m.status === "active");
   const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated");
+  const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
+
+  const nextActions = [
+    pending.length > 0 && {
+      key: "requests",
+      icon: <Users className="size-5" />,
+      title: `Respond to ${pending.length} pending request${pending.length === 1 ? "" : "s"}`,
+      description: "A founder is waiting to hear back from you.",
+      to: "/mentor",
+    },
+    pendingSubmissions.length > 0 && {
+      key: "milestones",
+      icon: <ClipboardCheck className="size-5" />,
+      title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
+      description: "Signing off the final milestone releases their incubation certificate.",
+      to: "/mentor",
+    },
+    active.length > 0 && {
+      key: "session",
+      icon: <Calendar className="size-5" />,
+      title: "Log a mentorship session",
+      description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
+      to: "/mentor",
+    },
+  ].filter(Boolean) as NextAction[];
 
   return (
     <AppShell title="Mentor hub" subtitle="Sessions, requests and the founders you're supporting.">
@@ -60,6 +93,8 @@ export default function MentorDashboard() {
       {!profileLoading && profile && (
         <>
           <MentorProfileCard profile={profile} />
+
+          <NextActionsCard actions={nextActions} />
 
           <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
             <StatCard
@@ -168,7 +203,11 @@ export default function MentorDashboard() {
         </>
       )}
 
-      <MentorshipWorkspaceDialog match={workspaceMatch} onClose={() => setWorkspaceMatch(null)} />
+      <MentorshipWorkspace
+        match={workspaceMatch}
+        viewerId={user?.id ?? ""}
+        onClose={() => setWorkspaceMatch(null)}
+      />
     </AppShell>
   );
 }
@@ -409,165 +448,6 @@ function RequestRow({ match }: { match: MatchRow }) {
           disabled={updateStatus.isPending}
         >
           <CheckCircle2 className="size-4" /> Accept
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function MentorshipWorkspaceDialog({
-  match,
-  onClose,
-}: {
-  match: MatchRow | null;
-  onClose: () => void;
-}) {
-  const { data: sessions } = useMentorshipSessions(match?.id);
-  const scheduleSession = useScheduleSession();
-  const [when, setWhen] = useState("");
-
-  function handleSchedule() {
-    if (!match || !when) return;
-    const iso = new Date(when).toISOString();
-    scheduleSession.mutate(
-      { match_id: match.id, scheduled_at: iso },
-      {
-        onSuccess: () => {
-          toast.success("Session scheduled.");
-          setWhen("");
-        },
-        onError: (err: Error) => toast.error(err.message || "Could not schedule the session."),
-      },
-    );
-  }
-
-  return (
-    <Dialog open={!!match} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Mentorship with {match?.mentee?.full_name ?? "founder"}</DialogTitle>
-          <DialogDescription>Schedule sessions and keep notes as you go.</DialogDescription>
-        </DialogHeader>
-
-        <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-          <div className="flex items-end gap-2 rounded-md border border-border bg-muted/30 p-3">
-            <div className="flex-1">
-              <Label htmlFor="sched">Schedule a new session</Label>
-              <Input
-                id="sched"
-                type="datetime-local"
-                value={when}
-                onChange={(e) => setWhen(e.target.value)}
-                className="mt-1.5"
-              />
-            </div>
-            <Button
-              className="bg-navy text-navy-foreground hover:bg-navy/90"
-              onClick={handleSchedule}
-              disabled={scheduleSession.isPending || !when}
-            >
-              <Calendar className="size-4" />{" "}
-              {scheduleSession.isPending ? "Scheduling…" : "Schedule"}
-            </Button>
-          </div>
-
-          {(!sessions || sessions.length === 0) && (
-            <EmptyHint>No sessions yet. Schedule the first one above.</EmptyHint>
-          )}
-
-          {sessions?.map((s) => (
-            <SessionEditor key={s.id} session={s} />
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function SessionEditor({ session }: { session: MentorshipSession }) {
-  const [notes, setNotes] = useState(session.notes ?? "");
-  const [actionItems, setActionItems] = useState(session.action_items ?? "");
-  const [feedback, setFeedback] = useState(session.mentor_feedback ?? "");
-  const [status, setStatus] = useState(session.status);
-  const updateSession = useUpdateSession();
-
-  function save() {
-    updateSession.mutate(
-      { id: session.id, notes, action_items: actionItems, mentor_feedback: feedback, status },
-      {
-        onSuccess: () => toast.success("Session updated."),
-        onError: (err: Error) => toast.error(err.message || "Could not update the session."),
-      },
-    );
-  }
-
-  return (
-    <div className="rounded-md border border-border p-3">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-navy">
-          {new Date(session.scheduled_at).toLocaleString(undefined, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-        </div>
-        <Select value={status} onValueChange={(v) => setStatus(v as MentorshipSession["status"])}>
-          <SelectTrigger className="h-7 w-32 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="scheduled">Scheduled</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="cancelled">Cancelled</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="mt-3 grid gap-2">
-        <div>
-          <Label className="text-xs">Notes</Label>
-          <Textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className="mt-1"
-            rows={2}
-          />
-        </div>
-        <div>
-          <Label className="text-xs">Action items</Label>
-          <Textarea
-            value={actionItems}
-            onChange={(e) => setActionItems(e.target.value)}
-            className="mt-1"
-            rows={2}
-          />
-        </div>
-        <div>
-          <Label className="text-xs">Your feedback</Label>
-          <Textarea
-            value={feedback}
-            onChange={(e) => setFeedback(e.target.value)}
-            className="mt-1"
-            rows={2}
-          />
-        </div>
-        {session.mentee_feedback && (
-          <div>
-            <Label className="text-xs">Mentee feedback</Label>
-            <p className="mt-1 rounded-md bg-muted/40 p-2 text-sm text-muted-foreground">
-              {session.mentee_feedback}
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-3 flex justify-end">
-        <Button
-          size="sm"
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-          onClick={save}
-          disabled={updateSession.isPending}
-        >
-          {updateSession.isPending ? "Saving…" : "Save"}
         </Button>
       </div>
     </div>

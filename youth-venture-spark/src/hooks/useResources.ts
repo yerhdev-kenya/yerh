@@ -1,6 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
-import type { Resource, SuccessStory, Faq } from "@/lib/rows";
+import type {
+  Resource,
+  SuccessStory,
+  SuccessStoryInsert,
+  SuccessStoryUpdate,
+  Faq,
+} from "@/lib/rows";
 
 export function useResources(category?: string) {
   return useQuery({
@@ -58,6 +64,64 @@ export function useSuccessStories(showcaseOnly = false) {
       if (error) throw error;
       return data ?? [];
     },
+  });
+}
+
+/** Every success story including unpublished — admin/content_manager only. */
+export function useAllSuccessStories() {
+  return useQuery({
+    queryKey: ["success_stories", "all"],
+    queryFn: async (): Promise<SuccessStory[]> => {
+      const { data, error } = await supabase
+        .from("success_stories")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+function useInvalidateSuccessStories() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ["success_stories"] });
+}
+
+export function useCreateSuccessStory() {
+  const invalidate = useInvalidateSuccessStories();
+  return useMutation({
+    mutationFn: async (input: SuccessStoryInsert) => {
+      const { data, error } = await supabase
+        .from("success_stories")
+        .insert(input)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateSuccessStory() {
+  const invalidate = useInvalidateSuccessStories();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: SuccessStoryUpdate }) => {
+      const { error } = await supabase.from("success_stories").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteSuccessStory() {
+  const invalidate = useInvalidateSuccessStories();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("success_stories").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
   });
 }
 

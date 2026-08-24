@@ -216,12 +216,14 @@ export function Footer() {
           <div className="flex gap-6 mt-4 md:mt-0">
             <Link
               to="/privacy"
+              target="_blank"
               className="hover:text-gold hover:-translate-y-1 transition-all duration-300 inline-block"
             >
               Privacy Policy
             </Link>
             <Link
               to="/terms"
+              target="_blank"
               className="hover:text-gold hover:-translate-y-1 transition-all duration-300 inline-block"
             >
               Terms of Service

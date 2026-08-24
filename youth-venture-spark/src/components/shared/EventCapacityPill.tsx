@@ -11,6 +11,7 @@ export interface EventCapacityState {
   spotsLeft: number | null;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- pure helper, co-located with its one consumer below
 export function eventCapacityState(
   capacity: number | null,
   registered: number,

@@ -1460,6 +1460,7 @@ export type Database = {
           county_location: string | null;
           created_at: string;
           data_consent: boolean;
+          data_consent_at: string | null;
           disability_support_need: string | null;
           full_name: string;
           gender: string | null;
@@ -1470,6 +1471,7 @@ export type Database = {
           phone: string | null;
           profile_photo_url: string | null;
           story_consent: boolean;
+          story_consent_at: string | null;
           updated_at: string;
         };
         Insert: {
@@ -1477,6 +1479,7 @@ export type Database = {
           county_location?: string | null;
           created_at?: string;
           data_consent?: boolean;
+          data_consent_at?: string | null;
           disability_support_need?: string | null;
           full_name: string;
           gender?: string | null;
@@ -1487,6 +1490,7 @@ export type Database = {
           phone?: string | null;
           profile_photo_url?: string | null;
           story_consent?: boolean;
+          story_consent_at?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -1494,6 +1498,7 @@ export type Database = {
           county_location?: string | null;
           created_at?: string;
           data_consent?: boolean;
+          data_consent_at?: string | null;
           disability_support_need?: string | null;
           full_name?: string;
           gender?: string | null;
@@ -1504,6 +1509,7 @@ export type Database = {
           phone?: string | null;
           profile_photo_url?: string | null;
           story_consent?: boolean;
+          story_consent_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1945,12 +1951,16 @@ export type Database = {
         Args: never;
         Returns: {
           created_at: string;
+          data_consent: boolean;
+          data_consent_at: string;
           email: string;
           email_confirmed_at: string;
           full_name: string;
           id: string;
           role_id: number;
           role_name: string;
+          story_consent: boolean;
+          story_consent_at: string;
         }[];
       };
       admin_set_approval: {
@@ -1975,6 +1985,10 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean };
       is_forum_member: { Args: { p_forum_id: string }; Returns: boolean };
       is_forum_owner: { Args: { p_forum_id: string }; Returns: boolean };
+      is_mentor_for_venture: {
+        Args: { p_venture_id: string };
+        Returns: boolean;
+      };
       issue_course_certificate: {
         Args: { p_course_id: string };
         Returns: {
@@ -2037,6 +2051,16 @@ export type Database = {
           p_entity_type: string;
         };
         Returns: undefined;
+      };
+      notify: {
+        Args: {
+          p_body?: string;
+          p_link_path?: string;
+          p_title: string;
+          p_type: string;
+          p_user_id: string;
+        };
+        Returns: string;
       };
     };
     Enums: {

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import type {
@@ -10,6 +11,12 @@ import type {
   ModerationReportInsert,
   Profile,
 } from "@/lib/rows";
+
+// forum_post_reactions / forum_post_mentions aren't in the generated
+// Database type yet — see database.types.interim.ts. Isolated boundary
+// cast, same pattern as useMentorship.ts's documentsTable().
+const reactionsTable = () => (supabase as unknown as SupabaseClient).from("forum_post_reactions");
+const mentionsTable = () => (supabase as unknown as SupabaseClient).from("forum_post_mentions");
 
 export function useForums() {
   return useQuery({
@@ -62,19 +69,32 @@ export interface ForumPostParent {
   profiles: Pick<Profile, "full_name"> | null;
 }
 
+export interface ForumPostMentionWithProfile {
+  mentioned_user_id: string;
+  profiles: Pick<Profile, "full_name"> | null;
+}
+
 export type ForumPostWithAuthor = ForumPost & {
   profiles: Profile;
   /** Present (non-null) only when this post is a reply to another post. */
   parent: ForumPostParent | null;
+  /** Every reaction on this post — NET-002. */
+  forum_post_reactions: { user_id: string }[];
+  /** Members explicitly @-mentioned in this post — NET-002. */
+  forum_post_mentions: ForumPostMentionWithProfile[];
 };
 
 export function useForumPosts(forumId: string | undefined) {
   return useQuery({
     queryKey: ["forum_posts", forumId],
     queryFn: async (): Promise<ForumPostWithAuthor[]> => {
-      const { data, error } = await supabase
+      // forum_post_reactions/forum_post_mentions embeds are interim (see
+      // database.types.interim.ts) — isolated boundary cast.
+      const { data, error } = await (supabase as unknown as SupabaseClient)
         .from("forum_posts")
-        .select("*, profiles(*)")
+        .select(
+          "*, profiles(*), forum_post_reactions(user_id), forum_post_mentions(mentioned_user_id, profiles(full_name))",
+        )
         .eq("forum_id", forumId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -86,7 +106,11 @@ export function useForumPosts(forumId: string | undefined) {
       // opposite direction (a post's replies, not the post it replies to).
       // Every reply lives in the same forum as its parent, so the rows we just
       // fetched already contain it: no embed, no second round trip.
-      const rows = (data ?? []) as unknown as (ForumPost & { profiles: Profile })[];
+      const rows = (data ?? []) as unknown as (ForumPost & {
+        profiles: Profile;
+        forum_post_reactions: { user_id: string }[];
+        forum_post_mentions: ForumPostMentionWithProfile[];
+      })[];
       const byId = new Map(rows.map((r) => [r.id, r]));
 
       return rows.map((row) => {
@@ -107,19 +131,43 @@ export function useForumPosts(forumId: string | undefined) {
   });
 }
 
+/** NET-002: toggle the current user's like on a post. */
+export function useToggleReaction() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ postId, reacted }: { postId: string; reacted: boolean }) => {
+      if (!user) throw new Error("Sign in required.");
+      if (reacted) {
+        const { error } = await reactionsTable()
+          .delete()
+          .eq("post_id", postId)
+          .eq("user_id", user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await reactionsTable().insert({ post_id: postId, user_id: user.id });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forum_posts"] }),
+  });
+}
+
 export interface CreatePostInput {
   forum_id: string;
   content: string;
   attachment_url?: string;
   /** Set to thread this post as a reply to an existing post. */
   parent_post_id?: string;
+  /** Members picked from the @-mention autocomplete — NET-002. */
+  mentionedUserIds?: string[];
 }
 
 export function useCreatePost() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreatePostInput) => {
+    mutationFn: async ({ mentionedUserIds, ...input }: CreatePostInput) => {
       if (!user) throw new Error("Sign in required.");
       const { data, error } = await supabase
         .from("forum_posts")
@@ -127,6 +175,16 @@ export function useCreatePost() {
         .select("*")
         .single();
       if (error) throw error;
+
+      const uniqueMentions = Array.from(new Set(mentionedUserIds ?? [])).filter(
+        (id) => id !== user.id,
+      );
+      if (uniqueMentions.length > 0) {
+        const { error: mentionError } = await mentionsTable().insert(
+          uniqueMentions.map((mentioned_user_id) => ({ post_id: data.id, mentioned_user_id })),
+        );
+        if (mentionError) throw mentionError;
+      }
       return data;
     },
     onSuccess: () => {

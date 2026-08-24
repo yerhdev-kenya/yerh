@@ -11,7 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PremiumCard, Pill, DynamicActionButton, EmptyHint } from "@/components/shared";
+import {
+  PremiumCard,
+  Pill,
+  DynamicActionButton,
+  EmptyHint,
+  NextActionsCard,
+  type NextAction,
+} from "@/components/shared";
 import {
   Search,
   Target,
@@ -35,6 +42,8 @@ import {
   useCreateOpportunity,
   useOpportunityApplications,
   useUpdateApplicationStatus,
+  useRevealApplicantContact,
+  type OpportunityApplicationWithParties,
 } from "@/hooks/useComplementors";
 import type {
   ComplementorProfile,
@@ -42,8 +51,6 @@ import type {
   Opportunity,
   OpportunityInsert,
   OpportunityApplication,
-  Venture,
-  Profile,
 } from "@/lib/rows";
 import { COMPLEMENTOR_ORG_TYPES } from "@/config/apply-content";
 
@@ -81,15 +88,42 @@ function statusToneClass(status: string) {
   }
 }
 
+/** COM-005: reveals the applicant's phone once they've shared it — gated server-side. */
+function ContactCell({ app }: { app: OpportunityApplicationWithParties }) {
+  const reveal = useRevealApplicantContact();
+  const [phone, setPhone] = useState<string | null>(null);
+
+  if (!app.contact_shared_at) {
+    return <span className="text-xs text-muted-foreground">Not shared</span>;
+  }
+  if (phone) {
+    return <span className="text-sm font-medium text-navy">{phone}</span>;
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-7 text-xs text-navy hover:bg-navy/5"
+      disabled={reveal.isPending}
+      onClick={() =>
+        reveal.mutate(app.id, {
+          onSuccess: (value) => setPhone(value || "—"),
+          onError: (err) =>
+            toast.error(err instanceof Error ? err.message : "Could not reveal contact."),
+        })
+      }
+    >
+      {reveal.isPending ? "Revealing…" : "Reveal contact"}
+    </Button>
+  );
+}
+
 /** Applicant pipeline for a single opportunity, loaded only when its card is expanded. */
 function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
   const { data: applications, isLoading } = useOpportunityApplications(opportunity.id);
   const updateStatus = useUpdateApplicationStatus();
 
-  const apps = (applications ?? []) as unknown as (OpportunityApplication & {
-    ventures: Venture | null;
-    applicant: Profile | null;
-  })[];
+  const apps = applications ?? [];
 
   function setStatus(id: string, status: OpportunityApplication["status"]) {
     updateStatus.mutate(
@@ -112,6 +146,7 @@ function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
           <tr>
             <th className="px-4 py-3">Venture</th>
             <th className="px-4 py-3">Applicant</th>
+            <th className="px-4 py-3">Contact</th>
             <th className="px-4 py-3">Applied</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3 text-right">Actions</th>
@@ -130,6 +165,9 @@ function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
               </td>
               <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                 {app.applicant?.full_name ?? "—"}
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap">
+                <ContactCell app={app} />
               </td>
               <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                 {new Date(app.applied_at).toLocaleDateString()}
@@ -476,6 +514,26 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
     (o) => o.approval_status === "approved" && new Date(o.deadline) > new Date(),
   ).length;
 
+  const nextActions = [
+    opportunityList.length === 0 && {
+      key: "post-opportunity",
+      icon: <Plus className="size-5" />,
+      title: "Post your first opportunity",
+      description: "Grants, calls for applications or an incubation slot — get discovered.",
+      onClick: () => {
+        setActiveTab("opportunities");
+        setShowPostForm(true);
+      },
+    },
+    profile.approval_status === "approved" && {
+      key: "discover",
+      icon: <Search className="size-5" />,
+      title: "Discover ventures",
+      description: "Browse founders whose sector focus matches yours.",
+      to: "/venture-discovery",
+    },
+  ].filter(Boolean) as NextAction[];
+
   return (
     <AppShell
       title={`Dashboard - ${profile.organization_name}`}
@@ -490,6 +548,8 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
             : "Contact YERH support for details."}
         </div>
       )}
+
+      <NextActionsCard actions={nextActions} />
 
       <div className="flex flex-col lg:flex-row gap-6 mb-8">
         <PremiumCard className="flex-1 p-6 lg:p-8 bg-navy text-white border-transparent shadow-lg">
@@ -533,13 +593,13 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
         <div className="flex items-center gap-4">
           <button
             onClick={() => setActiveTab("opportunities")}
-            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "opportunities" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+            className={`font-medium pb-4 -mb-4.25 transition-colors ${activeTab === "opportunities" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
           >
             My Opportunities
           </button>
           <button
             onClick={() => setActiveTab("profile")}
-            className={`font-medium pb-4 -mb-[17px] transition-colors ${activeTab === "profile" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
+            className={`font-medium pb-4 -mb-4.25 transition-colors ${activeTab === "profile" ? "text-navy border-b-2 border-navy" : "text-muted-foreground hover:text-navy"}`}
           >
             Organization Profile
           </button>
@@ -672,12 +732,12 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
                       <Pill className="mb-3 bg-slate-100 text-navy font-semibold">
                         {typeLabel(opp.opportunity_type)}
                       </Pill>
-                      <h4 className="font-display text-xl font-bold text-navy leading-tight break-words">
+                      <h4 className="font-display text-xl font-bold text-navy leading-tight wrap-break-word">
                         {opp.title}
                       </h4>
                     </div>
                     <div
-                      className={`shrink-0 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-sm capitalize ${
+                      className={`shrink-0 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-sm ${
                         opp.approval_status === "approved" && !isPastDeadline
                           ? "bg-emerald-100 text-emerald-700"
                           : opp.approval_status === "pending"

@@ -12,8 +12,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAdminUsers, useRoles, useSetUserRole, useSetUserStatus } from "@/hooks/useAdmin";
-import { Search, Ban, CheckCircle } from "lucide-react";
+import { Search, Ban, CheckCircle, Download } from "lucide-react";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 export default function AdminUsers() {
   const { data: users = [], isLoading } = useAdminUsers();
@@ -42,6 +43,22 @@ export default function AdminUsers() {
       { userId, roleId: Number(roleIdStr) },
       { onSuccess: () => toast.success("Role updated"), onError: (e) => toast.error(e.message) },
     );
+  };
+
+  const handleExportConsent = () => {
+    const data = rows.map((u) => ({
+      Name: u.full_name ?? "Unnamed",
+      Email: u.email ?? "",
+      Role: u.role_name ?? "",
+      "Data consent": u.data_consent ? "Yes" : "No",
+      "Data consent given at": u.data_consent_at ?? "",
+      "Story consent": u.story_consent ? "Yes" : "No",
+      "Story consent given at": u.story_consent_at ?? "",
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Consent");
+    XLSX.writeFile(wb, `yerh_user_consent_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const handleToggleStatus = (userId: string, active: boolean) => {
@@ -78,6 +95,9 @@ export default function AdminUsers() {
               </button>
             ))}
           </div>
+          <Button size="sm" variant="outline" onClick={handleExportConsent} disabled={!rows.length}>
+            <Download className="size-4" /> Export consent
+          </Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -86,6 +106,7 @@ export default function AdminUsers() {
                 <th className="px-4 py-3 text-left">User</th>
                 <th className="px-4 py-3 text-left">Role</th>
                 <th className="px-4 py-3 text-left">Email confirmed</th>
+                <th className="px-4 py-3 text-left">Consent</th>
                 <th className="px-4 py-3 text-left">Joined</th>
                 <th className="px-4 py-3"></th>
               </tr>
@@ -93,13 +114,13 @@ export default function AdminUsers() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8">
+                  <td colSpan={6} className="px-4 py-8">
                     <Skeleton className="h-32 w-full" />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                     No users found.
                   </td>
                 </tr>
@@ -139,6 +160,32 @@ export default function AdminUsers() {
                       <Pill tone={u.email_confirmed_at ? "success" : "warning"}>
                         {u.email_confirmed_at ? "Confirmed" : "Pending"}
                       </Pill>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col gap-1">
+                        <Pill
+                          tone={u.data_consent ? "success" : "warning"}
+                          title={
+                            u.data_consent_at
+                              ? `Data use consent given ${new Date(u.data_consent_at).toLocaleDateString()}`
+                              : "No data use consent on file"
+                          }
+                        >
+                          Data {u.data_consent ? "✓" : "✕"}
+                        </Pill>
+                        {u.story_consent && (
+                          <Pill
+                            tone="gold"
+                            title={
+                              u.story_consent_at
+                                ? `Story consent given ${new Date(u.story_consent_at).toLocaleDateString()}`
+                                : undefined
+                            }
+                          >
+                            Story ✓
+                          </Pill>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {new Date(u.created_at).toLocaleDateString("en-US", {

@@ -1,6 +1,14 @@
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { StatCard, SectionTitle, Pill, Progress, EmptyHint } from "@/components/shared";
+import {
+  StatCard,
+  SectionTitle,
+  Pill,
+  Progress,
+  EmptyHint,
+  NextActionsCard,
+  type NextAction,
+} from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
 import { useMyVentures } from "@/hooks/useMarketplace";
@@ -15,6 +23,9 @@ import {
   CalendarDays,
   ArrowRight,
   Banknote,
+  UserCircle,
+  Target,
+  AlertCircle,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
@@ -38,6 +49,62 @@ export default function EntrepreneurDashboard() {
   const profileCompleteness = Math.round(
     ((profileFields.filter(Boolean).length + 1) / (profileFields.length + 1)) * 100,
   );
+  const activeIncubationMatch = matches.find(
+    (m) => m.pathway === "virtual_incubation" && m.status === "active",
+  );
+  const incubationNeedsInfo = matches.find(
+    (m) => m.pathway === "virtual_incubation" && m.status === "needs_more_info",
+  );
+  const approvedVenture = ventures.find((v) => v.approval_status === "approved");
+
+  const nextActions = [
+    profileCompleteness < 100 && {
+      key: "profile",
+      icon: <UserCircle className="size-5" />,
+      title: "Complete your profile",
+      description: `${profileCompleteness}% done — a complete profile gets more mentor matches.`,
+      to: "/profile",
+    },
+    inProgressCourses[0] && {
+      key: "course",
+      icon: <GraduationCap className="size-5" />,
+      title: `Continue "${inProgressCourses[0].courses.title}"`,
+      description: `${inProgressCourses[0].progress_percentage}% complete`,
+      to: `/courses/${inProgressCourses[0].courses.id}`,
+    },
+    incubationNeedsInfo && {
+      key: "incubation-info",
+      icon: <AlertCircle className="size-5" />,
+      title: "Incubation application needs more information",
+      description:
+        incubationNeedsInfo.admin_notes ||
+        "The incubation team is waiting on more details from you before deciding.",
+      to: "/mentorship",
+    },
+    matches.length === 0 &&
+      mentors.length > 0 && {
+        key: "mentor",
+        icon: <Users className="size-5" />,
+        title: "Request a mentor",
+        description: `${mentors.length} approved mentor${mentors.length === 1 ? "" : "s"} ready to help.`,
+        to: "/mentorship",
+      },
+    ventures.length === 0 && {
+      key: "venture",
+      icon: <FolderKanban className="size-5" />,
+      title: "List your venture",
+      description: "Unlock mentorship and the incubation pathway.",
+      to: "/marketplace",
+    },
+    activeIncubationMatch &&
+      approvedVenture && {
+        key: "milestone",
+        icon: <Target className="size-5" />,
+        title: "Submit your next milestone",
+        description: "Keep your incubation pathway moving — your mentor reviews each submission.",
+        to: `/projects/${approvedVenture.id}`,
+      },
+  ].filter(Boolean) as NextAction[];
 
   return (
     <AppShell
@@ -51,27 +118,7 @@ export default function EntrepreneurDashboard() {
         </Link>
       }
     >
-      {profileCompleteness < 100 && (
-        <div className="card-soft mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
-          <div className="flex items-center gap-4">
-            <div className="grid size-12 place-items-center rounded-full bg-gold/15 font-display text-lg font-bold text-navy">
-              {firstName.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div className="text-sm font-medium text-navy">Complete your profile</div>
-              <div className="text-xs text-muted-foreground">
-                A complete profile gets more mentor matches.
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="w-48">
-              <Progress value={profileCompleteness} tone="gold" />
-            </div>
-            <div className="text-sm font-semibold text-navy">{profileCompleteness}%</div>
-          </div>
-        </div>
-      )}
+      <NextActionsCard actions={nextActions} />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         <StatCard
@@ -206,7 +253,7 @@ export default function EntrepreneurDashboard() {
                 key={e.id}
                 className="card-soft overflow-hidden"
               >
-                <div className="aspect-[16/9] bg-gradient-to-br from-navy to-[#17294a]" />
+                <div className="aspect-video bg-linear-to-br from-navy to-[#17294a]" />
                 <div className="p-5">
                   <div className="mt-1 font-display font-semibold text-navy">{e.courses.title}</div>
                   <div className="mt-4 flex items-center gap-3">

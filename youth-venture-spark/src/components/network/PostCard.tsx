@@ -18,9 +18,34 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { DynamicActionButton, ShareButton } from "@/components/shared";
-import { useReportContent, type ForumPostWithAuthor } from "@/hooks/useNetworking";
+import {
+  useReportContent,
+  useToggleReaction,
+  type ForumPostWithAuthor,
+  type ForumPostMentionWithProfile,
+} from "@/hooks/useNetworking";
 
 export type { ForumPostWithAuthor };
+
+/** NET-002: highlights "@Full Name" occurrences for members explicitly mentioned via the composer's picker. */
+function renderContentWithMentions(content: string, mentions: ForumPostMentionWithProfile[]) {
+  const names = mentions.map((m) => m.profiles?.full_name).filter((n): n is string => !!n?.trim());
+  if (names.length === 0) return content;
+
+  const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`@(${escaped.join("|")})`, "g");
+  const parts = content.split(pattern);
+
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="font-semibold text-navy">
+        @{part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
 
 function timeAgo(iso: string): string {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -38,22 +63,35 @@ function timeAgo(iso: string): string {
 
 interface PostCardProps {
   post: ForumPostWithAuthor;
+  /** Signed-in viewer, to tell "you liked this" from everyone else's likes. */
+  viewerId?: string;
   /** Wired by the feed to focus the composer with a "replying to" chip. */
   onReply?: (post: ForumPostWithAuthor) => void;
 }
 
-export function PostCard({ post, onReply }: PostCardProps) {
-  const [isLiked, setIsLiked] = useState(false);
-  const [likes, setLikes] = useState(0);
+export function PostCard({ post, viewerId, onReply }: PostCardProps) {
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState("");
   const reportContent = useReportContent();
+  const toggleReaction = useToggleReaction();
 
   const author = post.profiles;
+  const reactions = post.forum_post_reactions ?? [];
+  const isLiked = !!viewerId && reactions.some((r) => r.user_id === viewerId);
+  const likes = reactions.length;
 
   const toggleLike = () => {
-    setIsLiked((prev) => !prev);
-    setLikes((prev) => (isLiked ? prev - 1 : prev + 1));
+    if (!viewerId) {
+      toast.error("Sign in to like posts.");
+      return;
+    }
+    toggleReaction.mutate(
+      { postId: post.id, reacted: isLiked },
+      {
+        onError: (err) =>
+          toast.error(err instanceof Error ? err.message : "Could not update your reaction."),
+      },
+    );
   };
 
   const submitReport = () => {
@@ -80,7 +118,7 @@ export function PostCard({ post, onReply }: PostCardProps) {
       {/* Post Header */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface flex-shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
+          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
             {author?.profile_photo_url ? (
               <img
                 src={author.profile_photo_url}
@@ -138,13 +176,15 @@ export function PostCard({ post, onReply }: PostCardProps) {
 
       {/* Post Text Body */}
       <div className="px-4 pb-3">
-        <p className="text-sm text-navy leading-relaxed whitespace-pre-wrap">{post.content}</p>
+        <p className="text-sm text-navy leading-relaxed whitespace-pre-wrap">
+          {renderContentWithMentions(post.content, post.forum_post_mentions ?? [])}
+        </p>
       </div>
 
       {/* Attachment (Instagram Vibe) */}
       {post.attachment_url && (
         <div
-          className="w-full bg-surface max-h-[500px] overflow-hidden cursor-pointer relative group"
+          className="w-full bg-surface max-h-125 overflow-hidden cursor-pointer relative group"
           onDoubleClick={toggleLike}
         >
           <img
