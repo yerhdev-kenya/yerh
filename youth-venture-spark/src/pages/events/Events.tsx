@@ -5,14 +5,21 @@ import { Pill, EventCapacityPill, eventCapacityState } from "@/components/shared
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import {
   useEvents,
   useEventRegistration,
   useRegisterForEvent,
-  useCheckInToEvent,
+  useCheckInWithToken,
   useEventCapacities,
 } from "@/hooks/useEvents";
-import type { EventRow } from "@/lib/rows";
+import {
+  EVENT_TYPE_LABEL,
+  eventLocationLabel,
+  registrationClosed,
+  registrationDeadlineLabel,
+  type EventWithMeta,
+} from "@/lib/types/events";
 import {
   Calendar as CalendarIcon,
   MapPin,
@@ -38,11 +45,8 @@ function deliveryModeLabel(mode: string) {
   return mode;
 }
 
-function deliveryLocation(event: EventRow) {
-  if (event.delivery_mode === "virtual") return "Online";
-  if (event.delivery_mode === "hybrid") return "Online + in person";
-  return "In person";
-}
+// Superseded by eventLocationLabel() in lib/types/events.ts, which reads the
+// real venue rather than returning a fixed "In person" string.
 
 function formatEventDate(startIso: string, endIso: string) {
   const start = new Date(startIso);
@@ -197,22 +201,26 @@ function DashboardEventCard({
   isExpanded,
   onToggleExpand,
 }: {
-  event: EventRow;
+  event: EventWithMeta;
   registeredCount: number;
   isExpanded: boolean;
   onToggleExpand: () => void;
 }) {
   const { data: registration } = useEventRegistration(event.id);
   const registerMutation = useRegisterForEvent();
-  const checkInMutation = useCheckInToEvent();
+  const checkInMutation = useCheckInWithToken();
+  const [codeEntry, setCodeEntry] = useState("");
+  const [codeOpen, setCodeOpen] = useState(false);
 
   const { isFull, spotsLeft } = eventCapacityState(event.capacity, registeredCount);
   const soldOut = isFull && !registration;
+  const closed = registrationClosed(event);
 
   const now = Date.now();
   const hasStarted = now >= new Date(event.start_time).getTime();
   const hasEnded = now >= new Date(event.end_time).getTime();
   const isLive = hasStarted && !hasEnded;
+  const deadlineLabel = registrationDeadlineLabel(event);
 
   const handleRegister = () => {
     registerMutation.mutate(event.id, {
@@ -222,11 +230,20 @@ function DashboardEventCard({
     });
   };
 
+  // Attendance is no longer something this component can assert — it submits
+  // the organiser's rotating code and the database decides.
   const handleCheckIn = () => {
-    checkInMutation.mutate(event.id, {
-      onSuccess: () => toast.success("Attendance recorded"),
-      onError: (err) => toast.error("Check-in failed", { description: err.message }),
-    });
+    checkInMutation.mutate(
+      { eventId: event.id, code: codeEntry },
+      {
+        onSuccess: () => {
+          toast.success("You're checked in", { description: event.title });
+          setCodeEntry("");
+          setCodeOpen(false);
+        },
+        onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
+      },
+    );
   };
 
   return (
@@ -245,6 +262,11 @@ function DashboardEventCard({
         <div className="flex-1 p-6 md:p-8 flex flex-col">
           <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
             <div className="flex flex-wrap items-center gap-2">
+              {event.event_type && (
+                <Pill tone="navy" className="text-[10px] uppercase tracking-wider">
+                  {EVENT_TYPE_LABEL[event.event_type] ?? event.event_type}
+                </Pill>
+              )}
               <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
                 {deliveryModeLabel(event.delivery_mode)}
               </Pill>
@@ -265,7 +287,7 @@ function DashboardEventCard({
             {event.description}
           </p>
 
-          <div className="grid grid-cols-2 gap-4 mt-auto mb-8">
+          <div className="grid grid-cols-2 gap-4 mt-auto mb-4">
             <div>
               <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
                 Date
@@ -279,11 +301,75 @@ function DashboardEventCard({
               <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
                 Location
               </div>
+              {/* Real venue, from events.venue_name — this used to be the
+                  hardcoded string "In person" because there was nowhere to
+                  store one. */}
               <div className="text-sm font-bold text-navy flex items-center gap-1.5 truncate pr-4">
-                <MapPin size={14} className="text-gold shrink-0" /> {deliveryLocation(event)}
+                <MapPin size={14} className="text-gold shrink-0" /> {eventLocationLabel(event)}
+              </div>
+              {event.venue_address && (
+                <div className="mt-0.5 truncate pr-4 text-xs text-muted-foreground">
+                  {event.venue_address}
+                </div>
+              )}
+            </div>
+            {event.facilitator_name && (
+              <div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
+                  Facilitator
+                </div>
+                <div className="truncate pr-4 text-sm font-bold text-navy">
+                  {event.facilitator_name}
+                </div>
+                {event.facilitator_title && (
+                  <div className="truncate pr-4 text-xs text-muted-foreground">
+                    {event.facilitator_title}
+                  </div>
+                )}
+              </div>
+            )}
+            {deadlineLabel && (
+              <div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
+                  Registration
+                </div>
+                <div className={`text-sm font-bold ${closed ? "text-rose-600" : "text-navy"}`}>
+                  {deadlineLabel}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {codeOpen && registration && !registration.attended && (
+            <div className="mb-6 rounded-2xl border border-gold/40 bg-gold/5 p-4">
+              <div className="text-sm font-medium text-navy">
+                Enter the 6-digit code the facilitator is showing
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                It changes every minute — or just scan the QR on screen with your camera.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Input
+                  value={codeEntry}
+                  onChange={(e) => setCodeEntry(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && codeEntry.length === 6) handleCheckIn();
+                  }}
+                  inputMode="numeric"
+                  placeholder="000000"
+                  aria-label="Check-in code"
+                  className="h-11 max-w-[10rem] text-center font-mono text-lg tracking-[0.3em]"
+                />
+                <Button
+                  className="h-11 rounded-full bg-navy px-6 font-bold text-white hover:bg-navy/90"
+                  onClick={handleCheckIn}
+                  disabled={codeEntry.length !== 6 || checkInMutation.isPending}
+                >
+                  {checkInMutation.isPending ? "Checking in…" : "Check in"}
+                </Button>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Action Bar */}
           <div className="flex flex-wrap items-center gap-3">
@@ -299,8 +385,7 @@ function DashboardEventCard({
               !registration.attended && isLive ? (
                 <DynamicActionButton
                   className="flex-1 h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md"
-                  onClick={handleCheckIn}
-                  loading={checkInMutation.isPending}
+                  onClick={() => setCodeOpen((o) => !o)}
                 >
                   <CheckCircle2 className="size-4 mr-2" /> Check In
                 </DynamicActionButton>

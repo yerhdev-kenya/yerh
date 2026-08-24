@@ -33,10 +33,22 @@ import {
   useAdminEvents,
   useCreateEvent,
   useUpdateEvent,
+  useDeleteEvent,
   useUploadEventResource,
   useEventCapacities,
 } from "@/hooks/useEvents";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { EventRow, EventInsert } from "@/lib/rows";
+import { EVENT_TYPES, requiresVenue, type EventWithMeta } from "@/lib/types/events";
 import {
   Plus,
   Pencil,
@@ -47,6 +59,7 @@ import {
   Eye,
   EyeOff,
   Users,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -68,6 +81,14 @@ type EventFormState = {
   certificate_eligible: boolean;
   is_published: boolean;
   cover_image_url: string | null;
+  // J5 metadata (20260824180000)
+  event_type: string;
+  summary: string;
+  venue_name: string;
+  venue_address: string;
+  facilitator_name: string;
+  facilitator_title: string;
+  registration_deadline: string; // datetime-local value
 };
 
 const emptyForm: EventFormState = {
@@ -82,6 +103,13 @@ const emptyForm: EventFormState = {
   certificate_eligible: true,
   is_published: false,
   cover_image_url: null,
+  event_type: "workshop",
+  summary: "",
+  venue_name: "",
+  venue_address: "",
+  facilitator_name: "",
+  facilitator_title: "",
+  registration_deadline: "",
 };
 
 function toDatetimeLocal(iso: string): string {
@@ -92,7 +120,7 @@ function toDatetimeLocal(iso: string): string {
   }
 }
 
-function toForm(event: EventRow): EventFormState {
+function toForm(event: EventWithMeta): EventFormState {
   return {
     title: event.title,
     description: event.description ?? "",
@@ -105,6 +133,15 @@ function toForm(event: EventRow): EventFormState {
     certificate_eligible: event.certificate_eligible,
     is_published: event.is_published,
     cover_image_url: event.cover_image_url ?? null,
+    event_type: event.event_type ?? "workshop",
+    summary: event.summary ?? "",
+    venue_name: event.venue_name ?? "",
+    venue_address: event.venue_address ?? "",
+    facilitator_name: event.facilitator_name ?? "",
+    facilitator_title: event.facilitator_title ?? "",
+    registration_deadline: event.registration_deadline
+      ? toDatetimeLocal(event.registration_deadline)
+      : "",
   };
 }
 
@@ -128,6 +165,7 @@ export default function AdminEvents() {
   const { data: capacities = {} } = useEventCapacities();
   const createEvent = useCreateEvent();
   const updateEvent = useUpdateEvent();
+  const deleteEvent = useDeleteEvent();
   const uploadResource = useUploadEventResource();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -137,6 +175,27 @@ export default function AdminEvents() {
   const [resourceTarget, setResourceTarget] = useState<EventRow | null>(null);
   const [resourceTitle, setResourceTitle] = useState("");
   const [resourceUrl, setResourceUrl] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<EventWithMeta | null>(null);
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const title = deleteTarget.title;
+    deleteEvent.mutate(deleteTarget.id, {
+      onSuccess: (notified) => {
+        toast.success("Event deleted", {
+          description:
+            notified > 0
+              ? `${notified} registered ${notified === 1 ? "person was" : "people were"} notified.`
+              : `"${title}" had no registrations.`,
+        });
+        setDeleteTarget(null);
+      },
+      // The RPC refuses when certificates or M&E records reference the event;
+      // its message explains which, and points at unpublishing instead.
+      onError: (err: Error) =>
+        toast.error("Could not delete this event", { description: err.message }),
+    });
+  };
 
   const isEditing = !!editingId;
 
@@ -146,7 +205,7 @@ export default function AdminEvents() {
     setDialogOpen(true);
   };
 
-  const openEdit = (event: EventRow) => {
+  const openEdit = (event: EventWithMeta) => {
     setEditingId(event.id);
     setForm(toForm(event));
     setDialogOpen(true);
@@ -161,8 +220,16 @@ export default function AdminEvents() {
       toast.error("Start and end time are required.");
       return;
     }
+    // Enforced here rather than as a DB constraint: the existing rows predate
+    // the column, and a check would block edits to them.
+    if (requiresVenue(form.delivery_mode) && !form.venue_name.trim()) {
+      toast.error("This event needs a venue", {
+        description: "In-person and hybrid events show a location to participants.",
+      });
+      return;
+    }
 
-    const payload: Omit<EventInsert, "created_by"> = {
+    const payload: Omit<EventInsert, "created_by"> & Partial<EventWithMeta> = {
       title: form.title.trim(),
       description: form.description.trim() || null,
       delivery_mode: form.delivery_mode,
@@ -174,6 +241,15 @@ export default function AdminEvents() {
       certificate_eligible: form.certificate_eligible,
       cover_image_url: form.cover_image_url,
       is_published: form.is_published,
+      event_type: (form.event_type || null) as EventWithMeta["event_type"],
+      summary: form.summary.trim() || null,
+      venue_name: form.venue_name.trim() || null,
+      venue_address: form.venue_address.trim() || null,
+      facilitator_name: form.facilitator_name.trim() || null,
+      facilitator_title: form.facilitator_title.trim() || null,
+      registration_deadline: form.registration_deadline
+        ? new Date(form.registration_deadline).toISOString()
+        : null,
     };
 
     if (isEditing && editingId) {
@@ -312,6 +388,14 @@ export default function AdminEvents() {
                   >
                     {e.is_published ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setDeleteTarget(e)}
+                    aria-label={`Delete ${e.title}`}
+                  >
+                    <Trash2 className="size-4 text-rose-500" />
+                  </Button>
                 </div>
               </div>
 
@@ -347,7 +431,35 @@ export default function AdminEvents() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="summary">Summary</Label>
+              <Input
+                id="summary"
+                value={form.summary}
+                onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
+                placeholder="One line for the event card"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label>Event type</Label>
+                <Select
+                  value={form.event_type}
+                  onValueChange={(v) => setForm((f) => ({ ...f, event_type: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EVENT_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div>
                 <Label>Delivery mode</Label>
                 <Select
@@ -377,6 +489,66 @@ export default function AdminEvents() {
                   placeholder="e.g. 50"
                 />
               </div>
+            </div>
+
+            {/* Venue only matters when people physically turn up somewhere. */}
+            {requiresVenue(form.delivery_mode) && (
+              <div className="grid grid-cols-2 gap-3 rounded-md border border-border p-3">
+                <div>
+                  <Label htmlFor="venue_name">
+                    Venue <span className="text-rose-500">*</span>
+                  </Label>
+                  <Input
+                    id="venue_name"
+                    value={form.venue_name}
+                    onChange={(e) => setForm((f) => ({ ...f, venue_name: e.target.value }))}
+                    placeholder="e.g. KCA University, Main Hall"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="venue_address">Address</Label>
+                  <Input
+                    id="venue_address"
+                    value={form.venue_address}
+                    onChange={(e) => setForm((f) => ({ ...f, venue_address: e.target.value }))}
+                    placeholder="e.g. Thika Road, Ruaraka, Nairobi"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="facilitator_name">Facilitator</Label>
+                <Input
+                  id="facilitator_name"
+                  value={form.facilitator_name}
+                  onChange={(e) => setForm((f) => ({ ...f, facilitator_name: e.target.value }))}
+                  placeholder="e.g. Aisha Mwangi"
+                />
+              </div>
+              <div>
+                <Label htmlFor="facilitator_title">Facilitator title</Label>
+                <Input
+                  id="facilitator_title"
+                  value={form.facilitator_title}
+                  onChange={(e) => setForm((f) => ({ ...f, facilitator_title: e.target.value }))}
+                  placeholder="e.g. Lecturer, KCA University"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="registration_deadline">Registration closes (optional)</Label>
+              <Input
+                id="registration_deadline"
+                type="datetime-local"
+                value={form.registration_deadline}
+                onChange={(e) => setForm((f) => ({ ...f, registration_deadline: e.target.value }))}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Leave blank to keep registration open until the event starts.
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -540,6 +712,41 @@ export default function AdminEvents() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete "{deleteTarget?.title}"?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>
+                  Everyone registered is notified that the event is cancelled, and the event is then
+                  removed along with its attendance records, feedback and resources. This cannot be
+                  undone.
+                </p>
+                <p>
+                  If you only want to take it off the site, <b>unpublish</b> it instead — that hides
+                  it everywhere while keeping the record.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                // Keep the dialog up if the RPC refuses, so the reason is readable.
+                e.preventDefault();
+                confirmDelete();
+              }}
+              disabled={deleteEvent.isPending}
+              className="bg-rose-600 hover:bg-rose-700"
+            >
+              {deleteEvent.isPending ? "Deleting…" : "Delete event"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }

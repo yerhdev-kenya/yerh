@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Dialog,
@@ -9,18 +9,18 @@ import {
 } from "@/components/ui/dialog";
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { useSubmitQuiz } from "@/hooks/useCourses";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useQuizForAttempt, useSubmitQuizAttempt, useMyQuizAttempts } from "@/hooks/useCourses";
 import { useIssueCourseCertificate } from "@/hooks/useCertificates";
-import type { Quiz } from "@/lib/rows";
+import type { CourseQuizSummary, QuizAttemptResult } from "@/lib/types/learning";
 import { CheckCircle2, XCircle, Award, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
-interface QuizQuestion {
-  question: string;
-  options: string[];
-  answer: number;
-}
-
+/**
+ * The learner never sees a correct-answer index: `get_quiz_for_attempt` strips
+ * it, and `submit_quiz_attempt` does the scoring in the database. This
+ * component's job is to collect answers and render the verdict it is given.
+ */
 export function QuizDialog({
   open,
   onOpenChange,
@@ -32,67 +32,70 @@ export function QuizDialog({
   onOpenChange: (open: boolean) => void;
   courseId: string;
   courseTitle: string;
-  quiz: Quiz | undefined;
+  /** Answer-free summary from `course_quiz_summary`. */
+  quiz: CourseQuizSummary | null | undefined;
 }) {
-  const submitQuiz = useSubmitQuiz();
+  // Only fetched once the dialog is actually open — never prefetched with the
+  // course page.
+  const { data: paper, isLoading } = useQuizForAttempt(courseId, open);
+  const { data: attempts = [] } = useMyQuizAttempts(courseId);
+  const submitAttempt = useSubmitQuizAttempt();
   const issueCertificate = useIssueCourseCertificate();
 
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [result, setResult] = useState<{ score: number; passed: boolean } | null>(null);
-  const [attempt, setAttempt] = useState(1);
+  const [result, setResult] = useState<QuizAttemptResult | null>(null);
 
-  const questions = (quiz?.questions_json as unknown as QuizQuestion[] | null) ?? [];
-  const passMark = quiz?.pass_mark ?? 70;
+  // A fresh open is a fresh attempt.
+  useEffect(() => {
+    if (open) {
+      setAnswers({});
+      setResult(null);
+    }
+  }, [open]);
+
+  const questions = paper?.questions ?? [];
+  const passMark = paper?.pass_mark ?? quiz?.pass_mark ?? 70;
   const answeredAll = questions.length > 0 && questions.every((_, i) => answers[i] !== undefined);
 
-  const handleSubmit = async () => {
-    let correct = 0;
-    questions.forEach((q, i) => {
-      if (answers[i] === q.answer) correct++;
-    });
-    const score = questions.length ? Math.round((correct / questions.length) * 100) : 0;
-    const passed = score >= passMark;
-    setResult({ score, passed });
+  const maxAttempts = quiz?.max_quiz_attempts ?? null;
+  const attemptsUsed = attempts.length;
+  const attemptNo = attemptsUsed + 1;
+  const outOfAttempts = maxAttempts !== null && attemptsUsed >= maxAttempts;
 
+  const handleSubmit = async () => {
     try {
-      await submitQuiz.mutateAsync({
-        quizId: quiz?.id ?? "",
+      const outcome = await submitAttempt.mutateAsync({
         courseId,
-        scorePercentage: score,
-        passed,
+        // Positional: element i is the option chosen for question i.
+        answers: questions.map((_, i) => answers[i] ?? null),
       });
-      if (passed) {
+      setResult(outcome);
+
+      if (outcome.passed) {
         await issueCertificate.mutateAsync(courseId);
         toast.success("Quiz passed!", { description: "Your certificate has been issued." });
       } else {
-        toast("Not quite — you can retake the quiz.", {
-          description: `You scored ${score}%. You need ${passMark}% to pass.`,
+        toast("Not quite — review the lessons and try again.", {
+          description: `You scored ${outcome.score_percentage}%. You need ${passMark}% to pass.`,
         });
       }
     } catch (err) {
-      toast.error("Something went wrong", { description: (err as Error).message });
+      toast.error("Couldn't submit your answers", { description: (err as Error).message });
     }
   };
 
   const retake = () => {
     setAnswers({});
     setResult(null);
-    setAttempt((a) => a + 1);
   };
 
-  const handleOpenChange = (next: boolean) => {
-    if (!next) {
-      setAnswers({});
-      setResult(null);
-    }
-    onOpenChange(next);
-  };
+  const busy = submitAttempt.isPending || issueCertificate.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Final Quiz</DialogTitle>
+          <DialogTitle>{paper?.title ?? quiz?.title ?? "Final Quiz"}</DialogTitle>
           <DialogDescription>{courseTitle}</DialogDescription>
         </DialogHeader>
 
@@ -106,7 +109,7 @@ export function QuizDialog({
               <>
                 <Award className="mx-auto size-12 text-gold" />
                 <h2 className="mt-4 font-display text-2xl font-bold text-navy">
-                  You passed — {result.score}%
+                  You passed — {result.score_percentage}%
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Congratulations on completing {courseTitle}. Your certificate is ready.
@@ -115,7 +118,7 @@ export function QuizDialog({
                   <Button
                     variant="outline"
                     className="w-full sm:w-auto"
-                    onClick={() => handleOpenChange(false)}
+                    onClick={() => onOpenChange(false)}
                   >
                     Back to course
                   </Button>
@@ -130,28 +133,49 @@ export function QuizDialog({
               <>
                 <XCircle className="mx-auto size-12 text-rose-500" />
                 <h2 className="mt-4 font-display text-2xl font-bold text-navy">
-                  {result.score}% — not a pass yet
+                  {result.score_percentage}% — not a pass yet
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  You need {passMark}% to earn your certificate. Review the lessons and try again.
+                  You need {passMark}% to earn your certificate.{" "}
+                  {result.attempts_remaining === null
+                    ? "Review the lessons and try again."
+                    : result.attempts_remaining > 0
+                      ? `You have ${result.attempts_remaining} attempt${result.attempts_remaining === 1 ? "" : "s"} left.`
+                      : "You have no attempts left — contact your facilitator."}
                 </p>
                 <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
                   <Button
                     variant="outline"
                     className="w-full sm:w-auto"
-                    onClick={() => handleOpenChange(false)}
+                    onClick={() => onOpenChange(false)}
                   >
                     Review lessons
                   </Button>
-                  <Button
-                    onClick={retake}
-                    className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
-                  >
-                    <RotateCcw className="size-4" /> Retake quiz
-                  </Button>
+                  {result.attempts_remaining !== 0 && (
+                    <Button
+                      onClick={retake}
+                      className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
+                    >
+                      <RotateCcw className="size-4" /> Retake quiz
+                    </Button>
+                  )}
                 </div>
               </>
             )}
+          </div>
+        ) : outOfAttempts ? (
+          <div className="py-8 text-center">
+            <XCircle className="mx-auto size-10 text-rose-500" />
+            <p className="mt-3 text-sm text-muted-foreground">
+              You've used all {maxAttempts} attempts for this quiz. Contact your facilitator if you
+              need it reset.
+            </p>
+          </div>
+        ) : isLoading ? (
+          <div className="space-y-3 py-2">
+            <Skeleton className="h-12 rounded-md" />
+            <Skeleton className="h-32 rounded-md" />
+            <Skeleton className="h-32 rounded-md" />
           </div>
         ) : (
           <div className="space-y-5 py-2">
@@ -159,7 +183,10 @@ export function QuizDialog({
               <div className="text-sm text-navy">
                 {questions.length} questions · pass mark {passMark}%
               </div>
-              <Pill tone="gold">Attempt {attempt}</Pill>
+              <Pill tone="gold">
+                Attempt {attemptNo}
+                {maxAttempts !== null ? ` of ${maxAttempts}` : ""}
+              </Pill>
             </div>
 
             {questions.map((q, qi) => (
@@ -193,10 +220,10 @@ export function QuizDialog({
 
             <Button
               onClick={handleSubmit}
-              disabled={!answeredAll || submitQuiz.isPending || issueCertificate.isPending}
+              disabled={!answeredAll || busy}
               className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
             >
-              {submitQuiz.isPending || issueCertificate.isPending ? "Submitting…" : "Submit quiz"}
+              {busy ? "Submitting…" : "Submit quiz"}
             </Button>
           </div>
         )}

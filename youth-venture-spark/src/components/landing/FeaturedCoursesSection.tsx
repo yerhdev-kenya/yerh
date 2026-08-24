@@ -6,7 +6,10 @@ import { BookOpen, ArrowRight } from "lucide-react";
 
 export function FeaturedCoursesSection() {
   const { data: courses = [], isLoading } = useCourses();
-  const featured = courses.slice(0, 4);
+  // Filter before slicing: RLS lets a course's author and admins read their own
+  // drafts, so without this an admin sees unpublished courses on the public
+  // landing page (and they can crowd out published ones from the top four).
+  const featured = courses.filter((c) => c.is_published).slice(0, 4);
 
   if (!isLoading && featured.length === 0) return null;
 
