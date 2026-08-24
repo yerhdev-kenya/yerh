@@ -1,12 +1,106 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import QRCode from "qrcode";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, EmptyHint } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEvent, useEventRoster, useMarkAttendance } from "@/hooks/useEvents";
-import { ArrowLeft, CheckCircle2, Circle, Download } from "lucide-react";
+import {
+  useEvent,
+  useEventRoster,
+  useMarkAttendance,
+  useEventCheckinCode,
+} from "@/hooks/useEvents";
+import { buildCheckinParam } from "@/lib/types/events";
+import { ArrowLeft, CheckCircle2, Circle, Download, QrCode } from "lucide-react";
 import { toast } from "sonner";
+
+/**
+ * The live check-in panel: a rotating QR plus the same code in large type.
+ *
+ * Participants scan with their phone's native camera (the QR is a normal URL
+ * into the app) or type the six digits if scanning is awkward. The code is
+ * derived server-side from a per-event secret and the current 60-second
+ * window, so nothing here is guessable and nothing needs storing.
+ */
+function LiveCheckinPanel({ eventId }: { eventId: string }) {
+  const [open, setOpen] = useState(false);
+  const { data: checkin, isLoading, error } = useEventCheckinCode(eventId, open);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+
+  const checkinUrl = checkin
+    ? `${window.location.origin}/events/mine?checkin=${buildCheckinParam(eventId, checkin.code)}`
+    : null;
+
+  useEffect(() => {
+    if (!checkinUrl) {
+      setQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    QRCode.toDataURL(checkinUrl, { margin: 1, width: 480 }).then((url) => {
+      if (active) setQrDataUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [checkinUrl]);
+
+  return (
+    <div className="card-soft mb-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="font-display font-semibold text-navy">Live check-in</div>
+          <p className="text-xs text-muted-foreground">
+            Show this to the room. Participants scan it, or type the code.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant={open ? "outline" : "default"}
+          className={open ? "" : "bg-navy text-navy-foreground hover:bg-navy/90"}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <QrCode className="size-4" /> {open ? "Hide" : "Start check-in"}
+        </Button>
+      </div>
+
+      {open && (
+        <div className="mt-4 flex flex-col items-center gap-4 rounded-xl border border-border bg-muted/20 p-6 sm:flex-row sm:justify-center">
+          {error ? (
+            <p className="text-sm text-rose-600">
+              {(error as Error).message ||
+                "You do not have permission to run check-in for this event."}
+            </p>
+          ) : isLoading || !checkin ? (
+            <Skeleton className="size-56 rounded-xl" />
+          ) : (
+            <>
+              {qrDataUrl && (
+                <img
+                  src={qrDataUrl}
+                  alt="Check-in QR code"
+                  className="size-56 rounded-xl bg-white p-2 shadow-sm"
+                />
+              )}
+              <div className="text-center sm:text-left">
+                <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Or read this out
+                </div>
+                <div className="mt-1 font-mono text-5xl font-bold tracking-[0.2em] text-navy">
+                  {checkin.code}
+                </div>
+                <div className="mt-2 text-xs text-muted-foreground">
+                  Changes every minute · refreshes automatically
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function EventAttendance() {
   const { id } = useParams();
@@ -107,6 +201,8 @@ export default function EventAttendance() {
         </div>
       ) : (
         <>
+          {id && <LiveCheckinPanel eventId={id} />}
+
           <div className="card-soft mb-4 flex flex-wrap items-center justify-between gap-4 p-5">
             <div className="flex items-center gap-4">
               <div>

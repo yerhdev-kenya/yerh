@@ -19,7 +19,9 @@ import {
   useEnrollInCourse,
   useLessonCompletions,
   useCompleteLesson,
+  useCourseQuizSummary,
 } from "@/hooks/useCourses";
+import { formatDuration } from "@/lib/types/learning";
 import { useMyCertificates } from "@/hooks/useCertificates";
 import { useSubmitMeRecord } from "@/hooks/useMe";
 import {
@@ -38,10 +40,17 @@ import {
   ClipboardCheck,
   GraduationCap,
   BookOpen,
+  Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 
 const TYPE_ICON = { video: PlayCircle, reading: BookOpen, file: FileText } as const;
+
+const LEVEL_LABEL: Record<string, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+};
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -60,7 +69,9 @@ export default function CourseDetail() {
   const [quizOpen, setQuizOpen] = useState(false);
 
   const modules = course?.course_modules ?? [];
-  const quiz = course?.quizzes?.[0];
+  // Not `course.quizzes[0]` — RLS keeps the raw quiz row (and its answer key)
+  // away from learners. This is the answer-free summary view.
+  const { data: quiz } = useCourseQuizSummary(id);
   const flatLessons = useMemo(() => modules.flatMap((m) => m.course_lessons), [modules]);
   const completedIds = useMemo(() => new Set(completions.map((c) => c.lesson_id)), [completions]);
   const isEnrolled = !!enrollment;
@@ -75,10 +86,6 @@ export default function CourseDetail() {
       setQuizOpen(true);
     }
   }, [location.state, allLessonsDone]);
-
-  useEffect(() => {
-    if (allLessonsDone && !isCompleted) setPostSurveyOpen((prev) => prev);
-  }, [allLessonsDone, isCompleted]);
 
   const isLocked = (lessonId: string) => {
     const idx = flatLessons.findIndex((l) => l.id === lessonId);
@@ -250,6 +257,17 @@ export default function CourseDetail() {
         <div className="lg:col-span-2 space-y-6">
           <div className="card-soft overflow-hidden">
             <div className="relative aspect-video bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
+              {course.cover_image_url && (
+                <>
+                  <img
+                    src={course.cover_image_url}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 size-full object-cover opacity-70"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/40 to-transparent" />
+                </>
+              )}
               <div className="absolute inset-0 grid place-items-center">
                 <button
                   onClick={() =>
@@ -266,11 +284,61 @@ export default function CourseDetail() {
             </div>
             <div className="p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <Pill tone="gold">Pass mark {course.pass_mark_percentage}%</Pill>
+                {course.category && <Pill tone="navy">{course.category}</Pill>}
+                {course.level && <Pill>{LEVEL_LABEL[course.level] ?? course.level}</Pill>}
+                {formatDuration(course.estimated_minutes) && (
+                  <Pill>
+                    <Clock className="mr-1 inline size-3.5" />
+                    {formatDuration(course.estimated_minutes)}
+                  </Pill>
+                )}
+                <Pill tone="gold">Pass mark {quiz?.pass_mark ?? course.pass_mark_percentage}%</Pill>
                 <Pill>Certificate on completion</Pill>
               </div>
+
+              {course.summary && (
+                <p className="mt-4 font-display text-lg font-medium text-navy">{course.summary}</p>
+              )}
+
               <h2 className="mt-4 font-display text-2xl font-bold text-navy">About this course</h2>
               <p className="mt-2 text-sm text-muted-foreground">{course.description}</p>
+
+              {course.learning_outcomes?.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="font-display text-sm font-semibold text-navy">
+                    What you'll be able to do
+                  </h3>
+                  <ul className="mt-2 space-y-1.5">
+                    {course.learning_outcomes.map((outcome) => (
+                      <li key={outcome} className="flex gap-2 text-sm text-muted-foreground">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-gold" />
+                        {outcome}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {course.prerequisites && (
+                <div className="mt-6">
+                  <h3 className="font-display text-sm font-semibold text-navy">Before you start</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{course.prerequisites}</p>
+                </div>
+              )}
+
+              {course.instructor_name && (
+                <div className="mt-6 flex items-center gap-3 border-t border-border pt-4">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-full bg-navy font-display font-bold text-navy-foreground">
+                    {course.instructor_name.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-navy">{course.instructor_name}</div>
+                    {course.instructor_title && (
+                      <div className="text-xs text-muted-foreground">{course.instructor_title}</div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
