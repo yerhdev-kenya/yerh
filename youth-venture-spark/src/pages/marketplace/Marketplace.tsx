@@ -29,12 +29,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/app/auth-context";
-import { useVentures, useCreateVenture, useCreateListing } from "@/hooks/useMarketplace";
-import { Search, MapPin, Building2, TrendingUp, ArrowRight, Plus } from "lucide-react";
+import { useMarketplaceListings, useCreateVenture, useCreateListing } from "@/hooks/useMarketplace";
+import { Search, MapPin, Building2, TrendingUp, ArrowRight, Plus, Tag } from "lucide-react";
 import { toast } from "sonner";
 
 /* ------------------------------------------------------------------ */
-/*  Venture Directory (LinkedIn Company Page Model)                   */
+/*  Marketplace Listings Directory                                    */
 /* ------------------------------------------------------------------ */
 
 const SECTOR_OPTIONS = [
@@ -62,7 +62,7 @@ function errorMessage(err: unknown) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Submit-a-venture dialog (signed-in entrepreneurs only)            */
+/*  Submit-a-listing dialog (signed-in entrepreneurs only)            */
 /* ------------------------------------------------------------------ */
 
 const EMPTY_SUBMIT_FORM = {
@@ -80,7 +80,7 @@ const EMPTY_SUBMIT_FORM = {
   listing_image_url: null as string | null,
 };
 
-function SubmitVentureDialog() {
+function SubmitListingDialog() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_SUBMIT_FORM);
   const createVenture = useCreateVenture();
@@ -117,223 +117,199 @@ function SubmitVentureDialog() {
         price_indicator: form.price_indicator.trim() || null,
         image_urls: form.listing_image_url ? [form.listing_image_url] : null,
       });
-      toast.success("Submitted for review", {
-        description:
-          "Your venture and listing are pending admin approval before they appear on the marketplace.",
-      });
-      setForm(EMPTY_SUBMIT_FORM);
+      toast.success("Listing submitted for approval!");
       setOpen(false);
+      setForm(EMPTY_SUBMIT_FORM);
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error("Could not submit", { description: errorMessage(err) });
     }
   };
 
   return (
-    <>
-      <DynamicActionButton onClick={() => setOpen(true)}>
-        <Plus className="mr-2 size-4" />
-        List your venture
-      </DynamicActionButton>
-
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Submit your venture</DialogTitle>
-            <DialogDescription>
-              Tell us about your venture and its first listing. An admin reviews every submission
-              before it goes live on the marketplace.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-navy">About your venture</h4>
-              <div className="space-y-1.5">
-                <Label htmlFor="business_name">Venture name</Label>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <DynamicActionButton className="gap-2">
+          <Plus className="size-4" /> Post Product/Service
+        </DynamicActionButton>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">List on the Marketplace</DialogTitle>
+          <DialogDescription>
+            Showcase your product or service to investors and partners.
+            (This will also create a Venture profile if you don't have one).
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="mt-4 space-y-8">
+          {/* 1. Venture Details */}
+          <div className="space-y-4">
+            <h4 className="font-display text-sm font-semibold uppercase tracking-wider text-navy">
+              1. Venture Details
+            </h4>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Business Name *</Label>
                 <Input
-                  id="business_name"
+                  required
                   value={form.business_name}
                   onChange={(e) => update({ business_name: e.target.value })}
-                  required
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label>Sector</Label>
-                  <Select value={form.sector} onValueChange={(v) => update({ sector: v })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SECTOR_OPTIONS.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {s}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Stage</Label>
-                  <Select value={form.stage} onValueChange={(v) => update({ stage: v })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STAGE_OPTIONS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="space-y-1">
+                <Label>Sector</Label>
+                <Select value={form.sector} onValueChange={(val) => update({ sector: val })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SECTOR_OPTIONS.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="location">Location</Label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Development Stage</Label>
+                <Select value={form.stage} onValueChange={(val) => update({ stage: val })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STAGE_OPTIONS.map((s) => (
+                      <SelectItem key={s.value} value={s.value}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Location / HQ</Label>
                 <Input
-                  id="location"
                   value={form.location}
                   onChange={(e) => update({ location: e.target.value })}
                   placeholder="e.g. Nairobi, Kenya"
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="website_url">Website (optional)</Label>
-                <Input
-                  id="website_url"
-                  value={form.website_url}
-                  onChange={(e) => update({ website_url: e.target.value })}
-                  placeholder="https://"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="description">About</Label>
-                <Textarea
-                  id="description"
-                  value={form.description}
-                  onChange={(e) => update({ description: e.target.value })}
-                  rows={3}
-                />
-              </div>
-              <ImageUploadField
-                label="Venture logo (optional)"
-                value={form.logo_url}
-                onChange={(url) => update({ logo_url: url })}
-                hint="Square images work best. If you skip this, the YERH logo is shown instead."
+            </div>
+          </div>
+
+          {/* 2. Listing Details */}
+          <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
+            <h4 className="font-display text-sm font-semibold uppercase tracking-wider text-navy">
+              2. Product/Service Details
+            </h4>
+            <div className="space-y-1">
+              <Label>Listing Title *</Label>
+              <Input
+                required
+                value={form.listing_title}
+                onChange={(e) => update({ listing_title: e.target.value })}
+                placeholder="e.g. Smart Irrigation Kit v2"
               />
             </div>
-
-            <div className="space-y-3 border-t border-border pt-4">
-              <h4 className="text-sm font-semibold text-navy">Your first listing</h4>
-              <div className="space-y-1.5">
-                <Label htmlFor="listing_title">Product / service title</Label>
+            <div className="space-y-1">
+              <Label>Category</Label>
+              <Select
+                value={form.listing_category}
+                onValueChange={(val) => update({ listing_category: val })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SECTOR_OPTIONS.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>Description</Label>
+              <Textarea
+                value={form.listing_description}
+                onChange={(e) => update({ listing_description: e.target.value })}
+                rows={3}
+                placeholder="What are you offering?..."
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Price / Indication (Optional)</Label>
                 <Input
-                  id="listing_title"
-                  value={form.listing_title}
-                  onChange={(e) => update({ listing_title: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label>Category</Label>
-                  <Select
-                    value={form.listing_category}
-                    onValueChange={(v) => update({ listing_category: v })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SECTOR_OPTIONS.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {s}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="price_indicator">Price indicator</Label>
-                  <Input
-                    id="price_indicator"
-                    value={form.price_indicator}
-                    onChange={(e) => update({ price_indicator: e.target.value })}
-                    placeholder="e.g. KES 5,000"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="listing_description">Description</Label>
-                <Textarea
-                  id="listing_description"
-                  value={form.listing_description}
-                  onChange={(e) => update({ listing_description: e.target.value })}
-                  rows={3}
+                  value={form.price_indicator}
+                  onChange={(e) => update({ price_indicator: e.target.value })}
+                  placeholder="e.g. $50/mo or Negotiable"
                 />
               </div>
               <ImageUploadField
-                label="Product photo (optional)"
+                label="Product Image (Optional)"
+                scope="marketplace"
                 value={form.listing_image_url}
                 onChange={(url) => update({ listing_image_url: url })}
-                hint="A clear photo helps buyers. Skipping it shows the YERH logo instead."
+                hint="Landscape format works best"
               />
             </div>
+          </div>
 
-            <DialogFooter>
-              <DynamicActionButton type="submit" loading={isPending} disabled={isPending}>
-                Submit for review
-              </DynamicActionButton>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <DynamicActionButton type="submit" disabled={isPending}>
+              {isPending ? "Submitting..." : "Submit for Approval"}
+            </DynamicActionButton>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  Marketplace page                                                  */
-/* ------------------------------------------------------------------ */
 
 export default function Marketplace() {
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedSectors, setSelectedSectors] = useState<string[]>([]);
-  const [selectedStageLabels, setSelectedStageLabels] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 350);
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const sectorFilter = selectedSectors[0];
-  const stageFilter = STAGE_OPTIONS.find((s) => s.label === selectedStageLabels[0])?.value;
+  const categoryFilter = selectedCategories[0];
 
-  const { data: ventures, isLoading } = useVentures({
-    sector: sectorFilter,
-    stage: stageFilter,
+  const { data: listings, isLoading } = useMarketplaceListings({
+    category: categoryFilter,
     search: debouncedSearch || undefined,
   });
 
   const clearFilters = () => {
     setSearchQuery("");
-    setSelectedSectors([]);
-    setSelectedStageLabels([]);
+    setSelectedCategories([]);
   };
 
-  const hasFilters = !!searchQuery || selectedSectors.length > 0 || selectedStageLabels.length > 0;
+  const hasFilters = !!searchQuery || selectedCategories.length > 0;
 
   return (
     <AppShell
-      title="Ecosystem Marketplace"
-      subtitle="Discover and connect with youth-led ventures shaping Africa's future."
-      actions={user ? <SubmitVentureDialog /> : undefined}
+      title="Product Marketplace"
+      subtitle="Discover products and services offered by youth-led ventures shaping Africa's future."
+      actions={user ? <SubmitListingDialog /> : undefined}
     >
       <div className="flex flex-col lg:flex-row gap-8">
-        {/* LEFT PANE: Filters (LinkedIn Style) */}
+        {/* LEFT PANE: Filters */}
         <div className="lg:w-1/4 shrink-0 space-y-6">
           <div className="card-soft p-5">
             <h3 className="font-display font-semibold text-navy mb-4">Search</h3>
@@ -342,153 +318,108 @@ export default function Marketplace() {
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search ventures..."
+                placeholder="Search products..."
                 className="pl-9"
               />
             </div>
           </div>
 
           <div className="card-soft p-5">
-            <h3 className="font-display font-semibold text-navy mb-4">Sector</h3>
+            <h3 className="font-display font-semibold text-navy mb-4">Category</h3>
             <FilterPillGroup
               options={SECTOR_OPTIONS}
-              selected={selectedSectors}
-              onChange={(vals) => setSelectedSectors(vals.length ? [vals[vals.length - 1]] : [])}
+              selected={selectedCategories}
+              onChange={(vals) => setSelectedCategories(vals.length ? [vals[vals.length - 1]] : [])}
             />
           </div>
 
-          <div className="card-soft p-5">
-            <h3 className="font-display font-semibold text-navy mb-4">Venture Stage</h3>
-            <FilterPillGroup
-              options={STAGE_OPTIONS.map((s) => s.label)}
-              selected={selectedStageLabels}
-              onChange={(vals) =>
-                setSelectedStageLabels(vals.length ? [vals[vals.length - 1]] : [])
-              }
-            />
-          </div>
-
-          {!user && (
-            <EmptyHint>
-              <Link to="/login" className="font-medium text-navy hover:text-gold">
-                Sign in
-              </Link>{" "}
-              to list your own venture on the marketplace.
-            </EmptyHint>
+          {hasFilters && (
+            <Button variant="outline" className="w-full text-xs" onClick={clearFilters}>
+              Clear all filters
+            </Button>
           )}
         </div>
 
-        {/* RIGHT PANE: Venture Directory */}
+        {/* RIGHT PANE: Directory */}
         <div className="lg:w-3/4 flex-1">
           <div className="mb-4 text-sm text-muted-foreground">
             {isLoading
-              ? "Loading ventures…"
-              : `Showing ${ventures?.length ?? 0} ${(ventures?.length ?? 0) === 1 ? "venture" : "ventures"}`}
+              ? "Loading products..."
+              : `Showing ${listings?.length ?? 0} ${(listings?.length ?? 0) === 1 ? "product" : "products"}`}
           </div>
 
-          <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {isLoading &&
-              Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="card-soft p-6 flex gap-6">
-                  <Skeleton className="size-20 rounded-lg shrink-0" />
-                  <div className="flex-1 space-y-3">
-                    <Skeleton className="h-5 w-1/3" />
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="card-soft p-6 flex flex-col gap-4">
+                  <Skeleton className="h-40 w-full rounded-lg" />
+                  <Skeleton className="h-5 w-2/3" />
+                  <Skeleton className="h-4 w-full" />
                 </div>
               ))}
 
+            {!isLoading && listings?.length === 0 && (
+              <div className="col-span-full">
+                <EmptyHint>
+                  No products found. Try adjusting your filters.
+                </EmptyHint>
+              </div>
+            )}
+
             {!isLoading &&
-              ventures?.map((venture) => (
-                <PremiumCard key={venture.id} className="p-0">
-                  <div className="flex flex-col sm:flex-row p-6 gap-6">
-                    {/* Logo Avatar */}
-                    {venture.logo_url ? (
+              listings?.map((listing) => (
+                <PremiumCard key={listing.id} className="flex flex-col p-6 h-full group hover:shadow-xl transition-shadow duration-300">
+                  {listing.image_urls && listing.image_urls.length > 0 && (
+                    <div className="aspect-[4/3] rounded-lg bg-muted mb-4 overflow-hidden border border-border">
                       <img
-                        src={venture.logo_url}
-                        alt={venture.business_name}
-                        className="size-20 shrink-0 rounded-lg object-cover shadow-md"
+                        src={listing.image_urls[0]}
+                        alt={listing.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                    ) : (
-                      <div className="grid size-20 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-navy to-navy/70 text-3xl font-bold text-white shadow-md">
-                        {venture.business_name.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-
-                    {/* Main Info */}
-                    <div className="flex-1">
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <h2 className="font-display text-xl font-bold text-navy hover:text-gold transition-colors">
-                            <Link to={`/dashboard/marketplace/venture/${venture.id}`}>
-                              {venture.business_name}
-                            </Link>
-                          </h2>
-                          {venture.description && (
-                            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                              {venture.description}
-                            </p>
-                          )}
-                        </div>
-                        <Link
-                          to={`/dashboard/marketplace/venture/${venture.id}`}
-                          className="hidden sm:block shrink-0"
-                        >
-                          <DynamicActionButton variant="outline" size="sm">
-                            View Profile
-                            <ArrowRight className="ml-1.5 size-3.5" />
-                          </DynamicActionButton>
-                        </Link>
-                      </div>
-
-                      {/* Meta Tags */}
-                      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 text-xs font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1.5">
-                          <Building2 className="size-4 text-navy/50" />
-                          {venture.sector}
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <TrendingUp className="size-4 text-navy/50" />
-                          {stageLabel(venture.stage)}
-                        </div>
-                        {venture.location && (
-                          <div className="flex items-center gap-1.5">
-                            <MapPin className="size-4 text-navy/50" />
-                            {venture.location}
-                          </div>
-                        )}
-                      </div>
                     </div>
+                  )}
+                  
+                  <div className="flex items-start justify-between gap-4 mb-2">
+                    <h2 className="font-display text-xl font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
+                      <Link to={`/dashboard/marketplace/${listing.id}`}>
+                        {listing.title}
+                      </Link>
+                    </h2>
+                    {listing.price_indicator && (
+                      <div className="text-sm font-semibold text-gold shrink-0">{listing.price_indicator}</div>
+                    )}
+                  </div>
+                  
+                  <div className="text-sm text-navy/70 font-medium mb-3 flex items-center gap-1.5">
+                     <span className="opacity-60">By</span> 
+                     <Link to={`/dashboard/marketplace/venture/${listing.ventures.id}`} className="text-navy hover:underline">
+                        {listing.ventures?.business_name}
+                     </Link>
                   </div>
 
-                  {/* Bottom Metrics Bar */}
-                  <div className="bg-surface border-t border-border px-6 py-3 flex flex-wrap items-center gap-3 text-sm">
-                    {venture.is_women_led && <Pill tone="gold">Women-led</Pill>}
-                    {venture.impact_area && <Pill>{venture.impact_area}</Pill>}
-                    <div className="ml-auto text-xs text-muted-foreground flex items-center">
-                      Founded {new Date(venture.created_at).getFullYear()}
+                  <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">
+                    {listing.description}
+                  </p>
+                  
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
+                    <div className="flex items-center gap-2">
+                      <Pill tone="gold" className="capitalize text-xs">
+                         {listing.category.replace(/_/g, " ")}
+                      </Pill>
                     </div>
+                    
+                    <Button
+                      asChild
+                      variant="ghost"
+                      className="text-navy font-semibold hover:text-gold hover:bg-gold/10 px-3"
+                    >
+                      <Link to={`/dashboard/marketplace/${listing.id}`}>
+                        Details <ArrowRight className="ml-1 size-4" />
+                      </Link>
+                    </Button>
                   </div>
                 </PremiumCard>
               ))}
-
-            {!isLoading && (ventures?.length ?? 0) === 0 && (
-              <div className="card-soft p-12 text-center">
-                <Building2 className="mx-auto size-12 text-muted-foreground/30 mb-4" />
-                <h3 className="font-display text-lg font-semibold text-navy">No ventures found</h3>
-                <p className="text-muted-foreground mt-2">
-                  {hasFilters
-                    ? "Try adjusting your filters or search query."
-                    : "Approved ventures will appear here once admins review submissions."}
-                </p>
-                {hasFilters && (
-                  <DynamicActionButton variant="outline" className="mt-6" onClick={clearFilters}>
-                    Clear Filters
-                  </DynamicActionButton>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </div>
