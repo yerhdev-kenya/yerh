@@ -134,7 +134,7 @@ export function ApplicationOverlay({
                   <div className="text-sm text-amber-900/90 leading-relaxed">
                     You need a venture on YERH before you can apply.{" "}
                     <Link
-                      to="/marketplace"
+                      to="/dashboard/marketplace"
                       className="font-semibold underline hover:text-amber-950"
                     >
                       Create your venture first

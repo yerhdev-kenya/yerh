@@ -20,15 +20,19 @@ export function AppShell({
   const loc = useLocation();
   const [open, setOpen] = useState(false);
 
-  // Auto-collapse logic
-  const [timerCollapsed, setTimerCollapsed] = useState(false);
-  const [manualCollapsed, setManualCollapsed] = useState(false);
+  // Default to mini sidebar
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setTimerCollapsed(true), 30000);
+    let timer: NodeJS.Timeout;
+    if (!isCollapsed && !isHovered) {
+      timer = setTimeout(() => {
+        setIsCollapsed(true);
+      }, 5000);
+    }
     return () => clearTimeout(timer);
-  }, []);
+  }, [isCollapsed, isHovered]);
 
   if (!user) {
     if (typeof window !== "undefined" && !loc.pathname.startsWith("/login")) {
@@ -37,16 +41,9 @@ export function AppShell({
     return null;
   }
 
-  const isCollapsed = (timerCollapsed || manualCollapsed) && !isHovered && !open;
-
   const toggleCollapse = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (timerCollapsed || manualCollapsed) {
-      setTimerCollapsed(false);
-      setManualCollapsed(false);
-    } else {
-      setManualCollapsed(true);
-    }
+    setIsCollapsed(!isCollapsed);
   };
 
   return (
@@ -54,9 +51,6 @@ export function AppShell({
       <AppSidebar
         open={open}
         isCollapsed={isCollapsed}
-        isHovered={isHovered}
-        timerCollapsed={timerCollapsed}
-        manualCollapsed={manualCollapsed}
         onClose={() => setOpen(false)}
         onToggleCollapse={toggleCollapse}
         onMouseEnter={() => setIsHovered(true)}
@@ -68,7 +62,7 @@ export function AppShell({
       )}
 
       <div
-        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-24" : "lg:pl-72"}`}
+        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-28" : "lg:pl-72"}`}
       >
         <DashboardAnnouncementBanner />
         <AppTopbar

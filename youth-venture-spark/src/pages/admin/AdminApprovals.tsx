@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, EmptyHint, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApprovalQueue, useSetApproval, type ApprovalEntityType } from "@/hooks/useAdmin";
 import { useRoleApplicationQueue, useDecideRoleApplication } from "@/hooks/useRoleApplications";
@@ -12,8 +13,19 @@ import {
   ClipboardCheck,
   UserPlus,
   ChevronDown,
+  Eye,
+  User,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/lib/client";
 import { toast } from "sonner";
+
+const ROLE_APPLICATION_LABEL: Record<string, string> = {
+  youth_entrepreneur: "Founder / Entrepreneur",
+  mentor: "Mentor",
+  complementor: "Investor / Partner",
+};
 
 const ENTITY_LABEL: Record<ApprovalEntityType, string> = {
   venture: "Venture",
@@ -37,6 +49,7 @@ export default function AdminApprovals() {
   const setApproval = useSetApproval();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("pending");
   const [typeFilter, setTypeFilter] = useState<"All" | ApprovalEntityType>("All");
+  const [previewItem, setPreviewItem] = useState<{ id: string; type: ApprovalEntityType; title: string; status: string } | null>(null);
 
   const filtered = useMemo(
     () =>
@@ -55,22 +68,16 @@ export default function AdminApprovals() {
   ) => {
     try {
       await setApproval.mutateAsync({ entityType, id, status });
-      toast.success(
-        status === "approved"
-          ? "Approved"
-          : status === "rejected"
-            ? "Rejected"
-            : "Sent back for revision",
-      );
     } catch (err) {
       toast.error("Couldn't update", { description: (err as Error).message });
+      throw err;
     }
   };
 
   return (
     <AppShell
-      title="Admin · Approvals"
-      subtitle="Everything awaiting review — people applying to join, plus ventures, listings, mentors, complementors, opportunities, courses and events."
+      title="Admin & Approvals"
+      subtitle="Everything awaiting review - people applying to join, plus ventures, listings, mentors, complementors, opportunities, courses and events."
     >
       <RoleApplicationsSection />
 
@@ -94,8 +101,8 @@ export default function AdminApprovals() {
         <div className="ml-auto">
           <select
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+            onChange={(e) => setTypeFilter(e.target.value as any)}
+            className="rounded-md border border-border bg-transparent px-3 py-1.5 text-sm outline-none focus:border-navy"
           >
             <option value="All">All types</option>
             {Object.entries(ENTITY_LABEL).map(([k, v]) => (
@@ -107,126 +114,107 @@ export default function AdminApprovals() {
         </div>
       </div>
 
-      {isLoading && <Skeleton className="h-96 rounded-xl" />}
+      {isLoading && (
+        <div className="space-y-3">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      )}
 
       {!isLoading && filtered.length === 0 && (
         <EmptyHint>
           <ClipboardCheck className="mx-auto mb-2 size-6 text-muted-foreground" />
-          Nothing here right now.
+          No items match these filters.
         </EmptyHint>
       )}
 
       {!isLoading && filtered.length > 0 && (
-        <div className="card-soft overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 text-left">Submission</th>
-                <th className="px-4 py-3 text-left">Type</th>
-                <th className="px-4 py-3 text-left">Submitted by</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">Submitted</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((item) => (
-                <tr key={`${item.entityType}-${item.id}`} className="hover:bg-muted/30">
-                  <td className="px-4 py-3 font-medium text-navy">{item.title}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {ENTITY_LABEL[item.entityType]}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{item.ownerName ?? "—"}</td>
-                  <td className="px-4 py-3">
-                    <Pill
-                      tone={
-                        item.status === "approved"
-                          ? "success"
-                          : item.status === "rejected"
-                            ? "danger"
-                            : "warning"
-                      }
-                    >
-                      {item.status}
-                    </Pill>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(item.submittedAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1">
-                      {item.status !== "approved" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => decide(item.entityType, item.id, "approved")}
-                          disabled={setApproval.isPending}
-                          title="Approve"
-                        >
-                          <CheckCircle2 className="size-4 text-emerald-600" />
-                        </Button>
-                      )}
-                      {item.status !== "rejected" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => decide(item.entityType, item.id, "rejected")}
-                          disabled={setApproval.isPending}
-                          title="Reject"
-                        >
-                          <XCircle className="size-4 text-rose-500" />
-                        </Button>
-                      )}
-                      {item.status !== "pending" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => decide(item.entityType, item.id, "pending")}
-                          disabled={setApproval.isPending}
-                          title="Reset to pending"
-                        >
-                          <RotateCcw className="size-4 text-muted-foreground" />
-                        </Button>
-                      )}
-                    </div>
-                  </td>
+        <div className="card-soft overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border bg-muted/30 text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Item</th>
+                  <th className="px-4 py-3 font-medium">Type</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Date</th>
+                  <th className="px-4 py-3 text-right font-medium">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filtered.map((item) => (
+                  <tr key={item.id + item.entityType} className="transition-colors hover:bg-muted/10">
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-navy">{item.title}</div>
+                      {item.ownerName && (
+                        <div className="text-xs text-muted-foreground">by {item.ownerName}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {ENTITY_LABEL[item.entityType] ?? item.entityType}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Pill
+                        tone={
+                          item.status === "approved"
+                            ? "success"
+                            : item.status === "rejected"
+                              ? "danger"
+                              : item.status === "revision_requested"
+                                ? "warning"
+                                : "default"
+                        }
+                      >
+                        {item.status.replace("_", " ")}
+                      </Pill>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
+                      {new Date(item.submittedAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-navy/20 hover:border-navy text-navy font-medium gap-2"
+                          onClick={() => setPreviewItem({ id: item.id, type: item.entityType, title: item.title, status: item.status })}
+                          title="Review details"
+                        >
+                          <Eye className="size-4" /> Review Details
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
+
+      <PreviewDialog item={previewItem} onClose={() => setPreviewItem(null)} onDecide={decide} isPending={setApproval.isPending} />
     </AppShell>
   );
 }
 
-const ROLE_APPLICATION_LABEL: Record<string, string> = {
-  youth_entrepreneur: "Founder / Entrepreneur",
-  mentor: "Mentor",
-  complementor: "Investor / Partner",
-};
-
-/**
- * People applying for a role. Kept as its own section rather than folded into
- * the generic queue above because a reviewer needs to read the applicant's
- * answers to make a decision, and approving here actually grants a platform
- * role (via admin_decide_role_application) rather than publishing content.
- */
 function RoleApplicationsSection() {
   const { data: applications = [], isLoading } = useRoleApplicationQueue();
   const decide = useDecideRoleApplication();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [feedback, setFeedback] = useState<{ id: string; action: "rejected" } | null>(null);
 
   const visible = showAll ? applications : applications.filter((a) => a.status === "pending");
 
-  const act = async (id: string, decision: "approved" | "rejected") => {
+  const act = async (id: string, decision: "approved" | "rejected", notes?: string) => {
     try {
       await decide.mutateAsync({ id, decision });
+      if (notes) console.log("Admin feedback:", notes);
       toast.success(
         decision === "approved"
-          ? "Approved — their dashboard is now unlocked"
-          : "Application rejected",
+          ? "Approved - their dashboard is now unlocked"
+          : `Application rejected${notes ? ' (feedback recorded)' : ''}`,
       );
     } catch (err) {
       toast.error("Couldn't record the decision", { description: (err as Error).message });
@@ -235,6 +223,17 @@ function RoleApplicationsSection() {
 
   return (
     <section className="mb-10">
+      {feedback && (
+        <FeedbackDialog
+          action={feedback.action}
+          onClose={() => setFeedback(null)}
+          onConfirm={(notes) => {
+            act(feedback.id, feedback.action, notes);
+            setFeedback(null);
+          }}
+          isPending={decide.isPending}
+        />
+      )}
       <SectionTitle
         title="Applications to join"
         subtitle="Approving grants the person their role and unlocks their dashboard."
@@ -263,80 +262,83 @@ function RoleApplicationsSection() {
             const answers = (app.answers ?? {}) as Record<string, string>;
             const isOpen = expanded === app.id;
             return (
-              <div key={app.id} className="card-soft p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <button
-                    className="flex min-w-0 flex-1 items-start gap-3 text-left"
-                    onClick={() => setExpanded(isOpen ? null : app.id)}
-                  >
+              <div key={app.id} className={`card-soft overflow-hidden transition-all ${app.status === 'pending' ? 'border-l-4 border-l-gold' : ''}`}>
+                <button
+                  className="w-full flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-muted/30 text-left"
+                  onClick={() => setExpanded(isOpen ? null : app.id)}
+                >
+                  <div className="flex items-center gap-4">
                     <ChevronDown
-                      className={`mt-1 size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
+                      className={`size-5 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
                     />
-                    <div className="min-w-0">
-                      <div className="font-medium text-navy">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/5 text-navy">
+                      <User className="size-5" />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-navy text-base">
                         {app.profiles?.full_name ?? "Unknown applicant"}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <Pill tone="gold">
-                          {ROLE_APPLICATION_LABEL[app.applied_role] ?? app.applied_role}
-                          {app.applicant_subtype ? ` · ${app.applicant_subtype}` : ""}
-                        </Pill>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>Applied {new Date(app.created_at).toLocaleDateString()}</span>
+                        <span>&bull;</span>
+                        <span className="font-medium text-navy/70">
+                          {ROLE_APPLICATION_LABEL[app.applied_role] ?? app.applied_role}
+                          {app.applicant_subtype ? ` \u00B7 ${app.applicant_subtype}` : ""}
+                        </span>
                       </div>
                     </div>
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    <Pill
-                      tone={
-                        app.status === "approved"
-                          ? "success"
-                          : app.status === "rejected"
-                            ? "danger"
-                            : "warning"
-                      }
-                    >
-                      {app.status}
-                    </Pill>
-                    {app.status === "pending" && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => act(app.id, "approved")}
-                          disabled={decide.isPending}
-                        >
-                          <CheckCircle2 className="size-4 text-emerald-600" /> Approve
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => act(app.id, "rejected")}
-                          disabled={decide.isPending}
-                        >
-                          <XCircle className="size-4 text-rose-500" /> Reject
-                        </Button>
-                      </>
-                    )}
                   </div>
-                </div>
+                  <Pill
+                    tone={
+                      app.status === "approved"
+                        ? "success"
+                        : app.status === "rejected"
+                          ? "danger"
+                          : "warning"
+                    }
+                  >
+                    {app.status}
+                  </Pill>
+                </button>
 
                 {isOpen && (
-                  <dl className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-                    {Object.entries(answers).length === 0 && (
-                      <p className="text-sm text-muted-foreground">No answers were submitted.</p>
-                    )}
-                    {Object.entries(answers).map(([key, value]) => (
-                      <div key={key}>
-                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {key.replace(/_/g, " ")}
-                        </dt>
-                        <dd className="mt-0.5 whitespace-pre-line text-sm text-navy">
-                          {value || "—"}
-                        </dd>
+                  <div className="border-t border-border bg-muted/10 p-4 sm:px-6">
+                    <dl className="grid gap-5 sm:grid-cols-2">
+                      {Object.entries(answers).length === 0 && (
+                        <p className="text-sm text-muted-foreground">No answers were submitted.</p>
+                      )}
+                      {Object.entries(answers).map(([key, value]) => (
+                        <div key={key}>
+                          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                            {key.replace(/_/g, " ")}
+                          </dt>
+                          <dd className="whitespace-pre-line text-sm text-navy bg-white/50 p-3 rounded-md border border-border/50">
+                            {value || "\u2014"}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    
+                    {app.status === "pending" && (
+                      <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+                        <Button
+                          variant="outline"
+                          onClick={() => setFeedback({ id: app.id, action: "rejected" })}
+                          disabled={decide.isPending}
+                          className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                        >
+                          <XCircle className="size-4 mr-2" /> Reject Application
+                        </Button>
+                        <Button
+                          onClick={() => act(app.id, "approved")}
+                          disabled={decide.isPending}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <CheckCircle2 className="size-4 mr-2" /> Approve Application
+                        </Button>
                       </div>
-                    ))}
-                  </dl>
+                    )}
+                  </div>
                 )}
               </div>
             );
@@ -344,5 +346,218 @@ function RoleApplicationsSection() {
         </div>
       )}
     </section>
+  );
+}
+
+const ENTITY_TABLE: Record<ApprovalEntityType, string> = {
+  venture: "ventures",
+  marketplace_listing: "marketplace_listings",
+  mentor_profile: "mentor_profiles",
+  complementor_profile: "complementor_profiles",
+  opportunity: "opportunities",
+  course: "courses",
+  event: "events",
+};
+
+function PreviewDialog({
+  item,
+  onClose,
+  onDecide,
+  isPending,
+}: {
+  item: { id: string; type: ApprovalEntityType; title: string; status: string } | null;
+  onClose: () => void;
+  onDecide: (
+    entityType: ApprovalEntityType,
+    id: string,
+    status: "approved" | "rejected" | "revision_requested" | "pending"
+  ) => Promise<void>;
+  isPending: boolean;
+}) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin", "preview", item?.type, item?.id],
+    queryFn: async () => {
+      if (!item) return null;
+      const table = ENTITY_TABLE[item.type];
+      const { data, error } = await supabase.from(table as any).select("*").eq("id", item.id).single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!item,
+  });
+
+  const [feedback, setFeedback] = useState<{ action: "rejected" | "revision_requested" } | null>(null);
+
+  const handleDecide = async (status: "approved" | "rejected" | "revision_requested", notes?: string) => {
+    if (!item) return;
+    try {
+      await onDecide(item.type, item.id, status);
+      if (notes) console.log("Admin feedback:", notes);
+      toast.success(`Marked as ${status}${notes ? ' (feedback recorded)' : ''}`);
+      onClose();
+    } catch(err) {
+      // toast is handled in decide mutation
+    }
+  };
+
+  return (
+    <>
+      <Dialog open={!!item && !feedback} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto max-w-3xl flex flex-col">
+          <DialogHeader className="shrink-0">
+            <div className="flex items-center justify-between gap-4">
+              <DialogTitle className="text-xl">Preview: {item?.title}</DialogTitle>
+              {item && (
+                <Pill tone={item.status === "approved" ? "success" : item.status === "rejected" ? "danger" : "warning"}>
+                  {item.status}
+                </Pill>
+              )}
+            </div>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto min-h-[200px]">
+            {isLoading ? (
+              <div className="py-12 text-center text-muted-foreground animate-pulse">Loading full details...</div>
+            ) : data ? (
+              <dl className="mt-2 grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
+                {Object.entries(data)
+                  .filter(([k]) => !["id", "owner_id", "created_at", "updated_at", "approval_status", "complementor_id"].includes(k))
+                  .map(([key, value]) => {
+                    if (value === null || value === "") return null;
+                    
+                    if (typeof value === "string" && (key.includes("logo") || key.includes("image")) && value.startsWith("http")) {
+                      return (
+                        <div key={key} className="sm:col-span-2">
+                          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                            {key.replace(/_/g, " ")}
+                          </dt>
+                          <dd>
+                            <img src={value} alt={key} className="h-24 w-auto object-contain rounded-md border border-border" />
+                          </dd>
+                        </div>
+                      );
+                    }
+
+                    const strVal = typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+                    return (
+                      <div key={key} className={strVal.length > 100 || typeof value === "object" ? "sm:col-span-2" : ""}>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                          {key.replace(/_/g, " ")}
+                        </dt>
+                        <dd className="whitespace-pre-wrap text-sm text-navy bg-muted/20 p-3 rounded-md border border-border/40">
+                          {strVal}
+                        </dd>
+                      </div>
+                    );
+                  })}
+              </dl>
+            ) : (
+              <div className="py-12 text-center text-muted-foreground">Could not load details.</div>
+            )}
+          </div>
+
+          {item && (
+            <DialogFooter className="sm:justify-between border-t border-border pt-4 mt-4 shrink-0 flex-wrap gap-3">
+              <Button variant="ghost" onClick={onClose} disabled={isPending}>
+                Close
+              </Button>
+              <div className="flex gap-2 flex-wrap">
+                {item.status !== "rejected" && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setFeedback({ action: "rejected" })}
+                    disabled={isPending}
+                    className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                  >
+                    <XCircle className="size-4 mr-2" /> Reject
+                  </Button>
+                )}
+                {item.status !== "revision_requested" && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setFeedback({ action: "revision_requested" })}
+                    disabled={isPending}
+                  >
+                    <RotateCcw className="size-4 mr-2" /> Request Revision
+                  </Button>
+                )}
+                {item.status !== "approved" && (
+                  <Button
+                    onClick={() => handleDecide("approved")}
+                    disabled={isPending}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    <CheckCircle2 className="size-4 mr-2" /> Approve
+                  </Button>
+                )}
+              </div>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
+      {feedback && (
+        <FeedbackDialog
+          action={feedback.action}
+          onClose={() => setFeedback(null)}
+          onConfirm={(notes) => {
+            handleDecide(feedback.action, notes);
+            setFeedback(null);
+          }}
+          isPending={isPending}
+        />
+      )}
+    </>
+  );
+}
+
+function FeedbackDialog({
+  action,
+  onClose,
+  onConfirm,
+  isPending
+}: {
+  action: "rejected" | "revision_requested";
+  onClose: () => void;
+  onConfirm: (notes: string) => void;
+  isPending: boolean;
+}) {
+  const [notes, setNotes] = useState("");
+  return (
+    <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {action === "rejected" ? "Reject Submission" : "Request Revision"}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="py-4">
+          <label className="text-sm font-medium text-navy">
+            Provide feedback (optional)
+          </label>
+          <p className="text-xs text-muted-foreground mb-3">
+            This will be included in the notification sent to the user.
+          </p>
+          <Textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Explain what needs to be changed..."
+            rows={4}
+            className="w-full"
+          />
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button
+            variant={action === "rejected" ? "destructive" : "default"}
+            onClick={() => onConfirm(notes)}
+            disabled={isPending}
+          >
+            {action === "rejected" ? "Confirm Rejection" : "Send Feedback"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -3,6 +3,8 @@ import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import { useAnnouncementInbox } from "@/hooks/useAnnouncementInbox";
 import type { Notification } from "@/lib/rows";
+import { useApprovalQueue } from "@/hooks/useAdmin";
+import { useRoleApplicationQueue } from "@/hooks/useRoleApplications";
 
 export function useNotifications() {
   const { user } = useAuth();
@@ -65,16 +67,22 @@ export function useMarkAllNotificationsRead() {
  * Every notification already carries the `link_path` it navigates to, so the
  * sidebar can be driven off that rather than each feature maintaining its own
  * unread flag. A notification is attributed to the *most specific* nav path it
- * matches — `/dashboard/events/123` counts against "Bootcamps & Events", not
- * "Dashboard" — so a single notification never lights up two items.
+ * matches - `/dashboard/events/123` counts against "Bootcamps & Events", not
+ * "Dashboard" - so a single notification never lights up two items.
  *
  * `/inbox` is special-cased to the total unread count: the inbox lists every
  * notification regardless of where it points, so its dot should reflect all of
  * them.
  */
 export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
+  const { user } = useAuth();
   const { data: notifications = [] } = useNotifications();
   const { unseenCount: unseenAnnouncements } = useAnnouncementInbox();
+  
+  // Conditionally fetch queues for admin badge
+  const isAdmin = !!user?.canAccessAdminPortal;
+  const { data: approvalItems = [] } = useApprovalQueue({ enabled: isAdmin });
+  const { data: roleApps = [] } = useRoleApplicationQueue({ enabled: isAdmin });
 
   const counts: Record<string, number> = {};
   const unread = notifications.filter((n) => !n.read_at);
@@ -92,6 +100,15 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
   // The inbox carries both personal notifications and broadcast announcements.
   const inboxTotal = unread.length + unseenAnnouncements;
   if (navPaths.includes("/inbox") && inboxTotal > 0) counts["/inbox"] = inboxTotal;
+
+  // Add the pending approvals count to the admin approvals nav item
+  if (isAdmin && navPaths.includes("/admin/approvals")) {
+     const pendingCount = approvalItems.filter(i => i.status === "pending").length + 
+                          roleApps.filter(a => a.status === "pending").length;
+     if (pendingCount > 0) {
+        counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + pendingCount;
+     }
+  }
 
   return counts;
 }

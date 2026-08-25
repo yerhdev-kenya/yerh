@@ -18,6 +18,7 @@ import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicOpportunities from "@/pages/PublicOpportunities";
 import Community from "@/pages/Community";
+import InquiriesInbox from "@/pages/dashboard/InquiriesInbox";
 import AdminUsers from "@/pages/admin/AdminUsers";
 import AdminMarketplace from "@/pages/admin/AdminMarketplace";
 import AdminApprovals from "@/pages/admin/AdminApprovals";
@@ -27,6 +28,7 @@ import AdminModeration from "@/pages/admin/AdminModeration";
 import AdminAuditLog from "@/pages/admin/AdminAuditLog";
 import AdminBlogCms from "@/pages/admin/AdminBlogCms";
 import AdminSiteContent from "@/pages/admin/AdminSiteContent";
+import AdminNavigation from "@/pages/admin/AdminNavigation";
 
 export const platformRoutes: RouteObject[] = [
   {
@@ -34,6 +36,14 @@ export const platformRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
         <EntrepreneurDashboard />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/inquiries",
+    element: (
+      <ProtectedRoute roles={["youth_entrepreneur"]}>
+        <InquiriesInbox />
       </ProtectedRoute>
     ),
   },
@@ -59,9 +69,9 @@ export const platformRoutes: RouteObject[] = [
   { path: "/projects/:id", element: <ProjectDetail /> },
 
   { path: "/mentorship", element: <Mentorship /> },
-  { path: "/marketplace", element: <Marketplace /> },
-  { path: "/marketplace/:id", element: <ProductDetail /> },
-  { path: "/marketplace/venture/:id", element: <VentureProfile /> },
+  { path: "/dashboard/marketplace", element: <Marketplace /> },
+  { path: "/dashboard/marketplace/:id", element: <ProductDetail /> },
+  { path: "/dashboard/marketplace/venture/:id", element: <VentureProfile /> },
 
   { path: "/network", element: <Network /> },
   { path: "/showcase", element: <Showcase /> },
@@ -138,6 +148,14 @@ export const platformRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:view_audit_logs">
         <AdminAuditLog />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/navigation",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+        <AdminNavigation />
       </ProtectedRoute>
     ),
   },

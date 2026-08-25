@@ -26,9 +26,10 @@ export interface ApprovalQueueItem {
  * the admin_set_approval() RPC for the mutation side. This is deliberately a
  * single hook instead of six near-duplicate admin pages.
  */
-export function useApprovalQueue() {
+export function useApprovalQueue(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["admin", "approval_queue"],
+    enabled: options?.enabled,
     queryFn: async (): Promise<ApprovalQueueItem[]> => {
       const [ventures, listings, mentors, complementors, opportunities] = await Promise.all([
         supabase
@@ -49,6 +50,12 @@ export function useApprovalQueue() {
             "id, title, created_at, approval_status, complementor_profiles(organization_name)",
           ),
       ]);
+
+      if (ventures.error) console.error("ventures error:", ventures.error);
+      if (listings.error) console.error("listings error:", listings.error);
+      if (mentors.error) console.error("mentors error:", mentors.error);
+      if (complementors.error) console.error("complementors error:", complementors.error);
+      if (opportunities.error) console.error("opportunities error:", opportunities.error);
 
       const items: ApprovalQueueItem[] = [
         ...(ventures.data ?? []).map((v) => ({

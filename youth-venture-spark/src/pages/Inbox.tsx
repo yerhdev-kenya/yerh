@@ -6,6 +6,12 @@ import { EmptyHint, Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   useNotifications,
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
@@ -50,7 +56,7 @@ function NotificationRow({
   notification: Notification;
   onOpen: (n: Notification) => void;
 }) {
-  const { icon: Icon, label, tone } = configFor(notification.type);
+  const { icon: Icon, tone } = configFor(notification.type);
   const unread = !notification.read_at;
   const created = new Date(notification.created_at);
 
@@ -58,92 +64,72 @@ function NotificationRow({
     <button
       type="button"
       onClick={() => onOpen(notification)}
-      className={`group flex w-full items-start gap-4 rounded-xl border p-4 text-left transition hover:shadow-elevated ${
-        unread ? "border-gold/30 bg-gold/5" : "border-border bg-white"
+      className={`group flex w-full items-center justify-between gap-3 rounded-md border-b last:border-0 p-3 text-left transition hover:bg-muted/50 ${
+        unread ? "bg-gold/5" : "bg-transparent"
       }`}
     >
-      <span
-        className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
-          unread ? "bg-gold/20 text-gold-foreground" : "bg-muted text-muted-foreground"
-        }`}
-      >
-        <Icon className="size-4" />
-      </span>
-
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <Pill tone={tone}>{label}</Pill>
-          {unread && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-gold-foreground">
-              <span className="size-1.5 rounded-full bg-gold" /> New
-            </span>
-          )}
-        </span>
-        <span className="mt-1.5 block font-display text-base font-semibold text-navy">
-          {notification.title}
-        </span>
-        {notification.body && (
-          <span className="mt-0.5 block text-sm text-muted-foreground">{notification.body}</span>
-        )}
+      <div className="flex items-center gap-3 min-w-0 flex-1">
         <span
-          className="mt-2 block text-xs text-muted-foreground/70"
-          title={format(created, "PPpp")}
+          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${
+            unread ? "bg-gold/20 text-gold-foreground" : "bg-muted text-muted-foreground"
+          }`}
         >
-          {formatDistanceToNow(created, { addSuffix: true })}
+          <Icon className="size-3.5" />
         </span>
-      </span>
-
-      {notification.link_path && (
-        <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
-      )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate font-medium text-navy text-sm">
+              {notification.title}
+            </span>
+            {unread && (
+              <span className="size-1.5 shrink-0 rounded-full bg-gold" />
+            )}
+          </div>
+          {notification.body && (
+            <span className="block truncate text-xs text-muted-foreground">{notification.body}</span>
+          )}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+        <span>{formatDistanceToNow(created, { addSuffix: true })}</span>
+        {notification.link_path && (
+          <ChevronRight className="size-3.5 opacity-0 transition group-hover:opacity-100" />
+        )}
+      </div>
     </button>
   );
 }
 
-/**
- * A broadcast announcement. Visually distinct from a personal notification —
- * it is addressed to an audience, not to you, and it has no destination to
- * navigate to, so it renders as a card rather than a button.
- */
 function AnnouncementRow({ announcement, isNew }: { announcement: Announcement; isNew: boolean }) {
   const created = new Date(announcement.created_at);
 
   return (
     <article
-      className={`flex items-start gap-4 rounded-xl border p-4 ${
-        isNew ? "border-gold/40 bg-gold/5" : "border-border bg-white"
+      className={`flex items-center gap-3 rounded-md border-b last:border-0 p-3 transition hover:bg-muted/50 ${
+        isNew ? "bg-gold/5" : "bg-transparent"
       }`}
     >
       <span
-        className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
+        className={`flex size-8 shrink-0 items-center justify-center rounded-full ${
           isNew ? "bg-gold/20 text-gold-foreground" : "bg-muted text-muted-foreground"
         }`}
       >
-        <Megaphone className="size-4" />
+        <Megaphone className="size-3.5" />
       </span>
 
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Pill tone="gold">Announcement</Pill>
-          {announcement.audience !== "all" && (
-            <Pill>{announcement.audience.replace(/_/g, " ")}</Pill>
-          )}
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-navy text-sm truncate">
+            {announcement.title}
+          </span>
           {isNew && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-gold-foreground">
-              <span className="size-1.5 rounded-full bg-gold" /> New
-            </span>
+            <span className="size-1.5 shrink-0 rounded-full bg-gold" />
           )}
         </div>
-
-        <h3 className="mt-1.5 font-display text-base font-semibold text-navy">
-          {announcement.title}
-        </h3>
-        <p className="mt-0.5 whitespace-pre-line text-sm text-muted-foreground">
-          {announcement.body}
-        </p>
-        <p className="mt-2 text-xs text-muted-foreground/70" title={format(created, "PPpp")}>
-          {formatDistanceToNow(created, { addSuffix: true })}
-        </p>
+        <span className="block truncate text-xs text-muted-foreground">{announcement.body}</span>
+      </div>
+      <div className="shrink-0 text-xs text-muted-foreground">
+        {formatDistanceToNow(created, { addSuffix: true })}
       </div>
     </article>
   );
@@ -224,58 +210,82 @@ export default function Inbox() {
         </div>
       )}
 
-      {!announcementsLoading && announcements.length > 0 && (
-        <div className="mx-auto mb-8 max-w-3xl">
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <h2 className="font-display text-lg font-semibold text-navy">
-                Announcements
-                {unseenAnnouncements > 0 && ` (${unseenAnnouncements} new)`}
-              </h2>
-              <span className="text-xs text-muted-foreground">Posted to everyone in your role</span>
-            </div>
-            <div className="space-y-3">
-              {announcements.map((a) => (
-                <AnnouncementRow
-                  key={a.id}
-                  announcement={a}
-                  isNew={newOnArrival.current?.has(a.id) ?? false}
-                />
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
+      {(!announcementsLoading || !isLoading) && !nothingAtAll && (
+        <div className="mx-auto max-w-3xl">
+          <Accordion type="multiple" defaultValue={["unread", "announcements"]} className="w-full space-y-4">
+            
+            <AccordionItem value="unread" className="border rounded-lg bg-white overflow-hidden shadow-sm px-2">
+              <AccordionTrigger className="hover:no-underline py-4 px-2">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-display text-lg font-semibold text-navy flex items-center gap-2">
+                    Unread
+                    {unread.length > 0 && (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-navy">
+                        {unread.length}
+                      </span>
+                    )}
+                  </h2>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-2 pb-4">
+                {unread.length === 0 ? (
+                  <p className="text-sm text-muted-foreground p-4 text-center">No unread notifications.</p>
+                ) : (
+                  <div className="flex flex-col">
+                    {unread.map((n) => (
+                      <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
+                    ))}
+                  </div>
+                )}
+              </AccordionContent>
+            </AccordionItem>
 
-      {!isLoading && notifications.length > 0 && (
-        <div className="mx-auto max-w-3xl space-y-8">
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <h2 className="font-display text-lg font-semibold text-navy">
-                Unread{unread.length > 0 && ` (${unread.length})`}
-              </h2>
-            </div>
-            {unread.length === 0 ? (
-              <EmptyHint>No unread notifications — you're up to date.</EmptyHint>
-            ) : (
-              <div className="space-y-3">
-                {unread.map((n) => (
-                  <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
-                ))}
-              </div>
+            <AccordionItem value="announcements" className="border rounded-lg bg-white overflow-hidden shadow-sm px-2">
+              <AccordionTrigger className="hover:no-underline py-4 px-2">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-display text-lg font-semibold text-navy flex items-center gap-2">
+                    Announcements
+                    {unseenAnnouncements > 0 && (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-navy">
+                        {unseenAnnouncements}
+                      </span>
+                    )}
+                  </h2>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-2 pb-4">
+                {announcements.length === 0 ? (
+                  <p className="text-sm text-muted-foreground p-4 text-center">No active announcements.</p>
+                ) : (
+                  <div className="flex flex-col">
+                    {announcements.map((a) => (
+                      <AnnouncementRow
+                        key={a.id}
+                        announcement={a}
+                        isNew={newOnArrival.current?.has(a.id) ?? false}
+                      />
+                    ))}
+                  </div>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            {read.length > 0 && (
+              <AccordionItem value="all" className="border rounded-lg bg-white overflow-hidden shadow-sm px-2">
+                <AccordionTrigger className="hover:no-underline py-4 px-2">
+                  <h2 className="font-display text-lg font-semibold text-navy">Earlier</h2>
+                </AccordionTrigger>
+                <AccordionContent className="px-2 pb-4">
+                  <div className="flex flex-col">
+                    {read.map((n) => (
+                      <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
             )}
-          </section>
 
-          {read.length > 0 && (
-            <section>
-              <h2 className="mb-3 font-display text-lg font-semibold text-navy">Earlier</h2>
-              <div className="space-y-3">
-                {read.map((n) => (
-                  <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
-                ))}
-              </div>
-            </section>
-          )}
+          </Accordion>
         </div>
       )}
     </AppShell>

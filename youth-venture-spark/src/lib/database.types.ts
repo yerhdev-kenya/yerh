@@ -8,6 +8,44 @@ export type Database = {
   };
   public: {
     Tables: {
+      inquiries: {
+        Row: {
+          contact_details: string | null;
+          created_at: string;
+          id: string;
+          listing_id: string | null;
+          message: string;
+          recipient_id: string;
+          sender_id: string;
+          status: string | null;
+          updated_at: string;
+          venture_id: string | null;
+        };
+        Insert: {
+          contact_details?: string | null;
+          created_at?: string;
+          id?: string;
+          listing_id?: string | null;
+          message: string;
+          recipient_id: string;
+          sender_id: string;
+          status?: string | null;
+          updated_at?: string;
+          venture_id?: string | null;
+        };
+        Update: {
+          contact_details?: string | null;
+          created_at?: string;
+          id?: string;
+          listing_id?: string | null;
+          message?: string;
+          recipient_id?: string;
+          sender_id?: string;
+          status?: string | null;
+          updated_at?: string;
+          venture_id?: string | null;
+        };
+      };
       announcements: {
         Row: {
           audience: string;

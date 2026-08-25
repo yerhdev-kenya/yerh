@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/layout/AppShell";
 import { PremiumCard, DynamicActionButton, Pill } from "@/components/shared";
 import { ApplicationOverlay } from "./ApplicationOverlay";
+import { ApplicantsPanel } from "@/components/opportunities/ApplicantsPanel";
 import { Input } from "@/components/ui/input";
 import {
   Briefcase,
@@ -12,6 +15,7 @@ import {
   Search,
   CheckCircle2,
   Send,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -20,6 +24,7 @@ import {
   useMyApplications,
   useShareApplicationContact,
 } from "@/hooks/useComplementors";
+import { useAuth } from "@/app/auth-context";
 import { complementorDescriptor } from "@/config/roles";
 import type { ComplementorProfile, Opportunity } from "@/lib/rows";
 
@@ -121,6 +126,7 @@ function getOppColor(type: string) {
 /* ------------------------------------------------------------------ */
 
 export default function OpportunitiesDirectory() {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [selectedOppId, setSelectedOppId] = useState<string | null>(null);
@@ -130,6 +136,8 @@ export default function OpportunitiesDirectory() {
     type: typeFilter || undefined,
     search: search || undefined,
   });
+  
+  const { data: myApps = [] } = useMyApplications();
 
   useEffect(() => {
     if (!selectedOppId && opportunities && opportunities.length > 0) {
@@ -140,11 +148,22 @@ export default function OpportunitiesDirectory() {
   const selectedOpp: OpportunityWithComplementor | undefined = opportunities?.find(
     (o) => o.id === selectedOppId,
   );
+  
+  const hasApplied = myApps.some((a) => a.opportunity_id === selectedOppId);
 
   return (
     <AppShell
       title="Opportunities & Funding"
       subtitle="Connect with ecosystem complementors and unlock resources for your venture."
+      actions={
+        user?.role === "complementor" ? (
+          <Button asChild className="gap-2 bg-gold hover:bg-gold/90 text-navy font-semibold">
+            <Link to="/complementor">
+              <Plus className="size-4" /> Post Opportunity
+            </Link>
+          </Button>
+        ) : undefined
+      }
     >
       <MyApplicationsSection />
       <div className="flex flex-col md:flex-row gap-6 h-[calc(100vh-140px)] -mx-4 px-4 sm:mx-0 sm:px-0">
@@ -253,10 +272,16 @@ export default function OpportunitiesDirectory() {
                   <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-white shadow-sm border border-border">
                     <Briefcase className="size-8 text-navy" />
                   </div>
-                  <DynamicActionButton onClick={() => setIsApplyOpen(true)}>
-                    Apply Now
-                    <ArrowRight className="ml-1.5 size-4" />
-                  </DynamicActionButton>
+                  {user?.role !== "complementor" && user?.role !== "investor" && selectedOpp.created_by !== user?.id && (
+                    <DynamicActionButton 
+                      onClick={() => setIsApplyOpen(true)}
+                      disabled={hasApplied}
+                      className={hasApplied ? "opacity-50 cursor-not-allowed bg-muted text-muted-foreground hover:bg-muted" : ""}
+                    >
+                      {hasApplied ? "Applied" : "Apply Now"}
+                      {!hasApplied && <ArrowRight className="ml-1.5 size-4" />}
+                    </DynamicActionButton>
+                  )}
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -324,6 +349,15 @@ export default function OpportunitiesDirectory() {
                     </div>
                   </div>
                 </section>
+                
+                {selectedOpp.created_by === user?.id && (
+                  <section className="mt-8 pt-8 border-t border-border">
+                    <h3 className="font-display text-lg font-semibold text-navy mb-4">
+                      Manage Applications
+                    </h3>
+                    <ApplicantsPanel opportunity={selectedOpp} />
+                  </section>
+                )}
               </div>
             </div>
           ) : (

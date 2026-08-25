@@ -184,6 +184,16 @@ export function Navbar() {
                 </Link>
                 <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
               </li>
+              
+              <li className="relative flex items-center h-full px-3 cursor-pointer group">
+                <Link
+                  to="/marketplace"
+                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors"
+                >
+                  Marketplace
+                </Link>
+                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
+              </li>
 
               {NAV_DATA.map((item) => (
                 <li
@@ -517,6 +527,15 @@ export function Navbar() {
                 className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
               >
                 Community
+              </Link>
+            </div>
+            <div className="border-b border-gold/30">
+              <Link
+                to="/marketplace"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+              >
+                Marketplace
               </Link>
             </div>
             {NAV_DATA.map((item) => (

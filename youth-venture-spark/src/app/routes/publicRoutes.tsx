@@ -22,9 +22,11 @@ import ApplyOverview from "@/pages/apply/ApplyOverview";
 import ApplyInfo from "@/pages/apply/ApplyInfo";
 import ApplyForm from "@/pages/apply/ApplyForm";
 import NotFound from "@/pages/NotFound";
+import PublicMarketplace from "@/pages/public/PublicMarketplace";
 
 export const publicRoutes: RouteObject[] = [
   { path: "/", element: <Landing /> },
+  { path: "/marketplace", element: <PublicMarketplace /> },
   { path: "/about", element: <AboutUs /> },
   { path: "/contact", element: <ContactUs /> },
   { path: "/login", element: <AuthScreen /> },

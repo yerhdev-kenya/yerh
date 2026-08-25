@@ -421,7 +421,7 @@ export default function Marketplace() {
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h2 className="font-display text-xl font-bold text-navy hover:text-gold transition-colors">
-                            <Link to={`/marketplace/venture/${venture.id}`}>
+                            <Link to={`/dashboard/marketplace/venture/${venture.id}`}>
                               {venture.business_name}
                             </Link>
                           </h2>
@@ -432,7 +432,7 @@ export default function Marketplace() {
                           )}
                         </div>
                         <Link
-                          to={`/marketplace/venture/${venture.id}`}
+                          to={`/dashboard/marketplace/venture/${venture.id}`}
                           className="hidden sm:block shrink-0"
                         >
                           <DynamicActionButton variant="outline" size="sm">

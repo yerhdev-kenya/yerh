@@ -54,9 +54,10 @@ export function useSubmitRoleApplication() {
 }
 
 /** Admin/content-manager review queue. */
-export function useRoleApplicationQueue() {
+export function useRoleApplicationQueue(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["role_applications", "queue"],
+    enabled: options?.enabled,
     queryFn: async (): Promise<(RoleApplication & { profiles: Profile | null })[]> => {
       const { data, error } = await supabase
         .from("role_applications")

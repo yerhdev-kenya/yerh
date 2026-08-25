@@ -94,7 +94,7 @@ export default function EntrepreneurDashboard() {
       icon: <FolderKanban className="size-5" />,
       title: "List your venture",
       description: "Unlock mentorship and the incubation pathway.",
-      to: "/marketplace",
+      to: "/dashboard/marketplace",
     },
     activeIncubationMatch &&
       approvedVenture && {
@@ -111,7 +111,7 @@ export default function EntrepreneurDashboard() {
       title={`Welcome back, ${firstName}.`}
       subtitle="Here's what's happening in your hub today."
       actions={
-        <Link to="/marketplace">
+        <Link to="/dashboard/marketplace">
           <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
             List a venture
           </Button>
@@ -163,7 +163,7 @@ export default function EntrepreneurDashboard() {
           {ventures.length === 0 ? (
             <EmptyHint>
               You haven't listed a venture yet.{" "}
-              <Link to="/marketplace" className="text-gold underline">
+              <Link to="/dashboard/marketplace" className="text-gold underline">
                 Create one
               </Link>{" "}
               to unlock mentorship and the incubation pathway.

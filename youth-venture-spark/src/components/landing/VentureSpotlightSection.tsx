@@ -102,7 +102,7 @@ export function VentureSpotlightSection() {
                   </div>
 
                   <div className="mt-6">
-                    <Link to={`/marketplace/venture/${venture.id}`}>
+                    <Link to={`/dashboard/marketplace/venture/${venture.id}`}>
                       <DynamicActionButton variant="outline" size="sm">
                         View Profile
                         <ArrowRight className="ml-1.5 size-3.5" />
