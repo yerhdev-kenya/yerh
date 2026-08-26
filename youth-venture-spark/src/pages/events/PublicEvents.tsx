@@ -10,6 +10,12 @@ import { useAuth } from "@/app/auth-context";
 import { useEvents, useEventRegistration, useEventCapacities } from "@/hooks/useEvents";
 import type { EventRow } from "@/lib/rows";
 import {
+  EVENT_TYPE_LABEL,
+  eventLocationLabel,
+  registrationDeadlineLabel,
+  type EventWithMeta,
+} from "@/lib/types/events";
+import {
   Calendar as CalendarIcon,
   MapPin,
   ChevronDown,
@@ -32,11 +38,8 @@ function deliveryModeLabel(mode: string) {
   return mode;
 }
 
-function deliveryLocation(event: EventRow) {
-  if (event.delivery_mode === "virtual") return "Online";
-  if (event.delivery_mode === "hybrid") return "Online + in person";
-  return "In person";
-}
+// Superseded by eventLocationLabel() in lib/types/events.ts, which reads the
+// real venue rather than returning a fixed "In person" string.
 
 function formatEventDate(startIso: string, endIso: string) {
   const start = new Date(startIso);
@@ -192,11 +195,11 @@ function PublicEventCard({
   onToggleExpand,
   onBook,
 }: {
-  event: EventRow;
+  event: EventWithMeta;
   registeredCount: number;
   isExpanded: boolean;
   onToggleExpand: () => void;
-  onBook: (event: EventRow) => void;
+  onBook: (event: EventWithMeta) => void;
 }) {
   const { data: registration } = useEventRegistration(event.id);
   const { isFull, spotsLeft } = eventCapacityState(event.capacity, registeredCount);
@@ -218,10 +221,20 @@ function PublicEventCard({
         <div className="flex-1 p-6 md:p-8 flex flex-col">
           <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
             <div className="flex flex-wrap items-center gap-2">
+              {event.event_type && (
+                <Pill tone="navy" className="text-[10px] uppercase tracking-wider">
+                  {EVENT_TYPE_LABEL[event.event_type] ?? event.event_type}
+                </Pill>
+              )}
               <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
                 {deliveryModeLabel(event.delivery_mode)}
               </Pill>
               <EventCapacityPill capacity={event.capacity} registered={registeredCount} />
+              {registrationDeadlineLabel(event) && (
+                <span className="text-[11px] text-muted-foreground">
+                  {registrationDeadlineLabel(event)}
+                </span>
+              )}
             </div>
             {registration && (
               <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
@@ -253,7 +266,7 @@ function PublicEventCard({
                 Location
               </div>
               <div className="text-sm font-bold text-navy flex items-center gap-1.5 truncate pr-4">
-                <MapPin size={14} className="text-gold shrink-0" /> {deliveryLocation(event)}
+                <MapPin size={14} className="text-gold shrink-0" /> {eventLocationLabel(event)}
               </div>
             </div>
           </div>
@@ -343,7 +356,7 @@ export default function PublicEvents() {
   );
   const displayedEvents = filteredEvents.slice(0, visibleCount);
 
-  const handleBook = (event: EventRow) => {
+  const handleBook = (event: EventWithMeta) => {
     if (!user) {
       toast.info("Please sign in or register to book a spot for this event!");
       navigate("/login");

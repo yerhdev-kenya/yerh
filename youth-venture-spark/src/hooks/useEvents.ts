@@ -8,18 +8,20 @@ import type {
   EventFeedback,
   EventResource,
 } from "@/lib/rows";
+import { dbUntyped } from "@/lib/types/events";
+import type { EventWithMeta, EventCheckinCode, CheckInResult } from "@/lib/types/events";
 
 export function useEvents() {
   return useQuery({
     queryKey: ["events"],
-    queryFn: async (): Promise<EventRow[]> => {
+    queryFn: async (): Promise<EventWithMeta[]> => {
       const { data, error } = await supabase
         .from("events")
         .select("*")
         .eq("is_published", true)
         .order("start_time", { ascending: true });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as unknown as EventWithMeta[];
     },
   });
 }
@@ -27,7 +29,7 @@ export function useEvents() {
 export function useEvent(id: string | undefined) {
   return useQuery({
     queryKey: ["events", id],
-    queryFn: async (): Promise<(EventRow & { event_resources: EventResource[] }) | null> => {
+    queryFn: async (): Promise<(EventWithMeta & { event_resources: EventResource[] }) | null> => {
       if (!id) return null;
       const { data, error } = await supabase
         .from("events")
@@ -35,7 +37,7 @@ export function useEvent(id: string | undefined) {
         .eq("id", id)
         .single();
       if (error) throw error;
-      return data as unknown as EventRow & { event_resources: EventResource[] };
+      return data as unknown as EventWithMeta & { event_resources: EventResource[] };
     },
     enabled: !!id,
   });
@@ -116,21 +118,70 @@ export function useRegisterForEvent() {
   });
 }
 
-/** Self check-in for a registered participant during a live session. */
-export function useCheckInToEvent() {
-  const { user } = useAuth();
+/*
+ * There is deliberately no self check-in mutation any more.
+ *
+ * `useCheckInToEvent` used to have the participant's own client write
+ * `attended: true` straight onto their registration row, and
+ * issue_event_certificate() trusted that flag — so a registered no-show could
+ * mint a real certificate from the console. Attendance now moves only through
+ * check_in_with_token() below, and participants no longer hold UPDATE on
+ * event_registrations at all (20260824181000).
+ */
+
+/**
+ * Submit the organiser's rotating code to record attendance.
+ *
+ * The score of this exchange is settled in the database: the code is an HMAC
+ * of the current 60-second window, and the RPC also re-checks registration,
+ * duplicate check-in and the event's time window.
+ */
+export function useCheckInWithToken() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (eventId: string) => {
-      if (!user) throw new Error("Sign in required.");
-      const { error } = await supabase
-        .from("event_registrations")
-        .update({ attended: true, checkin_time: new Date().toISOString() })
-        .eq("event_id", eventId)
-        .eq("user_id", user.id);
+    mutationFn: async ({
+      eventId,
+      code,
+    }: {
+      eventId: string;
+      code: string;
+    }): Promise<CheckInResult> => {
+      const { data, error } = await dbUntyped.rpc("check_in_with_token", {
+        p_event_id: eventId,
+        p_code: code,
+      });
       if (error) throw error;
+      const row = (Array.isArray(data) ? data[0] : data) as CheckInResult | undefined;
+      if (!row) throw new Error("Check-in could not be confirmed. Please try again.");
+      return row;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["event_registrations"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["event_registrations"] });
+      queryClient.invalidateQueries({ queryKey: ["certificates"] });
+    },
+  });
+}
+
+/**
+ * The code currently on the organiser's screen, plus its countdown.
+ *
+ * Refetched a little under the 60-second window so the displayed code is never
+ * stale for long. Organiser/admin only — the RPC refuses anyone else.
+ */
+export function useEventCheckinCode(eventId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["event_checkin_code", eventId],
+    queryFn: async (): Promise<EventCheckinCode | null> => {
+      if (!eventId) return null;
+      const { data, error } = await dbUntyped.rpc("event_checkin_code", {
+        p_event_id: eventId,
+      });
+      if (error) throw error;
+      return ((Array.isArray(data) ? data[0] : data) as EventCheckinCode | undefined) ?? null;
+    },
+    enabled: !!eventId && enabled,
+    refetchInterval: 20_000,
+    gcTime: 0,
   });
 }
 
@@ -175,13 +226,13 @@ export function useMyEventFeedback(eventId: string | undefined) {
 export function useAdminEvents() {
   return useQuery({
     queryKey: ["admin", "events"],
-    queryFn: async (): Promise<EventRow[]> => {
+    queryFn: async (): Promise<EventWithMeta[]> => {
       const { data, error } = await supabase
         .from("events")
         .select("*")
         .order("start_time", { ascending: false });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as unknown as EventWithMeta[];
     },
   });
 }
@@ -190,14 +241,16 @@ export function useCreateEvent() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: Omit<EventInsert, "created_by">) => {
+    // `as never` on the payload until database.types.ts is regenerated with
+    // the J5 metadata columns — same interim cast used on the courses side.
+    mutationFn: async (input: Omit<EventInsert, "created_by"> & Partial<EventWithMeta>) => {
       const { data, error } = await supabase
         .from("events")
-        .insert({ ...input, created_by: user?.id })
+        .insert({ ...input, created_by: user?.id } as never)
         .select("*")
         .single();
       if (error) throw error;
-      return data;
+      return data as unknown as EventWithMeta;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["events"] });
@@ -209,19 +262,52 @@ export function useCreateEvent() {
 export function useUpdateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...patch }: Partial<EventRow> & { id: string }) => {
+    mutationFn: async ({ id, ...patch }: Partial<EventWithMeta> & { id: string }) => {
       const { data, error } = await supabase
         .from("events")
-        .update(patch)
+        .update(patch as never)
         .eq("id", id)
         .select("*")
         .single();
       if (error) throw error;
-      return data;
+      return data as unknown as EventWithMeta;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["events"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "events"] });
+    },
+  });
+}
+
+/**
+ * Delete an event, notifying everyone registered for it first.
+ *
+ * Goes through `admin_delete_event()` rather than a plain
+ * `.delete().eq('id', …)` for two reasons: the registrant list cascades away
+ * with the event, so the notifications have to be written server-side in the
+ * same transaction; and the RPC refuses when certificates or M&E records point
+ * at the event, neither of which cascades and neither of which can be repaired
+ * afterwards.
+ *
+ * Resolves with how many people were notified so the UI can say so.
+ */
+export function useDeleteEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (eventId: string): Promise<number> => {
+      const { data, error } = await dbUntyped.rpc("admin_delete_event", {
+        p_event_id: eventId,
+      });
+      if (error) throw error;
+      const row = (Array.isArray(data) ? data[0] : data) as { notified?: number } | undefined;
+      return row?.notified ?? 0;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "events"] });
+      queryClient.invalidateQueries({ queryKey: ["event_registrations"] });
+      // The people we just notified should see it without a reload.
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

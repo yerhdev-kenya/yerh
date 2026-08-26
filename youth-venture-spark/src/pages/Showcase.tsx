@@ -77,7 +77,7 @@ export default function Showcase() {
                       )}
                       {s.venture_id && (
                         <Link
-                          to={`/marketplace/venture/${s.venture_id}`}
+                          to={`/dashboard/marketplace/venture/${s.venture_id}`}
                           className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-gold"
                         >
                           View venture profile <ArrowRight className="size-4" />

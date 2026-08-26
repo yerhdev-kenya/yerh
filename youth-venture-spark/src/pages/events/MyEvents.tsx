@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyHint, Pill, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -10,15 +10,56 @@ import {
   useMyEventRegistrations,
   useSubmitEventFeedback,
   useMyEventFeedback,
+  useCheckInWithToken,
 } from "@/hooks/useEvents";
 import { useIssueEventCertificate } from "@/hooks/useCertificates";
 import type { EventRegistration, EventRow } from "@/lib/rows";
+import { eventLocationLabel, parseCheckinParam } from "@/lib/types/events";
 import { ArrowLeft, Calendar, MapPin, Award, Video, Star } from "lucide-react";
 
-function deliveryLocation(event: EventRow) {
-  if (event.delivery_mode === "virtual") return "Online";
-  if (event.delivery_mode === "hybrid") return "Online + in person";
-  return "In person";
+/**
+ * Redeems a `?checkin=<eventId>.<code>` parameter, which is what the QR on the
+ * organiser's screen points at.
+ *
+ * This lands on an existing route rather than a dedicated /checkin one because
+ * YerhApp.tsx is frozen by the file-ownership contract — the phone's native
+ * camera opens the link, so no scanner library is needed either.
+ */
+function useCheckinFromQuery() {
+  const [params, setParams] = useSearchParams();
+  const checkIn = useCheckInWithToken();
+  // StrictMode double-invokes effects in dev; without this the RPC fires twice
+  // and the second call reports "already checked in".
+  const redeemed = useRef<string | null>(null);
+
+  useEffect(() => {
+    const raw = params.get("checkin");
+    if (!raw || redeemed.current === raw) return;
+    redeemed.current = raw;
+
+    const parsed = parseCheckinParam(raw);
+
+    // Always clear the parameter, valid or not, so a refresh cannot re-fire it.
+    const next = new URLSearchParams(params);
+    next.delete("checkin");
+    setParams(next, { replace: true });
+
+    if (!parsed) {
+      toast.error("That check-in link isn't valid");
+      return;
+    }
+
+    checkIn.mutate(
+      { eventId: parsed.eventId, code: parsed.code },
+      {
+        onSuccess: (result) =>
+          toast.success("You're checked in", { description: result.event_title }),
+        onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
+      },
+    );
+    // `checkIn` is a stable mutation object; re-running on it would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, setParams]);
 }
 
 function formatEventDate(startIso: string) {
@@ -127,7 +168,7 @@ function MyEventCard({
           <Calendar className="size-3.5" /> {formatEventDate(event.start_time)}
         </span>
         <span className="inline-flex items-center gap-1">
-          <MapPin className="size-3.5" /> {deliveryLocation(event)}
+          <MapPin className="size-3.5" /> {eventLocationLabel(event)}
         </span>
       </div>
 
@@ -191,6 +232,7 @@ function CardsSkeleton() {
 
 export default function MyEvents() {
   const { data: registrations, isLoading } = useMyEventRegistrations();
+  useCheckinFromQuery();
 
   const all = registrations ?? [];
   const now = Date.now();

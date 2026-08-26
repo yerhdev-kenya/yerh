@@ -9,10 +9,12 @@ import { NavigationEditor } from "@/components/admin/NavigationEditor";
 export default function AdminNavigation() {
   return (
     <AppShell
-      title="Admin · Navigation"
-      subtitle="What appears in each role's sidebar, and in what order. Changes apply immediately for every signed-in user in that role."
+      title="Navigation Settings"
+      subtitle="Control what the sidebar looks like for different users across the platform."
     >
-      <NavigationEditor />
+      <div className="mx-auto max-w-5xl space-y-8">
+        <NavigationEditor />
+      </div>
     </AppShell>
   );
 }

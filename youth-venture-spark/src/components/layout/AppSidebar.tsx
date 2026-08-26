@@ -10,13 +10,10 @@ import { useNavUnreadCounts } from "@/hooks/useNotifications";
 interface AppSidebarProps {
   open: boolean;
   isCollapsed: boolean;
-  isHovered: boolean;
-  timerCollapsed: boolean;
-  manualCollapsed: boolean;
   onClose: () => void;
   onToggleCollapse: (e: React.MouseEvent) => void;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }
 
 function navGroupFor(role: DbRoleName, canAccessAdminPortal: boolean): NavGroup {
@@ -51,9 +48,9 @@ export function AppSidebar({
     <aside
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`fixed inset-y-0 left-0 z-40 flex flex-col transform bg-sidebar text-sidebar-foreground transition-all duration-300 lg:translate-x-0 shadow-lg ${
-        open ? "translate-x-0 w-72" : "-translate-x-full"
-      } ${isCollapsed ? "lg:w-24" : "lg:w-72"}`}
+      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 ease-in-out ${
+        isCollapsed ? "w-28 -translate-x-full lg:translate-x-0" : "w-72"
+      } ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
     >
       {/* Header */}
       <div
@@ -77,13 +74,13 @@ export function AppSidebar({
         <div className={`flex items-center gap-1 shrink-0`}>
           <button
             onClick={onToggleCollapse}
-            className="hidden lg:flex shrink-0 place-items-center size-10 rounded-lg text-sidebar-foreground/70 hover:bg-gold/20 hover:text-gold transition-colors duration-300 ring-1 ring-sidebar-border"
+            className="hidden lg:flex shrink-0 place-items-center size-10 rounded-lg text-sidebar-foreground/70 hover:bg-gold/20 hover:text-gold transition-colors duration-300"
             title={isCollapsed ? "Pin sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="size-5" />
+              <PanelLeftOpen className="size-8" />
             ) : (
-              <PanelLeftClose className="size-5" />
+              <PanelLeftClose className="size-8" />
             )}
           </button>
           <button
@@ -96,7 +93,7 @@ export function AppSidebar({
       </div>
 
       {/* Nav items */}
-      <nav className="flex-1 overflow-y-auto space-y-2 px-4 py-6 custom-scrollbar">
+      <nav className={`flex-1 overflow-y-auto space-y-2 py-6 custom-scrollbar ${isCollapsed ? "px-2" : "px-4"}`}>
         {nav.map(({ to, label, icon: Icon }) => {
           const unread = unreadCounts[to] ?? 0;
           return (
@@ -105,33 +102,28 @@ export function AppSidebar({
               to={to}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center rounded-lg py-3 text-base font-medium transition-all duration-300 ${
+                `flex rounded-lg transition-all duration-300 ${
                   isActive
                     ? "bg-gold/10 text-gold border-l-4 border-gold shadow-sm"
                     : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground border-l-4 border-transparent"
-                } ${isCollapsed ? "justify-center px-0" : "gap-4 px-4"}`
+                } ${isCollapsed ? "flex-col items-center justify-center py-2 gap-1 px-1" : "flex-row items-center py-3 gap-4 px-4"}`
               }
               title={isCollapsed ? (unread > 0 ? `${label} (${unread} new)` : label) : undefined}
             >
               <div className="relative shrink-0">
-                <Icon className="size-6" />
-                {/* Collapsed rail has no room for the pill, so the dot rides
-                    the icon; expanded shows the count instead. */}
+                <Icon className={isCollapsed ? "size-5" : "size-6"} />
                 {unread > 0 && isCollapsed && (
                   <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-gold ring-2 ring-sidebar" />
                 )}
               </div>
               <span
-                className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${isCollapsed ? "w-0 opacity-0 hidden" : "opacity-100"}`}
+                className={`transition-all duration-300 ${isCollapsed ? "text-xs leading-tight text-center truncate w-full px-0.5" : "whitespace-nowrap text-base flex-1"}`}
               >
                 {label}
               </span>
               {unread > 0 && !isCollapsed && (
-                <span
-                  className="ml-auto grid min-w-5 shrink-0 place-items-center rounded-full bg-gold px-1.5 py-0.5 text-xs font-bold text-navy"
-                  aria-label={`${unread} new`}
-                >
-                  {unread > 99 ? "99+" : unread}
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-navy shadow-sm">
+                  {unread}
                 </span>
               )}
             </NavLink>
@@ -141,39 +133,24 @@ export function AppSidebar({
 
       {/* User footer */}
       <div
-        className={`shrink-0 border-t border-sidebar-border p-4 flex flex-col gap-4 transition-all duration-300`}
+        className={`shrink-0 border-t border-sidebar-border p-2 transition-all duration-300`}
       >
         <button
           onClick={() => {
             signOut();
             navigate("/login");
           }}
-          className={`flex items-center justify-center gap-3 w-full py-3 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-all duration-300 group`}
+          className={`flex ${isCollapsed ? "flex-col gap-0.5" : "flex-row gap-3"} items-center justify-center w-full py-1.5 rounded-lg bg-red-500/5 text-red-400 hover:bg-red-500 hover:text-white transition-all duration-300 group`}
           aria-label="Sign out"
           title="Sign out"
         >
-          <LogOut className="size-6 group-hover:scale-110 transition-transform" />
+          <LogOut className={`${isCollapsed ? "size-4" : "size-5"} group-hover:scale-110 transition-transform`} />
           <span
-            className={`font-bold transition-all duration-300 ${isCollapsed ? "hidden" : "block"}`}
+            className={`transition-all duration-300 ${isCollapsed ? "text-[9px] leading-tight text-center font-medium" : "font-bold block text-sm"}`}
           >
             Sign Out
           </span>
         </button>
-
-        <div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3"} pb-2`}>
-          <div
-            className="shrink-0 grid size-10 place-items-center rounded-full bg-sidebar-accent border border-sidebar-border text-white font-bold"
-            title={isCollapsed ? displayName : undefined}
-          >
-            {displayName.charAt(0).toUpperCase()}
-          </div>
-          <div
-            className={`min-w-0 flex-1 overflow-hidden transition-all duration-300 ${isCollapsed ? "hidden" : "block"}`}
-          >
-            <div className="truncate text-base font-bold text-white">{displayName}</div>
-            <div className="truncate text-sm text-sidebar-foreground/60">{user.email}</div>
-          </div>
-        </div>
       </div>
     </aside>
   );

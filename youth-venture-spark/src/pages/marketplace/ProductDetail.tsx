@@ -20,8 +20,8 @@ import {
   useMarketplaceListing,
   useTrackListingView,
   useTrackListingClick,
-  useSendInquiry,
 } from "@/hooks/useMarketplace";
+import { useSendInquiry } from "@/hooks/useInquiries";
 import {
   ArrowLeft,
   ShieldCheck,
@@ -43,14 +43,16 @@ function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : "Something went wrong. Please try again.";
 }
 
-function InquiryDialog({
+function ContactDialog({
   open,
   onOpenChange,
   listingId,
+  recipientId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   listingId: string;
+  recipientId: string;
 }) {
   const { user } = useAuth();
   const sendInquiry = useSendInquiry();
@@ -61,17 +63,18 @@ function InquiryDialog({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) {
-      toast.error("Please fill in your name, email and a message.");
+      toast.error("All fields are required.");
       return;
     }
     try {
       await sendInquiry.mutateAsync({
+        recipient_id: recipientId,
+        venture_id: null,
         listing_id: listingId,
-        sender_name: name.trim(),
-        sender_email: email.trim(),
         message: message.trim(),
+        contact_details: `${name.trim()} (${email.trim()})`,
       });
-      toast.success("Message sent", { description: "The seller will get back to you by email." });
+      toast.success("Message sent", { description: "The seller will receive your inquiry in their dashboard." });
       setMessage("");
       onOpenChange(false);
     } catch (err) {
@@ -85,16 +88,21 @@ function InquiryDialog({
         <DialogHeader>
           <DialogTitle>Contact seller</DialogTitle>
           <DialogDescription>
-            Send a message about this listing directly to the venture owner.
+            Send a direct message to the entrepreneur regarding this listing.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="inq-name">Your name</Label>
-            <Input id="inq-name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <Input
+              id="inq-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="inq-email">Your email</Label>
+            <Label htmlFor="inq-email">Email address (for replies)</Label>
             <Input
               id="inq-email"
               type="email"
@@ -120,7 +128,7 @@ function InquiryDialog({
               disabled={sendInquiry.isPending}
               className="bg-navy text-navy-foreground hover:bg-navy/90"
             >
-              {sendInquiry.isPending ? "Sending…" : "Send message"}
+              {sendInquiry.isPending ? "Sending..." : "Send message"}
             </Button>
           </DialogFooter>
         </form>
@@ -156,7 +164,7 @@ export default function ProductDetail() {
       <AppShell
         title="Loading…"
         actions={
-          <Link to="/marketplace">
+          <Link to="/dashboard/marketplace">
             <Button size="sm" variant="outline">
               <ArrowLeft className="size-4" /> Back
             </Button>
@@ -181,7 +189,7 @@ export default function ProductDetail() {
       <AppShell
         title="Listing not found"
         actions={
-          <Link to="/marketplace">
+          <Link to="/dashboard/marketplace">
             <Button size="sm" variant="outline">
               <ArrowLeft className="size-4" /> Back
             </Button>
@@ -202,7 +210,7 @@ export default function ProductDetail() {
         title={listing.title}
         subtitle={venture ? `Sold by ${venture.business_name}` : undefined}
         actions={
-          <Link to="/marketplace">
+          <Link to="/dashboard/marketplace">
             <Button size="sm" variant="outline">
               <ArrowLeft className="size-4" /> Back
             </Button>
@@ -259,7 +267,7 @@ export default function ProductDetail() {
 
             {venture && (
               <Link
-                to={`/marketplace/venture/${venture.id}`}
+                to={`/dashboard/marketplace/venture/${venture.id}`}
                 className="mt-8 card-soft p-5 block hover:shadow-elevated transition-shadow"
               >
                 <h3 className="font-display font-semibold text-navy">About the seller</h3>
@@ -289,7 +297,12 @@ export default function ProductDetail() {
         </div>
       </AppShell>
 
-      <InquiryDialog open={inquiryOpen} onOpenChange={setInquiryOpen} listingId={listing.id} />
+      <ContactDialog 
+        open={inquiryOpen} 
+        onOpenChange={setInquiryOpen} 
+        listingId={listing.id} 
+        recipientId={listing.ventures.owner_id} 
+      />
     </>
   );
 }

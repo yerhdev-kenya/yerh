@@ -34,7 +34,8 @@ export function useAnnouncements() {
       return (data ?? []).filter(
         (a) =>
           (a.audience === "all" || a.audience === user?.role) &&
-          (!a.expires_at || new Date(a.expires_at).getTime() > now),
+          (!a.expires_at || new Date(a.expires_at).getTime() > now) &&
+          new Date(a.created_at).getTime() <= now
       );
     },
   });
@@ -102,7 +103,7 @@ export function useCreateBanner() {
   return useMutation({
     mutationFn: async (input: {
       title: string;
-      subtitle?: string;
+      subtitle: string;
       image_url?: string;
       link_url?: string;
       placement: Banner["placement"];
@@ -139,10 +140,15 @@ export function useCreateAnnouncement() {
       title: string;
       body: string;
       audience: Announcement["audience"];
+      scheduledAt?: Date;
+      expiresAt?: Date;
     }) => {
+      const { scheduledAt, expiresAt, ...rest } = input;
+      const created_at = scheduledAt ? scheduledAt.toISOString() : new Date().toISOString();
+      const expires_at = expiresAt ? expiresAt.toISOString() : null;
       const { error } = await supabase
         .from("announcements")
-        .insert({ ...input, created_by: user?.id });
+        .insert({ ...rest, created_by: user?.id, created_at, expires_at });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -163,5 +169,33 @@ export function useCreateFaq() {
       queryClient.invalidateQueries({ queryKey: ["faqs"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
     },
+  });
+}
+
+export function useDeleteAnnouncement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("announcements").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
+    },
+  });
+}
+
+export function useDeleteFaq() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("faqs").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faqs"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
+    }
   });
 }

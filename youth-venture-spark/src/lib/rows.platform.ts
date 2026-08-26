@@ -42,6 +42,9 @@ export type ForumPostMentionInsert = Insert<"forum_post_mentions">;
 export type ComplementorProfile = Row<"complementor_profiles">;
 export type ComplementorProfileInsert = Insert<"complementor_profiles">;
 export type Opportunity = Row<"opportunities">;
+
+export type Inquiry = Row<"inquiries">;
+export type InquiryInsert = Insert<"inquiries">;
 export type OpportunityInsert = Insert<"opportunities">;
 export type OpportunityApplication = Row<"opportunity_applications">;
 

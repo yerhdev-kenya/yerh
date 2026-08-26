@@ -51,7 +51,7 @@ export default function Projects() {
       title="Projects"
       subtitle="Your venture workspaces — from idea to incubation."
       actions={
-        <Link to="/marketplace">
+        <Link to="/dashboard/marketplace">
           <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
             <Plus className="size-4" /> New venture
           </Button>
@@ -92,7 +92,7 @@ export default function Projects() {
           {ventures && ventures.length === 0 ? (
             <>
               You don't have a venture profile yet.{" "}
-              <Link to="/marketplace" className="font-medium text-navy underline">
+              <Link to="/dashboard/marketplace" className="font-medium text-navy underline">
                 Create one on the marketplace
               </Link>{" "}
               to get started.

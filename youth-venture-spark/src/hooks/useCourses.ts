@@ -9,8 +9,16 @@ import type {
   CourseEnrollment,
   LessonCompletion,
 } from "@/lib/rows";
+import { dbUntyped } from "@/lib/types/learning";
+import type {
+  CourseWithMeta,
+  CourseQuizSummary,
+  QuizAttempt,
+  QuizForAttempt,
+  QuizAttemptResult,
+} from "@/lib/types/learning";
 
-export type CourseWithCounts = Course & { module_count: number; lesson_count: number };
+export type CourseWithCounts = CourseWithMeta & { module_count: number; lesson_count: number };
 
 export function useCourses() {
   return useQuery({
@@ -29,13 +37,20 @@ export function useCourses() {
           ...c,
           module_count: modules.length,
           lesson_count: modules.reduce((sum, m) => sum + (m.course_lessons?.length ?? 0), 0),
-        };
+        } as unknown as CourseWithCounts;
       });
     },
   });
 }
 
-export type CourseDetail = Course & {
+/**
+ * `quizzes` is embedded for the admin course editor. Learners get an empty
+ * array here by design — RLS keeps the raw quiz row (which carries the
+ * correct-answer index) away from them, and they reach the questions through
+ * `useQuizForAttempt` instead. Use `useCourseQuizSummary` for anything a
+ * learner needs to know *about* the quiz.
+ */
+export type CourseDetail = CourseWithMeta & {
   course_modules: (CourseModule & { course_lessons: CourseLesson[] })[];
   quizzes: Quiz[];
 };
@@ -119,35 +134,16 @@ export function useEnrollInCourse() {
   });
 }
 
-interface UpdateProgressInput {
-  courseId: string;
-  progressPercentage: number;
-  status: "enrolled" | "in_progress" | "completed";
-}
-
-export function useUpdateCourseProgress() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ courseId, progressPercentage, status }: UpdateProgressInput) => {
-      if (!user) throw new Error("Sign in required.");
-      const { data, error } = await supabase
-        .from("course_enrollments")
-        .update({
-          progress_percentage: progressPercentage,
-          status,
-          completed_at: status === "completed" ? new Date().toISOString() : null,
-        })
-        .eq("course_id", courseId)
-        .eq("user_id", user.id)
-        .select("*")
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["course_enrollments"] }),
-  });
-}
+/*
+ * There is deliberately no "update my progress" mutation.
+ *
+ * `progress_percentage` is maintained by the recalc_course_progress() trigger
+ * off lesson_completions (20260818120700), and `status = 'completed'` can only
+ * be set by submit_quiz_attempt() (20260820090000). The learner's client has
+ * no UPDATE grant on course_enrollments at all any more — it used to, which
+ * meant a certificate could be minted from the console without opening a
+ * single lesson.
+ */
 
 /** Which lessons (by lesson id) the current user has completed, across all courses. */
 export function useLessonCompletions() {
@@ -181,24 +177,102 @@ export function useCompleteLesson() {
   });
 }
 
-interface QuizSubmission {
-  quizId: string;
-  courseId: string;
-  scorePercentage: number;
-  passed: boolean;
+/**
+ * What a learner may know about a course's quiz without being handed the
+ * answer key: that it exists, its pass mark, how many questions, the attempt
+ * cap. Backed by the `course_quiz_summary` view.
+ */
+export function useCourseQuizSummary(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ["course_quiz_summary", courseId],
+    queryFn: async (): Promise<CourseQuizSummary | null> => {
+      if (!courseId) return null;
+      const { data, error } = await dbUntyped
+        .from("course_quiz_summary")
+        .select("*")
+        .eq("course_id", courseId)
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as CourseQuizSummary | null;
+    },
+    enabled: !!courseId,
+  });
 }
 
 /**
- * Quiz attempts aren't persisted as their own table in the current schema —
- * a pass simply advances the enrollment to `completed` (course_enrollments is
- * the source of truth quizzed against by issue_course_certificate()).
+ * The questions themselves, with the correct-answer index stripped server-side.
+ *
+ * `enabled` is caller-controlled on purpose: this must NOT be prefetched when
+ * the course page loads, only when the learner actually opens the quiz.
  */
-export function useSubmitQuiz() {
-  const updateProgress = useUpdateCourseProgress();
+export function useQuizForAttempt(courseId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["quiz_for_attempt", courseId],
+    queryFn: async (): Promise<QuizForAttempt | null> => {
+      if (!courseId) return null;
+      const { data, error } = await dbUntyped.rpc("get_quiz_for_attempt", {
+        p_course_id: courseId,
+      });
+      if (error) throw error;
+      return (data as unknown as QuizForAttempt | null) ?? null;
+    },
+    enabled: !!courseId && enabled,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+/** Every attempt this learner has made on a course's quiz, newest first. */
+export function useMyQuizAttempts(courseId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["quiz_attempts", user?.id, courseId],
+    queryFn: async (): Promise<QuizAttempt[]> => {
+      if (!courseId) return [];
+      const { data, error } = await dbUntyped
+        .from("quiz_attempts")
+        .select("*")
+        .eq("course_id", courseId)
+        .order("attempt_no", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as QuizAttempt[];
+    },
+    enabled: !!user && !!courseId,
+  });
+}
+
+/**
+ * Submit answers for server-side scoring.
+ *
+ * `answers` is positional: element i is the chosen option index for question
+ * i, or null if unanswered. The score, the pass/fail decision and the
+ * resulting course completion are all determined in the database — the client
+ * only renders what it is told.
+ */
+export function useSubmitQuizAttempt() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ courseId, passed }: QuizSubmission) => {
-      if (!passed) return;
-      await updateProgress.mutateAsync({ courseId, progressPercentage: 100, status: "completed" });
+    mutationFn: async ({
+      courseId,
+      answers,
+    }: {
+      courseId: string;
+      answers: (number | null)[];
+    }): Promise<QuizAttemptResult> => {
+      const { data, error } = await dbUntyped.rpc("submit_quiz_attempt", {
+        p_course_id: courseId,
+        p_answers: answers,
+      });
+      if (error) throw error;
+      // The RPC RETURNS TABLE, so PostgREST hands back a single-row array.
+      const row = (Array.isArray(data) ? data[0] : data) as unknown as QuizAttemptResult;
+      if (!row) throw new Error("The quiz could not be scored. Please try again.");
+      return row;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quiz_attempts"] });
+      queryClient.invalidateQueries({ queryKey: ["course_enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["certificates"] });
     },
   });
 }
@@ -206,13 +280,13 @@ export function useSubmitQuiz() {
 export function useAdminCourses() {
   return useQuery({
     queryKey: ["admin", "courses"],
-    queryFn: async (): Promise<Course[]> => {
+    queryFn: async (): Promise<CourseWithMeta[]> => {
       const { data, error } = await supabase
         .from("courses")
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as unknown as CourseWithMeta[];
     },
   });
 }
@@ -244,19 +318,22 @@ export function useCreateCourse() {
 export function useUpdateCourse() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...patch }: Partial<Course> & { id: string }) => {
+    // `as never` on the patch until database.types.ts is regenerated with the
+    // metadata columns — same interim cast as questions_json below.
+    mutationFn: async ({ id, ...patch }: Partial<CourseWithMeta> & { id: string }) => {
       const { data, error } = await supabase
         .from("courses")
-        .update(patch)
+        .update(patch as never)
         .eq("id", id)
         .select("*")
         .single();
       if (error) throw error;
-      return data;
+      return data as unknown as CourseWithMeta;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
+      queryClient.invalidateQueries({ queryKey: ["course_quiz_summary"] });
     },
   });
 }
@@ -363,7 +440,11 @@ export function useUpsertQuiz() {
         if (error) throw error;
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["courses"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      // Question count and pass mark are surfaced to learners via the view.
+      queryClient.invalidateQueries({ queryKey: ["course_quiz_summary"] });
+    },
   });
 }
 

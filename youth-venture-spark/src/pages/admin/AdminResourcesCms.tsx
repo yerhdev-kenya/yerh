@@ -19,6 +19,9 @@ const BANNER_PLACEMENTS: { value: BannerPlacement; label: string }[] = [
   { value: "about_hero", label: "About page hero" },
   { value: "dashboard", label: "Dashboard" },
 ];
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { AnnouncementsModal } from "@/components/admin/AnnouncementsModal";
+import { FaqsModal } from "@/components/admin/FaqsModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,7 +33,9 @@ import {
   useCreateBanner,
   useToggleBanner,
   useCreateAnnouncement,
+  useDeleteAnnouncement,
   useCreateFaq,
+  useDeleteFaq,
   useSiteSetting,
   useUpsertSiteSetting,
 } from "@/hooks/useCms";
@@ -51,7 +56,7 @@ import {
   type AboutTeamMember,
   type AboutTeamTier,
 } from "@/components/about/TeamSection";
-import { Plus, FileText, Image, Megaphone, HelpCircle, Save, Trash2, Users } from "lucide-react";
+import { Plus, FileText, Image, Megaphone, HelpCircle, Save, Trash2, Users, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 function iconLabel(name: string) {
@@ -96,6 +101,7 @@ export default function AdminResourcesCms() {
   const createBanner = useCreateBanner();
   const toggleBanner = useToggleBanner();
   const createAnnouncement = useCreateAnnouncement();
+  const deleteAnnouncement = useDeleteAnnouncement();
   const createFaq = useCreateFaq();
 
   const [resourceTitle, setResourceTitle] = useState("");
@@ -345,78 +351,10 @@ export default function AdminResourcesCms() {
         )}
       </section>
 
-      <section className="mt-10">
-        <SectionTitle title="Announcements" />
-        <div className="card-soft mb-4 space-y-2 p-4">
-          <Input
-            placeholder="Title"
-            value={announcementTitle}
-            onChange={(e) => setAnnouncementTitle(e.target.value)}
-          />
-          <Textarea
-            placeholder="Message"
-            value={announcementBody}
-            onChange={(e) => setAnnouncementBody(e.target.value)}
-            rows={2}
-          />
-          <LivePreview
-            description="the dashboard announcement bar"
-            devices={["desktop"]}
-            contentHeight={120}
-          >
-            <AnnouncementPreview title={announcementTitle} body={announcementBody} />
-          </LivePreview>
-
-          <Button
-            onClick={addAnnouncement}
-            disabled={createAnnouncement.isPending}
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-          >
-            <Megaphone className="size-4" /> Post announcement
-          </Button>
-        </div>
-        <div className="space-y-2">
-          {(cms?.announcements ?? []).map((a) => (
-            <div key={a.id} className="card-soft p-3">
-              <div className="text-sm font-medium text-navy">{a.title}</div>
-              <p className="text-xs text-muted-foreground">{a.body}</p>
-            </div>
-          ))}
-          {(cms?.announcements ?? []).length === 0 && <EmptyHint>No announcements yet.</EmptyHint>}
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <SectionTitle title="FAQs" />
-        <div className="card-soft mb-4 space-y-2 p-4">
-          <Input
-            placeholder="Question"
-            value={faqQuestion}
-            onChange={(e) => setFaqQuestion(e.target.value)}
-          />
-          <Textarea
-            placeholder="Answer"
-            value={faqAnswer}
-            onChange={(e) => setFaqAnswer(e.target.value)}
-            rows={2}
-          />
-          <Button
-            onClick={addFaq}
-            disabled={createFaq.isPending}
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-          >
-            <HelpCircle className="size-4" /> Add FAQ
-          </Button>
-        </div>
-        <div className="space-y-2">
-          {(cms?.faqs ?? []).map((f) => (
-            <div key={f.id} className="card-soft p-3">
-              <div className="text-sm font-medium text-navy">{f.question}</div>
-              <p className="text-xs text-muted-foreground">{f.answer}</p>
-            </div>
-          ))}
-          {(cms?.faqs ?? []).length === 0 && <EmptyHint>No FAQs yet.</EmptyHint>}
-        </div>
+      
+      <section className="mt-10 flex gap-4">
+        <AnnouncementsModal />
+        <FaqsModal />
       </section>
 
       <AboutUsCmsSection />
@@ -884,3 +822,4 @@ function AnnouncementPreview({ title, body }: { title: string; body: string }) {
     </div>
   );
 }
+

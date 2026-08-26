@@ -5,7 +5,14 @@ import { Pill, Progress, EmptyHint } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
-import { Search, GraduationCap, BookOpen, Award } from "lucide-react";
+import { formatDuration } from "@/lib/types/learning";
+import { Search, GraduationCap, BookOpen, Award, Clock } from "lucide-react";
+
+const LEVEL_LABEL: Record<string, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+};
 
 export default function Courses() {
   const [q, setQ] = useState("");
@@ -14,8 +21,17 @@ export default function Courses() {
 
   const inProgress = enrollments.filter((e) => e.status !== "completed");
 
+  // `useCourses` returns drafts too for anyone who can author them (RLS lets a
+  // course's creator and admins see unpublished rows) — the catalogue only
+  // ever lists what a learner can actually take.
   const filtered = useMemo(
-    () => courses.filter((c) => c.title.toLowerCase().includes(q.toLowerCase())),
+    () =>
+      courses.filter(
+        (c) =>
+          c.is_published &&
+          (c.title.toLowerCase().includes(q.toLowerCase()) ||
+            (c.category ?? "").toLowerCase().includes(q.toLowerCase())),
+      ),
     [courses, q],
   );
 
@@ -84,6 +100,17 @@ export default function Courses() {
             className="card-soft block overflow-hidden transition hover:shadow-elevated"
           >
             <div className="relative aspect-[16/9] bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
+              {c.cover_image_url && (
+                <>
+                  <img
+                    src={c.cover_image_url}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 size-full object-cover opacity-70"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy/90 to-navy/20" />
+                </>
+              )}
               <div className="absolute right-3 top-3">
                 <Pill tone="gold">Pass mark {c.pass_mark_percentage}%</Pill>
               </div>
@@ -93,11 +120,27 @@ export default function Courses() {
               </div>
             </div>
             <div className="p-5">
+              {(c.category || c.level) && (
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                  {c.category && <Pill tone="navy">{c.category}</Pill>}
+                  {c.level && <Pill>{LEVEL_LABEL[c.level] ?? c.level}</Pill>}
+                </div>
+              )}
               <h3 className="font-display text-lg font-semibold text-navy">{c.title}</h3>
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.description}</p>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                {c.summary || c.description}
+              </p>
               <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <BookOpen className="size-3.5" /> {c.lesson_count} lessons
+                  {formatDuration(c.estimated_minutes) ? (
+                    <>
+                      <Clock className="size-3.5" /> {formatDuration(c.estimated_minutes)}
+                    </>
+                  ) : (
+                    <>
+                      <BookOpen className="size-3.5" /> {c.lesson_count} lessons
+                    </>
+                  )}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Award className="size-3.5" /> Certificate
