@@ -44,18 +44,8 @@ import {
   DEFAULT_ABOUT_BACKGROUND,
   type AboutBackgroundContent,
 } from "@/components/about/BackgroundSection";
-import {
-  DEFAULT_ABOUT_PILLARS,
-  PILLAR_ICON_NAMES,
-  type AboutPillarsContent,
-} from "@/components/about/CorePillars";
-import {
-  DEFAULT_ABOUT_TEAM,
-  TEAM_ICON_NAMES,
-  type AboutTeamContent,
-  type AboutTeamMember,
-  type AboutTeamTier,
-} from "@/components/about/TeamSection";
+
+
 import { Plus, FileText, Image, Megaphone, HelpCircle, Save, Trash2, Users, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -335,10 +325,8 @@ export default function AdminResourcesCms() {
 function AboutUsCmsSection() {
   const hero = useSiteSetting<AboutHeroContent>("about_hero");
   const background = useSiteSetting<AboutBackgroundContent>("about_background");
-  const pillars = useSiteSetting<AboutPillarsContent>("about_pillars");
-  const team = useSiteSetting<AboutTeamContent>("about_team");
-
-  const loading = hero.isLoading || background.isLoading || pillars.isLoading || team.isLoading;
+    
+  const loading = hero.isLoading || background.isLoading ;
 
   return (
     <section className="mt-10">
@@ -353,9 +341,7 @@ function AboutUsCmsSection() {
         <div className="space-y-4">
           <AboutHeroEditor initial={hero.data ?? DEFAULT_ABOUT_HERO} />
           <AboutBackgroundEditor initial={background.data ?? DEFAULT_ABOUT_BACKGROUND} />
-          <AboutPillarsEditor initial={pillars.data ?? DEFAULT_ABOUT_PILLARS} />
-          <AboutTeamEditor initial={team.data ?? DEFAULT_ABOUT_TEAM} />
-        </div>
+                            </div>
       )}
     </section>
   );
@@ -468,282 +454,6 @@ function AboutBackgroundEditor({ initial }: { initial: AboutBackgroundContent })
   );
 }
 
-function AboutPillarsEditor({ initial }: { initial: AboutPillarsContent }) {
-  const upsert = useUpsertSiteSetting();
-  const [heading, setHeading] = useState(initial.heading);
-  const [pillars, setPillars] = useState(initial.pillars ?? []);
-
-  const updatePillar = (idx: number, patch: Partial<AboutPillarsContent["pillars"][number]>) =>
-    setPillars((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
-
-  const save = async () => {
-    try {
-      await upsert.mutateAsync({ key: "about_pillars", value: { heading, pillars } });
-      toast.success("Core pillars saved");
-    } catch (err) {
-      toast.error("Couldn't save core pillars", { description: (err as Error).message });
-    }
-  };
-
-  return (
-    <div className="card-soft space-y-3 p-4">
-      <h3 className="font-display text-sm font-bold text-navy">Core pillars</h3>
-      <div>
-        <FieldLabel>Section heading</FieldLabel>
-        <Input value={heading} onChange={(e) => setHeading(e.target.value)} />
-      </div>
-
-      <div className="space-y-3">
-        {pillars.map((pillar, idx) => (
-          <div key={idx} className="rounded-xl border border-border p-3">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Input
-                placeholder="Pillar title"
-                value={pillar.title}
-                onChange={(e) => updatePillar(idx, { title: e.target.value })}
-                className="min-w-40 flex-1"
-              />
-              <Input
-                placeholder={`Icon (${PILLAR_ICON_NAMES.join(", ")})`}
-                value={pillar.icon ?? ""}
-                onChange={(e) => updatePillar(idx, { icon: e.target.value })}
-                className="w-44"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setPillars((prev) => prev.filter((_, i) => i !== idx))}
-                aria-label="Remove pillar"
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-            <Textarea
-              placeholder="Pillar description"
-              value={pillar.body}
-              onChange={(e) => updatePillar(idx, { body: e.target.value })}
-              rows={2}
-            />
-          </div>
-        ))}
-        {pillars.length === 0 && <EmptyHint>No pillars — add one below.</EmptyHint>}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          onClick={() => setPillars((prev) => [...prev, { title: "", body: "", icon: "globe" }])}
-        >
-          <Plus className="size-4" /> Add pillar
-        </Button>
-        <Button
-          onClick={save}
-          disabled={upsert.isPending}
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-        >
-          <Save className="size-4" /> Save pillars
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-const EMPTY_MEMBER: AboutTeamMember = {
-  name: "",
-  role: "",
-  positioning: "",
-  bio: "",
-  photo_url: "",
-  linkedin: "",
-};
-
-const EMPTY_TIER: AboutTeamTier = {
-  label: "",
-  subtitle: "",
-  description: "",
-  icon: "users",
-  members: [],
-};
-
-function AboutTeamEditor({ initial }: { initial: AboutTeamContent }) {
-  const upsert = useUpsertSiteSetting();
-  const [heading, setHeading] = useState(initial.heading);
-  const [intro, setIntro] = useState(initial.intro);
-  const [tiers, setTiers] = useState<AboutTeamTier[]>(initial.tiers ?? []);
-
-  const updateTier = (idx: number, patch: Partial<AboutTeamTier>) =>
-    setTiers((prev) => prev.map((t, i) => (i === idx ? { ...t, ...patch } : t)));
-
-  const updateMember = (tierIdx: number, memberIdx: number, patch: Partial<AboutTeamMember>) =>
-    setTiers((prev) =>
-      prev.map((t, i) =>
-        i === tierIdx
-          ? {
-              ...t,
-              members: t.members.map((m, j) => (j === memberIdx ? { ...m, ...patch } : m)),
-            }
-          : t,
-      ),
-    );
-
-  const save = async () => {
-    try {
-      await upsert.mutateAsync({ key: "about_team", value: { heading, intro, tiers } });
-      toast.success("Team section saved");
-    } catch (err) {
-      toast.error("Couldn't save the team section", { description: (err as Error).message });
-    }
-  };
-
-  return (
-    <div className="card-soft space-y-3 p-4">
-      <h3 className="font-display text-sm font-bold text-navy">Team</h3>
-      <div>
-        <FieldLabel>Section heading</FieldLabel>
-        <Input value={heading} onChange={(e) => setHeading(e.target.value)} />
-      </div>
-      <div>
-        <FieldLabel>Section intro</FieldLabel>
-        <Textarea value={intro} onChange={(e) => setIntro(e.target.value)} rows={2} />
-      </div>
-
-      <div className="space-y-4">
-        {tiers.map((tier, tierIdx) => (
-          <div key={tierIdx} className="rounded-xl border border-border p-3">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Users className="size-4 text-gold" />
-              <Input
-                placeholder="Tier name (e.g. The Strategic Leadership)"
-                value={tier.label}
-                onChange={(e) => updateTier(tierIdx, { label: e.target.value })}
-                className="min-w-40 flex-1"
-              />
-              <Input
-                placeholder="Subtitle"
-                value={tier.subtitle ?? ""}
-                onChange={(e) => updateTier(tierIdx, { subtitle: e.target.value })}
-                className="w-44"
-              />
-              <Input
-                placeholder={`Icon (${TEAM_ICON_NAMES.join(", ")})`}
-                value={tier.icon ?? ""}
-                onChange={(e) => updateTier(tierIdx, { icon: e.target.value })}
-                className="w-44"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setTiers((prev) => prev.filter((_, i) => i !== tierIdx))}
-                aria-label="Remove tier"
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-            <Textarea
-              placeholder="Tier description"
-              value={tier.description ?? ""}
-              onChange={(e) => updateTier(tierIdx, { description: e.target.value })}
-              rows={2}
-            />
-
-            <div className="mt-3 space-y-3 border-l-2 border-gold/40 pl-3">
-              {tier.members.map((member, memberIdx) => (
-                <div key={memberIdx} className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Input
-                      placeholder="Name"
-                      value={member.name}
-                      onChange={(e) => updateMember(tierIdx, memberIdx, { name: e.target.value })}
-                      className="min-w-36 flex-1"
-                    />
-                    <Input
-                      placeholder="Role / job title"
-                      value={member.role}
-                      onChange={(e) => updateMember(tierIdx, memberIdx, { role: e.target.value })}
-                      className="min-w-36 flex-1"
-                    />
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        updateTier(tierIdx, {
-                          members: tier.members.filter((_, j) => j !== memberIdx),
-                        })
-                      }
-                      aria-label="Remove member"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Input
-                      placeholder="Positioning line (optional)"
-                      value={member.positioning ?? ""}
-                      onChange={(e) =>
-                        updateMember(tierIdx, memberIdx, { positioning: e.target.value })
-                      }
-                      className="min-w-36 flex-1"
-                    />
-                    <Input
-                      placeholder="Photo URL (optional)"
-                      value={member.photo_url ?? ""}
-                      onChange={(e) =>
-                        updateMember(tierIdx, memberIdx, { photo_url: e.target.value })
-                      }
-                      className="min-w-36 flex-1"
-                    />
-                    <Input
-                      placeholder="LinkedIn URL (optional)"
-                      value={member.linkedin ?? ""}
-                      onChange={(e) =>
-                        updateMember(tierIdx, memberIdx, { linkedin: e.target.value })
-                      }
-                      className="min-w-36 flex-1"
-                    />
-                  </div>
-                  <Textarea
-                    placeholder="Short bio"
-                    value={member.bio}
-                    onChange={(e) => updateMember(tierIdx, memberIdx, { bio: e.target.value })}
-                    rows={2}
-                  />
-                </div>
-              ))}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  updateTier(tierIdx, { members: [...tier.members, { ...EMPTY_MEMBER }] })
-                }
-              >
-                <Plus className="size-4" /> Add member
-              </Button>
-            </div>
-          </div>
-        ))}
-        {tiers.length === 0 && <EmptyHint>No team tiers — add one below.</EmptyHint>}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          onClick={() => setTiers((prev) => [...prev, { ...EMPTY_TIER, members: [] }])}
-        >
-          <Plus className="size-4" /> Add tier
-        </Button>
-        <Button
-          onClick={save}
-          disabled={upsert.isPending}
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-        >
-          <Save className="size-4" /> Save team
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/** Mirrors the hero banner treatment used on the homepage / Opportunities page. */
 function BannerPreview({
   title,
   subtitle,

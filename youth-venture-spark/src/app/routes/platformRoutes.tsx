@@ -4,6 +4,17 @@ import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
 import { ADMIN_PORTAL_ROLES, DASHBOARD_ROLES } from "@/app/routes/shared";
 
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
+import GuestDashboard from "@/pages/dashboard/GuestDashboard";
+import { useAuth } from "@/app/auth-context";
+
+function DashboardRouter() {
+  const { user } = useAuth();
+  if (user?.role === "guest_public") {
+    return <GuestDashboard />;
+  }
+  return <EntrepreneurDashboard />;
+}
+
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
 import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
 import Projects from "@/pages/projects/Projects";
@@ -31,11 +42,11 @@ import AdminSiteContent from "@/pages/admin/AdminSiteContent";
 import AdminNavigation from "@/pages/admin/AdminNavigation";
 
 export const platformRoutes: RouteObject[] = [
-  {
+    {
     path: "/dashboard",
     element: (
       <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
-        <EntrepreneurDashboard />
+        <DashboardRouter />
       </ProtectedRoute>
     ),
   },

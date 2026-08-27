@@ -37,8 +37,9 @@ function toNavItem(row: NavItemRow): NavItem {
 
 /** Active nav items for one sidebar, in display order ?" what AppSidebar renders. */
 export function useNavItems(navGroup: NavGroup | null) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ["nav_items", navGroup],
+    queryKey: ["nav_items", navGroup, user?.id],
     enabled: !!navGroup,
     queryFn: async (): Promise<NavItem[]> => {
       const { data, error } = await navItems()
@@ -47,7 +48,19 @@ export function useNavItems(navGroup: NavGroup | null) {
         .eq("is_active", true)
         .order("order_index");
       if (error) throw error;
-      return ((data ?? []) as NavItemRow[]).map(toNavItem);
+      return ((data ?? []) as NavItemRow[])
+        .filter(row => {
+          if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
+          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
+          
+          if (user?.role === "guest_public") {
+            const guestAllowed = ["/dashboard", "/dashboard/events", "/marketplace"];
+            if (!guestAllowed.includes(row.path)) return false;
+          }
+          
+          return true;
+        })
+        .map(toNavItem);
     },
   });
 }
@@ -59,7 +72,20 @@ export function useAllNavItems() {
     queryFn: async (): Promise<NavItemRow[]> => {
       const { data, error } = await navItems().select("*").order("nav_group").order("order_index");
       if (error) throw error;
-      return (data ?? []) as NavItemRow[];
+      return ((data ?? []) as NavItemRow[])
+        .filter(row => {
+          if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
+          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
+          return true;
+        })
+        .map(row => {
+          const newRow = { ...row };
+          if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home";
+          if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
+          if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
+          if (newRow.nav_group === "admin" && newRow.path === "/admin/blog") newRow.label = "Content Manager";
+          return newRow;
+        });
     },
   });
 }

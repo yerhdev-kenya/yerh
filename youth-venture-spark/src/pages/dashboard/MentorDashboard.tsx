@@ -69,6 +69,7 @@ export default function MentorDashboard() {
   const active = myMatches.filter((m) => m.status === "active");
   const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated");
   const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
+  const [showPendingModal, setShowPendingModal] = useState(false);
 
   const nextActions = [
     pending.length > 0 && {
@@ -76,21 +77,21 @@ export default function MentorDashboard() {
       icon: <Users className="size-5" />,
       title: `Respond to ${pending.length} pending request${pending.length === 1 ? "" : "s"}`,
       description: "A founder is waiting to hear back from you.",
-      to: "/mentor",
+      onClick: () => setShowPendingModal(true),
     },
     pendingSubmissions.length > 0 && {
       key: "milestones",
       icon: <ClipboardCheck className="size-5" />,
       title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
       description: "Signing off the final milestone releases their incubation certificate.",
-      to: "/mentor",
+      onClick: () => document.getElementById("milestones-section")?.scrollIntoView({ behavior: "smooth" }),
     },
     active.length > 0 && {
       key: "session",
       icon: <Calendar className="size-5" />,
       title: "Log a mentorship session",
       description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
-      to: "/mentor",
+      onClick: () => { if (active.length === 1) setWorkspaceMatch(active[0]); else document.getElementById("active-mentees")?.scrollIntoView({ behavior: "smooth" }); },
     },
   ].filter(Boolean) as NextAction[];
 
@@ -125,26 +126,14 @@ export default function MentorDashboard() {
               value={history.length}
               icon={<Clock className="size-5" />}
             />
-            <StatCard
-              label="Profile status"
-              value={profile.approval_status === "approved" ? "Approved" : profile.approval_status}
-              icon={<Users className="size-5" />}
-            />
+            
           </div>
 
-          {profile.approval_status !== "approved" && (
-            <div className="mt-6">
-              <EmptyHint>
-                Your mentor profile is <b>{profile.approval_status}</b>. Once an administrator
-                approves it, you'll appear in the public mentor directory and can be matched with
-                mentees.
-              </EmptyHint>
-            </div>
-          )}
+          
 
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
             <div>
-              <SectionTitle title="Incoming requests" />
+              <div id="incoming-requests"><SectionTitle title="Incoming requests" /></div>
               {pending.length === 0 ? (
                 <EmptyHint>No pending requests right now.</EmptyHint>
               ) : (
@@ -160,8 +149,8 @@ export default function MentorDashboard() {
                 </div>
               )}
             </div>
-            <div>
-              <SectionTitle title="Founders you support" />
+            <div id="active-mentees">
+                <SectionTitle title="Founders you support" />
               {active.length === 0 ? (
                 <EmptyHint>No active mentees yet.</EmptyHint>
               ) : (
@@ -227,6 +216,35 @@ export default function MentorDashboard() {
         viewerId={user?.id ?? ""}
         onClose={() => setWorkspaceMatch(null)}
       />
+      <Dialog open={showPendingModal} onOpenChange={setShowPendingModal}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Pending Requests</DialogTitle>
+            <DialogDescription>
+              Review founders who have requested you as a mentor.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            {pending.map((r) => (
+              <RequestRow
+                key={r.id}
+                match={r}
+                activeCount={active.length}
+                capacity={profile?.mentorship_capacity ?? 1}
+              />
+            ))}
+          </div>
+          <DialogFooter className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => {
+              setShowPendingModal(false);
+              document.getElementById("incoming-requests")?.scrollIntoView({ behavior: "smooth" });
+            }}>
+              See all incoming requests
+            </Button>
+            <Button variant="outline" onClick={() => setShowPendingModal(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
@@ -521,9 +539,9 @@ function MilestoneReviewSection() {
   if (!isLoading && submissions.length === 0) return null;
 
   return (
-    <section className="mt-8">
-      <SectionTitle
-        title="Milestones to validate"
+    <section id="milestones-section" className="mt-8">
+        <SectionTitle
+          title="Milestones to validate"
         subtitle="Work submitted by the founders you support. Signing off the final milestone releases their incubation certificate."
       />
 

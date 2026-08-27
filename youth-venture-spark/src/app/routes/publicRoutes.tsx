@@ -4,6 +4,7 @@ import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
 
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
+import HowItWorks from "@/pages/HowItWorks";
 import AuthScreen from "@/pages/AuthScreen";
 import ForgotPassword from "@/pages/ForgotPassword";
 import Onboarding from "@/pages/Onboarding";
@@ -32,6 +33,7 @@ export const publicRoutes: RouteObject[] = [
   { path: "/marketplace/product/:id", element: <PublicProductDetail /> },
   { path: "/marketplace/venture/:id", element: <PublicVentureProfile /> },
   { path: "/about", element: <AboutUs /> },
+  { path: "/how-it-works", element: <HowItWorks /> },
   { path: "/contact", element: <ContactUs /> },
   { path: "/login", element: <AuthScreen /> },
   { path: "/register", element: <AuthScreen /> },

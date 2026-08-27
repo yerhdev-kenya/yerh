@@ -58,6 +58,18 @@ import { toast } from "sonner";
 
 const EMPTY_FORM = { author_name: "", author_role: "", quote: "", image_url: "" };
 
+export function SiteContentInner() {
+  return (
+    <div className="space-y-12">
+      <TestimonialsSection />
+      <SuccessStoriesSection />
+      <RoleHeroSection />
+      <PageHeroSection />
+      <ContactSection />
+    </div>
+  );
+}
+
 export default function AdminSiteContent() {
   return (
     <AppShell

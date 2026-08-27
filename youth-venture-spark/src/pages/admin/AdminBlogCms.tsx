@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SiteContentInner } from "./AdminSiteContent";
 import {
   Dialog,
   DialogContent,
@@ -93,8 +95,8 @@ export default function AdminBlogCms() {
 
   return (
     <AppShell
-      title="Admin · Blog"
-      subtitle="Write, edit and publish the articles that appear on the public News & Insights page."
+      title="Admin · Content Manager"
+      subtitle="Manage all your site's articles, news, testimonials, and static content from one place."
       actions={
         <div className="flex gap-2">
           <Link to="/blog">
@@ -112,7 +114,13 @@ export default function AdminBlogCms() {
         </div>
       }
     >
-      <section>
+      <Tabs defaultValue="blog" className="w-full">
+        <TabsList className="mb-6 w-full justify-start border-b border-border bg-transparent p-0 rounded-none h-auto">
+          <TabsTrigger value="blog" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base">Blog & News</TabsTrigger>
+          <TabsTrigger value="site" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base">Site Content</TabsTrigger>
+        </TabsList>
+        <TabsContent value="blog" className="mt-0">
+<section>
         <SectionTitle
           title="All articles"
           subtitle={`${posts.length} total · ${publishedCount} published · ${posts.length - publishedCount} draft${
@@ -237,6 +245,11 @@ export default function AdminBlogCms() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        </TabsContent>
+        <TabsContent value="site" className="mt-0 pt-4">
+          <SiteContentInner />
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 }

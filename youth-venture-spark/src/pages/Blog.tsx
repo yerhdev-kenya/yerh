@@ -6,6 +6,7 @@ import { Search, Tag, Calendar, User, ChevronRight, ChevronDown, ChevronUp } fro
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBlogPosts, type BlogPostWithAuthor } from "@/hooks/useBlog";
+import { useSiteSetting } from "@/hooks/useCms";
 
 function formatDate(post: BlogPostWithAuthor) {
   const iso = post.published_at ?? post.created_at;
@@ -20,8 +21,19 @@ function authorName(post: BlogPostWithAuthor) {
   return post.profiles?.full_name ?? "YERH Team";
 }
 
+
+const DEFAULT_BLOG_PAGE = {
+  hero_title: "News & Insights",
+  hero_subtitle: "Stay updated with the latest success stories, resources, and platform updates from the YERH community.",
+  hero_video_url: "https://videos.pexels.com/video-files/3129671/3129671-hd_1920_1080_30fps.mp4",
+  popular_title: "Popular Articles",
+  popular_subtitle: "YERH has been using the collective knowledge and experience to empower youth.",
+  popular_slugs: [] as string[]
+};
+
 export default function Blog() {
   const { data: posts = [], isLoading } = useBlogPosts();
+  const pageData = useSiteSetting("blog_page").data ?? DEFAULT_BLOG_PAGE;
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(6);
@@ -44,8 +56,19 @@ export default function Blog() {
   }, [posts, activeCategory, search]);
 
   const displayedPosts = filteredPosts.slice(0, visibleCount);
-  const featured = posts[0];
-  const secondary = posts.slice(1, 4);
+  
+  // Determine featured and secondary based on CMS slugs or default to latest
+  const popularPosts = useMemo(() => {
+    if (pageData.popular_slugs && pageData.popular_slugs.length > 0) {
+      const selected = pageData.popular_slugs.map(slug => posts.find(p => p.slug === slug)).filter(Boolean) as BlogPostWithAuthor[];
+      if (selected.length > 0) return selected;
+    }
+    return posts.slice(0, 4);
+  }, [posts, pageData.popular_slugs]);
+  
+  const featured = popularPosts[0];
+  const secondary = popularPosts.slice(1, 4);
+
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -54,22 +77,32 @@ export default function Blog() {
       {/* Hero Section */}
       <div className="hero-reveal bg-navy pt-16 pb-24 relative overflow-hidden">
         <div className="hero-reveal-media absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1542744094-24638ea0bc40?w=1600&q=80"
-            alt="Blog hero"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-navy/80 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
-        </div>
-        <div className="hero-reveal-content container mx-auto px-4 lg:px-8 relative z-10 text-center">
-          <h1 className="font-display text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6">
-            News & <span className="text-gold">Insights</span>
-          </h1>
-          <p className="text-white/80 text-lg max-w-2xl mx-auto">
-            Stay updated with the latest success stories, resources, and platform updates from the
-            YERH community.
-          </p>
+            {pageData.hero_video_url ? (
+              <video
+                src={pageData.hero_video_url}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-cover opacity-60"
+              />
+            ) : (
+              <img
+                src="https://images.unsplash.com/photo-1542744094-24638ea0bc40?w=1600&q=80"
+                alt="Blog hero"
+                className="w-full h-full object-cover"
+              />
+            )}
+            <div className="absolute inset-0 bg-navy/60 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
+          </div>
+          <div className="hero-reveal-content container mx-auto px-4 lg:px-8 relative z-10 text-center">
+            <h1 className="font-display text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6">
+              {pageData.hero_title}
+            </h1>
+            <p className="text-white/80 text-lg max-w-2xl mx-auto">
+              {pageData.hero_subtitle}
+            </p>
 
           {/* Search Bar */}
           <div className="max-w-xl mx-auto mt-10 relative">

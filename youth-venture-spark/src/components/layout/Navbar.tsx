@@ -56,7 +56,7 @@ const NAV_DATA = [
     title: "About Us",
     links: [
       { label: "Our Story", href: "/about" },
-      { label: "How it works", href: "/#how" },
+      { label: "How it works", href: "/how-it-works" },
       { label: "Opportunities", href: "/hub-opportunities" },
       { label: "Contact", href: "/contact" },
     ],

@@ -476,19 +476,18 @@ export default function Events() {
 
   return (
     <AppShell
-      title=""
-      actions={
-        <Link to="/events/mine" className="relative z-20">
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-gold/30 hover:border-gold hover:bg-gold/10 hover:text-gold transition-colors font-bold shadow-sm bg-white"
-          >
-            <CalendarCheck className="size-4 mr-2" /> My Bookings
-          </Button>
-        </Link>
-      }
+      title="Events"
+      subtitle="Discover and register for general bootcamps and events, or manage your existing bookings."
     >
+      <div className="flex gap-6 border-b border-border mb-8">
+        <Link to="/dashboard/events" className="pb-3 border-b-2 border-gold text-navy font-bold">
+          General Bootcamps & Events
+        </Link>
+        <Link to="/events/mine" className="pb-3 border-b-2 border-transparent text-muted-foreground hover:text-navy transition-colors">
+          My Events
+        </Link>
+      </div>
+
       <div className="grid lg:grid-cols-[1fr_350px] gap-8 max-w-7xl mx-auto mb-20">
         {/* Main Events Column */}
         <div className="flex flex-col gap-6">

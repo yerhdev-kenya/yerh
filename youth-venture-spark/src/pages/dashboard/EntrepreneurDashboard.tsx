@@ -175,7 +175,7 @@ export default function EntrepreneurDashboard() {
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         <StatCard
-          label="My ventures"
+          label="Ventures"
           value={ventures.length}
           icon={<FolderKanban className="size-5" />}
           accent
@@ -206,7 +206,7 @@ export default function EntrepreneurDashboard() {
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <SectionTitle
-            title="My ventures"
+            title="Ventures"
             action={
               <Link to="/projects" className="text-sm text-navy hover:underline">
                 View all →
@@ -355,3 +355,4 @@ function Feed({
   );
   return to ? <Link to={to}>{inner}</Link> : inner;
 }
+

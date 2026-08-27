@@ -241,16 +241,18 @@ export default function MyEvents() {
 
   return (
     <AppShell
-      title="My Events"
-      subtitle="Everything you've registered for — upcoming, ongoing and completed."
-      actions={
-        <Link to="/dashboard/events">
-          <Button size="sm" variant="outline">
-            <ArrowLeft className="size-4" /> All events
-          </Button>
-        </Link>
-      }
+      title="Events"
+      subtitle="Discover and register for general bootcamps and events, or manage your existing bookings."
     >
+      <div className="flex gap-6 border-b border-border mb-8">
+        <Link to="/dashboard/events" className="pb-3 border-b-2 border-transparent text-muted-foreground hover:text-navy transition-colors">
+          General Bootcamps & Events
+        </Link>
+        <Link to="/events/mine" className="pb-3 border-b-2 border-gold text-navy font-bold">
+          My Events
+        </Link>
+      </div>
+
       <div>
         <SectionTitle
           title="Upcoming & ongoing"
