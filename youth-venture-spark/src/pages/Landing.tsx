@@ -9,7 +9,6 @@ import { TestimonialSection } from "@/components/landing/TestimonialSection";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { CtaBannerSection } from "@/components/landing/CtaBannerSection";
 import { PartnersMarquee } from "@/components/landing/PartnersMarquee";
-import { CommunityPulseDrawer } from "@/components/landing/CommunityPulseDrawer";
 
 export default function Landing() {
   return (
@@ -24,7 +23,6 @@ export default function Landing() {
       <FaqSection />
       <CtaBannerSection />
       <Footer />
-      <CommunityPulseDrawer />
     </div>
   );
 }
