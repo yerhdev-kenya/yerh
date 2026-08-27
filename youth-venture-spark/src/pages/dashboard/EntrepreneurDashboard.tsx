@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
 import { useMyVentures } from "@/hooks/useMarketplace";
-import { useMyEnrollments } from "@/hooks/useCourses";
+import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
 import { useMyEventRegistrations } from "@/hooks/useEvents";
 import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
 import { useOpportunities } from "@/hooks/useComplementors";
@@ -33,6 +33,7 @@ export default function EntrepreneurDashboard() {
   const { user } = useAuth();
   const { data: ventures = [] } = useMyVentures();
   const { data: enrollments = [] } = useMyEnrollments();
+  const { data: courses = [] } = useCourses();
   const { data: eventRegs = [] } = useMyEventRegistrations();
   const { data: matches = [] } = useMyMentorshipMatches();
   const { data: opportunities = [] } = useOpportunities({});
@@ -64,6 +65,11 @@ export default function EntrepreneurDashboard() {
   const stageGuidance = primaryVenture
     ? STAGE_GUIDANCE[primaryVenture.stage as VentureStage]
     : undefined;
+  const stageCourses = primaryVenture
+    ? courses
+        .filter((course) => course.recommended_stage?.includes(primaryVenture.stage))
+        .slice(0, 2)
+    : [];
 
   const nextActions = [
     profileCompleteness < 100 && {
@@ -145,6 +151,25 @@ export default function EntrepreneurDashboard() {
               </li>
             ))}
           </ul>
+          {stageCourses.length > 0 && (
+            <div className="mt-4 border-t border-border pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Courses for this stage
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {stageCourses.map((course) => (
+                  <Link
+                    key={course.id}
+                    to={`/courses/${course.id}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-gold/20"
+                  >
+                    {course.title}
+                    <ArrowRight className="size-3" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

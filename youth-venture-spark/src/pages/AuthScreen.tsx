@@ -12,6 +12,8 @@ import { Logo } from "@/components/yerh/Logo";
 
 export default function AuthScreen() {
   const location = useLocation();
+  const redirect = new URLSearchParams(location.search).get("redirect");
+  const safeRedirect = redirect?.startsWith("/") ? redirect : null;
   const [isLogin, setIsLogin] = useState(location.pathname === "/login");
   const { signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } = useAuth();
   const navigate = useNavigate();
@@ -36,7 +38,7 @@ export default function AuthScreen() {
         return;
       }
       // Guests have no dashboard — ROLE_HOME.guest_public sends them to /apply.
-      navigate(user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public);
+      navigate(safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public));
     } catch (err) {
       reportError(err, setLoginError);
     } finally {
@@ -65,7 +67,7 @@ export default function AuthScreen() {
         story_consent: data.storyConsent,
         onboarded: false,
       });
-      navigate("/onboarding");
+      navigate("/onboarding", { state: safeRedirect ? { redirect: safeRedirect } : undefined });
     } catch (err) {
       reportError(err, setRegisterError);
     } finally {

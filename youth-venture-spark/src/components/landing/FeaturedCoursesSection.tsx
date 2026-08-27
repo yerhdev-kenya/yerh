@@ -24,7 +24,7 @@ export function FeaturedCoursesSection() {
               </h2>
             </div>
             <Link
-              to="/courses/catalog"
+              to="/education"
               className="group flex items-center gap-1 text-sm font-medium text-navy hover:text-gold transition-colors"
             >
               View all courses

@@ -13,7 +13,6 @@ import MyEvents from "@/pages/events/MyEvents";
 import MyCertificates from "@/pages/certificates/MyCertificates";
 import CertificateView from "@/pages/certificates/CertificateView";
 import VerifyCertificate from "@/pages/verify/VerifyCertificate";
-import PublicCourseCatalog from "@/pages/PublicCourseCatalog";
 import EducationHub from "@/pages/EducationHub";
 import Resources from "@/pages/resources/Resources";
 import AdminCourses from "@/pages/admin/AdminCourses";
@@ -24,7 +23,6 @@ import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import AdminResourcesCms from "@/pages/admin/AdminResourcesCms";
 
 export const learningRoutes: RouteObject[] = [
-  { path: "/courses/catalog", element: <PublicCourseCatalog /> },
   { path: "/education", element: <EducationHub /> },
   { path: "/resources", element: <Resources /> },
 

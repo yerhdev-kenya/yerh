@@ -126,6 +126,13 @@ export default function Courses() {
                   {c.level && <Pill>{LEVEL_LABEL[c.level] ?? c.level}</Pill>}
                 </div>
               )}
+              {c.recommended_stage?.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {c.recommended_stage.map((courseStage) => (
+                    <Pill key={courseStage}>{courseStage.replace("_", " ")}</Pill>
+                  ))}
+                </div>
+              )}
               <h3 className="font-display text-lg font-semibold text-navy">{c.title}</h3>
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                 {c.summary || c.description}

@@ -63,14 +63,14 @@ export function AccessibilityWidget() {
         }}
         onMouseEnter={resetHideTimer}
         onFocus={resetHideTimer}
-        className={`fixed bottom-24 z-[9999] size-10 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-lg border-2 border-emerald-200/70 transition-all duration-500 ease-in-out ${
+        className={`fixed bottom-24 z-[9999] size-12 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-lg border-2 border-emerald-200/70 transition-all duration-500 ease-in-out ${
           isAutoHidden
             ? "left-0 -translate-x-[60%] opacity-60 hover:opacity-100 hover:translate-x-0"
             : "left-6 lg:left-6 hover:scale-110 opacity-100"
         }`}
         aria-label="Open accessibility menu"
       >
-        <Accessibility size={20} />
+        <Accessibility size={24} />
       </button>
 
       {/* Widget Modal */}

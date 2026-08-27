@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, Progress } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +24,7 @@ import {
 import { formatDuration } from "@/lib/types/learning";
 import { useMyCertificates } from "@/hooks/useCertificates";
 import { useSubmitMeRecord } from "@/hooks/useMe";
+import { useAuth } from "@/app/auth-context";
 import {
   DEFAULT_PRE_SURVEY,
   DEFAULT_POST_SURVEY,
@@ -56,6 +57,8 @@ const LEVEL_LABEL: Record<string, string> = {
 export default function CourseDetail() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { data: course, isLoading } = useCourse(id);
   const { data: enrollment } = useEnrollment(id);
   const { data: completions = [] } = useLessonCompletions();
@@ -69,7 +72,7 @@ export default function CourseDetail() {
   const [postSurveyOpen, setPostSurveyOpen] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
 
-  const modules = course?.course_modules ?? [];
+  const modules = useMemo(() => course?.course_modules ?? [], [course?.course_modules]);
   // Not `course.quizzes[0]` — RLS keeps the raw quiz row (and its answer key)
   // away from learners. This is the answer-free summary view.
   const { data: quiz } = useCourseQuizSummary(id);
@@ -125,6 +128,10 @@ export default function CourseDetail() {
   };
 
   const beginEnrollment = () => {
+    if (!user) {
+      navigate(`/register?redirect=${encodeURIComponent(`/courses/${id}`)}`);
+      return;
+    }
     setPreSurveyOpen(true);
   };
 
@@ -211,7 +218,7 @@ export default function CourseDetail() {
       title={course.title}
       subtitle="Entrepreneurship course"
       actions={
-        <Link to="/courses">
+        <Link to="/education">
           <Button size="sm" variant="outline">
             <ArrowLeft className="size-4" /> Catalog
           </Button>

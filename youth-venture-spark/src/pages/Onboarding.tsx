@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ const GOALS = [
 export default function Onboarding() {
   const { updateProfile, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [step, setStep] = useState(0);
   const [interests, setInterests] = useState<string[]>([]);
   const [goals, setGoals] = useState<string[]>([]);
@@ -51,7 +52,8 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) setStep(step + 1);
     else {
       updateProfile({ onboarded: true }).catch(() => {});
-      navigate(user ? ROLE_HOME[user.role] : "/apply");
+      const redirect = (location.state as { redirect?: string } | null)?.redirect;
+      navigate(redirect?.startsWith("/") ? redirect : user ? ROLE_HOME[user.role] : "/apply");
     }
   }
 
