@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import ReactMarkdown from "react-markdown";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/shared";
@@ -12,6 +13,7 @@ import {
   FileText,
   CheckCircle2,
   ExternalLink,
+  List,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,6 +30,26 @@ const TYPE_LABEL: Record<CourseLesson["content_type"], string> = {
   reading: "Reading",
   file: "Downloadable file",
 };
+
+function toEmbedUrl(url: string) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes("youtu.be")) {
+      return `https://www.youtube.com/embed/${parsed.pathname.slice(1)}`;
+    }
+    if (parsed.hostname.includes("youtube.com")) {
+      const videoId = parsed.searchParams.get("v") ?? parsed.pathname.split("/").pop();
+      return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
+    }
+    if (parsed.hostname.includes("vimeo.com")) {
+      const videoId = parsed.pathname.split("/").filter(Boolean).pop();
+      return videoId ? `https://player.vimeo.com/video/${videoId}` : url;
+    }
+    return url;
+  } catch {
+    return url;
+  }
+}
 
 function findLocation(modules: ModuleWithLessons[], lessonId: string) {
   for (let mi = 0; mi < modules.length; mi++) {
@@ -143,33 +165,31 @@ export function LearningPlayerModal({
               {lesson.content_type === "video" && (
                 <div>
                   {lesson.media_url ? (
-                    <a
-                      href={lesson.media_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex aspect-video items-center justify-center rounded-lg bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f] text-navy-foreground/80 transition hover:opacity-90"
-                    >
-                      <div className="text-center">
-                        <PlayCircle className="mx-auto size-14" />
-                        <div className="mt-3 text-sm">Watch video</div>
-                      </div>
-                    </a>
+                    <iframe
+                      src={toEmbedUrl(lesson.media_url)}
+                      title={lesson.title}
+                      className="aspect-video w-full rounded-lg bg-navy"
+                      allow="autoplay; fullscreen"
+                      allowFullScreen
+                    />
                   ) : (
                     <div className="flex aspect-video items-center justify-center rounded-lg bg-muted/40 text-muted-foreground">
                       No video link added for this lesson yet.
                     </div>
                   )}
                   {lesson.content_body && (
-                    <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">
-                      {lesson.content_body}
-                    </p>
+                    <div className="prose prose-sm mt-4 max-w-none text-muted-foreground">
+                      <ReactMarkdown>{lesson.content_body}</ReactMarkdown>
+                    </div>
                   )}
                 </div>
               )}
 
               {lesson.content_type === "reading" && (
-                <div className="prose prose-sm max-w-none whitespace-pre-line text-[15px] leading-7 text-foreground">
-                  {lesson.content_body || "No reading content added for this lesson yet."}
+                <div className="prose prose-sm max-w-none text-[15px] leading-7 text-foreground">
+                  <ReactMarkdown>
+                    {lesson.content_body || "No reading content added for this lesson yet."}
+                  </ReactMarkdown>
                 </div>
               )}
 

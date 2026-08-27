@@ -22,6 +22,7 @@ import {
   useTrackListingClick,
 } from "@/hooks/useMarketplace";
 import { useSendInquiry } from "@/hooks/useInquiries";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import {
   ArrowLeft,
   ShieldCheck,
@@ -56,12 +57,14 @@ function ContactDialog({
 }) {
   const { user } = useAuth();
   const sendInquiry = useSendInquiry();
+  const requireAuth = useRequireAuth();
   const [name, setName] = useState(user?.profile.full_name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [message, setMessage] = useState("");
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!requireAuth(`/marketplace/listings/${listingId}`)) return;
     if (!name.trim() || !email.trim() || !message.trim()) {
       toast.error("All fields are required.");
       return;
@@ -74,7 +77,9 @@ function ContactDialog({
         message: message.trim(),
         contact_details: `${name.trim()} (${email.trim()})`,
       });
-      toast.success("Message sent", { description: "The seller will receive your inquiry in their dashboard." });
+      toast.success("Message sent", {
+        description: "The seller will receive your inquiry in their dashboard.",
+      });
       setMessage("");
       onOpenChange(false);
     } catch (err) {
@@ -94,12 +99,7 @@ function ContactDialog({
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="inq-name">Your name</Label>
-            <Input
-              id="inq-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
+            <Input id="inq-name" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="inq-email">Email address (for replies)</Label>
@@ -297,11 +297,11 @@ export default function ProductDetail() {
         </div>
       </AppShell>
 
-      <ContactDialog 
-        open={inquiryOpen} 
-        onOpenChange={setInquiryOpen} 
-        listingId={listing.id} 
-        recipientId={listing.ventures.owner_id} 
+      <ContactDialog
+        open={inquiryOpen}
+        onOpenChange={setInquiryOpen}
+        listingId={listing.id}
+        recipientId={listing.ventures.owner_id}
       />
     </>
   );

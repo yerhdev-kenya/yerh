@@ -1,6 +1,4 @@
-import { Link } from "react-router-dom";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { PublicPageShell } from "@/components/layout";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { AnnouncementPreviewSection } from "@/components/landing/AnnouncementPreviewSection";
 import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
@@ -12,8 +10,7 @@ import { PartnersMarquee } from "@/components/landing/PartnersMarquee";
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <PublicPageShell>
       <HeroSection />
       <AnnouncementPreviewSection />
       <HowItWorksSection />
@@ -22,7 +19,6 @@ export default function Landing() {
       <TestimonialSection />
       <FaqSection />
       <CtaBannerSection />
-      <Footer />
-    </div>
+    </PublicPageShell>
   );
 }

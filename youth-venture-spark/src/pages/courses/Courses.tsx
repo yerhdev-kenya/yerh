@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
 import { formatDuration } from "@/lib/types/learning";
-import { Search, GraduationCap, BookOpen, Award, Clock } from "lucide-react";
+import { Search, GraduationCap, BookOpen, Award, Clock, Compass, ArrowRight } from "lucide-react";
 
 const LEVEL_LABEL: Record<string, string> = {
   beginner: "Beginner",
@@ -40,6 +40,30 @@ export default function Courses() {
       title="Courses"
       subtitle="Practical, KCA University-backed entrepreneurship learning."
     >
+      <section className="relative mb-8 overflow-hidden rounded-2xl bg-navy p-6 text-white md:p-8">
+        <div className="absolute -right-16 -top-20 size-56 rounded-full bg-gold/15 blur-3xl" />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold">
+              <GraduationCap className="size-4" /> Your learning hub
+            </div>
+            <h1 className="mt-3 font-display text-2xl font-bold md:text-3xl">
+              Build the next version of your venture.
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
+              Pick up where you left off or explore practical programmes matched to the stage you
+              are in right now.
+            </p>
+          </div>
+          <Link
+            to="/education"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-gold px-4 py-2.5 text-sm font-semibold text-navy transition hover:bg-gold/90"
+          >
+            <Compass className="size-4" /> Explore all programmes <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      </section>
+
       {inProgress.length > 0 && (
         <section className="mb-8">
           <h2 className="font-display text-base font-semibold text-navy">Continue learning</h2>
@@ -63,6 +87,19 @@ export default function Courses() {
           </div>
         </section>
       )}
+
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-navy">Browse programmes</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Find your next useful skill.</p>
+        </div>
+        <Link
+          to="/education"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-gold"
+        >
+          Stage guide <ArrowRight className="size-4" />
+        </Link>
+      </div>
 
       <div className="card-soft mb-6 flex flex-wrap items-center gap-3 p-3">
         <div className="relative flex-1 min-w-60">

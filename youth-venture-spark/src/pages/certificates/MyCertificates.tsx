@@ -3,6 +3,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { EmptyHint, Pill } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyCertificatesWithDetails } from "@/hooks/useCertificates";
+import { useCourses } from "@/hooks/useCourses";
 import { Award, ArrowRight, GraduationCap, CalendarDays, Rocket } from "lucide-react";
 
 const typeIcon = { course: GraduationCap, bootcamp: CalendarDays, incubation: Rocket } as const;
@@ -10,12 +11,34 @@ const typeLabel = { course: "Course", bootcamp: "Bootcamp", incubation: "Incubat
 
 export default function MyCertificates() {
   const { data: certificates = [], isLoading } = useMyCertificatesWithDetails();
+  const { data: courses = [] } = useCourses();
+  const completedCourseIds = new Set(
+    certificates.filter((c) => c.certificate_type === "course").map((c) => c.reference_id),
+  );
+  const learnedHours =
+    courses
+      .filter((course) => completedCourseIds.has(course.id))
+      .reduce((total, course) => total + (course.estimated_minutes ?? 0), 0) / 60;
 
   return (
     <AppShell
       title="My Certificates"
       subtitle="Verifiable proof of everything you've completed on YERH."
     >
+      <div className="mb-8 grid grid-cols-3 gap-3 md:gap-4">
+        <div className="card-soft p-4">
+          <div className="text-2xl font-bold text-navy">{completedCourseIds.size}</div>
+          <div className="mt-1 text-xs text-muted-foreground">Courses completed</div>
+        </div>
+        <div className="card-soft p-4">
+          <div className="text-2xl font-bold text-navy">{certificates.length}</div>
+          <div className="mt-1 text-xs text-muted-foreground">Certificates earned</div>
+        </div>
+        <div className="card-soft p-4">
+          <div className="text-2xl font-bold text-navy">{learnedHours.toFixed(1)}</div>
+          <div className="mt-1 text-xs text-muted-foreground">Hours learned</div>
+        </div>
+      </div>
       {isLoading && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (

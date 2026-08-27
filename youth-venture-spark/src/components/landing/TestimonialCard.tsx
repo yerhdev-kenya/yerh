@@ -4,7 +4,6 @@ export interface TestimonialCardData {
   quote: string;
   author_name: string;
   author_role: string;
-  image_url?: string | null;
 }
 
 /**
@@ -20,13 +19,6 @@ export function TestimonialCard({ testimonial }: { testimonial: TestimonialCardD
         "{testimonial.quote}"
       </p>
       <div className="flex flex-col items-center">
-        {testimonial.image_url && (
-          <img
-            src={testimonial.image_url}
-            alt={testimonial.author_name}
-            className="mb-4 size-16 rounded-full object-cover shadow-sm"
-          />
-        )}
         <h4 className="text-lg font-bold leading-tight text-navy">{testimonial.author_name}</h4>
         <p className="text-sm font-medium text-muted-foreground">{testimonial.author_role}</p>
       </div>

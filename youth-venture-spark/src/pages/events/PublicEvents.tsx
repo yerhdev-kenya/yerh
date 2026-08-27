@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { useAuth } from "@/app/auth-context";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useEvents, useEventRegistration, useEventCapacities } from "@/hooks/useEvents";
 import type { EventRow } from "@/lib/rows";
 import {
@@ -342,7 +343,7 @@ function PublicEventCard({
 
 export default function PublicEvents() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const requireAuth = useRequireAuth();
   const { data: events, isLoading } = useEvents();
   const { data: capacities = {} } = useEventCapacities();
 
@@ -357,11 +358,7 @@ export default function PublicEvents() {
   const displayedEvents = filteredEvents.slice(0, visibleCount);
 
   const handleBook = (event: EventWithMeta) => {
-    if (!user) {
-      toast.info("Please sign in or register to book a spot for this event!");
-      navigate("/login");
-      return;
-    }
+    if (!requireAuth(`/dashboard/events?event=${event.id}`)) return;
     navigate("/dashboard/events");
   };
 

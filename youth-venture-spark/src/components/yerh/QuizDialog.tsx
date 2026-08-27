@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useQuizForAttempt, useSubmitQuizAttempt, useMyQuizAttempts } from "@/hooks/useCourses";
 import { useIssueCourseCertificate } from "@/hooks/useCertificates";
 import type { CourseQuizSummary, QuizAttemptResult } from "@/lib/types/learning";
-import { CheckCircle2, XCircle, Award, RotateCcw } from "lucide-react";
+import { CheckCircle2, XCircle, Award, RotateCcw, Download } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -44,6 +44,7 @@ export function QuizDialog({
 
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState<QuizAttemptResult | null>(null);
+  const [certificateId, setCertificateId] = useState<string | null>(null);
 
   // A fresh open is a fresh attempt.
   useEffect(() => {
@@ -72,8 +73,8 @@ export function QuizDialog({
       setResult(outcome);
 
       if (outcome.passed) {
-        await issueCertificate.mutateAsync(courseId);
-        toast.success("Quiz passed!", { description: "Your certificate has been issued." });
+        const certificate = await issueCertificate.mutateAsync(courseId);
+        setCertificateId((certificate as { id?: string } | null)?.id ?? null);
       } else {
         toast("Not quite — review the lessons and try again.", {
           description: `You scored ${outcome.score_percentage}%. You need ${passMark}% to pass.`,
@@ -112,7 +113,8 @@ export function QuizDialog({
                   You passed — {result.score_percentage}%
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Congratulations on completing {courseTitle}. Your certificate is ready.
+                  Congratulations on completing {courseTitle}. Your certificate is ready to view and
+                  download.
                 </p>
                 <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
                   <Button
@@ -122,9 +124,9 @@ export function QuizDialog({
                   >
                     Back to course
                   </Button>
-                  <Link to="/certificates">
+                  <Link to={certificateId ? `/certificates/${certificateId}` : "/certificates"}>
                     <Button className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto">
-                      View my certificates
+                      <Download className="size-4" /> View certificate
                     </Button>
                   </Link>
                 </div>

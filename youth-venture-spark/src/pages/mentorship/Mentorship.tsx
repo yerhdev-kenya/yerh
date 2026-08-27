@@ -32,6 +32,7 @@ import {
 } from "@/hooks/useMentorship";
 import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { useMyVentures } from "@/hooks/useMarketplace";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import type { MentorProfile, Profile } from "@/lib/rows";
 import {
   Search,
@@ -50,6 +51,7 @@ type Pathway = "career_growth" | "virtual_incubation";
 
 export default function Mentorship() {
   const { user } = useAuth();
+  const requireAuth = useRequireAuth();
   const [q, setQ] = useState("");
   const [sector, setSector] = useState<string>("All");
   const [requesting, setRequesting] = useState<MentorRow | null>(null);
@@ -136,7 +138,13 @@ export default function Mentorship() {
                   </div>
                   <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock className="size-3.5" />
-                    <span className={(activeLoad[m.user_id] ?? 0) >= m.mentorship_capacity ? "font-medium text-amber-700" : undefined}>
+                    <span
+                      className={
+                        (activeLoad[m.user_id] ?? 0) >= m.mentorship_capacity
+                          ? "font-medium text-amber-700"
+                          : undefined
+                      }
+                    >
                       {activeLoad[m.user_id] ?? 0}/{m.mentorship_capacity} spots filled
                     </span>
                   </div>
@@ -162,7 +170,9 @@ export default function Mentorship() {
                   <Button
                     size="sm"
                     className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
-                    onClick={() => setRequesting(m)}
+                    onClick={() =>
+                      requireAuth(`/mentorship?mentor=${m.user_id}`) && setRequesting(m)
+                    }
                   >
                     Request mentor
                   </Button>
@@ -326,8 +336,8 @@ function RequestMentorDialog({
 
         {atCapacity && (
           <EmptyHint>
-            This mentor is already at their stated capacity. You can still send a request — they
-            may choose to take you on anyway — but expect it to take longer to hear back.
+            This mentor is already at their stated capacity. You can still send a request — they may
+            choose to take you on anyway — but expect it to take longer to hear back.
           </EmptyHint>
         )}
 

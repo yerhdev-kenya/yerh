@@ -20,6 +20,7 @@ import { CheckCircle2, FileText, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { useMyVentures } from "@/hooks/useMarketplace";
 import { useApplyToOpportunity } from "@/hooks/useComplementors";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import type { ComplementorProfile, Opportunity } from "@/lib/rows";
 
 type OpportunityWithComplementor = Opportunity & { complementor_profiles: ComplementorProfile };
@@ -38,6 +39,7 @@ export function ApplicationOverlay({
 
   const { data: ventures, isLoading: venturesLoading } = useMyVentures();
   const applyToOpportunity = useApplyToOpportunity();
+  const requireAuth = useRequireAuth();
 
   useEffect(() => {
     if (open && ventures && ventures.length > 0 && !ventureId) {
@@ -48,6 +50,7 @@ export function ApplicationOverlay({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!opportunity || !ventureId) return;
+    if (!requireAuth(`/opportunities?apply=${opportunity.id}`)) return;
     applyToOpportunity.mutate(
       { opportunityId: opportunity.id, ventureId },
       {

@@ -24,7 +24,7 @@ import {
 import { formatDuration } from "@/lib/types/learning";
 import { useMyCertificates } from "@/hooks/useCertificates";
 import { useSubmitMeRecord } from "@/hooks/useMe";
-import { useAuth } from "@/app/auth-context";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import {
   DEFAULT_PRE_SURVEY,
   DEFAULT_POST_SURVEY,
@@ -58,7 +58,7 @@ export default function CourseDetail() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const requireAuth = useRequireAuth();
   const { data: course, isLoading } = useCourse(id);
   const { data: enrollment } = useEnrollment(id);
   const { data: completions = [] } = useLessonCompletions();
@@ -114,8 +114,13 @@ export default function CourseDetail() {
     setPlayerLessonId(lessonId);
   };
 
+  const [paymentNoticeOpen, setPaymentNoticeOpen] = useState(false);
   const doEnroll = async () => {
     if (!id) return;
+    if (course?.pricing_type === "paid") {
+      setPaymentNoticeOpen(true);
+      return;
+    }
     try {
       await enroll.mutateAsync(id);
       toast.success("Enrolled!", {
@@ -128,10 +133,7 @@ export default function CourseDetail() {
   };
 
   const beginEnrollment = () => {
-    if (!user) {
-      navigate(`/register?redirect=${encodeURIComponent(`/courses/${id}`)}`);
-      return;
-    }
+    if (!requireAuth(`/courses/${id}`)) return;
     setPreSurveyOpen(true);
   };
 
@@ -248,6 +250,27 @@ export default function CourseDetail() {
         courseTitle={course.title}
         quiz={quiz}
       />
+      {paymentNoticeOpen && (
+        <div className="mb-6 rounded-xl border border-gold/50 bg-gold/10 p-5">
+          <div className="flex items-start gap-3">
+            <Award className="mt-0.5 size-5 shrink-0 text-gold" />
+            <div>
+              <h2 className="font-display font-semibold text-navy">Payment coming soon</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                This is a paid course. Online payment is not available yet, so enrollment is
+                currently completed by an administrator.
+              </p>
+              <button
+                type="button"
+                onClick={() => setPaymentNoticeOpen(false)}
+                className="mt-3 text-xs font-semibold text-navy underline"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {playerLessonId && (
         <LearningPlayerModal
           open={!!playerLessonId}
