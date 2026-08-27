@@ -24,6 +24,7 @@ import {
 import { useAuth } from "@/app/auth-context";
 import {
   useMentors,
+  useMentorActiveLoad,
   useMyMentorshipMatches,
   useRequestMentor,
   useResubmitIncubationApplication,
@@ -55,6 +56,7 @@ export default function Mentorship() {
   const [workspaceMatch, setWorkspaceMatch] = useState<MentorshipMatchWithProfiles | null>(null);
 
   const { data: mentors, isLoading } = useMentors();
+  const { data: activeLoad = {} } = useMentorActiveLoad();
   const { data: myMatches } = useMyMentorshipMatches();
 
   const sectors = [
@@ -133,7 +135,10 @@ export default function Mentorship() {
                     <Briefcase className="size-3.5" /> {m.years_experience} yrs experience
                   </div>
                   <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock className="size-3.5" /> capacity: {m.mentorship_capacity} mentees
+                    <Clock className="size-3.5" />
+                    <span className={(activeLoad[m.user_id] ?? 0) >= m.mentorship_capacity ? "font-medium text-amber-700" : undefined}>
+                      {activeLoad[m.user_id] ?? 0}/{m.mentorship_capacity} spots filled
+                    </span>
                   </div>
                 </div>
               </div>
@@ -275,7 +280,9 @@ function RequestMentorDialog({
   const [pathway, setPathway] = useState<Pathway>("career_growth");
   const [ventureId, setVentureId] = useState<string>("");
   const { data: myVentures } = useMyVentures();
+  const { data: activeLoad = {} } = useMentorActiveLoad();
   const requestMentor = useRequestMentor();
+  const atCapacity = !!mentor && (activeLoad[mentor.user_id] ?? 0) >= mentor.mentorship_capacity;
 
   function handleOpenChange(open: boolean) {
     if (!open) {
@@ -316,6 +323,13 @@ function RequestMentorDialog({
           <DialogTitle>Request {mentor?.profiles?.full_name ?? "mentor"}</DialogTitle>
           <DialogDescription>Choose the track you'd like to work on together.</DialogDescription>
         </DialogHeader>
+
+        {atCapacity && (
+          <EmptyHint>
+            This mentor is already at their stated capacity. You can still send a request — they
+            may choose to take you on anyway — but expect it to take longer to hear back.
+          </EmptyHint>
+        )}
 
         <div className="space-y-4">
           <div>

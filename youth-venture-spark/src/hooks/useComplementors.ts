@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 import type {
@@ -168,9 +169,10 @@ export function useOpportunityApplications(opportunityId: string | undefined) {
   return useQuery({
     queryKey: ["opportunity_applications", "for_opportunity", opportunityId],
     queryFn: async (): Promise<OpportunityApplicationWithParties[]> => {
-      // Deliberately not selecting the applicant's phone here — it stays
-      // behind get_applicant_contact() until shared.
-      const { data, error } = await supabase
+      // .contact_shared_at is interim (see database.types.interim.ts) —
+      // isolated boundary cast. Deliberately not selecting the applicant's
+      // phone here — it stays behind get_applicant_contact() until shared.
+      const { data, error } = await (supabase as unknown as SupabaseClient)
         .from("opportunity_applications")
         .select(
           "*, ventures(*), applicant:profiles(id, full_name, profile_photo_url, county_location)",
@@ -208,9 +210,10 @@ export function useShareApplicationContact() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (applicationId: string) => {
-      const { error } = await supabase.rpc("share_application_contact", {
-        p_application_id: applicationId,
-      });
+      const { error } = await (supabase as unknown as SupabaseClient).rpc(
+        "share_application_contact",
+        { p_application_id: applicationId },
+      );
       if (error) throw error;
     },
     onSuccess: () => {
@@ -228,11 +231,12 @@ export function useShareApplicationContact() {
 export function useRevealApplicantContact() {
   return useMutation({
     mutationFn: async (applicationId: string): Promise<string> => {
-      const { data, error } = await supabase.rpc("get_applicant_contact", {
-        p_application_id: applicationId,
-      });
+      const { data, error } = await (supabase as unknown as SupabaseClient).rpc(
+        "get_applicant_contact",
+        { p_application_id: applicationId },
+      );
       if (error) throw error;
-      return data ?? "";
+      return data as string;
     },
   });
 }

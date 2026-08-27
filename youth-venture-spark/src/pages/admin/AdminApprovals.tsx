@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApprovalQueue, useSetApproval, type ApprovalEntityType } from "@/hooks/useAdmin";
 import { useRoleApplicationQueue, useDecideRoleApplication } from "@/hooks/useRoleApplications";
+import type { Profile } from "@/lib/rows";
 import {
   CheckCircle2,
   XCircle,
@@ -20,6 +21,43 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { toast } from "sonner";
+import { APPLY_CONTENT } from "@/config/apply-content";
+import type { ApplicationType } from "@/config/roles";
+
+function getQuestionLabel(appliedRole: string, subtype: string | null, fieldName: string): string {
+  let appType: ApplicationType | undefined;
+  if (appliedRole === "youth_entrepreneur") appType = "founder";
+  else if (appliedRole === "mentor") appType = "mentor";
+  else if (appliedRole === "complementor") {
+    appType = subtype === "partner" ? "partner" : "investor";
+  }
+
+  if (appType && APPLY_CONTENT[appType]) {
+    const field = APPLY_CONTENT[appType].fields.find((f) => f.name === fieldName);
+    if (field?.label) return field.label;
+  }
+  return fieldName.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatAnswerValue(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (Array.isArray(v)) return v.join(", ");
+  if (typeof v === "object") return JSON.stringify(v, null, 2);
+  return String(v);
+}
+
+// Everything an admin needs to actually know who is applying, not just the
+// application answers. profiles.* is already joined into the queue query
+// (useRoleApplicationQueue selects "*, profiles!...(*)") - this was reaching
+// the admin all along, it just wasn't rendered anywhere but full_name.
+const APPLICANT_PROFILE_FIELDS: { key: keyof Profile; label: string }[] = [
+  { key: "phone", label: "Phone" },
+  { key: "age_range", label: "Age range" },
+  { key: "gender", label: "Gender" },
+  { key: "county_location", label: "County" },
+  { key: "institution_status", label: "Institution status" },
+  { key: "disability_support_need", label: "Disability support need" },
+];
 
 const ROLE_APPLICATION_LABEL: Record<string, string> = {
   youth_entrepreneur: "Founder / Entrepreneur",
@@ -303,17 +341,39 @@ function RoleApplicationsSection() {
 
                 {isOpen && (
                   <div className="border-t border-border bg-muted/10 p-4 sm:px-6">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                      Applicant Demographics & Profile
+                    </p>
+                    <dl className="grid gap-5 sm:grid-cols-2 mb-6 pb-6 border-b border-border/60">
+                      {APPLICANT_PROFILE_FIELDS.map(({ key, label }) => {
+                        const value = app.profiles?.[key];
+                        return (
+                          <div key={key}>
+                            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                              {label}
+                            </dt>
+                            <dd className="whitespace-pre-line text-sm text-navy bg-white/50 p-3 rounded-md border border-border/50">
+                              {formatAnswerValue(value)}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                      Submitted Application Answers
+                    </p>
                     <dl className="grid gap-5 sm:grid-cols-2">
                       {Object.entries(answers).length === 0 && (
                         <p className="text-sm text-muted-foreground">No answers were submitted.</p>
                       )}
                       {Object.entries(answers).map(([key, value]) => (
-                        <div key={key}>
+                        <div key={key} className={String(value).length > 80 ? "sm:col-span-2" : ""}>
                           <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
-                            {key.replace(/_/g, " ")}
+                            {getQuestionLabel(app.applied_role, app.applicant_subtype, key)}
                           </dt>
                           <dd className="whitespace-pre-line text-sm text-navy bg-white/50 p-3 rounded-md border border-border/50">
-                            {value || "\u2014"}
+                            {formatAnswerValue(value)}
                           </dd>
                         </div>
                       ))}

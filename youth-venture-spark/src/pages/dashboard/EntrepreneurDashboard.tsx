@@ -16,6 +16,7 @@ import { useMyEnrollments } from "@/hooks/useCourses";
 import { useMyEventRegistrations } from "@/hooks/useEvents";
 import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
 import { useOpportunities } from "@/hooks/useComplementors";
+import { STAGE_GUIDANCE, type VentureStage } from "@/config/stage-guidance";
 import {
   FolderKanban,
   GraduationCap,
@@ -56,6 +57,13 @@ export default function EntrepreneurDashboard() {
     (m) => m.pathway === "virtual_incubation" && m.status === "needs_more_info",
   );
   const approvedVenture = ventures.find((v) => v.approval_status === "approved");
+  // Guidance follows whichever venture the founder actually has, approved or
+  // not — a founder with a pending venture still benefits from knowing what
+  // to focus on at their stage while they wait.
+  const primaryVenture = approvedVenture ?? ventures[0];
+  const stageGuidance = primaryVenture
+    ? STAGE_GUIDANCE[primaryVenture.stage as VentureStage]
+    : undefined;
 
   const nextActions = [
     profileCompleteness < 100 && {
@@ -119,6 +127,26 @@ export default function EntrepreneurDashboard() {
       }
     >
       <NextActionsCard actions={nextActions} />
+
+      {stageGuidance && (
+        <div className="card-soft mb-8 p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Pill tone="gold">{stageGuidance.label} stage</Pill>
+            <span className="text-xs text-muted-foreground">
+              Based on {primaryVenture!.business_name}
+            </span>
+          </div>
+          <p className="mt-3 text-sm text-navy">{stageGuidance.focus}</p>
+          <ul className="mt-3 space-y-1.5">
+            {stageGuidance.suggestions.map((s) => (
+              <li key={s} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Target className="mt-0.5 size-3.5 shrink-0 text-gold" />
+                {s}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         <StatCard

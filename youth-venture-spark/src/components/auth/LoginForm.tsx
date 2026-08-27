@@ -125,6 +125,7 @@ export function LoginForm({
           <div className="relative">
             <Input
               type={showPwd ? "text" : "password"}
+              autoComplete="current-password"
               placeholder="Password"
               value={password}
               onChange={(e) => {

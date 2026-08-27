@@ -16,6 +16,7 @@ import type {
   QuizAttempt,
   QuizForAttempt,
   QuizAttemptResult,
+  CoursePayment,
 } from "@/lib/types/learning";
 
 export type CourseWithCounts = CourseWithMeta & { module_count: number; lesson_count: number };
@@ -299,18 +300,63 @@ export function useCreateCourse() {
       title: string;
       description: string;
       pass_mark_percentage: number;
+      pricing_type?: "free" | "paid";
+      price_amount?: number | null;
     }) => {
+      // pricing_type/price_amount aren't in the generated
+      // Insert type yet (interim columns — see lib/types/learning.ts), same
+      // `as never` escape hatch useUpdateCourse already uses below.
       const { data, error } = await supabase
         .from("courses")
-        .insert({ ...input, created_by: user?.id })
+        .insert({ ...input, created_by: user?.id } as never)
         .select("*")
         .single();
       if (error) throw error;
-      return data;
+      return data as unknown as CourseWithMeta;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
+      queryClient.invalidateQueries({ queryKey: ["my_courses"] });
+    },
+  });
+}
+
+/** A mentor's (or any creator's) own submitted courses, whatever their
+ * approval state — the founder-dashboard principle applied here too: don't
+ * make someone dig through an admin-wide list to find their own work. */
+export function useMyCourses() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["my_courses", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<CourseWithMeta[]> => {
+      const { data, error } = await supabase
+        .from("courses")
+        .select("*")
+        .eq("created_by", user!.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as CourseWithMeta[];
+    },
+  });
+}
+
+/** What a course creator has actually earned — every completed payment on
+ * a course they authored. RLS (course_payments_select_payer_creator_or_admin)
+ * is the real boundary here; this just reads what it already allows. */
+export function useMyCourseEarnings() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["my_course_earnings", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<CoursePayment[]> => {
+      const { data, error } = await dbUntyped
+        .from("course_payments")
+        .select("*, courses!inner(created_by, title)")
+        .eq("courses.created_by", user!.id);
+      if (error) throw error;
+      return (data ?? []) as unknown as CoursePayment[];
     },
   });
 }

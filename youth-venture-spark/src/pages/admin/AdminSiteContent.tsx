@@ -62,7 +62,7 @@ export default function AdminSiteContent() {
   return (
     <AppShell
       title="Admin · Site Content"
-      subtitle="Testimonials, success stories, page imagery and contact details — everything the public site shows that isn't a blog post or an event."
+      subtitle="Testimonials, contact channels and social links — everything the public site shows that isn't a blog post or an event."
     >
       <TestimonialsSection />
       <SuccessStoriesSection />

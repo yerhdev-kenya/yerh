@@ -801,78 +801,6 @@ export type Database = {
           },
         ];
       };
-      forum_post_mentions: {
-        Row: {
-          created_at: string;
-          id: string;
-          mentioned_user_id: string;
-          post_id: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: string;
-          mentioned_user_id: string;
-          post_id: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          mentioned_user_id?: string;
-          post_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "forum_post_mentions_mentioned_user_id_fkey";
-            columns: ["mentioned_user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "forum_post_mentions_post_id_fkey";
-            columns: ["post_id"];
-            isOneToOne: false;
-            referencedRelation: "forum_posts";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      forum_post_reactions: {
-        Row: {
-          created_at: string;
-          id: string;
-          post_id: string;
-          user_id: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: string;
-          post_id: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          post_id?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "forum_post_reactions_post_id_fkey";
-            columns: ["post_id"];
-            isOneToOne: false;
-            referencedRelation: "forum_posts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "forum_post_reactions_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       forum_posts: {
         Row: {
           attachment_url: string | null;
@@ -1278,140 +1206,31 @@ export type Database = {
           },
         ];
       };
-      mentorship_documents: {
-        Row: {
-          created_at: string;
-          file_name: string;
-          file_path: string;
-          id: string;
-          match_id: string;
-          uploaded_by: string | null;
-        };
-        Insert: {
-          created_at?: string;
-          file_name: string;
-          file_path: string;
-          id?: string;
-          match_id: string;
-          uploaded_by?: string | null;
-        };
-        Update: {
-          created_at?: string;
-          file_name?: string;
-          file_path?: string;
-          id?: string;
-          match_id?: string;
-          uploaded_by?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "mentorship_documents_match_id_fkey";
-            columns: ["match_id"];
-            isOneToOne: false;
-            referencedRelation: "mentorship_matches";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "mentorship_documents_uploaded_by_fkey";
-            columns: ["uploaded_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      mentorship_escalations: {
-        Row: {
-          admin_notes: string | null;
-          created_at: string;
-          id: string;
-          match_id: string;
-          raised_by: string;
-          reason: string;
-          resolved_at: string | null;
-          resolved_by: string | null;
-          status: string;
-        };
-        Insert: {
-          admin_notes?: string | null;
-          created_at?: string;
-          id?: string;
-          match_id: string;
-          raised_by: string;
-          reason: string;
-          resolved_at?: string | null;
-          resolved_by?: string | null;
-          status?: string;
-        };
-        Update: {
-          admin_notes?: string | null;
-          created_at?: string;
-          id?: string;
-          match_id?: string;
-          raised_by?: string;
-          reason?: string;
-          resolved_at?: string | null;
-          resolved_by?: string | null;
-          status?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "mentorship_escalations_match_id_fkey";
-            columns: ["match_id"];
-            isOneToOne: false;
-            referencedRelation: "mentorship_matches";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "mentorship_escalations_raised_by_fkey";
-            columns: ["raised_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "mentorship_escalations_resolved_by_fkey";
-            columns: ["resolved_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       mentorship_matches: {
         Row: {
-          admin_notes: string | null;
           created_at: string;
-          goals: string | null;
           id: string;
           mentee_id: string;
           mentor_id: string;
           pathway: string;
-          selected_for_demo_day: boolean;
           status: string;
           venture_id: string | null;
         };
         Insert: {
-          admin_notes?: string | null;
           created_at?: string;
-          goals?: string | null;
           id?: string;
           mentee_id: string;
           mentor_id: string;
           pathway: string;
-          selected_for_demo_day?: boolean;
           status?: string;
           venture_id?: string | null;
         };
         Update: {
-          admin_notes?: string | null;
           created_at?: string;
-          goals?: string | null;
           id?: string;
           mentee_id?: string;
           mentor_id?: string;
           pathway?: string;
-          selected_for_demo_day?: boolean;
           status?: string;
           venture_id?: string | null;
         };
@@ -1445,7 +1264,6 @@ export type Database = {
           created_at: string;
           id: string;
           match_id: string;
-          meeting_link: string | null;
           mentee_feedback: string | null;
           mentor_feedback: string | null;
           notes: string | null;
@@ -1457,7 +1275,6 @@ export type Database = {
           created_at?: string;
           id?: string;
           match_id: string;
-          meeting_link?: string | null;
           mentee_feedback?: string | null;
           mentor_feedback?: string | null;
           notes?: string | null;
@@ -1469,7 +1286,6 @@ export type Database = {
           created_at?: string;
           id?: string;
           match_id?: string;
-          meeting_link?: string | null;
           mentee_feedback?: string | null;
           mentor_feedback?: string | null;
           notes?: string | null;
@@ -1518,56 +1334,6 @@ export type Database = {
           {
             foreignKeyName: "moderation_reports_reported_by_fkey";
             columns: ["reported_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      nav_items: {
-        Row: {
-          created_at: string;
-          icon: string;
-          id: string;
-          is_active: boolean;
-          label: string;
-          nav_group: string;
-          order_index: number;
-          path: string;
-          permission: string | null;
-          updated_at: string;
-          updated_by: string | null;
-        };
-        Insert: {
-          created_at?: string;
-          icon: string;
-          id?: string;
-          is_active?: boolean;
-          label: string;
-          nav_group: string;
-          order_index?: number;
-          path: string;
-          permission?: string | null;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Update: {
-          created_at?: string;
-          icon?: string;
-          id?: string;
-          is_active?: boolean;
-          label?: string;
-          nav_group?: string;
-          order_index?: number;
-          path?: string;
-          permission?: string | null;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "nav_items_updated_by_fkey";
-            columns: ["updated_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -1666,7 +1432,6 @@ export type Database = {
         Row: {
           applicant_id: string;
           applied_at: string;
-          contact_shared_at: string | null;
           id: string;
           opportunity_id: string;
           status: string;
@@ -1675,7 +1440,6 @@ export type Database = {
         Insert: {
           applicant_id: string;
           applied_at?: string;
-          contact_shared_at?: string | null;
           id?: string;
           opportunity_id: string;
           status?: string;
@@ -1684,7 +1448,6 @@ export type Database = {
         Update: {
           applicant_id?: string;
           applied_at?: string;
-          contact_shared_at?: string | null;
           id?: string;
           opportunity_id?: string;
           status?: string;
@@ -2254,10 +2017,6 @@ export type Database = {
         Args: { p_active: boolean; target_user_id: string };
         Returns: undefined;
       };
-      get_applicant_contact: {
-        Args: { p_application_id: string };
-        Returns: string;
-      };
       has_permission: { Args: { perm_name: string }; Returns: boolean };
       has_role: { Args: { role_name: string }; Returns: boolean };
       is_active_user: { Args: never; Returns: boolean };
@@ -2340,10 +2099,6 @@ export type Database = {
           p_user_id: string;
         };
         Returns: string;
-      };
-      share_application_contact: {
-        Args: { p_application_id: string };
-        Returns: undefined;
       };
     };
     Enums: {

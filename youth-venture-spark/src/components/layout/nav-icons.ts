@@ -20,7 +20,6 @@ import {
   Newspaper,
   MessagesSquare,
   MessageSquareQuote,
-  Settings,
   Circle,
   type LucideIcon,
 } from "lucide-react";
@@ -52,7 +51,6 @@ export const NAV_ICONS = {
   newspaper: Newspaper,
   "messages-square": MessagesSquare,
   "message-square-quote": MessageSquareQuote,
-  settings: Settings,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof NAV_ICONS;

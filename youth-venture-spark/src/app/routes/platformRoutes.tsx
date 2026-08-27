@@ -154,7 +154,7 @@ export const platformRoutes: RouteObject[] = [
   {
     path: "/admin/navigation",
     element: (
-      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="sys:manage_settings">
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
         <AdminNavigation />
       </ProtectedRoute>
     ),

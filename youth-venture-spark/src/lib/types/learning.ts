@@ -44,6 +44,21 @@ export interface CourseMeta {
   max_quiz_attempts: number | null;
 }
 
+/**
+ * Monetization columns added by 20260827083000_mentor_course_monetization.
+ * A mentor (or admin) can author a course; `pricing_type` decides whether it's
+ * free to everyone or carries a price. `platform_fee_percent` is left NULL
+ * on almost every course on purpose - the platform-wide default (site
+ * setting `course_revenue_split`) applies unless a course overrides it, and
+ * that default itself is still an open business decision as of this file.
+ */
+export interface CourseMonetization {
+  pricing_type: "free" | "paid";
+  price_amount: number | null;
+  price_currency?: string;
+  platform_fee_percent: number | null;
+}
+
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
 
 export const COURSE_LEVELS: { value: CourseLevel; label: string }[] = [
@@ -53,7 +68,24 @@ export const COURSE_LEVELS: { value: CourseLevel; label: string }[] = [
 ];
 
 /** A `courses` row including the new metadata columns. */
-export type CourseWithMeta = Course & CourseMeta;
+export type CourseWithMeta = Course & CourseMeta & CourseMonetization;
+
+/** `public.course_payments` - written only by record_course_payment(). */
+export interface CoursePayment {
+  id: string;
+  course_id: string;
+  payer_id: string | null;
+  provider: "mpesa" | "card";
+  provider_reference: string | null;
+  amount: number;
+  currency: string;
+  platform_fee_percent_applied: number;
+  platform_fee_amount: number;
+  mentor_payout_amount: number;
+  status: "pending" | "completed" | "failed" | "refunded";
+  created_at: string;
+  completed_at: string | null;
+}
 
 /** `public.quiz_attempts` — written only by submit_quiz_attempt(). */
 export interface QuizAttempt {

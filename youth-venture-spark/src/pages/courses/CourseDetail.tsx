@@ -32,6 +32,7 @@ import {
 } from "@/config/surveys";
 import {
   ArrowLeft,
+  ChevronRight,
   PlayCircle,
   FileText,
   CheckCircle2,
@@ -393,6 +394,7 @@ export default function CourseDetail() {
                                     {l.title}
                                   </span>
                                 </div>
+                                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                               </button>
                             </li>
                           );

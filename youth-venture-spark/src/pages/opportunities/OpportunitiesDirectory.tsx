@@ -272,7 +272,7 @@ export default function OpportunitiesDirectory() {
                   <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-white shadow-sm border border-border">
                     <Briefcase className="size-8 text-navy" />
                   </div>
-                  {user?.role !== "complementor" && user?.role !== "investor" && selectedOpp.created_by !== user?.id && (
+                  {user?.role !== "complementor" && selectedOpp.complementor_profiles?.user_id !== user?.id && (
                     <DynamicActionButton 
                       onClick={() => setIsApplyOpen(true)}
                       disabled={hasApplied}
@@ -350,7 +350,7 @@ export default function OpportunitiesDirectory() {
                   </div>
                 </section>
                 
-                {selectedOpp.created_by === user?.id && (
+                {selectedOpp.complementor_profiles?.user_id === user?.id && (
                   <section className="mt-8 pt-8 border-t border-border">
                     <h3 className="font-display text-lg font-semibold text-navy mb-4">
                       Manage Applications

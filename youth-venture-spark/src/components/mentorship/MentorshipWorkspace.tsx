@@ -26,7 +26,7 @@ import {
 } from "@/hooks/useMentorship";
 import { resolveDocumentUrl } from "@/hooks/useUpload";
 import type { MentorshipSession } from "@/lib/rows";
-import { Calendar, FileText, Upload, Trash2, Flag, Target } from "lucide-react";
+import { Calendar, FileText, Upload, Trash2, Flag, Target, CheckCircle2 } from "lucide-react";
 
 interface MentorshipWorkspaceProps {
   match: MentorshipMatchWithProfiles | null;
@@ -243,6 +243,26 @@ function SessionCard({
         </div>
         <Pill tone={session.status === "completed" ? "success" : "gold"}>{session.status}</Pill>
       </div>
+
+      {session.status === "scheduled" && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-2 w-fit"
+          disabled={updateSession.isPending}
+          onClick={() =>
+            updateSession.mutate(
+              { id: session.id, status: "completed" },
+              {
+                onSuccess: () => toast.success("Session marked complete."),
+                onError: (err: Error) => toast.error(err.message || "Could not update the session."),
+              },
+            )
+          }
+        >
+          <CheckCircle2 className="size-3.5" /> Mark completed
+        </Button>
+      )}
 
       {session.meeting_link && (
         <a

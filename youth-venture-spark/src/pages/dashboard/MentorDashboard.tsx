@@ -34,6 +34,16 @@ import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace
 import { useAuth } from "@/app/auth-context";
 import type { MentorProfile } from "@/lib/rows";
 import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { useCreateCourse, useMyCourses, useMyCourseEarnings } from "@/hooks/useCourses";
+import {
   Users,
   Calendar,
   CheckCircle2,
@@ -41,6 +51,8 @@ import {
   Clock,
   MessageSquare,
   ClipboardCheck,
+  BookOpen,
+  Wallet,
 } from "lucide-react";
 
 type MatchRow = MentorshipMatchWithProfiles;
@@ -138,7 +150,12 @@ export default function MentorDashboard() {
               ) : (
                 <div className="space-y-3">
                   {pending.map((r) => (
-                    <RequestRow key={r.id} match={r} />
+                    <RequestRow
+                      key={r.id}
+                      match={r}
+                      activeCount={active.length}
+                      capacity={profile.mentorship_capacity}
+                    />
                   ))}
                 </div>
               )}
@@ -177,6 +194,8 @@ export default function MentorDashboard() {
           </div>
 
           <MilestoneReviewSection />
+
+          {profile.approval_status === "approved" && <MentorContentSection />}
 
           {history.length > 0 && (
             <section className="mt-8">
@@ -405,10 +424,26 @@ function CreateMentorProfileForm({
   );
 }
 
-function RequestRow({ match }: { match: MatchRow }) {
+function RequestRow({
+  match,
+  activeCount,
+  capacity,
+}: {
+  match: MatchRow;
+  activeCount: number;
+  capacity: number;
+}) {
   const updateStatus = useUpdateMatchStatus();
+  const wouldExceed = activeCount >= capacity;
 
   function accept() {
+    if (wouldExceed) {
+      const proceed = window.confirm(
+        `You're already supporting ${activeCount} of your stated ${capacity}. Accepting this ` +
+          `will put you over — you can still say yes, this is just making sure it's on purpose.`,
+      );
+      if (!proceed) return;
+    }
     updateStatus.mutate(
       { matchId: match.id, status: "active" },
       {
@@ -435,6 +470,9 @@ function RequestRow({ match }: { match: MatchRow }) {
         <div className="font-semibold text-navy">{match.mentee?.full_name ?? "Mentee"}</div>
         <div className="text-xs text-muted-foreground">
           {match.pathway === "virtual_incubation" ? "Virtual incubation" : "Career growth"}
+        </div>
+        <div className={`mt-0.5 text-xs ${wouldExceed ? "font-medium text-amber-700" : "text-muted-foreground"}`}>
+          You're at {activeCount} of {capacity} stated capacity
         </div>
       </div>
       <div className="flex gap-2">
@@ -574,6 +612,192 @@ function MilestoneReviewSection() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Lets an approved mentor propose a course or bootcamp — free or paid.
+ * Submitting only creates the course record and sends it into the same
+ * admin review queue as every other course (courses_update_own_or_admin +
+ * admin_set_approval — see 20260827083000_mentor_course_monetization.sql);
+ * it is never published by this action alone, whether it's free or paid.
+ *
+ * NOTE: this intentionally stops at proposing the course. Building out the
+ * actual lesson/module content still requires the admin course editor
+ * (/admin/courses), which isn't yet scoped for a non-admin owner to use
+ * safely — it currently lists every course in the system, not just theirs.
+ * Extending it to mentors is the natural next step once this is live.
+ */
+function MentorContentSection() {
+  const { data: myCourses = [], isLoading } = useMyCourses();
+  const { data: earnings = [] } = useMyCourseEarnings();
+  const createCourse = useCreateCourse();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [accessType, setAccessType] = useState<"free" | "paid">("free");
+  const [price, setPrice] = useState("");
+
+  const totalEarned = earnings
+    .filter((p) => p.status === "completed")
+    .reduce((sum, p) => sum + Number(p.mentor_payout_amount), 0);
+
+  const reset = () => {
+    setTitle("");
+    setDescription("");
+    setAccessType("free");
+    setPrice("");
+  };
+
+  const submit = async () => {
+    if (!title.trim() || !description.trim()) {
+      toast.error("Give it a title and a short description first.");
+      return;
+    }
+    if (accessType === "paid" && (!price || Number(price) <= 0)) {
+      toast.error("Set a price for paid content, or switch it to free.");
+      return;
+    }
+    try {
+      await createCourse.mutateAsync({
+        title: title.trim(),
+        description: description.trim(),
+        pass_mark_percentage: 70,
+        pricing_type: accessType,
+        price_amount: accessType === "paid" ? Number(price) : null,
+      });
+      toast.success("Submitted for review", {
+        description: "An admin will review this before it's published, same as any other course.",
+      });
+      setOpen(false);
+      reset();
+    } catch (err) {
+      toast.error("Couldn't submit that", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <section className="mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle
+          title="Courses & bootcamps"
+          subtitle="Share what you know — free or paid. Everything goes through the same review as any other course."
+        />
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
+              <BookOpen className="size-4" /> Propose a course
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Propose a course or bootcamp</DialogTitle>
+              <DialogDescription>
+                This submits it for admin review — it won't be visible to anyone until approved.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="mc-title">Title</Label>
+                <Input id="mc-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="mc-desc">Description</Label>
+                <Textarea
+                  id="mc-desc"
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Access</Label>
+                <Select value={accessType} onValueChange={(v) => setAccessType(v as "free" | "paid")}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="free">Free — open to every learner</SelectItem>
+                    <SelectItem value="paid">Paid — learners pay to enrol</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {accessType === "paid" && (
+                <div>
+                  <Label htmlFor="mc-price">Price (KES)</Label>
+                  <Input
+                    id="mc-price"
+                    type="number"
+                    min="1"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    YERH takes a share of each payment to support the platform — the split is
+                    shown on your earnings before anything is paid out, never a surprise
+                    deduction.
+                  </p>
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={submit}
+                disabled={createCourse.isPending}
+                className="bg-navy text-navy-foreground hover:bg-navy/90"
+              >
+                Submit for review
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {earnings.some((p) => p.status === "completed") && (
+        <div className="card-soft mt-4 flex items-center gap-3 p-4">
+          <div className="grid size-9 place-items-center rounded-md bg-accent text-navy">
+            <Wallet className="size-4" />
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Your earnings so far</div>
+            <div className="font-semibold text-navy">
+              KES {totalEarned.toLocaleString()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isLoading && <Skeleton className="mt-4 h-16 rounded-xl" />}
+
+      {!isLoading && myCourses.length === 0 && (
+        <div className="mt-4">
+          <EmptyHint>You haven't proposed any courses yet.</EmptyHint>
+        </div>
+      )}
+
+      {myCourses.length > 0 && (
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {myCourses.map((c) => (
+            <div key={c.id} className="card-soft flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium text-navy">{c.title}</div>
+                <div className="text-xs text-muted-foreground">
+                  {c.pricing_type === "paid"
+                    ? `KES ${c.price_amount} · paid`
+                    : "Free"}
+                </div>
+              </div>
+              <Pill tone={c.is_published ? "success" : "warning"}>
+                {c.is_published ? "Live" : "Pending review"}
+              </Pill>
+            </div>
+          ))}
         </div>
       )}
     </section>

@@ -24,6 +24,12 @@ export default function ProjectDetail() {
 
   const { data: matches } = useMyMentorshipMatches();
   const match = matches?.find((m) => m.venture_id === id && m.pathway === "virtual_incubation");
+  // Mirrors is_venture_admitted_to_incubation() in the database: the
+  // milestone checklist is only real once a mentor match for this venture
+  // is active or completed. Before that, submitting would previously still
+  // insert a row — the RLS now blocks it, but showing the form at all here
+  // just teaches a founder to distrust the "not enrolled" message.
+  const isAdmitted = match?.status === "active" || match?.status === "completed";
 
   const { data: programs } = useIncubationPrograms();
   const program = programs?.[0];
@@ -138,38 +144,66 @@ export default function ProjectDetail() {
         </div>
       </div>
 
-      {!match && (
+      {!isAdmitted && (
         <div className="mb-6">
           <EmptyHint>
-            This venture isn't in the virtual incubation pathway yet.{" "}
-            <Link to="/mentorship" className="font-medium text-navy underline">
-              Request a mentor
-            </Link>{" "}
-            and choose the incubation pathway to unlock the milestone checklist.
+            {match?.status === "pending" ? (
+              <>
+                Your request to join the virtual incubation pathway is still waiting on a mentor
+                match. The milestone checklist unlocks the moment that's confirmed — nothing to do
+                here in the meantime.
+              </>
+            ) : match?.status === "waitlisted" ? (
+              <>
+                This venture is on the waitlist for the incubation programme. You'll be notified
+                the moment a spot opens up — the milestone checklist unlocks then.
+              </>
+            ) : match?.status === "needs_more_info" ? (
+              <>
+                The incubation team needs more information before admitting this venture. Check
+                your{" "}
+                <Link to="/mentorship" className="font-medium text-navy underline">
+                  mentorship page
+                </Link>{" "}
+                for what's missing.
+              </>
+            ) : (
+              <>
+                This venture isn't in the virtual incubation pathway yet.{" "}
+                <Link to="/mentorship" className="font-medium text-navy underline">
+                  Request a mentor
+                </Link>{" "}
+                and choose the incubation pathway to unlock the milestone checklist.
+              </>
+            )}
           </EmptyHint>
         </div>
       )}
 
-      <SectionTitle
-        title={program ? program.title : "Incubation milestones"}
-        subtitle={program?.description ?? undefined}
-      />
-
-      <div className="space-y-3">
-        {(milestones ?? []).map((m) => (
-          <MilestoneRow
-            key={m.id}
-            milestone={m}
-            ventureId={venture.id}
-            submission={submissionFor(m.id)}
+      {isAdmitted && (
+        <>
+          <SectionTitle
+            title={program ? program.title : "Incubation milestones"}
+            subtitle={program?.description ?? undefined}
           />
-        ))}
-        {(!milestones || milestones.length === 0) && (
-          <EmptyHint>No incubation milestones have been set up yet.</EmptyHint>
-        )}
-      </div>
 
-      {allComplete && (
+          <div className="space-y-3">
+            {(milestones ?? []).map((m) => (
+              <MilestoneRow
+                key={m.id}
+                milestone={m}
+                ventureId={venture.id}
+                submission={submissionFor(m.id)}
+              />
+            ))}
+            {(!milestones || milestones.length === 0) && (
+              <EmptyHint>No incubation milestones have been set up yet.</EmptyHint>
+            )}
+          </div>
+        </>
+      )}
+
+      {isAdmitted && allComplete && (
         <div className="card-soft mt-6 flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-full bg-gold/15 text-gold-foreground">
