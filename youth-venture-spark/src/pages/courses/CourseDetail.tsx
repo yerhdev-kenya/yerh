@@ -134,6 +134,10 @@ export default function CourseDetail() {
 
   const beginEnrollment = () => {
     if (!requireAuth(`/courses/${id}`)) return;
+    if (course?.pricing_type === "paid") {
+      setPaymentNoticeOpen(true);
+      return;
+    }
     setPreSurveyOpen(true);
   };
 
@@ -167,7 +171,9 @@ export default function CourseDetail() {
         reference_id: id ?? null,
       });
     } catch {
-      // Non-blocking — still enroll even if the survey write fails.
+      toast("You're enrolled, but we couldn't save your pre-course survey", {
+        description: "You can retry it from your dashboard later.",
+      });
     }
     await doEnroll();
   };
@@ -281,6 +287,11 @@ export default function CourseDetail() {
           completedLessonIds={completedIds}
           onComplete={markLessonComplete}
           onNavigate={setPlayerLessonId}
+          courseProgress={enrollment?.progress_percentage ?? 0}
+          onTakeQuiz={() => {
+            setPlayerLessonId(null);
+            setQuizOpen(true);
+          }}
         />
       )}
 
