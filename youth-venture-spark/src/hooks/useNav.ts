@@ -5,7 +5,7 @@ import { useAuth } from "@/app/auth-context";
 import type { NavItemRow, NavGroup } from "@/lib/rows";
 import { resolveNavIcon } from "@/components/layout/nav-icons";
 
-// nav_items isn't in the generated Database type yet — see
+// nav_items isn't in the generated Database type yet ?" see
 // database.types.interim.ts. This is the one isolated boundary cast;
 // every call site below is still checked against NavItemRow/Insert/Update.
 // Once database.types.ts is regenerated, delete this and call
@@ -20,15 +20,22 @@ export interface NavItem {
 }
 
 function toNavItem(row: NavItemRow): NavItem {
+  let path = row.path;
+  // HOTFIX: The database seeded the entrepreneur's marketplace link to the public /marketplace
+  // This patches it on the frontend to point to their internal dashboard instead.
+  if (row.nav_group === "entrepreneur" && path === "/marketplace") {
+    path = "/dashboard/marketplace";
+  }
+
   return {
-    to: row.path,
+    to: path,
     label: row.label,
     icon: resolveNavIcon(row.icon),
     permission: row.permission ?? undefined,
   };
 }
 
-/** Active nav items for one sidebar, in display order — what AppSidebar renders. */
+/** Active nav items for one sidebar, in display order ?" what AppSidebar renders. */
 export function useNavItems(navGroup: NavGroup | null) {
   return useQuery({
     queryKey: ["nav_items", navGroup],
@@ -45,7 +52,7 @@ export function useNavItems(navGroup: NavGroup | null) {
   });
 }
 
-/** Every nav item across every group, active or not — the admin editor's source of truth. */
+/** Every nav item across every group, active or not ?" the admin editor's source of truth. */
 export function useAllNavItems() {
   return useQuery({
     queryKey: ["admin", "nav_items"],

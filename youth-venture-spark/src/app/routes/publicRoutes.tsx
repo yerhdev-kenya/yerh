@@ -23,10 +23,14 @@ import ApplyInfo from "@/pages/apply/ApplyInfo";
 import ApplyForm from "@/pages/apply/ApplyForm";
 import NotFound from "@/pages/NotFound";
 import PublicMarketplace from "@/pages/public/PublicMarketplace";
+import PublicProductDetail from "@/pages/public/PublicProductDetail";
+import PublicVentureProfile from "@/pages/public/PublicVentureProfile";
 
 export const publicRoutes: RouteObject[] = [
   { path: "/", element: <Landing /> },
   { path: "/marketplace", element: <PublicMarketplace /> },
+  { path: "/marketplace/product/:id", element: <PublicProductDetail /> },
+  { path: "/marketplace/venture/:id", element: <PublicVentureProfile /> },
   { path: "/about", element: <AboutUs /> },
   { path: "/contact", element: <ContactUs /> },
   { path: "/login", element: <AuthScreen /> },
@@ -42,7 +46,7 @@ export const publicRoutes: RouteObject[] = [
   { path: "/privacy", element: <PrivacyPolicy /> },
   { path: "/terms", element: <TermsOfService /> },
 
-  // Applying for a role — reachable by guests, who have no dashboard yet.
+  // Applying for a role ?" reachable by guests, who have no dashboard yet.
   { path: "/apply", element: <ApplyOverview /> },
   { path: "/apply/:type", element: <ApplyInfo /> },
   {

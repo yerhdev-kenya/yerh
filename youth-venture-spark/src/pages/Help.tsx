@@ -79,24 +79,35 @@ export default function Help() {
     <div className="min-h-screen flex flex-col bg-background">
       <PublicNav />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-[#0a1628] text-white pt-32 pb-20">
-        <div className="absolute -top-32 -left-32 size-[600px] rounded-full bg-gold/10 blur-[100px]" />
-        <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
-          <ScrollReveal>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-gold mb-6">
-              <LifeBuoy className="size-4" />
-              Help centre
-            </div>
-            <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl max-w-3xl mx-auto">
-              How can we help?
-            </h1>
-            <p className="mt-6 max-w-2xl mx-auto text-lg text-white/70">
-              Browse the answers to the questions we get most, or send the team a note.
-            </p>
-          </ScrollReveal>
+      {/* Hero Section */}
+      <div className="relative bg-navy py-16 lg:py-24 overflow-hidden mt-16">
+        {/* Background Image */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="https://images.unsplash.com/photo-1553877522-43269d4ea984?w=1600&q=80"
+            alt="Customer Support"
+            className="w-full h-full object-cover mix-blend-overlay opacity-30"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/80 to-transparent" />
         </div>
-      </section>
+
+        <div className="relative z-10 container mx-auto px-4 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-12">
+          <div className="flex-1">
+            <ScrollReveal>
+              <h1 className="font-display text-4xl lg:text-6xl font-bold text-white leading-tight">
+                How can we <span className="text-gold">help?</span>
+              </h1>
+            </ScrollReveal>
+          </div>
+          <div className="flex-1">
+            <ScrollReveal delay={0.1}>
+              <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
+                Browse the answers to the questions we get most, or send the team a direct message if you can't find what you're looking for.
+              </p>
+            </ScrollReveal>
+          </div>
+        </div>
+      </div>
 
       <main className="flex-1">
         <div className="mx-auto max-w-7xl px-4 lg:px-8 py-20 grid gap-12 lg:grid-cols-[1fr_400px]">
@@ -232,3 +243,4 @@ export default function Help() {
     </div>
   );
 }
+

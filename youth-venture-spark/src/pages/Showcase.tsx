@@ -15,23 +15,35 @@ export default function Showcase() {
     <div className="flex min-h-screen flex-col bg-background">
       <PublicNav />
 
-      <section className="relative overflow-hidden bg-gradient-to-b from-navy to-[#10203a] pb-20 pt-32 text-white">
-        <div className="absolute left-0 top-1/4 size-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/10 blur-[120px]" />
-        <div className="relative mx-auto max-w-4xl px-4 text-center lg:px-8">
-          <ScrollReveal>
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-gold">
-              <Sparkles className="size-3.5" /> Showcase
-            </div>
-            <h1 className="font-display text-4xl font-bold leading-tight tracking-tight md:text-5xl">
-              Ventures building Kenya's next economy.
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-white/80">
-              Founders who came through the YERH incubation pathway â€” validated, mentored, and
-              selected to present at demo day.
-            </p>
-          </ScrollReveal>
+      {/* Hero Section */}
+      <div className="relative bg-navy py-16 lg:py-24 overflow-hidden mt-16">
+        {/* Background Image */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1600&q=80"
+            alt="Showcase Ventures"
+            className="w-full h-full object-cover mix-blend-overlay opacity-30"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/80 to-transparent" />
         </div>
-      </section>
+
+        <div className="relative z-10 container mx-auto px-4 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-12">
+          <div className="flex-1">
+            <ScrollReveal>
+              <h1 className="font-display text-4xl lg:text-6xl font-bold text-white leading-tight">
+                Ventures building <br /><span className="text-gold">Kenya's next economy.</span>
+              </h1>
+            </ScrollReveal>
+          </div>
+          <div className="flex-1">
+            <ScrollReveal delay={0.1}>
+              <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
+                Founders who came through the YERH incubation pathway — validated, mentored, and selected to present at demo day.
+              </p>
+            </ScrollReveal>
+          </div>
+        </div>
+      </div>
 
       <section className="flex-1 bg-surface py-20">
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
@@ -115,3 +127,4 @@ export default function Showcase() {
     </div>
   );
 }
+
