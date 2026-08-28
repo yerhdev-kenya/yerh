@@ -29,6 +29,7 @@ const GROUPS: { value: NavGroup; label: string }[] = [
   { value: "mentor", label: "Mentor" },
   { value: "complementor", label: "Complementor" },
   { value: "admin", label: "Admin" },
+  { value: "content_manager", label: "Content Manager" },
 ];
 
 const NONE = "__none__";

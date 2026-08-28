@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { PublicPageShell } from "@/components/layout";
 import { Search, Tag, ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -6,9 +6,12 @@ import { supabase } from "@/lib/client";
 import type { MarketplaceListing, Venture } from "@/lib/rows.platform";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import { PartnersMarquee } from "@/components/landing/PartnersMarquee";
 
 export default function PublicMarketplace() {
+  const heroes = usePageHeroImages();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
 
@@ -51,8 +54,8 @@ export default function PublicMarketplace() {
       <div className="relative bg-navy py-16 lg:py-24 overflow-hidden">
         {/* Background Product Image */}
         <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1600&q=80"
+          <HeroMedia
+            src={heroes.marketplace}
             alt="Business Innovation"
             className="w-full h-full object-cover mix-blend-overlay opacity-30"
           />

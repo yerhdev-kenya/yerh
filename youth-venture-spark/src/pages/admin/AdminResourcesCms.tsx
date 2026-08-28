@@ -39,11 +39,6 @@ import {
   useSiteSetting,
   useUpsertSiteSetting,
 } from "@/hooks/useCms";
-import { DEFAULT_ABOUT_HERO, type AboutHeroContent } from "@/components/about/AboutHero";
-import {
-  DEFAULT_ABOUT_BACKGROUND,
-  type AboutBackgroundContent,
-} from "@/components/about/BackgroundSection";
 
 
 import { Plus, FileText, Image, Megaphone, HelpCircle, Save, Trash2, Users, RefreshCw } from "lucide-react";
@@ -312,147 +307,11 @@ export default function AdminResourcesCms() {
         <AnnouncementsModal />
         <FaqsModal />
       </section>
-
-      <AboutUsCmsSection />
     </AppShell>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* About Us page — CMS editor for the four `about_*` site settings.     */
-/* ------------------------------------------------------------------ */
 
-function AboutUsCmsSection() {
-  const hero = useSiteSetting<AboutHeroContent>("about_hero");
-  const background = useSiteSetting<AboutBackgroundContent>("about_background");
-    
-  const loading = hero.isLoading || background.isLoading ;
-
-  return (
-    <section className="mt-10">
-      <SectionTitle title="About Us page" />
-      <p className="mb-4 text-sm text-muted-foreground">
-        Everything on <span className="font-medium text-navy">/about</span>. Leave a section
-        untouched and the site keeps showing the copy it ships with.
-      </p>
-      {loading ? (
-        <Skeleton className="h-64 rounded-xl" />
-      ) : (
-        <div className="space-y-4">
-          <AboutHeroEditor initial={hero.data ?? DEFAULT_ABOUT_HERO} />
-          <AboutBackgroundEditor initial={background.data ?? DEFAULT_ABOUT_BACKGROUND} />
-                            </div>
-      )}
-    </section>
-  );
-}
-
-function FieldLabel({ children }: { children: ReactNode }) {
-  return (
-    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-      {children}
-    </label>
-  );
-}
-
-function AboutHeroEditor({ initial }: { initial: AboutHeroContent }) {
-  const upsert = useUpsertSiteSetting();
-  const [headline, setHeadline] = useState(initial.headline);
-  const [subheadline, setSubheadline] = useState(initial.subheadline);
-
-  const save = async () => {
-    try {
-      await upsert.mutateAsync({ key: "about_hero", value: { headline, subheadline } });
-      toast.success("About hero saved");
-    } catch (err) {
-      toast.error("Couldn't save the About hero", { description: (err as Error).message });
-    }
-  };
-
-  return (
-    <div className="card-soft space-y-3 p-4">
-      <h3 className="font-display text-sm font-bold text-navy">Hero</h3>
-      <div>
-        <FieldLabel>Headline</FieldLabel>
-        <Input value={headline} onChange={(e) => setHeadline(e.target.value)} />
-      </div>
-      <div>
-        <FieldLabel>Subheadline</FieldLabel>
-        <Input value={subheadline} onChange={(e) => setSubheadline(e.target.value)} />
-      </div>
-      <Button
-        onClick={save}
-        disabled={upsert.isPending}
-        className="bg-navy text-navy-foreground hover:bg-navy/90"
-      >
-        <Save className="size-4" /> Save hero
-      </Button>
-    </div>
-  );
-}
-
-const paragraphsToText = (paragraphs: string[]) => (paragraphs ?? []).join("\n\n");
-const textToParagraphs = (text: string) =>
-  text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-function AboutBackgroundEditor({ initial }: { initial: AboutBackgroundContent }) {
-  const upsert = useUpsertSiteSetting();
-  const [backgroundHeading, setBackgroundHeading] = useState(initial.background_heading);
-  const [paragraphs, setParagraphs] = useState(paragraphsToText(initial.background_paragraphs));
-  const [missionHeading, setMissionHeading] = useState(initial.mission_heading);
-  const [missionStatement, setMissionStatement] = useState(initial.mission_statement);
-
-  const save = async () => {
-    const value: AboutBackgroundContent = {
-      background_heading: backgroundHeading,
-      background_paragraphs: textToParagraphs(paragraphs),
-      mission_heading: missionHeading,
-      mission_statement: missionStatement,
-    };
-    try {
-      await upsert.mutateAsync({ key: "about_background", value });
-      toast.success("Background & mission saved");
-    } catch (err) {
-      toast.error("Couldn't save background & mission", { description: (err as Error).message });
-    }
-  };
-
-  return (
-    <div className="card-soft space-y-3 p-4">
-      <h3 className="font-display text-sm font-bold text-navy">Background &amp; mission</h3>
-      <div>
-        <FieldLabel>Background heading</FieldLabel>
-        <Input value={backgroundHeading} onChange={(e) => setBackgroundHeading(e.target.value)} />
-      </div>
-      <div>
-        <FieldLabel>Background copy — leave a blank line between paragraphs</FieldLabel>
-        <Textarea value={paragraphs} onChange={(e) => setParagraphs(e.target.value)} rows={6} />
-      </div>
-      <div>
-        <FieldLabel>Mission heading</FieldLabel>
-        <Input value={missionHeading} onChange={(e) => setMissionHeading(e.target.value)} />
-      </div>
-      <div>
-        <FieldLabel>Mission statement</FieldLabel>
-        <Textarea
-          value={missionStatement}
-          onChange={(e) => setMissionStatement(e.target.value)}
-          rows={4}
-        />
-      </div>
-      <Button
-        onClick={save}
-        disabled={upsert.isPending}
-        className="bg-navy text-navy-foreground hover:bg-navy/90"
-      >
-        <Save className="size-4" /> Save background &amp; mission
-      </Button>
-    </div>
-  );
-}
 
 function BannerPreview({
   title,

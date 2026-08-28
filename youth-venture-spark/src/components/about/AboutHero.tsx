@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useCms";
 export interface AboutHeroContent {
   headline: string;
   subheadline: string;
+  media_url?: string;
 }
 
 /** Ships-with copy — used whenever the `about_hero` site setting is absent. */
@@ -20,6 +21,28 @@ export function AboutHero() {
 
   return (
     <section className="relative overflow-hidden bg-linear-to-br from-navy via-navy to-[#0a1628] text-white py-24 lg:py-32">
+      {content.media_url && (
+        <>
+          {content.media_url.match(/\.(mp4|webm|ogg)$/i) ? (
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover opacity-30 mix-blend-overlay pointer-events-none"
+            >
+              <source src={content.media_url} />
+            </video>
+          ) : (
+            <img
+              src={content.media_url}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover opacity-30 mix-blend-overlay pointer-events-none"
+              aria-hidden="true"
+            />
+          )}
+        </>
+      )}
       <div className="absolute -top-32 -left-32 size-150 rounded-full bg-gold/10 blur-[100px]" />
       <div className="relative mx-auto max-w-7xl px-4 lg:px-8 text-center">
         <ScrollReveal>

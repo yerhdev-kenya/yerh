@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { AppImage, Pill } from "@/components/shared";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { useForums, useRecentCommunityActivity } from "@/hooks/useNetworking";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import { timeAgoShort } from "@/lib/relative-time";
 import {
   ArrowRight,
@@ -37,7 +38,7 @@ const GROUND_RULES = [
   {
     icon: Handshake,
     title: "No selling in the feed",
-    body: "Pitch your venture, share your progress, ask for help — but keep hard sales and cold outreach in the Marketplace and in direct connections.",
+    body: "Pitch your venture, share your progress, ask for help â€” but keep hard sales and cold outreach in the Marketplace and in direct connections.",
   },
 ];
 
@@ -56,10 +57,9 @@ export default function Community() {
       {/* Hero */}
       <section className="hero-reveal relative overflow-hidden bg-navy py-20 text-white lg:py-28 pt-28 lg:pt-36">
         <div className="hero-reveal-media absolute inset-0 z-0">
-          <img
+          <HeroMedia
             src={heroImages.community}
             alt=""
-            aria-hidden="true"
             className="size-full object-cover opacity-60 mix-blend-overlay"
           />
           <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/80 to-navy/50" />
@@ -73,7 +73,7 @@ export default function Community() {
             Kenya's young founders, in one room.
           </h1>
           <p className="mt-5 max-w-2xl text-white/80 leading-relaxed">
-            The Network is where YERH members work in public — testing ideas, asking the awkward
+            The Network is where YERH members work in public â€” testing ideas, asking the awkward
             questions, sharing what actually worked, and finding co-founders, mentors and customers.
             It's organised into topic groups, moderated by the YERH team, and open to every member.
           </p>
@@ -117,7 +117,7 @@ export default function Community() {
                 {
                   icon: MessageSquare,
                   title: "Getting unstuck",
-                  body: "Pricing, registration, a supplier who went quiet, a pitch deck that isn't landing — post the problem and get answers from people a few steps ahead of you.",
+                  body: "Pricing, registration, a supplier who went quiet, a pitch deck that isn't landing â€” post the problem and get answers from people a few steps ahead of you.",
                 },
                 {
                   icon: Users,
@@ -127,7 +127,7 @@ export default function Community() {
                 {
                   icon: HeartHandshake,
                   title: "Working in public",
-                  body: "Progress updates, launches, wins and failures. Sharing the messy middle is what makes the feedback useful — and it's what mentors look for.",
+                  body: "Progress updates, launches, wins and failures. Sharing the messy middle is what makes the feedback useful â€” and it's what mentors look for.",
                 },
               ].map((item) => (
                 <div key={item.title} className="card-soft p-6">
@@ -149,7 +149,7 @@ export default function Community() {
               </h2>
               <p className="mt-3 max-w-2xl text-muted-foreground leading-relaxed">
                 These groups are readable by anyone and open to every signed-in member. Some cohort
-                and programme groups are private — you'll see those once you're part of the
+                and programme groups are private â€” you'll see those once you're part of the
                 programme.
               </p>
 
@@ -163,7 +163,7 @@ export default function Community() {
 
               {!forumsLoading && publicForums.length === 0 && (
                 <p className="mt-8 text-sm text-muted-foreground">
-                  The open groups are being set up — check back shortly.
+                  The open groups are being set up â€” check back shortly.
                 </p>
               )}
 
@@ -232,7 +232,7 @@ export default function Community() {
           </ScrollReveal>
         </section>
 
-        {/* Live glimpse — hidden entirely when there is no public activity */}
+        {/* Live glimpse â€” hidden entirely when there is no public activity */}
         {!activityLoading && activity.length > 0 && (
           <section className="border-t border-border bg-surface/30 py-16 lg:py-20">
             <div className="mx-auto max-w-6xl px-4 lg:px-8">
@@ -241,7 +241,7 @@ export default function Community() {
                   Happening right now
                 </h2>
                 <p className="mt-3 text-muted-foreground">
-                  The latest posts from the open groups — no account needed to read.
+                  The latest posts from the open groups â€” no account needed to read.
                 </p>
                 <div className="mt-8 grid gap-4 md:grid-cols-2">
                   {activity.map((item) => (
@@ -257,7 +257,7 @@ export default function Community() {
                             {item.profiles?.full_name ?? "A YERH member"}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {item.forums?.title ?? "Network"} · {timeAgoShort(item.created_at)}
+                            {item.forums?.title ?? "Network"} Â· {timeAgoShort(item.created_at)}
                           </p>
                         </div>
                       </div>

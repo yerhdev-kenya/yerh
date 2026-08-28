@@ -83,4 +83,4 @@ export type AdminListedUser =
 export type NavItemRow = NavItemRowInterim;
 export type NavItemInsert = NavItemInsertInterim;
 export type NavItemUpdate = NavItemUpdateInterim;
-export type NavGroup = "entrepreneur" | "mentor" | "complementor" | "admin";
+export type NavGroup = "entrepreneur" | "mentor" | "complementor" | "admin" | "content_manager";

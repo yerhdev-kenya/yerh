@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -25,6 +25,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 
 const EVENT_PHOTOS = [
   "1540575467063-178a50c2df87",
@@ -52,9 +54,9 @@ function formatEventDate(startIso: string, endIso: string) {
   const sameMonth =
     start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
   if (sameMonth) {
-    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${end.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}`;
+    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} Ã¢â‚¬â€œ ${end.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}`;
   }
-  return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+  return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} Ã¢â‚¬â€œ ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
 }
 
 // Simple Calendar Component
@@ -329,7 +331,7 @@ function PublicEventCard({
                   </h4>
                   <div className="text-sm font-medium text-navy">
                     {registeredCount} of {event.capacity} spots taken
-                    {!isFull && spotsLeft !== null && ` · ${spotsLeft} left`}
+                    {!isFull && spotsLeft !== null && ` Ã‚Â· ${spotsLeft} left`}
                   </div>
                 </div>
               )}
@@ -342,6 +344,7 @@ function PublicEventCard({
 }
 
 export default function PublicEvents() {
+  const heroes = usePageHeroImages();
   const navigate = useNavigate();
   const requireAuth = useRequireAuth();
   const { data: events, isLoading } = useEvents();
@@ -369,8 +372,8 @@ export default function PublicEvents() {
       {/* Hero Section */}
       <div className="hero-reveal relative w-full h-[40vh] min-h-[350px] flex items-center justify-center overflow-hidden shadow-lg">
         <div className="hero-reveal-media absolute inset-0 z-0 bg-navy/80">
-          <img
-            src="https://images.unsplash.com/photo-1543269865-cbf427effbad?w=1600&q=80"
+          <HeroMedia
+            src={heroes.events}
             alt="Events Hero"
             className="w-full h-full object-cover opacity-60 mix-blend-overlay"
           />
@@ -458,7 +461,7 @@ export default function PublicEvents() {
             )}
           </div>
 
-          {/* Sidebar — first on mobile so the date filter sits under the hero */}
+          {/* Sidebar Ã¢â‚¬â€ first on mobile so the date filter sits under the hero */}
           <div className="order-1 flex flex-col gap-8 lg:order-2">
             <div className="lg:sticky lg:top-28">
               <h3 className="font-display font-bold text-2xl text-navy mb-4">Filter by Date</h3>

@@ -1,10 +1,13 @@
-import { Navbar } from "@/components/layout/Navbar";
+﻿import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
 import { ArrowRight, Lightbulb, GraduationCap, Users } from "lucide-react";
 import { Link } from "react-router-dom";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 
 export default function PreAccelerator() {
+  const heroes = usePageHeroImages();
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -33,8 +36,8 @@ export default function PreAccelerator() {
           </div>
           <div className="relative">
             <div className="aspect-square w-full max-w-md mx-auto rounded-full bg-gold/10 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 blur-3xl" />
-            <img
-              src="https://images.unsplash.com/photo-1573164713714-d95e436ab8d6?w=800&q=80"
+            <HeroMedia
+              src={heroes.pre_accelerator}
               alt="Students collaborating"
               className="rounded-[2rem] shadow-2xl object-cover w-full aspect-[4/3]"
             />
