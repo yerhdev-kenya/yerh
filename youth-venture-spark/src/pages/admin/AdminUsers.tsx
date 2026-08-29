@@ -220,8 +220,8 @@ const tabs = useMemo(
               )}
             </tbody>
           </table>
-        </div>
-      </div>}
+        </div>}
+      </div>
     </AppShell>
   );
 }
