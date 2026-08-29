@@ -10,7 +10,7 @@ import { Pill, SectionTitle } from "@/components/shared";
 import { ROLE_LABEL } from "@/config/roles";
 import { AGE_GROUPS, GENDER_OPTIONS, INSTITUTION_STATUS_OPTIONS } from "@/config/profile-options";
 import { toast } from "sonner";
-import { Camera, UserCircle2, Mail, MapPin, Building2, Phone, Briefcase, Info } Pencil } from "lucide-react";
+import { Camera, UserCircle2, Mail, MapPin, Building2, Phone, Briefcase, Info, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/lib/client";
 import { useUpload, IMAGE_MIME_TYPES } from "@/hooks/useUpload";

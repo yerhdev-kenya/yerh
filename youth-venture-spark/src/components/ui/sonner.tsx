@@ -4,8 +4,7 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
-    <Sonner style={{ zIndex: 99999 }}
-      className="toaster group"
+    <Sonner className="toaster group"
       style={{ zIndex: 999999 }}
       toastOptions={{
         classNames: {
