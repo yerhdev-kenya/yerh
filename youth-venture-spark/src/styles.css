@@ -372,3 +372,7 @@ body.a11y-saturation {
 .reveal-delay-500 {
   transition-delay: 500ms;
 }
+
+[data-sonner-toaster] {
+  z-index: 999999 !important;
+}

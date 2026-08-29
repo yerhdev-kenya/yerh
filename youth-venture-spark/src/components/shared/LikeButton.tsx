@@ -33,7 +33,7 @@ export function LikeButton({ id, type }: { id: string, type: "product" | "ventur
       variant="ghost" 
       size="sm" 
       onClick={toggle}
-      className={`h-8 px-2 flex items-center gap-1.5 transition-colors ${liked ? "text-rose-500 hover:text-rose-600 hover:bg-rose-50" : "text-muted-foreground hover:text-rose-500 hover:bg-rose-50"}`}
+      className={`relative z-10 h-8 px-2 flex items-center gap-1.5 transition-colors cursor-pointer ${liked ? "text-rose-500 hover:text-rose-600 hover:bg-rose-50" : "text-muted-foreground hover:text-rose-500 hover:bg-rose-50"}`}
     >
       <Heart className={`w-4 h-4 ${liked ? "fill-current" : ""}`} />
       <span className="text-xs font-medium">{count}</span>

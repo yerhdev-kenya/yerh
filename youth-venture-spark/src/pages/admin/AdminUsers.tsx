@@ -76,7 +76,7 @@ const tabs = useMemo(
   };
 
   return (
-    <AppShell title="Admin · Users" subtitle="Manage entrepreneurs, mentors and partners.">
+    <AppShell title="USERS" subtitle="Manage entrepreneurs, mentors and partners.">
       <div className="card-soft p-3">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
           <div className="relative flex-1 min-w-60">
@@ -93,9 +93,13 @@ const tabs = useMemo(
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`rounded-full border px-3 py-1 text-xs transition ${tab === t ? "border-gold bg-gold/15 text-navy" : "border-border text-muted-foreground hover:border-navy/30"}`}
+                className={`rounded-full border px-3 py-1 text-xs transition ${
+                  tab === t 
+                    ? (t === "Email Requests" ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-bold" : "border-gold bg-gold/15 text-navy") 
+                    : (t === "Email Requests" ? "border-emerald-200 text-emerald-600 hover:border-emerald-400 font-medium" : "border-border text-muted-foreground hover:border-navy/30")
+                }`}
               >
-                {t}
+                {t === "Email Requests" ? "Email Change Requests" : t}
               </button>
             ))}
           </div>
@@ -109,111 +113,81 @@ const tabs = useMemo(
               <tr>
                 <th className="px-4 py-3 text-left">User</th>
                 <th className="px-4 py-3 text-left">Role</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3 text-left">Email confirmed</th>
+                <th className="px-4 py-3 text-left">Consent</th>
+                <th className="px-4 py-3 text-left">Joined</th>
+                <th className="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8">
+                  <td colSpan={4} className="px-4 py-8">
                     <Skeleton className="h-32 w-full" />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                     No users found.
                   </td>
                 </tr>
               ) : (
                 rows.map((u) => (
-                  <tr key={u.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3">
+                  <tr key={u.id} className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${u.is_active === false ? "bg-red-50/30" : ""}`}>
+                    <td className="px-4 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="grid size-9 place-items-center rounded-full bg-navy text-sm font-bold text-navy-foreground">
+                        <div className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-navy-foreground"}`}>
                           {(u.full_name ?? "?").charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-medium text-navy">{u.full_name ?? "Unnamed"}</div>
+                          <div className={`font-medium ${u.is_active === false ? "text-red-700/70 line-through" : "text-navy"}`}>
+                            {u.full_name ?? "Unnamed"}
+                          </div>
                           <div className="text-xs text-muted-foreground">{u.email ?? "—"}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-4">
                       <Select
                         value={u.role_id != null ? String(u.role_id) : undefined}
                         disabled={setRole.isPending}
                         onValueChange={(v) => handleRoleChange(u.id, v)}
                       >
-                        <SelectTrigger className="h-8 w-48">
+                        <SelectTrigger className="h-8 w-44 bg-white">
                           <SelectValue placeholder="No role" />
                         </SelectTrigger>
                         <SelectContent>
                           {roles.map((r) => (
                             <SelectItem key={r.id} value={String(r.id)}>
-                              {r.name}
+                              {r.name.replace(/_/g, " ")}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </td>
-                    <td className="px-4 py-3">
-                      <Pill tone={u.email_confirmed_at ? "success" : "warning"}>
-                        {u.email_confirmed_at ? "Confirmed" : "Pending"}
-                      </Pill>
+                    <td className="px-4 py-4">
+                      {u.is_active === false ? (
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full w-fit border border-red-200">
+                          <Ban className="size-3" /> Suspended
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full w-fit border border-emerald-200">
+                          <CheckCircle className="size-3" /> Active
+                        </div>
+                      )}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1">
-                        <Pill
-                          tone={u.data_consent ? "success" : "warning"}
-                          title={
-                            u.data_consent_at
-                              ? `Data use consent given ${new Date(u.data_consent_at).toLocaleDateString()}`
-                              : "No data use consent on file"
-                          }
-                        >
-                          Data {u.data_consent ? "✓" : "✕"}
-                        </Pill>
-                        {u.story_consent && (
-                          <Pill
-                            tone="gold"
-                            title={
-                              u.story_consent_at
-                                ? `Story consent given ${new Date(u.story_consent_at).toLocaleDateString()}`
-                                : undefined
-                            }
-                          >
-                            Story ✓
-                          </Pill>
+                    <td className="px-4 py-4 text-right">
+                      <div className="flex items-center justify-end gap-3">
+                        {u.is_active === false && (
+                          <div className="text-red-500 animate-pulse" title="Account Suspended">
+                            <Ban className="size-5" />
+                          </div>
                         )}
+                        <Button size="sm" variant="outline" className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-xs" onClick={() => setSelectedUser(u)}>
+                          View
+                        </Button>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(u.created_at).toLocaleDateString("en-US", {
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleToggleStatus(u.id, false)}
-                        disabled={setStatus.isPending}
-                        title="Suspend account"
-                      >
-                        <Ban className="size-4 text-rose-500" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleToggleStatus(u.id, true)}
-                        disabled={setStatus.isPending}
-                        title="Re-activate account"
-                      >
-                        <CheckCircle className="size-4 text-emerald-600" />
-                      </Button>
                     </td>
                   </tr>
                 ))
