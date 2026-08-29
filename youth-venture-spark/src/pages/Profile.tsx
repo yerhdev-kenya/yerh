@@ -10,7 +10,7 @@ import { Pill, SectionTitle } from "@/components/shared";
 import { ROLE_LABEL } from "@/config/roles";
 import { AGE_GROUPS, GENDER_OPTIONS, INSTITUTION_STATUS_OPTIONS } from "@/config/profile-options";
 import { toast } from "sonner";
-import { Camera, UserCircle2, Mail, MapPin, Building2, Phone, Briefcase, Info } from "lucide-react";
+import { Camera, UserCircle2, Mail, MapPin, Building2, Phone, Briefcase, Info } Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/lib/client";
 import { useUpload, IMAGE_MIME_TYPES } from "@/hooks/useUpload";
@@ -192,9 +192,9 @@ export default function Profile() {
                     <Label className="text-navy font-semibold block mb-1">Account Email</Label>
                     <div className="text-sm font-medium">{user.email}</div>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setEmailModalOpen(true)} className="rounded-none border-navy text-navy hover:bg-navy hover:text-white shadow-sm font-bold uppercase tracking-wide text-xs h-9">
-                    Request Change
-                  </Button>
+                  <button onClick={() => setEmailModalOpen(true)} className="p-2 text-muted-foreground hover:text-navy transition-colors" title="Request Email Change">
+                    <Pencil className="w-4 h-4" />
+                  </button>
                 </div>
 
                 <div className="grid gap-6 sm:grid-cols-2">

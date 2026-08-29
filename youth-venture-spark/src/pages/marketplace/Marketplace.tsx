@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { LikeButton } from "@/components/shared";
 import {
   FilterPillGroup,
   DynamicActionButton,
@@ -313,9 +314,12 @@ export default function Marketplace() {
                     </p>
                     
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
-                      <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
-                         {listing.category.replace(/_/g, " ")}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
+                          {listing.category.replace(/_/g, " ")}
+                        </span>
+                        <LikeButton id={listing.id} type="product" />
+                      </div>
                       
                       <Button
                         asChild

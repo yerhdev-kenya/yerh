@@ -113,10 +113,7 @@ export default function AdminApprovals() {
   };
 
   return (
-    <AppShell
-      title="Admin & Approvals"
-      subtitle="Everything awaiting review - people applying to join, plus ventures, listings, mentors, complementors, opportunities, courses and events."
-    >
+    <AppShell title="Approvals">
       <RoleApplicationsSection />
 
       <SectionTitle
@@ -136,19 +133,29 @@ export default function AdminApprovals() {
             </button>
           ))}
         </div>
-        <div className="ml-auto">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as any)}
-            className="rounded-md border border-border bg-transparent px-3 py-1.5 text-sm outline-none focus:border-navy"
-          >
-            <option value="All">All types</option>
-            {Object.entries(ENTITY_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
+                <div className="w-full flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
+          {[
+            { id: "All", label: "All" },
+            { id: "venture", label: "Ventures" },
+            { id: "marketplace_listing", label: "Listings" },
+            { id: "mentor_profile", label: "Mentors" },
+            { id: "complementor_profile", label: "Partners" },
+            { id: "opportunity", label: "Opportunities" },
+            { id: "course", label: "Courses" },
+            { id: "event", label: "Events" }
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTypeFilter(t.id as any)}
+              className={`rounded-none px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+                typeFilter === t.id
+                  ? "bg-navy text-white shadow-sm"
+                  : "bg-surface border border-border text-navy hover:bg-navy/5"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
 

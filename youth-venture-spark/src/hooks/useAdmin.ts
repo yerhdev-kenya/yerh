@@ -245,6 +245,7 @@ export function useEmailRequests() {
       
       if (error) throw error;
       if (uErr) throw uErr;
+        if (pErr) throw pErr;
       
       const userMap = new Map(users.map((u: any) => [u.id, { full_name: u.full_name, current_email: u.email }]));
       

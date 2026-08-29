@@ -77,7 +77,7 @@ export type OpportunityApplication = Row<"opportunity_applications"> &
 export type AuditLog = Row<"audit_logs">;
 
 export type AdminListedUser =
-  Database["public"]["Functions"]["admin_list_users"]["Returns"][number];
+  Database["public"]["Functions"]["admin_list_users"]["Returns"][number] & { is_active?: boolean };
 
 // nav_items isn't in database.types.ts yet — see database.types.interim.ts.
 export type NavItemRow = NavItemRowInterim;

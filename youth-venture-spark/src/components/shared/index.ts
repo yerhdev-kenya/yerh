@@ -22,3 +22,4 @@ export * from "./MultiImageUploadField";
 
 export * from "./ProductGallery";
 
+export * from './LikeButton';
