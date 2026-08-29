@@ -11,6 +11,8 @@ import { ROLE_LABEL } from "@/config/roles";
 import { AGE_GROUPS, GENDER_OPTIONS, INSTITUTION_STATUS_OPTIONS } from "@/config/profile-options";
 import { toast } from "sonner";
 import { Camera, UserCircle2, Mail, MapPin, Building2, Phone, Briefcase, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { supabase } from "@/lib/client";
 import { useUpload, IMAGE_MIME_TYPES } from "@/hooks/useUpload";
 import { MentorProfileSettings } from "./dashboard/MentorProfileSettings"; // We will create this
 
@@ -18,6 +20,33 @@ export default function Profile() {
   const { user, updateProfile } = useAuth();
   const [saving, setSaving] = useState(false);
   const { upload, uploading } = useUpload({ bucket: "public-images", accept: IMAGE_MIME_TYPES });
+
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [requestingEmail, setRequestingEmail] = useState(false);
+
+  const requestEmailChange = async () => {
+    if (!newEmail.trim() || !newEmail.includes("@")) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    setRequestingEmail(true);
+    try {
+      const { error } = await supabase.from("email_change_requests").insert({
+        user_id: user?.id,
+        requested_email: newEmail.trim(),
+        status: "pending"
+      });
+      if (error) throw error;
+      toast.success("Email change request sent to admins.", { description: "You will be notified once it is approved." });
+      setEmailModalOpen(false);
+      setNewEmail("");
+    } catch (err) {
+      toast.error("Failed to request email change", { description: (err as Error).message });
+    } finally {
+      setRequestingEmail(false);
+    }
+  };
 
   const [form, setForm] = useState({
     full_name: user?.profile.full_name ?? "",
@@ -158,6 +187,16 @@ export default function Profile() {
               <SectionTitle title="Personal Details" subtitle="This information helps us tailor your experience." />
               
               <div className="grid gap-6 mt-6">
+                <div className="bg-accent/10 p-4 border border-accent/20 mb-6 flex items-center justify-between">
+                  <div>
+                    <Label className="text-navy font-semibold block mb-1">Account Email</Label>
+                    <div className="text-sm font-medium">{user.email}</div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setEmailModalOpen(true)} className="rounded-none border-navy text-navy hover:bg-navy hover:text-white shadow-sm font-bold uppercase tracking-wide text-xs h-9">
+                    Request Change
+                  </Button>
+                </div>
+
                 <div className="grid gap-6 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="full_name" className="text-navy font-semibold">Full Name</Label>
@@ -322,6 +361,39 @@ export default function Profile() {
 
         </div>
       </div>
+      <Dialog open={emailModalOpen} onOpenChange={setEmailModalOpen}>
+        <DialogContent className="rounded-none border-2 border-navy sm:max-w-md bg-surface p-0 overflow-hidden shadow-2xl">
+          <div className="bg-navy p-6">
+            <DialogHeader>
+              <DialogTitle className="text-white font-display text-xl uppercase tracking-wider font-bold">Request Email Change</DialogTitle>
+              <DialogDescription className="text-navy-foreground/80 mt-2">
+                For security reasons, changing your account email requires admin approval. Submit your new email below.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new_email" className="text-navy font-bold uppercase text-xs tracking-wider">New Email Address</Label>
+              <Input
+                id="new_email"
+                type="email"
+                placeholder="e.g. your.new.email@example.com"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className="rounded-none border-border/50 bg-white h-12 focus:border-navy focus:ring-1 focus:ring-navy"
+              />
+            </div>
+          </div>
+          <DialogFooter className="bg-muted/30 p-4 px-6 border-t border-border/50 flex items-center justify-end gap-3 sm:justify-end">
+            <Button variant="outline" onClick={() => setEmailModalOpen(false)} disabled={requestingEmail} className="rounded-none font-bold uppercase text-xs tracking-wider h-10 border-navy text-navy">
+              Cancel
+            </Button>
+            <Button onClick={requestEmailChange} disabled={requestingEmail} className="rounded-none font-bold uppercase text-xs tracking-wider h-10 bg-[#D4AF37] text-navy hover:bg-[#c5a028] shadow-md">
+              {requestingEmail ? "Submitting..." : "Submit Request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }

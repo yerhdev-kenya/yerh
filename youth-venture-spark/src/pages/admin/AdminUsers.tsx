@@ -15,6 +15,7 @@ import { useAdminUsers, useRoles, useSetUserRole, useSetUserStatus } from "@/hoo
 import { Search, Ban, CheckCircle, Download } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { EmailRequestsView } from "./EmailRequestsView";
 
 export default function AdminUsers() {
   const { data: users = [], isLoading } = useAdminUsers();
@@ -24,10 +25,11 @@ export default function AdminUsers() {
   const [tab, setTab] = useState("All");
   const [q, setQ] = useState("");
 
-  const tabs = useMemo(
+const tabs = useMemo(
     () => [
       "All",
       ...Array.from(new Set(users.map((u) => u.role_name).filter((n): n is string => !!n))),
+      "Email Requests"
     ],
     [users],
   );
@@ -95,11 +97,11 @@ export default function AdminUsers() {
               </button>
             ))}
           </div>
-          <Button size="sm" variant="outline" onClick={handleExportConsent} disabled={!rows.length}>
+          {tab !== "Email Requests" && <Button size="sm" variant="outline" onClick={handleExportConsent} disabled={!rows.length}>
             <Download className="size-4" /> Export consent
-          </Button>
+          </Button>}
         </div>
-        <div className="overflow-x-auto">
+        {tab === "Email Requests" ? <EmailRequestsView /> : <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
@@ -219,7 +221,7 @@ export default function AdminUsers() {
             </tbody>
           </table>
         </div>
-      </div>
+      </div>}
     </AppShell>
   );
 }
