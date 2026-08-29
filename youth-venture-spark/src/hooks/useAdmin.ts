@@ -149,10 +149,17 @@ export function useSetApproval() {
 export function useAdminUsers() {
   return useQuery({
     queryKey: ["admin", "users"],
-    queryFn: async (): Promise<AdminListedUser[]> => {
-      const { data, error } = await supabase.rpc("admin_list_users");
+    queryFn: async (): Promise<(AdminListedUser & { is_active?: boolean })[]> => {
+      const [{ data, error }, { data: profiles, error: pErr }] = await Promise.all([
+        supabase.rpc("admin_list_users"),
+        supabase.from("profiles").select("id, is_active")
+      ]);
+      
       if (error) throw error;
-      return data ?? [];
+      if (pErr) throw pErr;
+      
+      const pMap = new Map((profiles ?? []).map((p: any) => [p.id, p.is_active]));
+      return (data ?? []).map((u: any) => ({ ...u, is_active: pMap.get(u.id) ?? true }));
     },
   });
 }
