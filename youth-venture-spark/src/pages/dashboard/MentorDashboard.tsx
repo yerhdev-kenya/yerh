@@ -10,6 +10,7 @@ import {
   type NextAction,
 } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,7 +97,7 @@ export default function MentorDashboard() {
   ].filter(Boolean) as NextAction[];
 
   return (
-    <AppShell title="Mentor hub" subtitle="Sessions, requests and the founders you're supporting.">
+    <AppShell>
       {profileLoading && (
         <div className="text-sm text-muted-foreground">Loading your mentor profile…</div>
       )}
@@ -104,36 +105,24 @@ export default function MentorDashboard() {
       {!profileLoading && !profile && <CreateMentorProfileForm />}
 
       {!profileLoading && profile && (
-        <>
-          <MentorProfileCard profile={profile} />
-
-          <NextActionsCard actions={nextActions} />
-
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-            <StatCard
-              label="Pending requests"
-              value={pending.length}
-              icon={<Users className="size-5" />}
-              accent
-            />
-            <StatCard
-              label="Active mentees"
-              value={active.length}
-              icon={<CheckCircle2 className="size-5" />}
-            />
-            <StatCard
-              label="Past mentorships"
-              value={history.length}
-              icon={<Clock className="size-5" />}
-            />
+        <Tabs defaultValue="requests" className="mt-6">
+          <TabsList className="mb-8 grid w-full max-w-3xl grid-cols-3 rounded-none bg-accent/20">
+            <TabsTrigger value="requests" className="rounded-none data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-none transition-colors">
+              Requests {pending.length > 0 && `(${pending.length})`}
+            </TabsTrigger>
+            <TabsTrigger value="founders" className="rounded-none data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-none transition-colors">
+              Founders
+            </TabsTrigger>
+            <TabsTrigger value="courses" className="rounded-none data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-none transition-colors">
+              Courses & Bootcamps
+            </TabsTrigger>
             
-          </div>
+          </TabsList>
 
-          
-
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter(a => a.key === 'requests')} />
             <div>
-              <div id="incoming-requests"><SectionTitle title="Incoming requests" /></div>
+              <div id="incoming-requests"><SectionTitle title="Incoming requests" subtitle="Founders requesting your mentorship" /></div>
               {pending.length === 0 ? (
                 <EmptyHint>No pending requests right now.</EmptyHint>
               ) : (
@@ -149,66 +138,92 @@ export default function MentorDashboard() {
                 </div>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter(a => a.key === 'session' || a.key === 'milestones')} />
+            
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:max-w-2xl">
+              <StatCard
+                label="Active founders"
+                value={active.length}
+                icon={<CheckCircle2 className="size-5" />}
+              />
+              <StatCard
+                label="Past mentorships"
+                value={history.length}
+                icon={<Clock className="size-5" />}
+              />
+            </div>
+
             <div id="active-mentees">
-                <SectionTitle title="Founders you support" />
+              <SectionTitle title="Founders you support" subtitle="Access workspaces and track progress" />
               {active.length === 0 ? (
-                <EmptyHint>No active mentees yet.</EmptyHint>
+                <EmptyHint>No active founders yet.</EmptyHint>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 lg:max-w-3xl">
                   {active.map((m) => (
                     <div key={m.id} className="card-soft flex items-center justify-between p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="grid size-9 place-items-center rounded-md bg-accent text-navy">
-                          <CheckCircle2 className="size-4" />
+                      <div className="flex items-center gap-4">
+                        <div className="grid size-10 place-items-center rounded-none bg-accent text-navy">
+                          <CheckCircle2 className="size-5" />
                         </div>
                         <div>
                           <div className="font-semibold text-navy">
-                            {m.mentee?.full_name ?? "Mentee"}
+                            {m.mentee?.full_name ?? "Founder"}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-xs text-muted-foreground mt-0.5">
                             {m.pathway === "virtual_incubation"
                               ? "Virtual incubation"
                               : "Career growth"}
                           </div>
                         </div>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => setWorkspaceMatch(m)}>
-                        <MessageSquare className="size-4" /> Workspace
+                      <Button size="sm" variant="outline" className="rounded-none" onClick={() => setWorkspaceMatch(m)}>
+                        <MessageSquare className="size-4 mr-2" /> Workspace
                       </Button>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          </div>
 
-          <MilestoneReviewSection />
+            <MilestoneReviewSection />
 
-          {profile.approval_status === "approved" && <MentorContentSection />}
-
-          {history.length > 0 && (
-            <section className="mt-8">
-              <SectionTitle title="Past mentorships" />
-              <div className="grid gap-3 md:grid-cols-2">
-                {history.map((m) => (
-                  <div key={m.id} className="card-soft flex items-center justify-between p-4">
-                    <div>
-                      <div className="font-semibold text-navy">
-                        {m.mentee?.full_name ?? "Mentee"}
+            {history.length > 0 && (
+              <section className="mt-8">
+                <SectionTitle title="Past mentorships" />
+                <div className="grid gap-3 md:grid-cols-2 lg:max-w-3xl">
+                  {history.map((m) => (
+                    <div key={m.id} className="card-soft flex items-center justify-between p-4">
+                      <div>
+                        <div className="font-semibold text-navy">
+                          {m.mentee?.full_name ?? "Founder"}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {m.pathway === "virtual_incubation"
+                            ? "Virtual incubation"
+                            : "Career growth"}
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        {m.pathway === "virtual_incubation"
-                          ? "Virtual incubation"
-                          : "Career growth"}
-                      </div>
+                      <Pill tone={m.status === "completed" ? "success" : "danger"}>{m.status}</Pill>
                     </div>
-                    <Pill tone={m.status === "completed" ? "success" : "danger"}>{m.status}</Pill>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
+                  ))}
+                </div>
+              </section>
+            )}
+          </TabsContent>
+
+          <TabsContent value="courses" className="space-y-8 mt-0 focus:outline-none">
+            {profile.approval_status === "approved" ? (
+              <MentorContentSection />
+            ) : (
+              <EmptyHint>Your profile needs to be approved before you can propose courses or bootcamps.</EmptyHint>
+            )}
+          </TabsContent>
+
+          
+        </Tabs>
       )}
 
       <MentorshipWorkspace
@@ -246,199 +261,6 @@ export default function MentorDashboard() {
         </DialogContent>
       </Dialog>
     </AppShell>
-  );
-}
-
-function MentorProfileCard({ profile }: { profile: MentorProfile }) {
-  const [editing, setEditing] = useState(false);
-
-  if (editing) {
-    return <CreateMentorProfileForm existing={profile} onDone={() => setEditing(false)} />;
-  }
-
-  return (
-    <div className="card-soft flex flex-wrap items-start justify-between gap-4 p-5">
-      <div>
-        <div className="flex items-center gap-2">
-          <h3 className="font-display text-lg font-semibold text-navy">Your mentor profile</h3>
-          <Pill
-            tone={
-              profile.approval_status === "approved"
-                ? "success"
-                : profile.approval_status === "rejected"
-                  ? "danger"
-                  : "warning"
-            }
-          >
-            {profile.approval_status}
-          </Pill>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {profile.industry_sectors.map((s) => (
-            <Pill key={s} tone="navy">
-              {s}
-            </Pill>
-          ))}
-          {profile.expertise.map((s) => (
-            <Pill key={s}>{s}</Pill>
-          ))}
-        </div>
-        <div className="mt-2 text-xs text-muted-foreground">
-          {profile.years_experience} yrs experience · capacity for {profile.mentorship_capacity}{" "}
-          mentees
-        </div>
-      </div>
-      <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-        Edit profile
-      </Button>
-    </div>
-  );
-}
-
-function CreateMentorProfileForm({
-  existing,
-  onDone,
-}: {
-  existing?: MentorProfile;
-  onDone?: () => void;
-}) {
-  const [expertise, setExpertise] = useState(existing?.expertise.join(", ") ?? "");
-  const [industrySectors, setIndustrySectors] = useState(
-    existing?.industry_sectors.join(", ") ?? "",
-  );
-  const [yearsExperience, setYearsExperience] = useState(String(existing?.years_experience ?? ""));
-  const [capacity, setCapacity] = useState(String(existing?.mentorship_capacity ?? 3));
-
-  const createProfile = useCreateMentorProfile();
-  const updateProfile = useUpdateMentorProfile();
-  const pending = createProfile.isPending || updateProfile.isPending;
-
-  function handleSubmit() {
-    const expertiseArr = expertise
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const sectorsArr = industrySectors
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const years = Number(yearsExperience);
-    const cap = Number(capacity);
-
-    if (expertiseArr.length === 0 || sectorsArr.length === 0) {
-      toast.error("Add at least one expertise area and one industry sector.");
-      return;
-    }
-    if (!Number.isFinite(years) || years < 0) {
-      toast.error("Enter a valid number of years of experience.");
-      return;
-    }
-    if (!Number.isFinite(cap) || cap < 1) {
-      toast.error("Mentorship capacity must be at least 1.");
-      return;
-    }
-
-    if (existing) {
-      updateProfile.mutate(
-        {
-          expertise: expertiseArr,
-          industry_sectors: sectorsArr,
-          years_experience: years,
-          mentorship_capacity: cap,
-        },
-        {
-          onSuccess: () => {
-            toast.success("Mentor profile updated.");
-            onDone?.();
-          },
-          onError: (err: Error) => toast.error(err.message || "Could not update your profile."),
-        },
-      );
-    } else {
-      createProfile.mutate(
-        {
-          expertise: expertiseArr,
-          industry_sectors: sectorsArr,
-          years_experience: years,
-          mentorship_capacity: cap,
-        },
-        {
-          onSuccess: () => toast.success("Mentor profile submitted. It's pending admin approval."),
-          onError: (err: Error) => toast.error(err.message || "Could not create your profile."),
-        },
-      );
-    }
-  }
-
-  return (
-    <div className="card-soft p-6">
-      <SectionTitle
-        title={existing ? "Edit your mentor profile" : "Create your mentor profile"}
-        subtitle={
-          existing
-            ? undefined
-            : "Profiles start pending and are reviewed by an admin before you appear in the public directory."
-        }
-      />
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="md:col-span-2">
-          <Label htmlFor="expertise">Expertise (comma-separated)</Label>
-          <Input
-            id="expertise"
-            value={expertise}
-            onChange={(e) => setExpertise(e.target.value)}
-            placeholder="e.g. Go-to-market, Pricing, Fundraising"
-            className="mt-1.5"
-          />
-        </div>
-        <div className="md:col-span-2">
-          <Label htmlFor="sectors">Industry sectors (comma-separated)</Label>
-          <Input
-            id="sectors"
-            value={industrySectors}
-            onChange={(e) => setIndustrySectors(e.target.value)}
-            placeholder="e.g. Agritech, Fintech, Health"
-            className="mt-1.5"
-          />
-        </div>
-        <div>
-          <Label htmlFor="years">Years of experience</Label>
-          <Input
-            id="years"
-            type="number"
-            min={0}
-            value={yearsExperience}
-            onChange={(e) => setYearsExperience(e.target.value)}
-            className="mt-1.5"
-          />
-        </div>
-        <div>
-          <Label htmlFor="capacity">Mentorship capacity</Label>
-          <Input
-            id="capacity"
-            type="number"
-            min={1}
-            value={capacity}
-            onChange={(e) => setCapacity(e.target.value)}
-            className="mt-1.5"
-          />
-        </div>
-      </div>
-      <div className="mt-5 flex gap-2">
-        <Button
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-          onClick={handleSubmit}
-          disabled={pending}
-        >
-          {pending ? "Saving…" : existing ? "Save changes" : "Submit profile"}
-        </Button>
-        {existing && (
-          <Button variant="outline" onClick={onDone} disabled={pending}>
-            Cancel
-          </Button>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -821,3 +643,7 @@ function MentorContentSection() {
     </section>
   );
 }
+
+
+
+

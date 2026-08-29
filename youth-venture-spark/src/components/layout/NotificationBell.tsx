@@ -26,7 +26,11 @@ export function NotificationBell() {
   const navigate = useNavigate();
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => {
+      if (open && unreadCount > 0) {
+        markAllRead.mutate();
+      }
+    }}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -45,14 +49,6 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80">
         <div className="flex items-center justify-between px-2 py-1.5">
           <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
-          {unreadCount > 0 && (
-            <button
-              onClick={() => markAllRead.mutate()}
-              className="text-xs font-medium text-gold hover:underline"
-            >
-              Mark all read
-            </button>
-          )}
         </div>
         <DropdownMenuSeparator />
         <div className="max-h-80 overflow-y-auto">

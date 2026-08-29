@@ -21,7 +21,7 @@ export interface NavItem {
 
 function mapLabels(row: NavItemRow): NavItemRow {
   const newRow = { ...row };
-  if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home";
+  if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home"; if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
   if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
   if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
   
@@ -191,3 +191,4 @@ export function usePermissionNames() {
     },
   });
 }
+
