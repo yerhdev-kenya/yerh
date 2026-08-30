@@ -1,3 +1,5 @@
+﻿import { useSetApproval } from '@/hooks/useAdmin';
+import { supabase } from '@/lib/client';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
@@ -166,7 +168,7 @@ export default function AdminCourses() {
                   <h3 className="font-semibold text-lg text-navy">{c.title}</h3>
                   <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
                     <span>{c.level || "Beginner"}</span>
-                    <span>•</span>
+                    <span>â€¢</span>
                     <span>
                       {c.pricing_type === "paid" && (c.price_amount ?? 0) > 0
                         ? `${c.price_currency || "KES"} ${c.price_amount}`
@@ -293,7 +295,7 @@ export function CourseEditor({
         <div className="min-w-0">
           <h2 className="truncate font-display text-lg font-semibold text-navy">{course.title}</h2>
           <p className="text-xs text-muted-foreground">
-            {course.course_modules.length} modules Â·{" "}
+            {course.course_modules.length} modules Ã‚Â·{" "}
             {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
           </p>
         </div>
@@ -421,7 +423,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
             <Label>Level</Label>
             <Select value={level} onValueChange={(v) => setLevel(v as CourseLevel)}>
               <SelectTrigger>
-                <SelectValue placeholder="Selectâ€¦" />
+                <SelectValue placeholder="SelectÃ¢â‚¬Â¦" />
               </SelectTrigger>
               <SelectContent>
                 {COURSE_LEVELS.map((l) => (
@@ -536,11 +538,11 @@ function DetailsTab({ course }: { course: CourseDetail }) {
           disabled={updateCourse.isPending}
           className="bg-navy text-navy-foreground hover:bg-navy/90"
         >
-          {updateCourse.isPending ? "Savingâ€¦" : "Save details"}
+          {updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save details"}
         </Button>
       </div>
 
-      {/* Live preview â€” the real catalogue card markup, so it cannot drift. */}
+      {/* Live preview Ã¢â‚¬â€ the real catalogue card markup, so it cannot drift. */}
       <div className="xl:sticky xl:top-4 xl:self-start">
         <LivePreview description="the course card learners see" contentHeight={360}>
           <div className="p-4">
@@ -561,7 +563,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
                   <Pill tone="gold">Pass mark {course.pass_mark_percentage}%</Pill>
                 </div>
                 <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-                  <GraduationCap className="size-4" /> {course.course_modules.length} modules Â·{" "}
+                  <GraduationCap className="size-4" /> {course.course_modules.length} modules Ã‚Â·{" "}
                   {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
                 </div>
               </div>
@@ -711,7 +713,7 @@ function CurriculumTab({ course }: { course: CourseDetail }) {
           </div>
         ))}
         {course.course_modules.length === 0 && (
-          <p className="text-xs text-muted-foreground">No modules yet â€” add the first one above.</p>
+          <p className="text-xs text-muted-foreground">No modules yet Ã¢â‚¬â€ add the first one above.</p>
         )}
       </div>
 
@@ -834,8 +836,8 @@ function LessonRow({
             contentType === "reading"
               ? "Optional link"
               : contentType === "video"
-                ? "Video URL (YouTube, Vimeo, Driveâ€¦)"
-                : "â€¦or paste a file link"
+                ? "Video URL (YouTube, Vimeo, DriveÃ¢â‚¬Â¦)"
+                : "Ã¢â‚¬Â¦or paste a file link"
           }
           className="h-8 flex-1 text-sm"
         />
@@ -907,7 +909,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 
       <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
         Correct answers never leave the database. Learners are served the questions with the answer
-        key stripped, and every attempt is scored server-side and recorded â€” so a pass here is the
+        key stripped, and every attempt is scored server-side and recorded Ã¢â‚¬â€ so a pass here is the
         real basis for the certificate.
       </p>
 
@@ -1011,7 +1013,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
         onClick={save}
         disabled={upsertQuiz.isPending || updateCourse.isPending}
       >
-        {upsertQuiz.isPending || updateCourse.isPending ? "Savingâ€¦" : "Save quiz"}
+        {upsertQuiz.isPending || updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save quiz"}
       </Button>
     </div>
   );
@@ -1101,7 +1103,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         </ul>
         {blockers.length > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            You can still publish with items outstanding â€” the checklist is guidance, except the
+            You can still publish with items outstanding Ã¢â‚¬â€ the checklist is guidance, except the
             business stage, which is required.
           </p>
         )}
@@ -1168,7 +1170,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         disabled={updateCourse.isPending}
         className="bg-navy text-navy-foreground hover:bg-navy/90"
       >
-        {updateCourse.isPending ? "Savingâ€¦" : "Save"}
+        {updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save"}
       </Button>
     </div>
   );
@@ -1251,4 +1253,5 @@ function CohortsTab({ course }: { course: CourseDetail }) {
     </div>
   );
 }
+
 
