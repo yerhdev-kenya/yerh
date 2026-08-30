@@ -13,6 +13,9 @@ export const IMAGE_MIME_TYPES = [
   "image/webp",
   "image/gif",
   "image/svg+xml",
+  "video/mp4",
+  "video/webm",
+  "video/ogg"
 ];
 export const DOCUMENT_MIME_TYPES = [
   "application/pdf",

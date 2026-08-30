@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/accordion";
 import { useFaqs } from "@/hooks/useResources";
 import { useSiteSetting } from "@/hooks/useCms";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import type { Faq } from "@/lib/rows";
 import { Mail, Phone, MapPin, LifeBuoy } from "lucide-react";
 import { toast } from "sonner";
@@ -42,6 +44,7 @@ export default function Help() {
   const { data: faqs = [], isLoading: faqsLoading } = useFaqs();
   const { data: contactSetting } = useSiteSetting<ContactSetting>("contact");
   const contact = contactSetting ?? FALLBACK_CONTACT;
+  const heroes = usePageHeroImages();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -81,10 +84,10 @@ export default function Help() {
 
       {/* Hero Section */}
       <div className="relative bg-navy py-16 lg:py-24 overflow-hidden mt-16">
-        {/* Background Image */}
+        {/* Background Image/Video */}
         <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1553877522-43269d4ea984?w=1600&q=80"
+          <HeroMedia
+            src={heroes.help}
             alt="Customer Support"
             className="w-full h-full object-cover mix-blend-overlay opacity-30"
           />

@@ -44,6 +44,7 @@ export function useAnnouncements() {
 export function useSiteSetting<T = unknown>(key: string) {
   return useQuery({
     queryKey: ["site_settings", key],
+      refetchInterval: 3000,
     queryFn: async (): Promise<T | null> => {
       const { data, error } = await supabase
         .from("site_settings")
@@ -167,6 +168,34 @@ export function useCreateFaq() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["faqs"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
+    },
+  });
+}
+
+export function useUpdateFaq() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<{ question: string; answer: string; category: string }> }) => {
+      const { error } = await supabase.from("faqs").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faqs"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
+    },
+  });
+}
+
+export function useUpdateAnnouncement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Announcement> }) => {
+      const { error } = await supabase.from("announcements").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["announcements"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
     },
   });

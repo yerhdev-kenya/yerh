@@ -69,9 +69,25 @@ export function whatsappUrl(whatsapp: string): string {
 export interface PageHeroImages {
   community: string;
   education: string;
+  help: string;
+  newsletter: string;
+  showcase: string;
+  accelerators: string;
+  pre_accelerator: string;
+  events: string;
+  marketplace: string;
+  blog: string;
 }
 
 export const DEFAULT_PAGE_HERO_IMAGES: PageHeroImages = {
   community: "https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1600&q=80",
   education: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1600&q=80",
+  help: "https://images.unsplash.com/photo-1553877522-43269d4ea984?w=1600&q=80",
+  newsletter: "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=1600&q=80",
+  showcase: "https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1600&q=80",
+  accelerators: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1600&q=80",
+  pre_accelerator: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1600&q=80",
+  events: "https://images.unsplash.com/photo-1543269865-cbf427effbad?w=1600&q=80",
+  marketplace: "https://images.unsplash.com/photo-1556761175-5973dc0f32b7?w=1600&q=80",
+  blog: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=1600&q=80",
 };

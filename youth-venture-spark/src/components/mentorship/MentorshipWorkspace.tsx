@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Pill, EmptyHint } from "@/components/shared";
@@ -22,11 +23,16 @@ import {
   useDeleteMentorshipDocument,
   useMentorshipEscalations,
   useRaiseEscalation,
+  useCreateDemoDay,
+  useMyDemoDays,
+  useMarkDemoDayComplete,
   type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
 import { resolveDocumentUrl } from "@/hooks/useUpload";
+import { useMyCourses } from "@/hooks/useCourses";
+import { useCreateEvent } from "@/hooks/useEvents";
 import type { MentorshipSession } from "@/lib/rows";
-import { Calendar, FileText, Upload, Trash2, Flag, Target, CheckCircle2 } from "lucide-react";
+import { Calendar, FileText, Upload, Trash2, Flag, Target, CheckCircle2, Video } from "lucide-react";
 
 interface MentorshipWorkspaceProps {
   match: MentorshipMatchWithProfiles | null;
@@ -62,6 +68,7 @@ export function MentorshipWorkspace({ match, viewerId, onClose }: MentorshipWork
             <SessionsSection match={match} />
             <DocumentsSection matchId={match.id} />
             {isMentor && <EscalationSection matchId={match.id} />}
+            {isMentor && <DemoDaysSection match={match} />}
           </div>
         )}
       </DialogContent>
@@ -536,6 +543,134 @@ function EscalationSection({ matchId }: { matchId: string }) {
           The incubation team has been notified and is tracking this.
         </p>
       )}
+    </section>
+  );
+}
+
+
+
+function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
+  const { data: myCourses = [] } = useMyCourses();
+  const { data: demoDays = [] } = useMyDemoDays();
+  const createEvent = useCreateEvent();
+  const createDemoDay = useCreateDemoDay();
+  const completeDemoDay = useMarkDemoDayComplete();
+
+  const [when, setWhen] = useState("");
+  const [link, setLink] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const relevantDemoDays = demoDays.filter(d => d.mentor_id === match.mentor_id && d.mentee_id === match.mentee_id);
+  const approvedCourses = myCourses.filter(c => c.approval_status === "approved");
+
+  async function handleSchedule() {
+    if (!when || !courseId) return;
+    setLoading(true);
+    try {
+      const selectedCourse = myCourses.find(c => c.id === courseId);
+      // 1. Create the event
+      const event = await createEvent.mutateAsync({
+        title: `Demo Day: ${selectedCourse?.title}`,
+        start_time: new Date(when).toISOString(),
+        end_time: new Date(new Date(when).getTime() + 60 * 60 * 1000).toISOString(),
+        location_type: "online",
+        meeting_url: link.trim() || undefined,
+        description: `Mandatory Demo Day for ${match.mentee?.full_name}`,
+        is_published: true,
+        visibility: "public"
+      });
+
+      // 1.5 Register mentor and mentee to the event
+      const { supabase } = await import("@/lib/client");
+      await supabase.from("event_registrations").insert([
+        { event_id: event.id, user_id: match.mentor_id },
+        { event_id: event.id, user_id: match.mentee_id }
+      ]);
+
+      // 2. Link the event to demo_days
+      await createDemoDay.mutateAsync({
+        mentor_id: match.mentor_id,
+        mentee_id: match.mentee_id,
+        course_id: courseId,
+        event_id: event.id
+      });
+      
+      toast.success("Demo Day scheduled");
+      setWhen("");
+      setLink("");
+      setCourseId("");
+    } catch (err: any) {
+      toast.error("Failed to schedule", { description: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function markComplete(id: string) {
+    try {
+      await completeDemoDay.mutateAsync(id);
+      toast.success("Demo Day completed", { description: "The entrepreneur's certificate is now unlocked." });
+    } catch (err: any) {
+      toast.error("Failed to complete", { description: err.message });
+    }
+  }
+
+  return (
+    <section>
+      <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-navy">
+        <Video className="size-4 text-gold" /> Demo Days
+      </div>
+      <div className="flex flex-col gap-3 rounded-md border border-border bg-muted/30 p-3">
+        <p className="text-xs text-muted-foreground">Schedule a mandatory Demo Day for a completed stage course. After completion, mark it done to unlock their certificate.</p>
+        
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex-1">
+            <Label htmlFor="dd-course" className="text-xs">Course</Label>
+            <Select value={courseId} onValueChange={setCourseId}>
+              <SelectTrigger id="dd-course" className="h-9">
+                <SelectValue placeholder="Select course..." />
+              </SelectTrigger>
+              <SelectContent>
+                {approvedCourses.map(c => (
+                  <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex-1">
+            <Label htmlFor="dd-sched" className="text-xs">When</Label>
+            <Input id="dd-sched" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="h-9" />
+          </div>
+        </div>
+        <div className="flex gap-3 items-end">
+          <div className="flex-1">
+            <Label htmlFor="dd-link" className="text-xs">Meeting Link</Label>
+            <Input id="dd-link" placeholder="https://meet.google.com/..." value={link} onChange={(e) => setLink(e.target.value)} className="h-9" />
+          </div>
+          <Button onClick={handleSchedule} disabled={loading || !when || !courseId} className="bg-navy text-navy-foreground">
+            {loading ? "Scheduling..." : "Schedule Demo Day"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-2">
+        {relevantDemoDays.map(dd => (
+          <div key={dd.id} className="card-soft p-3 flex items-center justify-between">
+            <div>
+              <div className="text-sm font-semibold text-navy">Demo Day</div>
+              <div className="text-xs text-muted-foreground">Event ID: {dd.event_id}</div>
+            </div>
+            {dd.completed ? (
+              <Pill tone="success">Completed</Pill>
+            ) : (
+              <Button size="sm" onClick={() => markComplete(dd.id)} variant="outline">
+                Mark Complete
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

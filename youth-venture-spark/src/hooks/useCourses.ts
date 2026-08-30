@@ -302,6 +302,9 @@ export function useCreateCourse() {
       pass_mark_percentage: number;
       pricing_type?: "free" | "paid";
       price_amount?: number | null;
+      recommended_stage?: string[];
+      sector?: string;
+      approval_status?: string;
     }) => {
       // pricing_type/price_amount aren't in the generated
       // Insert type yet (interim columns — see lib/types/learning.ts), same
@@ -504,6 +507,39 @@ export function useDeleteCourse() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
+    },
+  });
+}
+
+
+// Cohorts
+
+export function useActiveCohorts() {
+  return useQuery({
+    queryKey: ["cohorts", "active"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("cohorts")
+        .select("*, courses(*)")
+        .eq("is_active", true)
+        .order("start_date", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCreateCohort() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: { name: string; course_id: string; start_date: string; end_date: string }) => {
+      const { data, error } = await supabase.from("cohorts").insert({ ...input, created_by: user?.id }).select("*").single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cohorts"] });
     },
   });
 }

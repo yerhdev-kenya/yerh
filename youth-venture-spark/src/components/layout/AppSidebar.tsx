@@ -17,6 +17,7 @@ interface AppSidebarProps {
 }
 
 function navGroupFor(role: DbRoleName, canAccessAdminPortal: boolean): NavGroup {
+  if (role === "content_manager") return "content_manager";
   if (canAccessAdminPortal) return "admin";
   if (role === "mentor") return "mentor";
   if (role === "complementor") return "complementor";

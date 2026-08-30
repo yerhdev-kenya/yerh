@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import { Navbar, Footer } from "@/components/layout";
 import { AppImage } from "@/components/shared";
 import { Search, Tag, Calendar, User, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
@@ -32,6 +34,7 @@ const DEFAULT_BLOG_PAGE = {
 };
 
 export default function Blog() {
+  const heroes = usePageHeroImages();
   const { data: posts = [], isLoading } = useBlogPosts();
   const pageData = useSiteSetting("blog_page").data ?? DEFAULT_BLOG_PAGE;
   const [activeCategory, setActiveCategory] = useState("All");
@@ -87,8 +90,8 @@ export default function Blog() {
                 className="w-full h-full object-cover opacity-60"
               />
             ) : (
-              <img
-                src="https://images.unsplash.com/photo-1542744094-24638ea0bc40?w=1600&q=80"
+              <HeroMedia
+                src={heroes.blog}
                 alt="Blog hero"
                 className="w-full h-full object-cover"
               />
@@ -164,9 +167,7 @@ export default function Blog() {
                       {featured.title}
                     </h3>
                     <div className="flex items-center gap-2">
-                      <span className="px-4 py-1.5 rounded-full border border-border text-xs font-medium text-muted-foreground">
-                        {featured.category}
-                      </span>
+                      <span className="text-xs font-bold text-gold uppercase tracking-wider">{featured.category}</span>
                     </div>
                   </Link>
                 )}
@@ -194,9 +195,7 @@ export default function Blog() {
                           {post.excerpt}
                         </p>
                         <div className="flex items-center gap-2 mt-auto">
-                          <span className="px-4 py-1 rounded-full border border-border text-xs font-medium text-muted-foreground">
-                            {post.category}
-                          </span>
+                          <span className="text-xs font-bold text-gold uppercase tracking-wider">{post.category}</span>
                         </div>
                       </div>
                     </Link>
@@ -209,24 +208,24 @@ export default function Blog() {
             <hr className="border-border/50 mb-16" />
 
             {/* Category Filters */}
-            <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => {
-                    setActiveCategory(category);
-                    setVisibleCount(6);
-                  }}
-                  className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
-                    activeCategory === category
-                      ? "bg-navy text-white shadow-md scale-105"
-                      : "bg-surface text-navy hover:bg-navy/10 border border-border/50"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
+                          <div className="flex flex-wrap items-center justify-center gap-6 mb-12 border-b border-border/50 pb-4">
+                {categories.map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => {
+                      setActiveCategory(category);
+                      setVisibleCount(6);
+                    }}
+                    className={`text-sm font-bold uppercase tracking-wider pb-4 -mb-[17px] border-b-2 transition-colors ${
+                      activeCategory === category
+                        ? "border-gold text-navy"
+                        : "border-transparent text-muted-foreground hover:text-navy"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
 
             {/* Blog Grid */}
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -244,9 +243,7 @@ export default function Blog() {
                       alt={post.title}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 text-xs font-bold text-navy uppercase tracking-wider rounded">
-                      {post.category}
-                    </div>
+                    
                   </Link>
 
                   <div className="p-6 flex flex-col flex-grow">

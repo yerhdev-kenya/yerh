@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { LikeButton } from "@/components/shared/LikeButton";
 import {
   PremiumCard,
   ContentTabList,
@@ -139,9 +140,12 @@ export default function VentureProfile() {
             {/* Header Content */}
             <div className="pt-20 flex flex-col md:flex-row md:items-start justify-between gap-6">
               <div>
-                <h1 className="font-display text-3xl font-bold text-navy">
-                  {venture.business_name}
-                </h1>
+                <div className="flex items-center gap-4">
+                  <h1 className="font-display text-3xl font-bold text-navy">
+                    {venture.business_name}
+                  </h1>
+                  <LikeButton id={venture.id} type="venture" />
+                </div>
                 {venture.description && (
                   <p className="text-lg text-muted-foreground mt-1 line-clamp-2">
                     {venture.description}

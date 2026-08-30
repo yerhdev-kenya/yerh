@@ -1,5 +1,9 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/client";
+import { PaymentModal } from "@/components/shared";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import {
   StatCard,
   SectionTitle,
@@ -12,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
 import { useMyVentures } from "@/hooks/useMarketplace";
-import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
+import { useCourses, useMyEnrollments, useActiveCohorts } from "@/hooks/useCourses";
 import { useMyEventRegistrations } from "@/hooks/useEvents";
 import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
 import { useOpportunities } from "@/hooks/useComplementors";
@@ -38,6 +42,29 @@ export default function EntrepreneurDashboard() {
   const { data: matches = [] } = useMyMentorshipMatches();
   const { data: opportunities = [] } = useOpportunities({});
   const { data: mentors = [] } = useMentors();
+  const { data: activeCohorts = [] } = useActiveCohorts();
+
+  
+
+  const [showPayment, setShowPayment] = useState(false);
+  const [hasPaid, setHasPaid] = useState(user?.profile.has_paid_admission ?? false);
+
+  useEffect(() => {
+    if (user && !user.profile.has_paid_admission && !hasPaid) {
+      setShowPayment(true);
+    }
+  }, [user, hasPaid]);
+
+  const handlePaymentSuccess = async () => {
+    if (!user) return;
+    await supabase.from("profiles").update({ has_paid_admission: true }).eq("id", user.id);
+    setHasPaid(true);
+    setShowPayment(false);
+  };
+
+  const hasVenture = ventures.length > 0;
+
+  const availableCohort = activeCohorts.find((c: any) => !enrollments.some(e => e.course_id === c.course_id));
 
   const completedCourses = enrollments.filter((e) => e.status === "completed").length;
   const inProgressCourses = enrollments.filter((e) => e.status !== "completed");
@@ -108,7 +135,7 @@ export default function EntrepreneurDashboard() {
       icon: <FolderKanban className="size-5" />,
       title: "List your venture",
       description: "Unlock mentorship and the incubation pathway.",
-      to: "/dashboard/marketplace",
+      to: "/projects",
     },
     activeIncubationMatch &&
       approvedVenture && {
@@ -125,14 +152,72 @@ export default function EntrepreneurDashboard() {
       title={`Welcome back, ${firstName}.`}
       subtitle="Here's what's happening in your hub today."
       actions={
-        <Link to="/dashboard/marketplace">
+        <Link to="/projects">
           <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
             List a venture
           </Button>
         </Link>
       }
     >
+      <PaymentModal 
+        isOpen={showPayment}
+        title="Founder Admission Fee"
+        description="To unlock the entrepreneur features of the platform, a one-time admission fee is required."
+        amount={100}
+        onSuccess={handlePaymentSuccess}
+      />
+
+      <div className="mb-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Dashboard</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {!hasVenture && hasPaid && (
+        <div className="mb-8 border border-rose-200 bg-rose-50 p-6 shadow-sm">
+          <div className="flex items-start gap-4">
+            <AlertCircle className="size-8 text-rose-600 mt-1 shrink-0" />
+            <div>
+              <h2 className="font-display text-xl font-bold text-rose-900">Create a Venture to Unlock Mentorship</h2>
+              <p className="mt-2 text-sm text-rose-800/90 leading-relaxed max-w-3xl">
+                Before you can connect with mentors and access their exclusive courses, you must create your venture profile. This allows mentors to understand your business and provide relevant guidance.
+              </p>
+              <div className="mt-5">
+                <Link to="/projects">
+                  <Button className="bg-rose-600 text-white hover:bg-rose-700 font-bold uppercase tracking-wider rounded-none">
+                    Create Venture Profile <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <NextActionsCard actions={nextActions} />
+
+      {availableCohort && (
+        <div className="mb-8 rounded-xl border border-gold bg-gold/10 p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-navy flex items-center gap-2">
+                <GraduationCap className="size-5 text-gold" />
+                Free Introductory Course: {availableCohort.name}
+              </h2>
+              <p className="mt-1 text-sm text-navy">
+                Take the free introductory entrepreneurship course. Only available this quarter!
+              </p>
+            </div>
+            <Button asChild className="shrink-0 bg-gold text-navy hover:bg-gold/90">
+              <Link to={`/courses/${availableCohort.course_id}`}>Join Now</Link>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {stageGuidance && (
         <div className="card-soft mb-8 p-5">
@@ -216,7 +301,7 @@ export default function EntrepreneurDashboard() {
           {ventures.length === 0 ? (
             <EmptyHint>
               You haven't listed a venture yet.{" "}
-              <Link to="/dashboard/marketplace" className="text-gold underline">
+              <Link to="/projects" className="text-gold underline">
                 Create one
               </Link>{" "}
               to unlock mentorship and the incubation pathway.

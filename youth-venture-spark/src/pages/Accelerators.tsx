@@ -1,10 +1,13 @@
-import { Navbar } from "@/components/layout/Navbar";
+﻿import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
 import { ArrowRight, Trophy, Network, Rocket, Target } from "lucide-react";
 import { Link } from "react-router-dom";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 
 export default function Accelerators() {
+  const heroes = usePageHeroImages();
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -12,8 +15,8 @@ export default function Accelerators() {
       {/* Hero */}
       <section className="hero-reveal relative w-full bg-navy overflow-hidden py-24 lg:py-32">
         <div className="hero-reveal-media absolute inset-0 z-0 bg-navy">
-          <img
-            src="https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1200&q=80"
+          <HeroMedia
+            src={heroes.accelerators}
             alt="Startup team collaborating"
             className="w-full h-full object-cover opacity-30 mix-blend-overlay"
           />

@@ -1,36 +1,62 @@
 import { useState, useEffect } from "react";
 import { useAnnouncements } from "@/hooks/useCms";
+import { useAuth } from "@/app/auth-context";
 import { Megaphone, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export function DashboardAnnouncementBanner() {
   const { data: announcements = [], isLoading } = useAnnouncements();
+  const { user } = useAuth();
   const [isVisible, setIsVisible] = useState(true);
   const [currentIdx, setCurrentIdx] = useState(0);
 
-  // Auto-dismiss after 5 minutes (300,000 ms)
+  const [unseenAnnouncements, setUnseenAnnouncements] = useState<typeof announcements>([]);
+
+  // Filter out announcements that have already been seen by this user
   useEffect(() => {
-    const timer = setTimeout(
-      () => {
-        setIsVisible(false);
-      },
-      5 * 60 * 1000,
-    );
+    if (isLoading || !user) return;
+    const seenKey = `yerh_seen_ann_${user.id}`;
+    let seenIds: string[] = [];
+    try {
+      seenIds = JSON.parse(localStorage.getItem(seenKey) || "[]");
+    } catch {}
+
+    const unseen = announcements.filter(a => !seenIds.includes(a.id));
+    setUnseenAnnouncements(unseen);
+  }, [announcements, isLoading, user]);
+
+  const markAllAsSeen = () => {
+    if (!user) return;
+    const seenKey = `yerh_seen_ann_${user.id}`;
+    try {
+      const existing = JSON.parse(localStorage.getItem(seenKey) || "[]");
+      const newIds = unseenAnnouncements.map(a => a.id);
+      localStorage.setItem(seenKey, JSON.stringify([...new Set([...existing, ...newIds])]));
+    } catch {}
+    setIsVisible(false);
+  };
+
+  // Auto-dismiss after 10 seconds
+  useEffect(() => {
+    if (unseenAnnouncements.length === 0) return;
+    const timer = setTimeout(() => {
+      markAllAsSeen();
+    }, 10 * 1000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [unseenAnnouncements, user]);
 
-  // Cycle announcements every 5 seconds if there are multiple
+  // Cycle announcements every 3.5 seconds if there are multiple
   useEffect(() => {
-    if (announcements.length <= 1) return;
+    if (unseenAnnouncements.length <= 1) return;
     const interval = setInterval(() => {
-      setCurrentIdx((prev) => (prev + 1) % announcements.length);
-    }, 5000);
+      setCurrentIdx((prev) => (prev + 1) % unseenAnnouncements.length);
+    }, 3500);
     return () => clearInterval(interval);
-  }, [announcements.length]);
+  }, [unseenAnnouncements.length]);
 
-  if (isLoading || announcements.length === 0 || !isVisible) return null;
+  if (isLoading || unseenAnnouncements.length === 0 || !isVisible) return null;
 
-  const currentAnnouncement = announcements[currentIdx];
+  const currentAnnouncement = unseenAnnouncements[currentIdx];
 
   return (
     <div className="bg-gold text-navy px-4 py-2 flex items-center justify-between shadow-md relative z-40 overflow-hidden group">
@@ -50,17 +76,11 @@ export function DashboardAnnouncementBanner() {
           <span className="text-navy/70 text-sm truncate hidden sm:inline-block">
             · {currentAnnouncement.body}
           </span>
-          <Link
-            to="/inbox"
-            className="text-xs font-bold underline shrink-0 hover:text-white transition-colors ml-2"
-          >
-            Read more
-          </Link>
         </div>
       </div>
 
       <button
-        onClick={() => setIsVisible(false)}
+        onClick={markAllAsSeen}
         className="shrink-0 ml-4 p-1 rounded-full hover:bg-navy/10 transition-colors"
         aria-label="Dismiss announcement"
       >

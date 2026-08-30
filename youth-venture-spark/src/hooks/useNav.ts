@@ -19,6 +19,15 @@ export interface NavItem {
   permission?: string;
 }
 
+function mapLabels(row: NavItemRow): NavItemRow {
+  const newRow = { ...row };
+  if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home"; if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
+  if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
+  if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
+  
+  return newRow;
+}
+
 function toNavItem(row: NavItemRow): NavItem {
   let path = row.path;
   // HOTFIX: The database seeded the entrepreneur's marketplace link to the public /marketplace
@@ -60,6 +69,7 @@ export function useNavItems(navGroup: NavGroup | null) {
           
           return true;
         })
+        .map(mapLabels)
         .map(toNavItem);
     },
   });
@@ -78,14 +88,7 @@ export function useAllNavItems() {
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
           return true;
         })
-        .map(row => {
-          const newRow = { ...row };
-          if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home";
-          if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
-          if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
-          if (newRow.nav_group === "admin" && newRow.path === "/admin/blog") newRow.label = "Content Manager";
-          return newRow;
-        });
+        .map(mapLabels);
     },
   });
 }
@@ -187,3 +190,4 @@ export function usePermissionNames() {
     },
   });
 }
+

@@ -1,6 +1,7 @@
-﻿import { AppImage } from "@/components/shared";
+import { AppImage } from "@/components/shared";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { Linkedin } from "lucide-react";
+import { useSiteSetting } from "@/hooks/useCms";
 
 export interface AboutTeamMember {
   name: string;
@@ -11,7 +12,7 @@ export interface AboutTeamMember {
   linkedin?: string;
 }
 
-const TEAM_MEMBERS: AboutTeamMember[] = [
+export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
   {
     name: "Dr. Abraham Rotich",
     role: "Director, Innovation, Incubation & Linkages",
@@ -79,6 +80,9 @@ const TEAM_MEMBERS: AboutTeamMember[] = [
 ];
 
 export function TeamSection() {
+  const teamMembers = useSiteSetting<AboutTeamMember[]>("team_members").data ?? DEFAULT_TEAM_MEMBERS;
+  const teamMedia = useSiteSetting<{ media_url?: string }>("team_media").data;
+
   return (
     <section className="bg-black text-white relative overflow-hidden pt-32 pb-24 mb-16">
       <div className="mx-auto max-w-4xl px-4 lg:px-8 relative z-10">
@@ -87,14 +91,33 @@ export function TeamSection() {
             <h2 className="font-display text-4xl font-bold md:text-5xl mb-6 tracking-tight text-white">
               Meet the Team
             </h2>
-            <p className="text-gray-400 text-lg">
+            <p className="text-gray-400 text-lg mb-8">
               The passionate individuals driving the future of youth entrepreneurship in Africa.
             </p>
+
+            {teamMedia?.media_url && (
+              <div className="mb-16 rounded-2xl overflow-hidden aspect-video bg-navy/5 mx-auto">
+                {teamMedia.media_url.match(/\.(mp4|webm|ogg)$/i) ? (
+                  <video
+                    controls
+                    className="w-full h-full object-cover"
+                  >
+                    <source src={teamMedia.media_url} />
+                  </video>
+                ) : (
+                  <img
+                    src={teamMedia.media_url}
+                    alt="Our Team"
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
+            )}
           </div>
         </ScrollReveal>
 
         <div className="space-y-8">
-          {TEAM_MEMBERS.map((member, idx) => (
+          {teamMembers.map((member, idx) => (
             <ScrollReveal key={idx} delay={idx * 50} distance="40px">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 rounded-sm bg-[#111111] border border-gray-800">
                 <div className="flex-shrink-0 flex items-center justify-center size-12 rounded-full border-2 border-gold text-gold font-display text-xl font-bold">
@@ -103,7 +126,7 @@ export function TeamSection() {
                 
                 <div className="flex-shrink-0 size-24 sm:size-32 rounded-sm overflow-hidden bg-gray-900 border border-gray-800">
                   <AppImage
-                    src={member.photo_url}
+                    src={member.photo_url || ""}
                     alt={member.name}
                     className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-500"
                   />
@@ -128,7 +151,7 @@ export function TeamSection() {
                       href={member.linkedin}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-gray-400 hover:text-white transition-colors"
+                      className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-gray-700 bg-[#1a1a1a] px-4 py-2 text-xs font-semibold text-gray-300 transition-all hover:border-gold hover:bg-gold/10 hover:text-gold shadow-sm"
                     >
                       <Linkedin className="size-4" />
                       Connect on LinkedIn

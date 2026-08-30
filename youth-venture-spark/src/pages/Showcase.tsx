@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { AppImage, EmptyHint, Pill } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +11,7 @@ import { Sparkles, ArrowRight } from "lucide-react";
 
 /** RES-003: public showcase for demo-day-selected ventures and other featured stories. */
 export default function Showcase() {
+  const heroes = usePageHeroImages();
   const { data: stories = [], isLoading } = useSuccessStories(true);
 
   return (
@@ -19,8 +22,8 @@ export default function Showcase() {
       <div className="relative bg-navy py-16 lg:py-24 overflow-hidden mt-16">
         {/* Background Image */}
         <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1600&q=80"
+          <HeroMedia
+            src={heroes.showcase}
             alt="Showcase Ventures"
             className="w-full h-full object-cover mix-blend-overlay opacity-30"
           />
@@ -38,7 +41,7 @@ export default function Showcase() {
           <div className="flex-1">
             <ScrollReveal delay={0.1}>
               <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
-                Founders who came through the YERH incubation pathway � validated, mentored, and selected to present at demo day.
+                Founders who came through the YERH incubation pathway â€” validated, mentored, and selected to present at demo day.
               </p>
             </ScrollReveal>
           </div>
@@ -57,7 +60,7 @@ export default function Showcase() {
 
           {!isLoading && stories.length === 0 && (
             <EmptyHint>
-              No ventures are showcased yet — check back after the next demo day.
+              No ventures are showcased yet Ã¢â‚¬â€ check back after the next demo day.
             </EmptyHint>
           )}
 
