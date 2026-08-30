@@ -59,11 +59,7 @@ export default function AdminResourcesCms() {
   const [resourceCategory, setResourceCategory] = useState("template");
   const [resourceUrl, setResourceUrl] = useState("");
 
-  const [bannerTitle, setBannerTitle] = useState("");
-  const [bannerSubtitle, setBannerSubtitle] = useState("");
-  const [bannerLink, setBannerLink] = useState("");
-  const [bannerImageUrl, setBannerImageUrl] = useState<string | null>(null);
-  const [bannerPlacement, setBannerPlacement] = useState<BannerPlacement>("homepage_hero");
+  
 
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementBody, setAnnouncementBody] = useState("");
@@ -85,26 +81,6 @@ export default function AdminResourcesCms() {
       setResourceUrl("");
     } catch (err) {
       toast.error("Couldn't add resource", { description: (err as Error).message });
-    }
-  };
-
-  const addBanner = async () => {
-    if (!bannerTitle.trim()) return;
-    try {
-      await createBanner.mutateAsync({
-        title: bannerTitle,
-        subtitle: bannerSubtitle,
-        link_url: bannerLink,
-        image_url: bannerImageUrl ?? undefined,
-        placement: bannerPlacement,
-      });
-      toast.success("Banner published");
-      setBannerTitle("");
-      setBannerSubtitle("");
-      setBannerLink("");
-      setBannerImageUrl(null);
-    } catch (err) {
-      toast.error("Couldn't add banner", { description: (err as Error).message });
     }
   };
 
@@ -209,98 +185,7 @@ export default function AdminResourcesCms() {
         )}
       </section>
 
-      <section className="mt-10">
-        <SectionTitle
-          title="Banners"
-          subtitle="Shown on the homepage hero, the Opportunities page hero, and the About page."
-        />
-        <div className="card-soft mb-4 space-y-3 p-4">
-          <div className="flex flex-wrap gap-2">
-            <Input
-              placeholder="Headline"
-              value={bannerTitle}
-              onChange={(e) => setBannerTitle(e.target.value)}
-              className="flex-1 min-w-40"
-            />
-            <Input
-              placeholder="Subtitle"
-              value={bannerSubtitle}
-              onChange={(e) => setBannerSubtitle(e.target.value)}
-              className="flex-1 min-w-40"
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <select
-              value={bannerPlacement}
-              onChange={(e) => setBannerPlacement(e.target.value as BannerPlacement)}
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-            >
-              {BANNER_PLACEMENTS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <Input
-              placeholder="Link URL (optional)"
-              value={bannerLink}
-              onChange={(e) => setBannerLink(e.target.value)}
-              className="flex-1 min-w-40"
-            />
-          </div>
-
-          <ImageUploadField
-            label="Background image"
-            scope="cms"
-            value={bannerImageUrl}
-            onChange={setBannerImageUrl}
-            hint="Wide landscape images work best. Text is overlaid, so avoid busy centres."
-          />
-
-          <LivePreview description="the banner as it will appear on its page" contentHeight={280}>
-            <BannerPreview
-              title={bannerTitle}
-              subtitle={bannerSubtitle}
-              imageUrl={bannerImageUrl}
-            />
-          </LivePreview>
-
-          <Button
-            onClick={addBanner}
-            disabled={createBanner.isPending}
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-          >
-            <Plus className="size-4" /> Publish
-          </Button>
-        </div>
-        {cmsLoading ? (
-          <Skeleton className="h-24 rounded-xl" />
-        ) : (
-          <div className="space-y-2">
-            {(cms?.banners ?? []).map((b) => (
-              <div key={b.id} className="card-soft flex items-center justify-between p-3">
-                <div className="flex items-center gap-3">
-                  <Image className="size-4 text-gold" />
-                  <div>
-                    <div className="text-sm font-medium text-navy">{b.title}</div>
-                    <div className="text-xs text-muted-foreground">{b.subtitle}</div>
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => toggleBanner.mutate({ id: b.id, is_active: !b.is_active })}
-                  disabled={toggleBanner.isPending}
-                >
-                  {b.is_active ? "Deactivate" : "Activate"}
-                </Button>
-              </div>
-            ))}
-            {(cms?.banners ?? []).length === 0 && <EmptyHint>No banners yet.</EmptyHint>}
-          </div>
-        )}
-      </section>
+      
 
       
       <section className="mt-10 flex gap-4">
@@ -313,35 +198,7 @@ export default function AdminResourcesCms() {
 
 
 
-function BannerPreview({
-  title,
-  subtitle,
-  imageUrl,
-}: {
-  title: string;
-  subtitle: string;
-  imageUrl: string | null;
-}) {
-  return (
-    <div className="relative flex h-full items-center justify-center overflow-hidden bg-navy text-center text-white">
-      {imageUrl && (
-        <img
-          src={imageUrl}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 size-full object-cover opacity-60 mix-blend-overlay"
-        />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-navy to-transparent opacity-80" />
-      <div className="relative px-10">
-        <h2 className="font-display text-4xl font-bold leading-tight">
-          {title.trim() || "Your headline appears here"}
-        </h2>
-        {subtitle.trim() && <p className="mt-3 text-lg text-white/90">{subtitle}</p>}
-      </div>
-    </div>
-  );
-}
+
 
 /** Mirrors the dashboard announcement bar. */
 function AnnouncementPreview({ title, body }: { title: string; body: string }) {
