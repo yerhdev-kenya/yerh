@@ -139,7 +139,7 @@ export default function AdminCourses() {
   const handleVerify = async (id: string, status: 'approved' | 'rejected') => {
     try {
       await setApproval.mutateAsync({ entityType: "course", id, status } as any);
-      toast.success(Course );
+      toast.success(`Course ${status}`);
       refetch();
     } catch (err: any) {
       toast.error("Couldn't update course", { description: err.message });
