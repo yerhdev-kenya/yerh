@@ -135,7 +135,7 @@ export default function EntrepreneurDashboard() {
       icon: <FolderKanban className="size-5" />,
       title: "List your venture",
       description: "Unlock mentorship and the incubation pathway.",
-      to: "/dashboard/marketplace",
+      to: "/projects",
     },
     activeIncubationMatch &&
       approvedVenture && {
@@ -152,7 +152,7 @@ export default function EntrepreneurDashboard() {
       title={`Welcome back, ${firstName}.`}
       subtitle="Here's what's happening in your hub today."
       actions={
-        <Link to="/dashboard/marketplace">
+        <Link to="/projects">
           <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
             List a venture
           </Button>
@@ -187,7 +187,7 @@ export default function EntrepreneurDashboard() {
                 Before you can connect with mentors and access their exclusive courses, you must create your venture profile. This allows mentors to understand your business and provide relevant guidance.
               </p>
               <div className="mt-5">
-                <Link to="/dashboard/marketplace">
+                <Link to="/projects">
                   <Button className="bg-rose-600 text-white hover:bg-rose-700 font-bold uppercase tracking-wider rounded-none">
                     Create Venture Profile <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
@@ -301,7 +301,7 @@ export default function EntrepreneurDashboard() {
           {ventures.length === 0 ? (
             <EmptyHint>
               You haven't listed a venture yet.{" "}
-              <Link to="/dashboard/marketplace" className="text-gold underline">
+              <Link to="/projects" className="text-gold underline">
                 Create one
               </Link>{" "}
               to unlock mentorship and the incubation pathway.

@@ -40,7 +40,7 @@ export default function MentorCourseEditor() {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
+              <BreadcrumbLink href="/mentor">Dashboard</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
@@ -49,7 +49,7 @@ export default function MentorCourseEditor() {
           </BreadcrumbList>
         </Breadcrumb>
         <Button variant="outline" size="sm" asChild>
-          <Link to="/dashboard">
+          <Link to="/mentor">
             <ArrowLeft className="size-4 mr-1" /> Back to Dashboard
           </Link>
         </Button>

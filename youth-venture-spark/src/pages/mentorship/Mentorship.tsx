@@ -508,7 +508,7 @@ function RequestMentorDialog({
                 <div className="mt-1.5">
                   <EmptyHint>
                     You need a venture profile before applying for incubation.{" "}
-                    <Link to="/dashboard/marketplace" className="font-medium text-navy underline">
+                    <Link to="/projects" className="font-medium text-navy underline">
                       Create one first
                     </Link>
                     .

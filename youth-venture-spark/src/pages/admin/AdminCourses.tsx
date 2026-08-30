@@ -93,226 +93,90 @@ const EDITOR_TABS = [
 
 export default function AdminCourses() {
   const { data: courses = [], isLoading } = useAdminCourses();
-  const createCourse = useCreateCourse();
-  const deleteCourse = useDeleteCourse();
-
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [deleteTarget, setDeleteTarget] = useState<CourseWithMeta | null>(null);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
 
-  // Land on the first course so the editor pane is never empty on arrival.
-  useEffect(() => {
-    if (!selectedId && courses.length > 0) setSelectedId(courses[0].id);
-  }, [courses, selectedId]);
-
-  const filtered = useMemo(
-    () =>
-      courses.filter((c) =>
-        (c.title + " " + (c.category ?? "")).toLowerCase().includes(search.toLowerCase()),
-      ),
-    [courses, search],
-  );
-
-  const handleCreate = async () => {
-    if (!newTitle.trim()) {
-      toast.error("Course title is required.");
-      return;
-    }
-    try {
-      const created = await createCourse.mutateAsync({
-        title: newTitle,
-        description: newDescription,
-        pass_mark_percentage: 70,
-      });
-      toast.success("Course created", {
-        description: "Add modules, lessons and a quiz before publishing.",
-      });
-      setCreateOpen(false);
-      setNewTitle("");
-      setNewDescription("");
-      setSelectedId(created.id);
-    } catch (err) {
-      toast.error("Couldn't create course", { description: (err as Error).message });
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!deleteTarget) return;
-    try {
-      await deleteCourse.mutateAsync(deleteTarget.id);
-      toast.success("Course removed", { description: deleteTarget.title });
-      if (selectedId === deleteTarget.id) setSelectedId(null);
-    } catch (err) {
-      toast.error("Couldn't delete course", { description: (err as Error).message });
-    }
-    setDeleteTarget(null);
-  };
+  const filtered = useMemo(() => {
+    return courses.filter((c) => {
+      const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase());
+      if (!matchesSearch) return false;
+      if (filter === "pending") return c.approval_status === "pending";
+      if (filter === "drafts") return c.approval_status === "approved" && !c.is_published;
+      if (filter === "published") return c.is_published;
+      if (filter === "rejected") return c.approval_status === "rejected";
+      return true;
+    });
+  }, [courses, search, filter]);
 
   return (
-    <AppShell
-      title="Admin · Courses"
-      subtitle="Author the catalogue: details, curriculum, assessment and publishing."
-      actions={
-        <div className="flex gap-2">
-          <Link to="/admin/reports">
-            <Button size="sm" variant="outline">
-              <BarChart3 className="size-4" /> Reports
-            </Button>
-          </Link>
-          <Button
-            size="sm"
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus className="size-4" /> New course
-          </Button>
+    <AppShell title="Course Management" subtitle="Verify and organize mentor courses">
+      <div className="flex flex-col md:flex-row gap-4 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search courses..." 
+            className="pl-9" 
+            value={$search} 
+            onChange={(e) => setSearch(e.target.value)} 
+          />
         </div>
-      }
-    >
-      {isLoading ? (
-        <Skeleton className="h-96 rounded-xl" />
-      ) : courses.length === 0 ? (
-        <EmptyHint>
-          <GraduationCap className="mx-auto mb-2 size-6 text-muted-foreground" />
-          No courses yet — create the first one to start building the catalogue.
-        </EmptyHint>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-          {/* Course list */}
-          <aside className="card-soft flex max-h-[calc(100vh-12rem)] flex-col p-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search courses…"
-                className="pl-9"
-              />
-            </div>
-            <ul className="mt-3 flex-1 space-y-1 overflow-y-auto">
-              {filtered.map((c) => {
-                const active = c.id === selectedId;
-                return (
-                  <li key={c.id}>
-                    <button
-                      onClick={() => setSelectedId(c.id)}
-                      aria-current={active}
-                      className={`w-full rounded-md border px-3 py-2 text-left transition ${
-                        active ? "border-gold bg-gold/10" : "border-transparent hover:bg-muted/50"
-                      }`}
-                    >
-                      <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                      <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                        <Pill tone={c.is_published ? "gold" : undefined}>
-                          {c.is_published ? "Published" : "Draft"}
-                        </Pill>
-                        {c.approval_status !== "approved" && (
-                          <Pill tone={c.approval_status === "rejected" ? "red" : "warning"}>
-                            {c.approval_status === "rejected" ? "Rejected" : "Proposed"}
-                          </Pill>
-                        )}
-                        {c.category && (
-                          <span className="truncate text-[11px] text-muted-foreground">
-                            {c.category}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-              {filtered.length === 0 && (
-                <li className="px-3 py-6 text-center text-xs text-muted-foreground">
-                  No courses match "{search}".
-                </li>
-              )}
-            </ul>
-          </aside>
+        <Select value={$filter} onValueChange={setFilter}>
+          <SelectTrigger className="w-full md:w-56">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Courses</SelectItem>
+            <SelectItem value="pending">Pending Review</SelectItem>
+            <SelectItem value="drafts">Approved (Drafts)</SelectItem>
+            <SelectItem value="published">Published</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
-          {/* Editor */}
-          {selectedId ? (
-            <CourseEditor
-              key={selectedId}
-              courseId={selectedId}
-              onRequestDelete={setDeleteTarget}
-            />
-          ) : (
-            <div className="card-soft grid place-items-center p-10 text-sm text-muted-foreground">
-              Select a course to edit.
+      <div className="space-y-4">
+        {isLoading ? (
+          <Skeleton className="h-40 w-full rounded-xl" />
+        ) : filtered.length === 0 ? (
+          <EmptyHint>No courses match your criteria.</EmptyHint>
+        ) : (
+          filtered.map(c => (
+            <div key={c.id} className="card-soft p-5 flex flex-col md:flex-row gap-4 md:items-center">
+              <div className="flex-1">
+                <h3 className="font-semibold text-lg text-navy">{c.title}</h3>
+                <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                  <span>{c.level || "Beginner"}</span>
+                  <span>•</span>
+                  <span>
+                    {c.pricing_type === "paid" && (c.price_amount ?? 0) > 0
+                      ? `${c.price_currency || "KES"} ${c.price_amount}`
+                      : "Free"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col md:items-end gap-2 shrink-0">
+                <div className="flex gap-2">
+                  <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
+                    {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending Verification"}
+                  </Pill>
+                  <Pill tone={c.is_published ? "navy" : "neutral"}>
+                    {c.is_published ? "Published" : "Draft"}
+                  </Pill>
+                </div>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/admin/approvals">Verify in Approvals</Link>
+                </Button>
+              </div>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* Create dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>New course</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div>
-              <Label htmlFor="new-title">Course title</Label>
-              <Input
-                id="new-title"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="e.g. Pricing for Profit"
-              />
-            </div>
-            <div>
-              <Label htmlFor="new-desc">Description</Label>
-              <Textarea
-                id="new-desc"
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                rows={3}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-navy text-navy-foreground hover:bg-navy/90"
-              onClick={handleCreate}
-              disabled={createCourse.isPending}
-            >
-              {createCourse.isPending ? "Creating…" : "Create course"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{deleteTarget?.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently removes the course, its modules, lessons and quiz. Learners already
-              enrolled will lose access.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-rose-600 hover:bg-rose-700">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          ))
+        )}
+      </div>
     </AppShell>
   );
 }
 
-/* ------------------------------------------------------------------------- */
 /*  Editor                                                                    */
 /* ------------------------------------------------------------------------- */
-
 export function CourseEditor({
   courseId,
   onRequestDelete,
@@ -331,7 +195,7 @@ export function CourseEditor({
         <div className="min-w-0">
           <h2 className="truncate font-display text-lg font-semibold text-navy">{course.title}</h2>
           <p className="text-xs text-muted-foreground">
-            {course.course_modules.length} modules ·{" "}
+            {course.course_modules.length} modules Â·{" "}
             {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
           </p>
         </div>
@@ -459,7 +323,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
             <Label>Level</Label>
             <Select value={level} onValueChange={(v) => setLevel(v as CourseLevel)}>
               <SelectTrigger>
-                <SelectValue placeholder="Select…" />
+                <SelectValue placeholder="Selectâ€¦" />
               </SelectTrigger>
               <SelectContent>
                 {COURSE_LEVELS.map((l) => (
@@ -574,11 +438,11 @@ function DetailsTab({ course }: { course: CourseDetail }) {
           disabled={updateCourse.isPending}
           className="bg-navy text-navy-foreground hover:bg-navy/90"
         >
-          {updateCourse.isPending ? "Saving…" : "Save details"}
+          {updateCourse.isPending ? "Savingâ€¦" : "Save details"}
         </Button>
       </div>
 
-      {/* Live preview — the real catalogue card markup, so it cannot drift. */}
+      {/* Live preview â€” the real catalogue card markup, so it cannot drift. */}
       <div className="xl:sticky xl:top-4 xl:self-start">
         <LivePreview description="the course card learners see" contentHeight={360}>
           <div className="p-4">
@@ -599,7 +463,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
                   <Pill tone="gold">Pass mark {course.pass_mark_percentage}%</Pill>
                 </div>
                 <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-                  <GraduationCap className="size-4" /> {course.course_modules.length} modules ·{" "}
+                  <GraduationCap className="size-4" /> {course.course_modules.length} modules Â·{" "}
                   {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
                 </div>
               </div>
@@ -749,7 +613,7 @@ function CurriculumTab({ course }: { course: CourseDetail }) {
           </div>
         ))}
         {course.course_modules.length === 0 && (
-          <p className="text-xs text-muted-foreground">No modules yet — add the first one above.</p>
+          <p className="text-xs text-muted-foreground">No modules yet â€” add the first one above.</p>
         )}
       </div>
 
@@ -872,8 +736,8 @@ function LessonRow({
             contentType === "reading"
               ? "Optional link"
               : contentType === "video"
-                ? "Video URL (YouTube, Vimeo, Drive…)"
-                : "…or paste a file link"
+                ? "Video URL (YouTube, Vimeo, Driveâ€¦)"
+                : "â€¦or paste a file link"
           }
           className="h-8 flex-1 text-sm"
         />
@@ -945,7 +809,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 
       <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
         Correct answers never leave the database. Learners are served the questions with the answer
-        key stripped, and every attempt is scored server-side and recorded — so a pass here is the
+        key stripped, and every attempt is scored server-side and recorded â€” so a pass here is the
         real basis for the certificate.
       </p>
 
@@ -1049,7 +913,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
         onClick={save}
         disabled={upsertQuiz.isPending || updateCourse.isPending}
       >
-        {upsertQuiz.isPending || updateCourse.isPending ? "Saving…" : "Save quiz"}
+        {upsertQuiz.isPending || updateCourse.isPending ? "Savingâ€¦" : "Save quiz"}
       </Button>
     </div>
   );
@@ -1139,7 +1003,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         </ul>
         {blockers.length > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            You can still publish with items outstanding — the checklist is guidance, except the
+            You can still publish with items outstanding â€” the checklist is guidance, except the
             business stage, which is required.
           </p>
         )}
@@ -1206,7 +1070,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         disabled={updateCourse.isPending}
         className="bg-navy text-navy-foreground hover:bg-navy/90"
       >
-        {updateCourse.isPending ? "Saving…" : "Save"}
+        {updateCourse.isPending ? "Savingâ€¦" : "Save"}
       </Button>
     </div>
   );
@@ -1289,3 +1153,4 @@ function CohortsTab({ course }: { course: CourseDetail }) {
     </div>
   );
 }
+
