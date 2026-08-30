@@ -116,11 +116,11 @@ export default function AdminCourses() {
           <Input 
             placeholder="Search courses..." 
             className="pl-9" 
-            value={$search} 
+            value={search} 
             onChange={(e) => setSearch(e.target.value)} 
           />
         </div>
-        <Select value={$filter} onValueChange={setFilter}>
+        <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger className="w-full md:w-56">
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
