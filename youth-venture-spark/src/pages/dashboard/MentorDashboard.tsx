@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -480,6 +481,8 @@ function MentorContentSection() {
   const [description, setDescription] = useState("");
   const [accessType, setAccessType] = useState<"free" | "paid">("free");
   const [price, setPrice] = useState("");
+  const [stage, setStage] = useState("all");
+  const [sector, setSector] = useState("");
 
   const totalEarned = earnings
     .filter((p) => p.status === "completed")
@@ -490,6 +493,8 @@ function MentorContentSection() {
     setDescription("");
     setAccessType("free");
     setPrice("");
+    setStage("all");
+    setSector("");
   };
 
   const submit = async () => {
@@ -508,6 +513,9 @@ function MentorContentSection() {
         pass_mark_percentage: 70,
         pricing_type: accessType,
         price_amount: accessType === "paid" ? Number(price) : null,
+        recommended_stage: stage === "all" ? [] : [stage],
+        sector: sector || undefined,
+        approval_status: "pending",
       });
       toast.success("Submitted for review", {
         description: "An admin will review this before it's published, same as any other course.",
@@ -551,6 +559,31 @@ function MentorContentSection() {
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="stage">Recommended Stage</Label>
+                <Select value={stage} onValueChange={setStage}>
+                  <SelectTrigger id="stage">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Stages</SelectItem>
+                    <SelectItem value="idea">Idea</SelectItem>
+                    <SelectItem value="validation">Validation</SelectItem>
+                    <SelectItem value="mvp">MVP</SelectItem>
+                    <SelectItem value="early_growth">Early Growth</SelectItem>
+                    <SelectItem value="scaling">Scaling</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sector">Sector (Optional)</Label>
+                <Input
+                  id="sector"
+                  placeholder="e.g. Fintech, Agtech..."
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
                 />
               </div>
               <div>
@@ -624,18 +657,31 @@ function MentorContentSection() {
       {myCourses.length > 0 && (
         <div className="mt-4 grid gap-2 md:grid-cols-2">
           {myCourses.map((c) => (
-            <div key={c.id} className="card-soft flex items-center justify-between gap-3 p-3">
+<div key={c.id} className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                <div className="text-xs text-muted-foreground">
-                  {c.pricing_type === "paid"
-                    ? `KES ${c.price_amount} · paid`
+                <div className="text-xs text-muted-foreground mt-1">
+                  {c.pricing_type === "paid" || c.access_type === "paid"
+                    ? `${c.price_currency ?? 'KES'} ${c.price_amount} · paid`
                     : "Free"}
                 </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
+                    {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending admin review"}
+                  </Pill>
+                  <Pill tone={c.is_published ? "navy" : "neutral"}>
+                    {c.is_published ? "Published" : "Draft"}
+                  </Pill>
+                </div>
               </div>
-              <Pill tone={c.is_published ? "success" : "warning"}>
-                {c.is_published ? "Live" : "Pending review"}
-              </Pill>
+              
+              <div className="shrink-0 flex items-center">
+                {c.approval_status === "approved" && (
+                  <Button asChild size="sm" variant="outline" className="h-8">
+                    <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>

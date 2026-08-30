@@ -23,3 +23,5 @@ export * from "./MultiImageUploadField";
 export * from "./ProductGallery";
 
 export * from './LikeButton';
+
+export { PaymentModal } from './PaymentModal';

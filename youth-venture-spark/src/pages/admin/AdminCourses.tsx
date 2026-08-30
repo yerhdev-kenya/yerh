@@ -46,6 +46,8 @@ import {
   useUpdateLesson,
   useDeleteLesson,
   useUpsertQuiz,
+  useActiveCohorts,
+  useCreateCohort,
   type CourseDetail,
 } from "@/hooks/useCourses";
 import type { CourseLesson } from "@/lib/rows";
@@ -86,6 +88,7 @@ const EDITOR_TABS = [
   { id: "curriculum", label: "Curriculum" },
   { id: "assessment", label: "Assessment" },
   { id: "publish", label: "Publish" },
+  { id: "cohorts", label: "Cohorts" },
 ];
 
 export default function AdminCourses() {
@@ -202,10 +205,15 @@ export default function AdminCourses() {
                       }`}
                     >
                       <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                      <div className="mt-1 flex items-center gap-1.5">
+                      <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                         <Pill tone={c.is_published ? "gold" : undefined}>
                           {c.is_published ? "Published" : "Draft"}
                         </Pill>
+                        {c.approval_status !== "approved" && (
+                          <Pill tone={c.approval_status === "rejected" ? "red" : "warning"}>
+                            {c.approval_status === "rejected" ? "Rejected" : "Proposed"}
+                          </Pill>
+                        )}
                         {c.category && (
                           <span className="truncate text-[11px] text-muted-foreground">
                             {c.category}
@@ -305,12 +313,12 @@ export default function AdminCourses() {
 /*  Editor                                                                    */
 /* ------------------------------------------------------------------------- */
 
-function CourseEditor({
+export function CourseEditor({
   courseId,
   onRequestDelete,
 }: {
   courseId: string;
-  onRequestDelete: (course: CourseWithMeta) => void;
+  onRequestDelete: (c: CourseDetail) => void;
 }) {
   const { data: course, isLoading } = useCourse(courseId);
   const [tab, setTab] = useState("details");
@@ -346,6 +354,7 @@ function CourseEditor({
         {tab === "curriculum" && <CurriculumTab course={course} />}
         {tab === "assessment" && <AssessmentTab course={course} />}
         {tab === "publish" && <PublishTab course={course} />}
+        {tab === "cohorts" && <CohortsTab course={course} />}
       </div>
     </div>
   );
@@ -431,7 +440,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
 
         <ImageUploadField
           label="Course cover image"
-          scope="cms"
+          scope="user"
           value={coverImageUrl}
           onChange={setCoverImageUrl}
           hint="Shown on the catalogue card, the course hero and the Education Hub."
@@ -1053,6 +1062,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 function PublishTab({ course }: { course: CourseDetail }) {
   const updateCourse = useUpdateCourse();
   const [isPublished, setIsPublished] = useState(course.is_published);
+  const [approvalStatus, setApprovalStatus] = useState(course.approval_status ?? "proposed");
   const [passMark, setPassMark] = useState(course.pass_mark_percentage);
   const [recommendedStage, setRecommendedStage] = useState<string[]>(
     course.recommended_stage ?? [],
@@ -1085,7 +1095,8 @@ function PublishTab({ course }: { course: CourseDetail }) {
         is_published: isPublished,
         pass_mark_percentage: passMark,
         recommended_stage: recommendedStage,
-      });
+        approval_status: approvalStatus,
+      } as any);
       toast.success(isPublished ? "Course published" : "Course saved as draft");
     } catch (err) {
       toast.error("Couldn't save", { description: (err as Error).message });
@@ -1094,6 +1105,24 @@ function PublishTab({ course }: { course: CourseDetail }) {
 
   return (
     <div className="max-w-2xl space-y-5">
+
+      <div className="rounded-md border border-border p-4 bg-muted/30">
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold mb-3">Admin Approval</div>
+        <p className="text-xs text-muted-foreground mb-3">
+          For courses proposed by mentors, you must approve them before the mentor can build out the content.
+        </p>
+        <Select value={approvalStatus} onValueChange={setApprovalStatus}>
+          <SelectTrigger className="w-full sm:w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="proposed">Proposed (Pending)</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="rounded-md border border-border p-4">
         <div className="text-xs font-semibold uppercase tracking-widest text-gold">Readiness</div>
         <ul className="mt-3 space-y-1.5">
@@ -1179,6 +1208,84 @@ function PublishTab({ course }: { course: CourseDetail }) {
       >
         {updateCourse.isPending ? "Saving…" : "Save"}
       </Button>
+    </div>
+  );
+}
+
+
+function CohortsTab({ course }: { course: CourseDetail }) {
+  const { data: activeCohorts = [] } = useActiveCohorts();
+  const createCohort = useCreateCohort();
+  const [name, setName] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+
+  const courseCohorts = activeCohorts.filter((c: any) => c.course_id === course.id);
+
+  const handleCreate = async () => {
+    if (!name || !start || !end) return;
+    try {
+      await createCohort.mutateAsync({
+        name,
+        course_id: course.id,
+        start_date: new Date(start).toISOString(),
+        end_date: new Date(end).toISOString()
+      });
+      toast.success("Cohort activated");
+      setName("");
+      setStart("");
+      setEnd("");
+    } catch (err: any) {
+      toast.error("Failed to create cohort", { description: err.message });
+    }
+  };
+
+  return (
+    <div className="max-w-2xl space-y-6">
+      <div className="rounded-md border border-border p-4 bg-muted/30">
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold mb-3">Activate Free Cohort</div>
+        <p className="text-sm text-muted-foreground mb-4">
+          Every 3 months you can activate a free introductory course. Once activated, founders will see a banner to join it on their dashboard.
+        </p>
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor="c-name">Cohort Name</Label>
+            <Input id="c-name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Q4 2026 Free Intake" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="c-start">Start Date</Label>
+              <Input id="c-start" type="date" value={start} onChange={e => setStart(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="c-end">End Date</Label>
+              <Input id="c-end" type="date" value={end} onChange={e => setEnd(e.target.value)} />
+            </div>
+          </div>
+          <Button onClick={handleCreate} disabled={createCohort.isPending || !name || !start || !end} className="bg-navy text-navy-foreground mt-2">
+            Activate Cohort
+          </Button>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold text-navy">Active Cohorts for this Course</h3>
+        {courseCohorts.length === 0 ? (
+          <EmptyHint>No active cohorts.</EmptyHint>
+        ) : (
+          courseCohorts.map((c: any) => (
+            <div key={c.id} className="card-soft p-3 flex justify-between items-center">
+              <div>
+                <div className="font-semibold">{c.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {new Date(c.start_date).toLocaleDateString()} - {new Date(c.end_date).toLocaleDateString()}
+                </div>
+              </div>
+              <Pill tone="success">Active</Pill>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

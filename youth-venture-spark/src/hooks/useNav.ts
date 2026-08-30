@@ -62,7 +62,6 @@ export function useNavItems(navGroup: NavGroup | null) {
           if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
           
-          
           if (user?.role === "guest_public") {
             const guestAllowed = ["/dashboard", "/dashboard/events", "/marketplace"];
             if (!guestAllowed.includes(row.path)) return false;

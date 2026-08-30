@@ -16,10 +16,12 @@ function DashboardRouter() {
 }
 
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
+import MentorCourseEditor from "@/pages/dashboard/MentorCourseEditor";
 import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
 import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
 import Mentorship from "@/pages/mentorship/Mentorship";
+import MentorDetail from "@/pages/mentorship/MentorDetail";
 import Marketplace from "@/pages/marketplace/Marketplace";
 import VentureProfile from "@/pages/marketplace/VentureProfile";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
@@ -80,6 +82,15 @@ export const platformRoutes: RouteObject[] = [
   { path: "/projects/:id", element: <ProjectDetail /> },
 
   { path: "/mentorship", element: <Mentorship /> },
+  { path: "/mentorship/mentor/:id", element: <MentorDetail /> },
+  {
+    path: "/dashboard/mentor/courses/:id/edit",
+    element: (
+      <ProtectedRoute roles={["mentor"]}>
+        <MentorCourseEditor />
+      </ProtectedRoute>
+    ),
+  },
   { path: "/dashboard/marketplace", element: <Marketplace /> },
   { path: "/dashboard/marketplace/:id", element: <ProductDetail /> },
   { path: "/dashboard/marketplace/venture/:id", element: <VentureProfile /> },

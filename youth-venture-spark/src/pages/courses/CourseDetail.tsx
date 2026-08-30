@@ -11,6 +11,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { SurveyModal } from "@/components/yerh/SurveyModal";
+import { PaymentModal } from "@/components/shared";
 import { QuizDialog } from "@/components/yerh/QuizDialog";
 import { LearningPlayerModal } from "@/components/yerh/LearningPlayerModal";
 import {
@@ -25,6 +26,7 @@ import { formatDuration } from "@/lib/types/learning";
 import { useMyCertificates } from "@/hooks/useCertificates";
 import { useSubmitMeRecord } from "@/hooks/useMe";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import {
   DEFAULT_PRE_SURVEY,
   DEFAULT_POST_SURVEY,
@@ -66,6 +68,7 @@ export default function CourseDetail() {
   const enroll = useEnrollInCourse();
   const completeLesson = useCompleteLesson();
   const submitMeRecord = useSubmitMeRecord();
+  const { data: myMatches } = useMyMentorshipMatches();
 
   const [playerLessonId, setPlayerLessonId] = useState<string | null>(null);
   const [preSurveyOpen, setPreSurveyOpen] = useState(false);
@@ -79,6 +82,7 @@ export default function CourseDetail() {
   const flatLessons = useMemo(() => modules.flatMap((m) => m.course_lessons), [modules]);
   const completedIds = useMemo(() => new Set(completions.map((c) => c.lesson_id)), [completions]);
   const isEnrolled = !!enrollment;
+  const hasMentorMatch = myMatches?.some(m => m.mentor_id === course?.created_by && ["active", "completed"].includes(m.status));
   const isCompleted = enrollment?.status === "completed";
   const allLessonsDone = flatLessons.length > 0 && flatLessons.every((l) => completedIds.has(l.id));
   const certificate = certificates.find(
@@ -117,12 +121,29 @@ export default function CourseDetail() {
   const [paymentNoticeOpen, setPaymentNoticeOpen] = useState(false);
   const doEnroll = async () => {
     if (!id) return;
-    if (course?.pricing_type === "paid") {
+    if (!hasMentorMatch && course?.created_by) {
+       toast.info("Mentor Required", { description: "You need to request this mentor first before enrolling." });
+       navigate(`/mentorship?mentor=${course.created_by}`);
+       return;
+    }
+    if (course?.access_type === "paid") {
       setPaymentNoticeOpen(true);
       return;
     }
     try {
       await enroll.mutateAsync(id);
+      toast.success("Enrolled!", {
+        description: `You're in — start with Lesson 1 of ${course?.title}.`,
+      });
+      if (flatLessons[0]) setPlayerLessonId(flatLessons[0].id);
+    } catch (err) {
+      toast.error("Couldn't enroll", { description: (err as Error).message });
+    }
+  };
+  
+  const handlePaymentSuccess = async () => {
+    try {
+      await enroll.mutateAsync(id!);
       toast.success("Enrolled!", {
         description: `You're in — start with Lesson 1 of ${course?.title}.`,
       });
@@ -250,27 +271,14 @@ export default function CourseDetail() {
         courseTitle={course.title}
         quiz={quiz}
       />
-      {paymentNoticeOpen && (
-        <div className="mb-6 rounded-xl border border-gold/50 bg-gold/10 p-5">
-          <div className="flex items-start gap-3">
-            <Award className="mt-0.5 size-5 shrink-0 text-gold" />
-            <div>
-              <h2 className="font-display font-semibold text-navy">Payment coming soon</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                This is a paid course. Online payment is not available yet, so enrollment is
-                currently completed by an administrator.
-              </p>
-              <button
-                type="button"
-                onClick={() => setPaymentNoticeOpen(false)}
-                className="mt-3 text-xs font-semibold text-navy underline"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            <PaymentModal
+        isOpen={paymentNoticeOpen}
+        onCancel={() => setPaymentNoticeOpen(false)}
+        amount={course.price_amount || 0}
+        description={`Unlock ${course.title} to start learning.`}
+        title="Course Enrollment"
+        onSuccess={handlePaymentSuccess}
+      />
       {playerLessonId && (
         <LearningPlayerModal
           open={!!playerLessonId}
@@ -357,7 +365,7 @@ export default function CourseDetail() {
                 </div>
               )}
 
-              {course.instructor_name && (
+              {course.instructor_name && hasMentorMatch && (
                 <div className="mt-6 flex items-center gap-3 border-t border-border pt-4">
                   <div className="grid size-10 shrink-0 place-items-center rounded-full bg-navy font-display font-bold text-navy-foreground">
                     {course.instructor_name.charAt(0).toUpperCase()}
