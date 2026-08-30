@@ -125,7 +125,7 @@ export default function Mentorship() {
                 Before you can connect with mentors and access their exclusive programs, you must create a venture profile.
               </p>
               <div className="mt-5">
-                <Link to="/apply/venture">
+                <Link to="/dashboard/marketplace">
                   <Button className="bg-rose-600 text-white hover:bg-rose-700 font-bold uppercase tracking-wider rounded-none">
                     Create Venture Profile <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>

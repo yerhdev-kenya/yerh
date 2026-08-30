@@ -51,7 +51,7 @@ export default function MentorDetail() {
       toast.info("You need to be matched with this mentor first to enroll in their courses.");
       return;
     }
-    if (course.access_type === "paid" && course.price_amount > 0) {
+    if (course.pricing_type === "paid" && course.price_amount > 0) {
       setPayingCourse(course);
       return;
     }
@@ -192,7 +192,7 @@ export default function MentorDetail() {
                     <div className="mt-4 pt-4 border-t border-border mt-auto">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
                         <Pill tone="neutral" className="text-xs py-0.5 px-2">{course.level}</Pill>
-                        {course.access_type === "paid" ? (
+                        {course.pricing_type === "paid" ? (
                           <Pill tone="gold" className="text-xs py-0.5 px-2">
                             {course.price_currency} {course.price_amount}
                           </Pill>

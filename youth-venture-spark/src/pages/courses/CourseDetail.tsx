@@ -126,7 +126,7 @@ export default function CourseDetail() {
        navigate(`/mentorship?mentor=${course.created_by}`);
        return;
     }
-    if (course?.access_type === "paid") {
+    if (course?.pricing_type === "paid" && (course.price_amount ?? 0) > 0) {
       setPaymentNoticeOpen(true);
       return;
     }

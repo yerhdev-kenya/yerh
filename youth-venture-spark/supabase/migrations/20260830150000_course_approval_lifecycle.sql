@@ -2,19 +2,18 @@
 
 -- 1. Add admission payment flag to profiles
 ALTER TABLE public.profiles
-ADD COLUMN has_paid_admission BOOLEAN DEFAULT FALSE NOT NULL;
+ADD COLUMN IF NOT EXISTS has_paid_admission BOOLEAN DEFAULT FALSE NOT NULL;
 
 -- 2. Add approval_status and sector to courses
 ALTER TABLE public.courses
-ADD COLUMN approval_status TEXT DEFAULT 'pending' NOT NULL 
+ADD COLUMN IF NOT EXISTS approval_status TEXT DEFAULT 'pending' NOT NULL 
 CHECK (approval_status IN ('pending', 'approved', 'rejected', 'revision_requested')),
-ADD COLUMN sector TEXT;
+ADD COLUMN IF NOT EXISTS sector TEXT;
 
 -- Seed existing courses as approved since they were made before this change
-UPDATE public.courses SET approval_status = 'approved';
+UPDATE public.courses SET approval_status = 'approved' WHERE approval_status = 'pending';
 
 -- 3. Modify admin_set_approval to handle courses natively
--- Currently admin_set_approval sets is_published directly. We want it to set approval_status.
 CREATE OR REPLACE FUNCTION public.admin_set_approval(p_entity_type TEXT, p_entity_id UUID, p_new_status TEXT)
 RETURNS void
 LANGUAGE plpgsql
@@ -72,14 +71,14 @@ BEGIN
       'approval',
       CASE WHEN p_new_status = 'approved' THEN 'Your submission was approved' ELSE 'Update on your submission' END,
       format('Your %s was updated to "%s" by an administrator.', replace(p_entity_type, '_', ' '), replace(p_new_status, '_', ' ')),
-      '/' -- Ideally deep link to their item, keeping simple for now
+      '/'
     );
   END IF;
 END;
 $$;
 
-
-CREATE TABLE public.demo_days (
+-- 4. Create demo_days table if not exists
+CREATE TABLE IF NOT EXISTS public.demo_days (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   mentor_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
   mentee_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
@@ -89,7 +88,7 @@ CREATE TABLE public.demo_days (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
-
+-- 5. Create Trigger for certificates
 CREATE OR REPLACE FUNCTION public.handle_demo_day_completion()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -110,6 +109,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS on_demo_day_complete ON public.demo_days;
 CREATE TRIGGER on_demo_day_complete
   AFTER UPDATE ON public.demo_days
   FOR EACH ROW
