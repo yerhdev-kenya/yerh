@@ -107,17 +107,36 @@ export default function MentorDashboard() {
 
       {!profileLoading && profile && (
         <Tabs defaultValue="requests" className="mt-6">
-          <TabsList className="mb-8 grid w-full max-w-3xl grid-cols-3 rounded-none bg-accent/20">
-            <TabsTrigger value="requests" className="rounded-none data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-none transition-colors">
-              Requests {pending.length > 0 && `(${pending.length})`}
-            </TabsTrigger>
-            <TabsTrigger value="founders" className="rounded-none data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-none transition-colors">
-              Founders
-            </TabsTrigger>
-            <TabsTrigger value="courses" className="rounded-none data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-none transition-colors">
-              Courses & Bootcamps
+          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14">
+            <TabsTrigger 
+              value="requests" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Requests {pending.length > 0 && `(${pending.length})`}
+              </span>
             </TabsTrigger>
             
+            <TabsTrigger 
+              value="founders" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Founders
+              </span>
+            </TabsTrigger>
+            
+            <TabsTrigger 
+              value="courses" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Courses & Bootcamps
+              </span>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
