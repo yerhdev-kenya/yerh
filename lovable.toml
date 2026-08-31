@@ -1,4 +1,6 @@
 [run]
-install = "bun install --cwd youth-venture-spark"
-dev = "bun run --cwd youth-venture-spark dev"
-build = "bun run --cwd youth-venture-spark build"
+install = "cd youth-venture-spark && bun install"
+dev = "cd youth-venture-spark && bun run dev"
+build = "cd youth-venture-spark && bun run build"
+"build:dev" = "cd youth-venture-spark && bun run build:dev"
+typecheck = "cd youth-venture-spark && bun run typecheck"
