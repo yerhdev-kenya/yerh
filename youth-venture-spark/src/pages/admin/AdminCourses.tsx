@@ -55,8 +55,12 @@ import {
 import type { CourseLesson } from "@/lib/rows";
 import {
   COURSE_LEVELS,
+  COURSE_PRICING_TYPES,
+  formatCoursePrice,
   formatDuration,
+  
   type CourseLevel,
+  type CoursePricingType,
   type CourseWithMeta,
   type QuizQuestionDraft,
 } from "@/lib/types/learning";
@@ -87,6 +91,7 @@ const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
 
 const EDITOR_TABS = [
   { id: "details", label: "Details" },
+  { id: "pricing", label: "Pricing" },
   { id: "curriculum", label: "Curriculum" },
   { id: "assessment", label: "Assessment" },
   { id: "publish", label: "Publish" },
@@ -101,6 +106,8 @@ export default function AdminCourses() {
   const [filter, setFilter] = useState("all");
   const [selectedMentor, setSelectedMentor] = useState<string | null>(null);
   const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
+  const [editingCourse, setEditingCourse] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
     const fetchNames = async () => {
@@ -148,8 +155,28 @@ export default function AdminCourses() {
     }
   };
 
+  if (editingCourse) {
+    return (
+      <AppShell title="Edit course" subtitle="Content, pricing and publishing">
+        <Button variant="outline" size="sm" className="mb-4" onClick={() => setEditingCourse(null)}>
+          Back to courses
+        </Button>
+        <CourseEditor courseId={editingCourse} />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell title="Course Management" subtitle="Verify and organize mentor courses">
+      <AdminCreateCourseDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={(id) => {
+          setCreateOpen(false);
+          refetch();
+          setEditingCourse(id);
+        }}
+      />
       {selectedMentor ? (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
@@ -168,12 +195,8 @@ export default function AdminCourses() {
                   <h3 className="font-semibold text-lg text-navy">{c.title}</h3>
                   <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
                     <span>{c.level || "Beginner"}</span>
-                    <span>â€¢</span>
-                    <span>
-                      {c.pricing_type === "paid" && (c.price_amount ?? 0) > 0
-                        ? `${c.price_currency || "KES"} ${c.price_amount}`
-                        : "Free"}
-                    </span>
+                    <span>·</span>
+                    <CoursePriceTag course={c} />
                   </div>
                 </div>
                 <div className="flex flex-col md:items-end gap-2 shrink-0">
@@ -187,6 +210,9 @@ export default function AdminCourses() {
                   </div>
                   
                   <div className="flex gap-2 mt-2">
+                    <Button size="sm" variant="outline" onClick={() => setEditingCourse(c.id)}>
+                      Edit &amp; price
+                    </Button>
                     <Button size="sm" variant="outline" asChild>
                       <Link to="/admin/approvals">View in Approvals</Link>
                     </Button>
@@ -230,6 +256,9 @@ export default function AdminCourses() {
                 <SelectItem value="rejected">Rejected</SelectItem>
               </SelectContent>
             </Select>
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4 mr-1" /> New course
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -282,7 +311,7 @@ export function CourseEditor({
   onRequestDelete,
 }: {
   courseId: string;
-  onRequestDelete: (c: CourseDetail) => void;
+  onRequestDelete?: (c: CourseDetail) => void;
 }) {
   const { data: course, isLoading } = useCourse(courseId);
   const [tab, setTab] = useState("details");
@@ -295,18 +324,20 @@ export function CourseEditor({
         <div className="min-w-0">
           <h2 className="truncate font-display text-lg font-semibold text-navy">{course.title}</h2>
           <p className="text-xs text-muted-foreground">
-            {course.course_modules.length} modules Ã‚Â·{" "}
+            {course.course_modules.length} modules ·{" "}
             {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => onRequestDelete(course as unknown as CourseWithMeta)}
-          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-        >
-          <Trash2 className="size-4" /> Delete course
-        </Button>
+        {onRequestDelete && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onRequestDelete(course as unknown as CourseWithMeta)}
+            className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <Trash2 className="size-4" /> Delete course
+          </Button>
+        )}
       </div>
 
       <div className="mt-4">
@@ -315,12 +346,313 @@ export function CourseEditor({
 
       <div className="mt-5">
         {tab === "details" && <DetailsTab course={course} />}
+        {tab === "pricing" && <PricingTab course={course} />}
         {tab === "curriculum" && <CurriculumTab course={course} />}
         {tab === "assessment" && <AssessmentTab course={course} />}
         {tab === "publish" && <PublishTab course={course} />}
         {tab === "cohorts" && <CohortsTab course={course} />}
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Pricing                                                                   */
+/* ------------------------------------------------------------------------- */
+
+/** Compact price display used across the admin course lists. */
+export function CoursePriceTag({ course }: { course: Partial<CourseWithMeta> }) {
+  const price = formatCoursePrice(course);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className={price.isFree ? "text-emerald-600 font-medium" : "font-medium text-navy"}>
+        {price.now}
+      </span>
+      {price.was && <span className="text-xs line-through opacity-60">{price.was}</span>}
+      {price.discountLabel && (
+        <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-navy">
+          {price.discountLabel}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Pricing controls. A course is free, paid, or discounted; the database
+ * recomputes the effective price, so this form only ever writes the inputs.
+ */
+function PricingTab({ course }: { course: CourseDetail }) {
+  const updateCourse = useUpdateCourse();
+  const c = course as unknown as CourseWithMeta;
+
+  const [pricingType, setPricingType] = useState<CoursePricingType>(c.pricing_type ?? "free");
+  const [currency, setCurrency] = useState(c.price_currency ?? "KES");
+  const [priceAmount, setPriceAmount] = useState(
+    c.price_amount != null ? String(c.price_amount) : "",
+  );
+  const [discountPercent, setDiscountPercent] = useState(
+    c.discount_percent != null ? String(c.discount_percent) : "",
+  );
+  const [discountEndsAt, setDiscountEndsAt] = useState(
+    c.discount_ends_at ? String(c.discount_ends_at).slice(0, 10) : "",
+  );
+
+  const list = Number(priceAmount) || 0;
+  const pct = Number(discountPercent) || 0;
+  const preview =
+    pricingType === "free"
+      ? 0
+      : pricingType === "discounted"
+        ? Math.round(list * (100 - pct)) / 100
+        : list;
+
+  const save = async () => {
+    if (pricingType !== "free" && list <= 0) {
+      toast.error("Set a price above zero for a paid or discounted course");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("Discount must be between 1% and 99%");
+      return;
+    }
+    try {
+      await updateCourse.mutateAsync({
+        id: course.id,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        price_currency: currency,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        discount_ends_at:
+          pricingType === "discounted" && discountEndsAt
+            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
+            : null,
+      } as never);
+      toast.success("Pricing saved");
+    } catch (err) {
+      toast.error("Couldn't save pricing", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <div className="max-w-xl space-y-5">
+      <div className="space-y-2">
+        <Label>Pricing model</Label>
+        <Select value={pricingType} onValueChange={(v) => setPricingType(v as CoursePricingType)}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {COURSE_PRICING_TYPES.map((p) => (
+              <SelectItem key={p.value} value={p.value}>
+                {p.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          {COURSE_PRICING_TYPES.find((p) => p.value === pricingType)?.hint}
+        </p>
+      </div>
+
+      {pricingType !== "free" && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Currency</Label>
+            <Select value={currency} onValueChange={setCurrency}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="KES">KES</SelectItem>
+                <SelectItem value="USD">USD</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>{pricingType === "discounted" ? "List price" : "Price"}</Label>
+            <Input
+              type="number"
+              min={0}
+              value={priceAmount}
+              onChange={(e) => setPriceAmount(e.target.value)}
+              placeholder="2500"
+            />
+          </div>
+        </div>
+      )}
+
+      {pricingType === "discounted" && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Discount %</Label>
+            <Input
+              type="number"
+              min={1}
+              max={99}
+              value={discountPercent}
+              onChange={(e) => setDiscountPercent(e.target.value)}
+              placeholder="20"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Offer ends (optional)</Label>
+            <Input
+              type="date"
+              value={discountEndsAt}
+              onChange={(e) => setDiscountEndsAt(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border/60 bg-muted/40 p-4 text-sm">
+        <span className="text-muted-foreground">Learners pay </span>
+        <span className="font-semibold text-navy">
+          {pricingType === "free" ? "Free" : `${currency} ${preview.toLocaleString()}`}
+        </span>
+        {pricingType === "discounted" && list > 0 && (
+          <span className="ml-2 text-xs text-muted-foreground line-through">
+            {currency} {list.toLocaleString()}
+          </span>
+        )}
+        {pricingType === "discounted" && !discountEndsAt && (
+          <p className="mt-1 text-xs text-muted-foreground">No end date — the discount runs until you change it.</p>
+        )}
+      </div>
+
+      <Button onClick={save} disabled={updateCourse.isPending}>
+        {updateCourse.isPending ? "Saving..." : "Save pricing"}
+      </Button>
+    </div>
+  );
+}
+
+/** Admin-side course creation. Admin-authored courses skip mentor review. */
+function AdminCreateCourseDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onCreated: (id: string) => void;
+}) {
+  const createCourse = useCreateCourse();
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
+  const [priceAmount, setPriceAmount] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
+
+  const submit = async () => {
+    const list = Number(priceAmount) || 0;
+    const pct = Number(discountPercent) || 0;
+    if (!title.trim() || !description.trim()) {
+      toast.error("Add a title and description");
+      return;
+    }
+    if (pricingType !== "free" && list <= 0) {
+      toast.error("Set a price above zero");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("Discount must be between 1% and 99%");
+      return;
+    }
+    try {
+      const created = await createCourse.mutateAsync({
+        title: title.trim(),
+        description: description.trim(),
+        pass_mark_percentage: 70,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        // Admin-authored courses are approved on creation; mentors go to review.
+        approval_status: "approved",
+      });
+      toast.success("Course created");
+      setTitle("");
+      setDescription("");
+      setPricingType("free");
+      setPriceAmount("");
+      setDiscountPercent("");
+      onCreated((created as { id: string }).id);
+    } catch (err) {
+      toast.error("Couldn't create course", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>New course</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Title</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Description</Label>
+            <Textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Pricing model</Label>
+            <Select
+              value={pricingType}
+              onValueChange={(v) => setPricingType(v as CoursePricingType)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COURSE_PRICING_TYPES.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {pricingType !== "free" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>{pricingType === "discounted" ? "List price" : "Price"}</Label>
+                <Input
+                  type="number"
+                  value={priceAmount}
+                  onChange={(e) => setPriceAmount(e.target.value)}
+                />
+              </div>
+              {pricingType === "discounted" && (
+                <div className="space-y-2">
+                  <Label>Discount %</Label>
+                  <Input
+                    type="number"
+                    value={discountPercent}
+                    onChange={(e) => setDiscountPercent(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={submit} disabled={createCourse.isPending}>
+            {createCourse.isPending ? "Creating..." : "Create course"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

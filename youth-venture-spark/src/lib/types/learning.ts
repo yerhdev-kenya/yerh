@@ -45,18 +45,80 @@ export interface CourseMeta {
 }
 
 /**
- * Monetization columns added by 20260827083000_mentor_course_monetization.
- * A mentor (or admin) can author a course; `pricing_type` decides whether it's
- * free to everyone or carries a price. `platform_fee_percent` is left NULL
- * on almost every course on purpose - the platform-wide default (site
- * setting `course_revenue_split`) applies unless a course overrides it, and
- * that default itself is still an open business decision as of this file.
+ * Monetization columns added by 20260827083000_mentor_course_monetization and
+ * extended by 20260831060000_course_pricing_tiers.
+ *
+ * A course is free, paid, or discounted. For a discounted course
+ * `price_amount` is the strike-through list price and `discount_percent` is
+ * taken off it; `effective_price` is computed in the database so the client
+ * can never disagree with what is actually charged.
  */
+export type CoursePricingType = "free" | "paid" | "discounted";
+
 export interface CourseMonetization {
-  pricing_type: "free" | "paid";
+  pricing_type: CoursePricingType;
   price_amount: number | null;
   price_currency?: string;
+  discount_percent?: number | null;
+  discount_ends_at?: string | null;
+  /** Generated in the database — read-only. */
+  effective_price?: number | null;
   platform_fee_percent: number | null;
+}
+
+export const COURSE_PRICING_TYPES: { value: CoursePricingType; label: string; hint: string }[] = [
+  { value: "free", label: "Free", hint: "Open to every learner, no payment needed." },
+  { value: "paid", label: "Paid", hint: "Learners pay the full price to enrol." },
+  {
+    value: "discounted",
+    label: "Discounted",
+    hint: "Paid, but with a percentage off the list price for a period.",
+  },
+];
+
+type PricingShape = Pick<
+  CourseMonetization,
+  "pricing_type" | "price_amount" | "price_currency" | "discount_percent" | "discount_ends_at"
+>;
+
+/** True when a discounted course's offer window is still open. */
+export function isDiscountActive(course: Partial<PricingShape> | null | undefined): boolean {
+  if (!course || course.pricing_type !== "discounted") return false;
+  if (!course.discount_percent) return false;
+  if (!course.discount_ends_at) return true;
+  return new Date(course.discount_ends_at).getTime() > Date.now();
+}
+
+/** What the learner actually pays right now. 0 for free courses. */
+export function courseEffectivePrice(course: Partial<PricingShape> | null | undefined): number {
+  if (!course || course.pricing_type === "free" || !course.pricing_type) return 0;
+  const list = Number(course.price_amount ?? 0);
+  if (!isDiscountActive(course)) return list;
+  return Math.round(list * (100 - Number(course.discount_percent))) / 100;
+}
+
+/**
+ * Display strings for a course price: `now` is what to charge, `was` is the
+ * strike-through list price when a discount is running.
+ */
+export function formatCoursePrice(course: Partial<PricingShape> | null | undefined): {
+  now: string;
+  was: string | null;
+  isFree: boolean;
+  discountLabel: string | null;
+} {
+  const currency = course?.price_currency ?? "KES";
+  if (!course || course.pricing_type === "free" || !course.pricing_type) {
+    return { now: "Free", was: null, isFree: true, discountLabel: null };
+  }
+  const price = courseEffectivePrice(course);
+  const discounted = isDiscountActive(course);
+  return {
+    now: `${currency} ${price.toLocaleString()}`,
+    was: discounted ? `${currency} ${Number(course.price_amount ?? 0).toLocaleString()}` : null,
+    isFree: false,
+    discountLabel: discounted ? `${Number(course.discount_percent)}% off` : null,
+  };
 }
 
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
