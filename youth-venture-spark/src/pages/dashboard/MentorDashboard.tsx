@@ -11,6 +11,11 @@ import {
   type NextAction,
 } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  COURSE_PRICING_TYPES,
+  formatCoursePrice,
+  type CoursePricingType,
+} from "@/lib/types/learning";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
