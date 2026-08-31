@@ -18,6 +18,7 @@ import { useSubmitRoleApplication } from "@/hooks/useRoleApplications";
 import { APPLICATION_CONFIG, type ApplicationType } from "@/config/roles";
 import { APPLY_CONTENT } from "@/config/apply-content";
 import { ArrowLeft, Send, CheckCircle2 } from "lucide-react";
+import { FakePaymentModal } from "@/components/yerh/FakePaymentModal";
 import { toast } from "sonner";
 
 const VALID: ApplicationType[] = ["founder", "mentor", "investor", "partner"];
@@ -36,6 +37,7 @@ export default function ApplyForm() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  const [showPayment, setShowPayment] = useState(false);
   const restoredRef = useRef(false);
 
   const validType = !!type && VALID.includes(type as ApplicationType);
@@ -83,6 +85,20 @@ export default function ApplyForm() {
     if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
   };
 
+  
+    const doSubmit = async () => {
+      try {
+        await submit.mutateAsync({ type: applicationType, answers });
+        localStorage.removeItem(draftKey(applicationType, user.id));
+        toast.success("Application submitted", {
+          description: "A YERH administrator will review it and you'll be notified of the decision.",
+        });
+        navigate("/apply");
+      } catch (err) {
+        toast.error("Couldn't submit your application", { description: (err as Error).message });
+      }
+    };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -98,15 +114,10 @@ export default function ApplyForm() {
       return;
     }
 
-    try {
-      await submit.mutateAsync({ type: applicationType, answers });
-      localStorage.removeItem(draftKey(applicationType, user.id));
-      toast.success("Application submitted", {
-        description: "A YERH administrator will review it and you'll be notified of the decision.",
-      });
-      navigate("/apply");
-    } catch (err) {
-      toast.error("Couldn't submit your application", { description: (err as Error).message });
+    if (applicationType === "founder") {
+      setShowPayment(true);
+    } else {
+      doSubmit();
     }
   };
 
@@ -210,6 +221,19 @@ export default function ApplyForm() {
             </p>
           </div>
         </form>
+
+        <FakePaymentModal
+          open={showPayment}
+          onOpenChange={setShowPayment}
+          price={100}
+          currency="KES"
+          itemName="Founder Admission Fee"
+          onSuccess={() => {
+            setShowPayment(false);
+            doSubmit();
+          }}
+        />
+
       </main>
 
       <PublicFooter />

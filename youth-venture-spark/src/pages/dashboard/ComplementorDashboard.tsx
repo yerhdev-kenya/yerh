@@ -695,12 +695,7 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
                   )}
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-border text-xs text-muted-foreground">
-                  Approval status:{" "}
-                  <span className="font-semibold capitalize text-navy">
-                    {profile.approval_status}
-                  </span>
-                </div>
+                
               </div>
             </div>
           </PremiumCard>

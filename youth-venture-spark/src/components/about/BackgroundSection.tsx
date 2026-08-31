@@ -8,6 +8,7 @@ export interface AboutBackgroundContent {
   background_paragraphs: string[];
   mission_heading: string;
   mission_statement: string;
+  media_url?: string;
 }
 
 /** Ships-with copy — used whenever the `about_background` site setting is absent. */
@@ -30,6 +31,27 @@ export function BackgroundSection() {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-24 lg:px-8">
+      {content.media_url && (
+        <ScrollReveal>
+          <div className="mb-16 rounded-2xl overflow-hidden aspect-video bg-navy/5">
+            {content.media_url.match(/\.(mp4|webm|ogg)$/i) ? (
+              <video
+                controls
+                className="w-full h-full object-cover"
+              >
+                <source src={content.media_url} />
+              </video>
+            ) : (
+              <img
+                src={content.media_url}
+                alt="About us media"
+                className="w-full h-full object-cover"
+              />
+            )}
+          </div>
+        </ScrollReveal>
+      )}
+
       <div className="grid gap-12 lg:grid-cols-2">
         <ScrollReveal>
           <h2 className="font-display text-3xl font-bold text-navy mb-6">

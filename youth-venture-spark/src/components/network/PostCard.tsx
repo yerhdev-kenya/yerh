@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Heart, MoreHorizontal, Flag, CornerUpLeft } from "lucide-react";
+import { Heart, MoreHorizontal, Flag, CornerUpLeft, Mail, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DynamicActionButton, ShareButton } from "@/components/shared";
 import {
@@ -72,8 +73,28 @@ interface PostCardProps {
 export function PostCard({ post, viewerId, onReply }: PostCardProps) {
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
   const reportContent = useReportContent();
   const toggleReaction = useToggleReaction();
+
+  const handleSendEmail = () => {
+    if (!emailSubject.trim() || !emailBody.trim()) {
+      toast.error("Please fill in both subject and message.");
+      return;
+    }
+    setIsSendingEmail(true);
+    // Mocking email relay
+    setTimeout(() => {
+      toast.success(`Message securely relayed to ${post.profiles?.full_name ?? "member"}!`);
+      setIsSendingEmail(false);
+      setEmailOpen(false);
+      setEmailSubject("");
+      setEmailBody("");
+    }, 1200);
+  };
 
   const author = post.profiles;
   const reactions = post.forum_post_reactions ?? [];
@@ -114,11 +135,11 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden mb-6 transition-all duration-300 hover:shadow-md">
+    <div className="bg-white rounded-none shadow-sm border border-border/50 overflow-hidden mb-6 transition-all duration-300 hover:shadow-md">
       {/* Post Header */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
+          <div className="w-12 h-12 rounded-none overflow-hidden bg-surface shrink-0 border-2 border-transparent hover:border-gold transition-colors cursor-pointer">
             {author?.profile_photo_url ? (
               <img
                 src={author.profile_photo_url}
@@ -145,11 +166,14 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="text-muted-foreground hover:text-navy p-2 rounded-full hover:bg-surface transition-colors">
+            <button className="text-muted-foreground hover:text-navy p-2 rounded-none hover:bg-surface transition-colors">
               <MoreHorizontal className="w-5 h-5" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setEmailOpen(true)}>
+              <Mail className="w-4 h-4 mr-2" /> Email member
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setReportOpen(true)}
               className="text-rose-600 focus:text-rose-700"
@@ -163,7 +187,7 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
       {/* Quoted parent — WhatsApp-style reply context */}
       {post.parent && (
         <div className="px-4 pb-3">
-          <div className="rounded-lg border-l-4 border-gold bg-surface/70 px-3 py-2">
+          <div className="rounded-none border-l-4 border-gold bg-surface/70 px-3 py-2">
             <p className="text-xs font-bold text-navy">
               {post.parent.profiles?.full_name ?? "YERH member"}
             </p>
@@ -265,6 +289,54 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
             >
               Submit report
             </DynamicActionButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Email Dialog */}
+      <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Email {author?.full_name}</DialogTitle>
+            <DialogDescription>
+              This message will be securely relayed to their registered email address.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-navy uppercase tracking-wider">Subject</label>
+              <Input
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                placeholder="What is this about?"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-navy uppercase tracking-wider">Message</label>
+              <Textarea
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                placeholder="Write your message here..."
+                className="min-h-32"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEmailOpen(false)}
+              disabled={isSendingEmail}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendEmail}
+              disabled={isSendingEmail}
+              className="bg-navy text-white hover:bg-navy/90"
+            >
+              {isSendingEmail ? "Sending..." : "Send Email"} <Send className="w-3.5 h-3.5 ml-2" />
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

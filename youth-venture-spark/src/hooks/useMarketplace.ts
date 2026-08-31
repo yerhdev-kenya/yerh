@@ -6,7 +6,7 @@ import type {
   VentureInsert,
   VentureUpdate,
   MarketplaceListing,
-  MarketplaceListingInsert,
+  MarketplaceListingInsert, MarketplaceListingUpdate,
 } from "@/lib/rows";
 
 export interface MarketplaceFilters {
@@ -151,6 +151,27 @@ export function useCreateListing() {
   });
 }
 
+
+export function useUpdateListing() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: MarketplaceListingUpdate & { id: string }) => {
+      const { data, error } = await supabase
+        .from("marketplace_listings")
+        .update(patch)
+        .eq("id", id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["marketplace_listings"] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace_listing", id] });
+    },
+  });
+}
+
 /** Increments views_count via a read-modify-write; acceptable at this traffic scale. */
 export function useTrackListingView() {
   return useMutation({
@@ -215,3 +236,38 @@ export function useListingInquiries(listingId: string | undefined) {
     enabled: !!listingId,
   });
 }
+
+
+
+
+export function useVentureListings(ventureId: string | undefined) {
+  return useQuery({
+    queryKey: ["marketplace_listings", "by_venture", ventureId],
+    queryFn: async (): Promise<MarketplaceListing[]> => {
+      const { data, error } = await supabase
+        .from("marketplace_listings")
+        .select("*, ventures(*)")
+        .eq("venture_id", ventureId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as MarketplaceListing[];
+    },
+    enabled: !!ventureId,
+  });
+}
+
+
+
+export function useDeleteListing() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("marketplace_listings").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["marketplace_listings"] });
+    },
+  });
+}
+

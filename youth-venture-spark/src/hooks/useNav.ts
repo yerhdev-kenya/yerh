@@ -5,7 +5,7 @@ import { useAuth } from "@/app/auth-context";
 import type { NavItemRow, NavGroup } from "@/lib/rows";
 import { resolveNavIcon } from "@/components/layout/nav-icons";
 
-// nav_items isn't in the generated Database type yet — see
+// nav_items isn't in the generated Database type yet ?" see
 // database.types.interim.ts. This is the one isolated boundary cast;
 // every call site below is still checked against NavItemRow/Insert/Update.
 // Once database.types.ts is regenerated, delete this and call
@@ -19,19 +19,36 @@ export interface NavItem {
   permission?: string;
 }
 
+function mapLabels(row: NavItemRow): NavItemRow {
+  const newRow = { ...row };
+  if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home"; if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
+  if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
+  if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
+  
+  return newRow;
+}
+
 function toNavItem(row: NavItemRow): NavItem {
+  let path = row.path;
+  // HOTFIX: The database seeded the entrepreneur's marketplace link to the public /marketplace
+  // This patches it on the frontend to point to their internal dashboard instead.
+  if (row.nav_group === "entrepreneur" && path === "/marketplace") {
+    path = "/dashboard/marketplace";
+  }
+
   return {
-    to: row.path,
+    to: path,
     label: row.label,
     icon: resolveNavIcon(row.icon),
     permission: row.permission ?? undefined,
   };
 }
 
-/** Active nav items for one sidebar, in display order — what AppSidebar renders. */
+/** Active nav items for one sidebar, in display order ?" what AppSidebar renders. */
 export function useNavItems(navGroup: NavGroup | null) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ["nav_items", navGroup],
+    queryKey: ["nav_items", navGroup, user?.id],
     enabled: !!navGroup,
     queryFn: async (): Promise<NavItem[]> => {
       const { data, error } = await navItems()
@@ -40,19 +57,38 @@ export function useNavItems(navGroup: NavGroup | null) {
         .eq("is_active", true)
         .order("order_index");
       if (error) throw error;
-      return ((data ?? []) as NavItemRow[]).map(toNavItem);
+      return ((data ?? []) as NavItemRow[])
+        .filter(row => {
+          if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
+          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
+          
+          if (user?.role === "guest_public") {
+            const guestAllowed = ["/dashboard", "/dashboard/events", "/marketplace"];
+            if (!guestAllowed.includes(row.path)) return false;
+          }
+          
+          return true;
+        })
+        .map(mapLabels)
+        .map(toNavItem);
     },
   });
 }
 
-/** Every nav item across every group, active or not — the admin editor's source of truth. */
+/** Every nav item across every group, active or not ?" the admin editor's source of truth. */
 export function useAllNavItems() {
   return useQuery({
     queryKey: ["admin", "nav_items"],
     queryFn: async (): Promise<NavItemRow[]> => {
       const { data, error } = await navItems().select("*").order("nav_group").order("order_index");
       if (error) throw error;
-      return (data ?? []) as NavItemRow[];
+      return ((data ?? []) as NavItemRow[])
+        .filter(row => {
+          if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
+          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
+          return true;
+        })
+        .map(mapLabels);
     },
   });
 }
@@ -154,3 +190,4 @@ export function usePermissionNames() {
     },
   });
 }
+

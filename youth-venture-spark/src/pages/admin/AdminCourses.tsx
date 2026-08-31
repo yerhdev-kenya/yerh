@@ -1,3 +1,5 @@
+﻿import { useSetApproval } from '@/hooks/useAdmin';
+import { supabase } from '@/lib/client';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
@@ -46,13 +48,19 @@ import {
   useUpdateLesson,
   useDeleteLesson,
   useUpsertQuiz,
+  useActiveCohorts,
+  useCreateCohort,
   type CourseDetail,
 } from "@/hooks/useCourses";
 import type { CourseLesson } from "@/lib/rows";
 import {
   COURSE_LEVELS,
+  COURSE_PRICING_TYPES,
+  formatCoursePrice,
   formatDuration,
+  
   type CourseLevel,
+  type CoursePricingType,
   type CourseWithMeta,
   type QuizQuestionDraft,
 } from "@/lib/types/learning";
@@ -83,234 +91,227 @@ const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
 
 const EDITOR_TABS = [
   { id: "details", label: "Details" },
+  { id: "pricing", label: "Pricing" },
   { id: "curriculum", label: "Curriculum" },
   { id: "assessment", label: "Assessment" },
   { id: "publish", label: "Publish" },
+  { id: "cohorts", label: "Cohorts" },
 ];
 
 export default function AdminCourses() {
-  const { data: courses = [], isLoading } = useAdminCourses();
-  const createCourse = useCreateCourse();
-  const deleteCourse = useDeleteCourse();
-
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [deleteTarget, setDeleteTarget] = useState<CourseWithMeta | null>(null);
+  const { data: courses = [], isLoading, refetch } = useAdminCourses();
+  const setApproval = useSetApproval();
+  
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [selectedMentor, setSelectedMentor] = useState<string | null>(null);
+  const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
+  const [editingCourse, setEditingCourse] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
-  // Land on the first course so the editor pane is never empty on arrival.
   useEffect(() => {
-    if (!selectedId && courses.length > 0) setSelectedId(courses[0].id);
-  }, [courses, selectedId]);
+    const fetchNames = async () => {
+      const uids = Array.from(new Set(courses.map(c => c.created_by).filter(Boolean)));
+      if (uids.length === 0) return;
+      const { data } = await supabase.from('profiles').select('id, full_name').in('id', uids);
+      if (data) {
+        const map: Record<string, string> = {};
+        data.forEach(p => { map[p.id] = p.full_name; });
+        setMentorNames(map);
+      }
+    };
+    fetchNames();
+  }, [courses]);
 
-  const filtered = useMemo(
-    () =>
-      courses.filter((c) =>
-        (c.title + " " + (c.category ?? "")).toLowerCase().includes(search.toLowerCase()),
-      ),
-    [courses, search],
-  );
+  const filtered = useMemo(() => {
+    return courses.filter((c) => {
+      const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase());
+      if (!matchesSearch) return false;
+      if (filter === "pending") return c.approval_status === "pending";
+      if (filter === "drafts") return c.approval_status === "approved" && !c.is_published;
+      if (filter === "published") return c.is_published;
+      if (filter === "rejected") return c.approval_status === "rejected";
+      return true;
+    });
+  }, [courses, search, filter]);
 
-  const handleCreate = async () => {
-    if (!newTitle.trim()) {
-      toast.error("Course title is required.");
-      return;
-    }
+  const groupedByMentor = useMemo(() => {
+    const groups: Record<string, typeof courses> = {};
+    filtered.forEach(c => {
+      const mentorId = c.created_by || "unknown";
+      if (!groups[mentorId]) groups[mentorId] = [];
+      groups[mentorId].push(c);
+    });
+    return groups;
+  }, [filtered]);
+
+  const handleVerify = async (id: string, status: 'approved' | 'rejected') => {
     try {
-      const created = await createCourse.mutateAsync({
-        title: newTitle,
-        description: newDescription,
-        pass_mark_percentage: 70,
-      });
-      toast.success("Course created", {
-        description: "Add modules, lessons and a quiz before publishing.",
-      });
-      setCreateOpen(false);
-      setNewTitle("");
-      setNewDescription("");
-      setSelectedId(created.id);
-    } catch (err) {
-      toast.error("Couldn't create course", { description: (err as Error).message });
+      await setApproval.mutateAsync({ entityType: "course", id, status } as any);
+      toast.success(`Course ${status}`);
+      refetch();
+    } catch (err: any) {
+      toast.error("Couldn't update course", { description: err.message });
     }
   };
 
-  const confirmDelete = async () => {
-    if (!deleteTarget) return;
-    try {
-      await deleteCourse.mutateAsync(deleteTarget.id);
-      toast.success("Course removed", { description: deleteTarget.title });
-      if (selectedId === deleteTarget.id) setSelectedId(null);
-    } catch (err) {
-      toast.error("Couldn't delete course", { description: (err as Error).message });
-    }
-    setDeleteTarget(null);
-  };
+  if (editingCourse) {
+    return (
+      <AppShell title="Edit course" subtitle="Content, pricing and publishing">
+        <Button variant="outline" size="sm" className="mb-4" onClick={() => setEditingCourse(null)}>
+          Back to courses
+        </Button>
+        <CourseEditor courseId={editingCourse} />
+      </AppShell>
+    );
+  }
 
   return (
-    <AppShell
-      title="Admin · Courses"
-      subtitle="Author the catalogue: details, curriculum, assessment and publishing."
-      actions={
-        <div className="flex gap-2">
-          <Link to="/admin/reports">
-            <Button size="sm" variant="outline">
-              <BarChart3 className="size-4" /> Reports
+    <AppShell title="Course Management" subtitle="Verify and organize mentor courses">
+      <AdminCreateCourseDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={(id) => {
+          setCreateOpen(false);
+          refetch();
+          setEditingCourse(id);
+        }}
+      />
+      {selectedMentor ? (
+        <div className="space-y-6">
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="sm" onClick={() => setSelectedMentor(null)}>
+              Back to Mentors
             </Button>
-          </Link>
-          <Button
-            size="sm"
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus className="size-4" /> New course
-          </Button>
-        </div>
-      }
-    >
-      {isLoading ? (
-        <Skeleton className="h-96 rounded-xl" />
-      ) : courses.length === 0 ? (
-        <EmptyHint>
-          <GraduationCap className="mx-auto mb-2 size-6 text-muted-foreground" />
-          No courses yet — create the first one to start building the catalogue.
-        </EmptyHint>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-          {/* Course list */}
-          <aside className="card-soft flex max-h-[calc(100vh-12rem)] flex-col p-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search courses…"
-                className="pl-9"
-              />
-            </div>
-            <ul className="mt-3 flex-1 space-y-1 overflow-y-auto">
-              {filtered.map((c) => {
-                const active = c.id === selectedId;
-                return (
-                  <li key={c.id}>
-                    <button
-                      onClick={() => setSelectedId(c.id)}
-                      aria-current={active}
-                      className={`w-full rounded-md border px-3 py-2 text-left transition ${
-                        active ? "border-gold bg-gold/10" : "border-transparent hover:bg-muted/50"
-                      }`}
-                    >
-                      <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                      <div className="mt-1 flex items-center gap-1.5">
-                        <Pill tone={c.is_published ? "gold" : undefined}>
-                          {c.is_published ? "Published" : "Draft"}
-                        </Pill>
-                        {c.category && (
-                          <span className="truncate text-[11px] text-muted-foreground">
-                            {c.category}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-              {filtered.length === 0 && (
-                <li className="px-3 py-6 text-center text-xs text-muted-foreground">
-                  No courses match "{search}".
-                </li>
-              )}
-            </ul>
-          </aside>
-
-          {/* Editor */}
-          {selectedId ? (
-            <CourseEditor
-              key={selectedId}
-              courseId={selectedId}
-              onRequestDelete={setDeleteTarget}
-            />
-          ) : (
-            <div className="card-soft grid place-items-center p-10 text-sm text-muted-foreground">
-              Select a course to edit.
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Create dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>New course</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div>
-              <Label htmlFor="new-title">Course title</Label>
-              <Input
-                id="new-title"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="e.g. Pricing for Profit"
-              />
-            </div>
-            <div>
-              <Label htmlFor="new-desc">Description</Label>
-              <Textarea
-                id="new-desc"
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                rows={3}
-              />
-            </div>
+            <h2 className="text-xl font-display font-semibold text-navy">
+              {selectedMentor === "unknown" ? "Unknown Mentors" : (mentorNames[selectedMentor] || "Loading...")}'s Courses
+            </h2>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancel
+          
+          <div className="space-y-4">
+            {(groupedByMentor[selectedMentor] || []).map(c => (
+              <div key={c.id} className="card-soft p-5 flex flex-col md:flex-row gap-4 md:items-center">
+                <div className="flex-1">
+                  <h3 className="font-semibold text-lg text-navy">{c.title}</h3>
+                  <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                    <span>{c.level || "Beginner"}</span>
+                    <span>·</span>
+                    <CoursePriceTag course={c} />
+                  </div>
+                </div>
+                <div className="flex flex-col md:items-end gap-2 shrink-0">
+                  <div className="flex gap-2">
+                    <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
+                      {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending Verification"}
+                    </Pill>
+                    <Pill tone={c.is_published ? "navy" : "neutral"}>
+                      {c.is_published ? "Published" : "Draft"}
+                    </Pill>
+                  </div>
+                  
+                  <div className="flex gap-2 mt-2">
+                    <Button size="sm" variant="outline" onClick={() => setEditingCourse(c.id)}>
+                      Edit &amp; price
+                    </Button>
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/admin/approvals">View in Approvals</Link>
+                    </Button>
+                    {c.approval_status === "pending" && (
+                      <>
+                        <Button size="sm" onClick={() => handleVerify(c.id, "approved")} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                          <Check className="size-4 mr-1" /> Approve
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => handleVerify(c.id, "rejected")}>
+                          <X className="size-4 mr-1" /> Reject
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-col md:flex-row gap-4 mb-6">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search courses..." 
+                className="pl-9" 
+                value={search} 
+                onChange={(e) => setSearch(e.target.value)} 
+              />
+            </div>
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger className="w-full md:w-56">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Courses</SelectItem>
+                <SelectItem value="pending">Pending Review</SelectItem>
+                <SelectItem value="drafts">Approved (Drafts)</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4 mr-1" /> New course
             </Button>
-            <Button
-              className="bg-navy text-navy-foreground hover:bg-navy/90"
-              onClick={handleCreate}
-              disabled={createCourse.isPending}
-            >
-              {createCourse.isPending ? "Creating…" : "Create course"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{deleteTarget?.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently removes the course, its modules, lessons and quiz. Learners already
-              enrolled will lose access.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-rose-600 hover:bg-rose-700">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {isLoading ? (
+              <>
+                <Skeleton className="h-32 rounded-xl" />
+                <Skeleton className="h-32 rounded-xl" />
+                <Skeleton className="h-32 rounded-xl" />
+              </>
+            ) : Object.keys(groupedByMentor).length === 0 ? (
+              <div className="col-span-full">
+                <EmptyHint>No courses found.</EmptyHint>
+              </div>
+            ) : (
+              Object.entries(groupedByMentor).map(([mentorId, mentorCourses]) => {
+                const pendingCount = mentorCourses.filter(c => c.approval_status === "pending").length;
+                return (
+                  <button
+                    key={mentorId}
+                    onClick={() => setSelectedMentor(mentorId)}
+                    className="card-soft p-5 flex flex-col items-start text-left hover:border-navy/50 transition-colors group relative"
+                  >
+                    <BookOpen className="size-8 text-gold mb-3 group-hover:scale-110 transition-transform" />
+                    <h3 className="font-semibold text-lg text-navy mb-1 line-clamp-1">
+                      {mentorId === "unknown" ? "Unknown Mentor" : (mentorNames[mentorId] || "Loading...")}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {mentorCourses.length} {mentorCourses.length === 1 ? 'Course' : 'Courses'}
+                    </p>
+                    {pendingCount > 0 && (
+                      <div className="absolute top-4 right-4 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        {pendingCount} Pending
+                      </div>
+                    )}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </>
+      )}
     </AppShell>
   );
 }
 
-/* ------------------------------------------------------------------------- */
 /*  Editor                                                                    */
 /* ------------------------------------------------------------------------- */
-
-function CourseEditor({
+export function CourseEditor({
   courseId,
   onRequestDelete,
 }: {
   courseId: string;
-  onRequestDelete: (course: CourseWithMeta) => void;
+  onRequestDelete?: (c: CourseDetail) => void;
 }) {
   const { data: course, isLoading } = useCourse(courseId);
   const [tab, setTab] = useState("details");
@@ -327,14 +328,16 @@ function CourseEditor({
             {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => onRequestDelete(course as unknown as CourseWithMeta)}
-          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-        >
-          <Trash2 className="size-4" /> Delete course
-        </Button>
+        {onRequestDelete && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onRequestDelete(course as unknown as CourseWithMeta)}
+            className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <Trash2 className="size-4" /> Delete course
+          </Button>
+        )}
       </div>
 
       <div className="mt-4">
@@ -343,11 +346,313 @@ function CourseEditor({
 
       <div className="mt-5">
         {tab === "details" && <DetailsTab course={course} />}
+        {tab === "pricing" && <PricingTab course={course} />}
         {tab === "curriculum" && <CurriculumTab course={course} />}
         {tab === "assessment" && <AssessmentTab course={course} />}
         {tab === "publish" && <PublishTab course={course} />}
+        {tab === "cohorts" && <CohortsTab course={course} />}
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Pricing                                                                   */
+/* ------------------------------------------------------------------------- */
+
+/** Compact price display used across the admin course lists. */
+export function CoursePriceTag({ course }: { course: Partial<CourseWithMeta> }) {
+  const price = formatCoursePrice(course);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className={price.isFree ? "text-emerald-600 font-medium" : "font-medium text-navy"}>
+        {price.now}
+      </span>
+      {price.was && <span className="text-xs line-through opacity-60">{price.was}</span>}
+      {price.discountLabel && (
+        <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-navy">
+          {price.discountLabel}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Pricing controls. A course is free, paid, or discounted; the database
+ * recomputes the effective price, so this form only ever writes the inputs.
+ */
+function PricingTab({ course }: { course: CourseDetail }) {
+  const updateCourse = useUpdateCourse();
+  const c = course as unknown as CourseWithMeta;
+
+  const [pricingType, setPricingType] = useState<CoursePricingType>(c.pricing_type ?? "free");
+  const [currency, setCurrency] = useState(c.price_currency ?? "KES");
+  const [priceAmount, setPriceAmount] = useState(
+    c.price_amount != null ? String(c.price_amount) : "",
+  );
+  const [discountPercent, setDiscountPercent] = useState(
+    c.discount_percent != null ? String(c.discount_percent) : "",
+  );
+  const [discountEndsAt, setDiscountEndsAt] = useState(
+    c.discount_ends_at ? String(c.discount_ends_at).slice(0, 10) : "",
+  );
+
+  const list = Number(priceAmount) || 0;
+  const pct = Number(discountPercent) || 0;
+  const preview =
+    pricingType === "free"
+      ? 0
+      : pricingType === "discounted"
+        ? Math.round(list * (100 - pct)) / 100
+        : list;
+
+  const save = async () => {
+    if (pricingType !== "free" && list <= 0) {
+      toast.error("Set a price above zero for a paid or discounted course");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("Discount must be between 1% and 99%");
+      return;
+    }
+    try {
+      await updateCourse.mutateAsync({
+        id: course.id,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        price_currency: currency,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        discount_ends_at:
+          pricingType === "discounted" && discountEndsAt
+            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
+            : null,
+      } as never);
+      toast.success("Pricing saved");
+    } catch (err) {
+      toast.error("Couldn't save pricing", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <div className="max-w-xl space-y-5">
+      <div className="space-y-2">
+        <Label>Pricing model</Label>
+        <Select value={pricingType} onValueChange={(v) => setPricingType(v as CoursePricingType)}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {COURSE_PRICING_TYPES.map((p) => (
+              <SelectItem key={p.value} value={p.value}>
+                {p.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          {COURSE_PRICING_TYPES.find((p) => p.value === pricingType)?.hint}
+        </p>
+      </div>
+
+      {pricingType !== "free" && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Currency</Label>
+            <Select value={currency} onValueChange={setCurrency}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="KES">KES</SelectItem>
+                <SelectItem value="USD">USD</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>{pricingType === "discounted" ? "List price" : "Price"}</Label>
+            <Input
+              type="number"
+              min={0}
+              value={priceAmount}
+              onChange={(e) => setPriceAmount(e.target.value)}
+              placeholder="2500"
+            />
+          </div>
+        </div>
+      )}
+
+      {pricingType === "discounted" && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>Discount %</Label>
+            <Input
+              type="number"
+              min={1}
+              max={99}
+              value={discountPercent}
+              onChange={(e) => setDiscountPercent(e.target.value)}
+              placeholder="20"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Offer ends (optional)</Label>
+            <Input
+              type="date"
+              value={discountEndsAt}
+              onChange={(e) => setDiscountEndsAt(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border/60 bg-muted/40 p-4 text-sm">
+        <span className="text-muted-foreground">Learners pay </span>
+        <span className="font-semibold text-navy">
+          {pricingType === "free" ? "Free" : `${currency} ${preview.toLocaleString()}`}
+        </span>
+        {pricingType === "discounted" && list > 0 && (
+          <span className="ml-2 text-xs text-muted-foreground line-through">
+            {currency} {list.toLocaleString()}
+          </span>
+        )}
+        {pricingType === "discounted" && !discountEndsAt && (
+          <p className="mt-1 text-xs text-muted-foreground">No end date — the discount runs until you change it.</p>
+        )}
+      </div>
+
+      <Button onClick={save} disabled={updateCourse.isPending}>
+        {updateCourse.isPending ? "Saving..." : "Save pricing"}
+      </Button>
+    </div>
+  );
+}
+
+/** Admin-side course creation. Admin-authored courses skip mentor review. */
+function AdminCreateCourseDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onCreated: (id: string) => void;
+}) {
+  const createCourse = useCreateCourse();
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
+  const [priceAmount, setPriceAmount] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
+
+  const submit = async () => {
+    const list = Number(priceAmount) || 0;
+    const pct = Number(discountPercent) || 0;
+    if (!title.trim() || !description.trim()) {
+      toast.error("Add a title and description");
+      return;
+    }
+    if (pricingType !== "free" && list <= 0) {
+      toast.error("Set a price above zero");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("Discount must be between 1% and 99%");
+      return;
+    }
+    try {
+      const created = await createCourse.mutateAsync({
+        title: title.trim(),
+        description: description.trim(),
+        pass_mark_percentage: 70,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        // Admin-authored courses are approved on creation; mentors go to review.
+        approval_status: "approved",
+      });
+      toast.success("Course created");
+      setTitle("");
+      setDescription("");
+      setPricingType("free");
+      setPriceAmount("");
+      setDiscountPercent("");
+      onCreated((created as { id: string }).id);
+    } catch (err) {
+      toast.error("Couldn't create course", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>New course</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Title</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Description</Label>
+            <Textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Pricing model</Label>
+            <Select
+              value={pricingType}
+              onValueChange={(v) => setPricingType(v as CoursePricingType)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COURSE_PRICING_TYPES.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {pricingType !== "free" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>{pricingType === "discounted" ? "List price" : "Price"}</Label>
+                <Input
+                  type="number"
+                  value={priceAmount}
+                  onChange={(e) => setPriceAmount(e.target.value)}
+                />
+              </div>
+              {pricingType === "discounted" && (
+                <div className="space-y-2">
+                  <Label>Discount %</Label>
+                  <Input
+                    type="number"
+                    value={discountPercent}
+                    onChange={(e) => setDiscountPercent(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={submit} disabled={createCourse.isPending}>
+            {createCourse.isPending ? "Creating..." : "Create course"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -431,7 +736,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
 
         <ImageUploadField
           label="Course cover image"
-          scope="cms"
+          scope="user"
           value={coverImageUrl}
           onChange={setCoverImageUrl}
           hint="Shown on the catalogue card, the course hero and the Education Hub."
@@ -450,7 +755,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
             <Label>Level</Label>
             <Select value={level} onValueChange={(v) => setLevel(v as CourseLevel)}>
               <SelectTrigger>
-                <SelectValue placeholder="Select…" />
+                <SelectValue placeholder="SelectÃ¢â‚¬Â¦" />
               </SelectTrigger>
               <SelectContent>
                 {COURSE_LEVELS.map((l) => (
@@ -565,11 +870,11 @@ function DetailsTab({ course }: { course: CourseDetail }) {
           disabled={updateCourse.isPending}
           className="bg-navy text-navy-foreground hover:bg-navy/90"
         >
-          {updateCourse.isPending ? "Saving…" : "Save details"}
+          {updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save details"}
         </Button>
       </div>
 
-      {/* Live preview — the real catalogue card markup, so it cannot drift. */}
+      {/* Live preview Ã¢â‚¬â€ the real catalogue card markup, so it cannot drift. */}
       <div className="xl:sticky xl:top-4 xl:self-start">
         <LivePreview description="the course card learners see" contentHeight={360}>
           <div className="p-4">
@@ -590,7 +895,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
                   <Pill tone="gold">Pass mark {course.pass_mark_percentage}%</Pill>
                 </div>
                 <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-                  <GraduationCap className="size-4" /> {course.course_modules.length} modules ·{" "}
+                  <GraduationCap className="size-4" /> {course.course_modules.length} modules Ã‚Â·{" "}
                   {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
                 </div>
               </div>
@@ -740,7 +1045,7 @@ function CurriculumTab({ course }: { course: CourseDetail }) {
           </div>
         ))}
         {course.course_modules.length === 0 && (
-          <p className="text-xs text-muted-foreground">No modules yet — add the first one above.</p>
+          <p className="text-xs text-muted-foreground">No modules yet Ã¢â‚¬â€ add the first one above.</p>
         )}
       </div>
 
@@ -863,8 +1168,8 @@ function LessonRow({
             contentType === "reading"
               ? "Optional link"
               : contentType === "video"
-                ? "Video URL (YouTube, Vimeo, Drive…)"
-                : "…or paste a file link"
+                ? "Video URL (YouTube, Vimeo, DriveÃ¢â‚¬Â¦)"
+                : "Ã¢â‚¬Â¦or paste a file link"
           }
           className="h-8 flex-1 text-sm"
         />
@@ -936,7 +1241,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 
       <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
         Correct answers never leave the database. Learners are served the questions with the answer
-        key stripped, and every attempt is scored server-side and recorded — so a pass here is the
+        key stripped, and every attempt is scored server-side and recorded Ã¢â‚¬â€ so a pass here is the
         real basis for the certificate.
       </p>
 
@@ -1040,7 +1345,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
         onClick={save}
         disabled={upsertQuiz.isPending || updateCourse.isPending}
       >
-        {upsertQuiz.isPending || updateCourse.isPending ? "Saving…" : "Save quiz"}
+        {upsertQuiz.isPending || updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save quiz"}
       </Button>
     </div>
   );
@@ -1053,6 +1358,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 function PublishTab({ course }: { course: CourseDetail }) {
   const updateCourse = useUpdateCourse();
   const [isPublished, setIsPublished] = useState(course.is_published);
+  const [approvalStatus, setApprovalStatus] = useState(course.approval_status ?? "proposed");
   const [passMark, setPassMark] = useState(course.pass_mark_percentage);
   const [recommendedStage, setRecommendedStage] = useState<string[]>(
     course.recommended_stage ?? [],
@@ -1085,7 +1391,8 @@ function PublishTab({ course }: { course: CourseDetail }) {
         is_published: isPublished,
         pass_mark_percentage: passMark,
         recommended_stage: recommendedStage,
-      });
+        approval_status: approvalStatus,
+      } as any);
       toast.success(isPublished ? "Course published" : "Course saved as draft");
     } catch (err) {
       toast.error("Couldn't save", { description: (err as Error).message });
@@ -1094,6 +1401,24 @@ function PublishTab({ course }: { course: CourseDetail }) {
 
   return (
     <div className="max-w-2xl space-y-5">
+
+      <div className="rounded-md border border-border p-4 bg-muted/30">
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold mb-3">Admin Approval</div>
+        <p className="text-xs text-muted-foreground mb-3">
+          For courses proposed by mentors, you must approve them before the mentor can build out the content.
+        </p>
+        <Select value={approvalStatus} onValueChange={setApprovalStatus}>
+          <SelectTrigger className="w-full sm:w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="proposed">Proposed (Pending)</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="rounded-md border border-border p-4">
         <div className="text-xs font-semibold uppercase tracking-widest text-gold">Readiness</div>
         <ul className="mt-3 space-y-1.5">
@@ -1110,7 +1435,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         </ul>
         {blockers.length > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            You can still publish with items outstanding — the checklist is guidance, except the
+            You can still publish with items outstanding Ã¢â‚¬â€ the checklist is guidance, except the
             business stage, which is required.
           </p>
         )}
@@ -1177,8 +1502,88 @@ function PublishTab({ course }: { course: CourseDetail }) {
         disabled={updateCourse.isPending}
         className="bg-navy text-navy-foreground hover:bg-navy/90"
       >
-        {updateCourse.isPending ? "Saving…" : "Save"}
+        {updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save"}
       </Button>
     </div>
   );
 }
+
+
+function CohortsTab({ course }: { course: CourseDetail }) {
+  const { data: activeCohorts = [] } = useActiveCohorts();
+  const createCohort = useCreateCohort();
+  const [name, setName] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+
+  const courseCohorts = activeCohorts.filter((c: any) => c.course_id === course.id);
+
+  const handleCreate = async () => {
+    if (!name || !start || !end) return;
+    try {
+      await createCohort.mutateAsync({
+        name,
+        course_id: course.id,
+        start_date: new Date(start).toISOString(),
+        end_date: new Date(end).toISOString()
+      });
+      toast.success("Cohort activated");
+      setName("");
+      setStart("");
+      setEnd("");
+    } catch (err: any) {
+      toast.error("Failed to create cohort", { description: err.message });
+    }
+  };
+
+  return (
+    <div className="max-w-2xl space-y-6">
+      <div className="rounded-md border border-border p-4 bg-muted/30">
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold mb-3">Activate Free Cohort</div>
+        <p className="text-sm text-muted-foreground mb-4">
+          Every 3 months you can activate a free introductory course. Once activated, founders will see a banner to join it on their dashboard.
+        </p>
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor="c-name">Cohort Name</Label>
+            <Input id="c-name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Q4 2026 Free Intake" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="c-start">Start Date</Label>
+              <Input id="c-start" type="date" value={start} onChange={e => setStart(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="c-end">End Date</Label>
+              <Input id="c-end" type="date" value={end} onChange={e => setEnd(e.target.value)} />
+            </div>
+          </div>
+          <Button onClick={handleCreate} disabled={createCohort.isPending || !name || !start || !end} className="bg-navy text-navy-foreground mt-2">
+            Activate Cohort
+          </Button>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold text-navy">Active Cohorts for this Course</h3>
+        {courseCohorts.length === 0 ? (
+          <EmptyHint>No active cohorts.</EmptyHint>
+        ) : (
+          courseCohorts.map((c: any) => (
+            <div key={c.id} className="card-soft p-3 flex justify-between items-center">
+              <div>
+                <div className="font-semibold">{c.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {new Date(c.start_date).toLocaleDateString()} - {new Date(c.end_date).toLocaleDateString()}
+                </div>
+              </div>
+              <Pill tone="success">Active</Pill>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+

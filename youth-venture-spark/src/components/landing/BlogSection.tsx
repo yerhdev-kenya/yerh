@@ -102,6 +102,15 @@ export function BlogSection() {
                 <ChevronRight size={20} />
               </button>
             </div>
+
+            <div className="mt-8 flex justify-start">
+              <Link
+                to="/blog"
+                className="flex items-center gap-2 text-white/90 hover:text-gold transition-colors font-medium border border-white/20 hover:border-gold px-6 py-2.5 rounded-full"
+              >
+                View all News & Updates <ArrowRight size={16} />
+              </Link>
+            </div>
           </div>
 
           {/* Right Side: Community Live Feed */}

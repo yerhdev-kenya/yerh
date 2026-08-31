@@ -12,7 +12,7 @@
 
 export interface NavItemRowInterim {
   id: string;
-  nav_group: "entrepreneur" | "mentor" | "complementor" | "admin";
+  nav_group: "entrepreneur" | "mentor" | "complementor" | "admin" | "content_manager";
   path: string;
   label: string;
   icon: string;

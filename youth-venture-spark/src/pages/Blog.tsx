@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import { Navbar, Footer } from "@/components/layout";
 import { AppImage } from "@/components/shared";
 import { Search, Tag, Calendar, User, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBlogPosts, type BlogPostWithAuthor } from "@/hooks/useBlog";
+import { useSiteSetting } from "@/hooks/useCms";
 
 function formatDate(post: BlogPostWithAuthor) {
   const iso = post.published_at ?? post.created_at;
@@ -20,8 +23,20 @@ function authorName(post: BlogPostWithAuthor) {
   return post.profiles?.full_name ?? "YERH Team";
 }
 
+
+const DEFAULT_BLOG_PAGE = {
+  hero_title: "News & Insights",
+  hero_subtitle: "Stay updated with the latest success stories, resources, and platform updates from the YERH community.",
+  hero_video_url: "https://videos.pexels.com/video-files/3129671/3129671-hd_1920_1080_30fps.mp4",
+  popular_title: "Popular Articles",
+  popular_subtitle: "YERH has been using the collective knowledge and experience to empower youth.",
+  popular_slugs: [] as string[]
+};
+
 export default function Blog() {
+  const heroes = usePageHeroImages();
   const { data: posts = [], isLoading } = useBlogPosts();
+  const pageData = useSiteSetting("blog_page").data ?? DEFAULT_BLOG_PAGE;
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(6);
@@ -44,8 +59,19 @@ export default function Blog() {
   }, [posts, activeCategory, search]);
 
   const displayedPosts = filteredPosts.slice(0, visibleCount);
-  const featured = posts[0];
-  const secondary = posts.slice(1, 4);
+  
+  // Determine featured and secondary based on CMS slugs or default to latest
+  const popularPosts = useMemo(() => {
+    if (pageData.popular_slugs && pageData.popular_slugs.length > 0) {
+      const selected = pageData.popular_slugs.map(slug => posts.find(p => p.slug === slug)).filter(Boolean) as BlogPostWithAuthor[];
+      if (selected.length > 0) return selected;
+    }
+    return posts.slice(0, 4);
+  }, [posts, pageData.popular_slugs]);
+  
+  const featured = popularPosts[0];
+  const secondary = popularPosts.slice(1, 4);
+
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -54,22 +80,32 @@ export default function Blog() {
       {/* Hero Section */}
       <div className="hero-reveal bg-navy pt-16 pb-24 relative overflow-hidden">
         <div className="hero-reveal-media absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1542744094-24638ea0bc40?w=1600&q=80"
-            alt="Blog hero"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-navy/80 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
-        </div>
-        <div className="hero-reveal-content container mx-auto px-4 lg:px-8 relative z-10 text-center">
-          <h1 className="font-display text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6">
-            News & <span className="text-gold">Insights</span>
-          </h1>
-          <p className="text-white/80 text-lg max-w-2xl mx-auto">
-            Stay updated with the latest success stories, resources, and platform updates from the
-            YERH community.
-          </p>
+            {pageData.hero_video_url ? (
+              <video
+                src={pageData.hero_video_url}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-cover opacity-60"
+              />
+            ) : (
+              <HeroMedia
+                src={heroes.blog}
+                alt="Blog hero"
+                className="w-full h-full object-cover"
+              />
+            )}
+            <div className="absolute inset-0 bg-navy/60 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
+          </div>
+          <div className="hero-reveal-content container mx-auto px-4 lg:px-8 relative z-10 text-center">
+            <h1 className="font-display text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6">
+              {pageData.hero_title}
+            </h1>
+            <p className="text-white/80 text-lg max-w-2xl mx-auto">
+              {pageData.hero_subtitle}
+            </p>
 
           {/* Search Bar */}
           <div className="max-w-xl mx-auto mt-10 relative">
@@ -131,9 +167,7 @@ export default function Blog() {
                       {featured.title}
                     </h3>
                     <div className="flex items-center gap-2">
-                      <span className="px-4 py-1.5 rounded-full border border-border text-xs font-medium text-muted-foreground">
-                        {featured.category}
-                      </span>
+                      <span className="text-xs font-bold text-gold uppercase tracking-wider">{featured.category}</span>
                     </div>
                   </Link>
                 )}
@@ -161,9 +195,7 @@ export default function Blog() {
                           {post.excerpt}
                         </p>
                         <div className="flex items-center gap-2 mt-auto">
-                          <span className="px-4 py-1 rounded-full border border-border text-xs font-medium text-muted-foreground">
-                            {post.category}
-                          </span>
+                          <span className="text-xs font-bold text-gold uppercase tracking-wider">{post.category}</span>
                         </div>
                       </div>
                     </Link>
@@ -176,24 +208,24 @@ export default function Blog() {
             <hr className="border-border/50 mb-16" />
 
             {/* Category Filters */}
-            <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => {
-                    setActiveCategory(category);
-                    setVisibleCount(6);
-                  }}
-                  className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
-                    activeCategory === category
-                      ? "bg-navy text-white shadow-md scale-105"
-                      : "bg-surface text-navy hover:bg-navy/10 border border-border/50"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
+                          <div className="flex flex-wrap items-center justify-center gap-6 mb-12 border-b border-border/50 pb-4">
+                {categories.map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => {
+                      setActiveCategory(category);
+                      setVisibleCount(6);
+                    }}
+                    className={`text-sm font-bold uppercase tracking-wider pb-4 -mb-[17px] border-b-2 transition-colors ${
+                      activeCategory === category
+                        ? "border-gold text-navy"
+                        : "border-transparent text-muted-foreground hover:text-navy"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
 
             {/* Blog Grid */}
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -211,9 +243,7 @@ export default function Blog() {
                       alt={post.title}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 text-xs font-bold text-navy uppercase tracking-wider rounded">
-                      {post.category}
-                    </div>
+                    
                   </Link>
 
                   <div className="p-6 flex flex-col flex-grow">

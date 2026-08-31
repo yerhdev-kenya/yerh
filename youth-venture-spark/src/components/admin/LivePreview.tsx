@@ -73,8 +73,8 @@ export function LivePreview({
 
   return (
     <div className="rounded-xl border border-border bg-muted/30">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="relative flex size-2">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
@@ -85,10 +85,10 @@ export function LivePreview({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {toolbar}
           {devices.length > 1 && (
-            <div className="flex items-center gap-1 rounded-lg bg-background p-0.5 ring-1 ring-border">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-background p-0.5 ring-1 ring-border">
               {devices.map((key) => {
                 const { label, Icon } = DEVICES[key];
                 const active = device === key;

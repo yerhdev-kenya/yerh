@@ -149,10 +149,17 @@ export function useSetApproval() {
 export function useAdminUsers() {
   return useQuery({
     queryKey: ["admin", "users"],
-    queryFn: async (): Promise<AdminListedUser[]> => {
-      const { data, error } = await supabase.rpc("admin_list_users");
+    queryFn: async (): Promise<(AdminListedUser & { is_active?: boolean })[]> => {
+      const [{ data, error }, { data: profiles, error: pErr }] = await Promise.all([
+        supabase.rpc("admin_list_users"),
+        supabase.from("profiles").select("id, is_active")
+      ]);
+      
       if (error) throw error;
-      return data ?? [];
+      if (pErr) throw pErr;
+      
+      const pMap = new Map((profiles ?? []).map((p: any) => [p.id, p.is_active]));
+      return (data ?? []).map((u: any) => ({ ...u, is_active: pMap.get(u.id) ?? true }));
     },
   });
 }
@@ -213,6 +220,61 @@ export function useAuditLogs() {
         .limit(200);
       if (error) throw error;
       return data as unknown as (AuditLog & { profiles: Profile | null })[];
+    },
+  });
+}
+
+
+export interface EmailChangeRequest {
+  id: string;
+  user_id: string;
+  requested_email: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_reason: string | null;
+  created_at: string;
+  user: {
+    full_name: string | null;
+    current_email: string | null;
+  }
+}
+
+export function useEmailRequests() {
+  return useQuery({
+    queryKey: ["admin", "email_requests"],
+    queryFn: async (): Promise<EmailChangeRequest[]> => {
+      // We will do a join on profiles and auth.users via RPC or manually.
+      // Since auth.users is not accessible directly, we can use the admin_list_users RPC to map emails.
+      // Wait, we can fetch email_change_requests, and then map over admin_list_users.
+      const [{ data: reqs, error }, { data: users, error: uErr }] = await Promise.all([
+        supabase.from("email_change_requests").select("*").order("created_at", { ascending: false }),
+        supabase.rpc("admin_list_users")
+      ]);
+      
+      if (error) throw error;
+      if (uErr) throw uErr;
+        if (pErr) throw pErr;
+      
+      const userMap = new Map(users.map((u: any) => [u.id, { full_name: u.full_name, current_email: u.email }]));
+      
+      return reqs.map((r: any) => ({
+        ...r,
+        user: userMap.get(r.user_id) || { full_name: "Unknown", current_email: "Unknown" }
+      }));
+    }
+  });
+}
+
+export function useDecideEmailChange() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, approved, reason }: { id: string; approved: boolean; reason: string }) => {
+      const rpcName = approved ? "admin_approve_email_change" : "admin_reject_email_change";
+      const { error } = await supabase.rpc(rpcName, { req_id: id, p_reason: reason });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "email_requests"] });
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
     },
   });
 }

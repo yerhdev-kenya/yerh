@@ -4,11 +4,24 @@ import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
 import { ADMIN_PORTAL_ROLES, DASHBOARD_ROLES } from "@/app/routes/shared";
 
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
+import GuestDashboard from "@/pages/dashboard/GuestDashboard";
+import { useAuth } from "@/app/auth-context";
+
+function DashboardRouter() {
+  const { user } = useAuth();
+  if (user?.role === "guest_public") {
+    return <GuestDashboard />;
+  }
+  return <EntrepreneurDashboard />;
+}
+
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
+import MentorCourseEditor from "@/pages/dashboard/MentorCourseEditor";
 import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
 import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
 import Mentorship from "@/pages/mentorship/Mentorship";
+import MentorDetail from "@/pages/mentorship/MentorDetail";
 import Marketplace from "@/pages/marketplace/Marketplace";
 import VentureProfile from "@/pages/marketplace/VentureProfile";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
@@ -31,11 +44,11 @@ import AdminSiteContent from "@/pages/admin/AdminSiteContent";
 import AdminNavigation from "@/pages/admin/AdminNavigation";
 
 export const platformRoutes: RouteObject[] = [
-  {
+    {
     path: "/dashboard",
     element: (
       <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
-        <EntrepreneurDashboard />
+        <DashboardRouter />
       </ProtectedRoute>
     ),
   },
@@ -69,6 +82,15 @@ export const platformRoutes: RouteObject[] = [
   { path: "/projects/:id", element: <ProjectDetail /> },
 
   { path: "/mentorship", element: <Mentorship /> },
+  { path: "/mentorship/mentor/:id", element: <MentorDetail /> },
+  {
+    path: "/dashboard/mentor/courses/:id/edit",
+    element: (
+      <ProtectedRoute roles={["mentor"]}>
+        <MentorCourseEditor />
+      </ProtectedRoute>
+    ),
+  },
   { path: "/dashboard/marketplace", element: <Marketplace /> },
   { path: "/dashboard/marketplace/:id", element: <ProductDetail /> },
   { path: "/dashboard/marketplace/venture/:id", element: <VentureProfile /> },

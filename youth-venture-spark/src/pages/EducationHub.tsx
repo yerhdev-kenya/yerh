@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,14 @@ import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { useCourses } from "@/hooks/useCourses";
 import { cn } from "@/lib/utils";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 import { Award, BookOpen, ChevronDown, GraduationCap, HelpCircle, Search, X } from "lucide-react";
 
 /**
  * Mirrors `ventures.stage` / `courses.recommended_stage`.
  *
  * Selecting a stage shows only courses explicitly tagged for it. Untagged
- * courses appear under "All stages" only — previously they matched every
+ * courses appear under "All stages" only â€” previously they matched every
  * stage, which meant that while no course had tags (all of them, in practice)
  * the filter silently did nothing.
  */
@@ -24,7 +25,7 @@ const STAGES = [
     value: "idea",
     label: "Idea",
     blurb:
-      "You have a concept but haven't tested it yet — you're still shaping what the business could be.",
+      "You have a concept but haven't tested it yet â€” you're still shaping what the business could be.",
   },
   {
     value: "validation",
@@ -36,7 +37,7 @@ const STAGES = [
     value: "mvp",
     label: "MVP",
     blurb:
-      "You've built a first working version — a product, a service, a pilot — and people are starting to use it.",
+      "You've built a first working version â€” a product, a service, a pilot â€” and people are starting to use it.",
   },
   {
     value: "early_growth",
@@ -84,10 +85,9 @@ export default function EducationHub() {
       {/* Hero */}
       <section className="hero-reveal relative overflow-hidden bg-navy py-20 text-white lg:py-24 mt-16">
         <div className="hero-reveal-media absolute inset-0 z-0">
-          <img
+          <HeroMedia
             src={heroImages.education}
             alt=""
-            aria-hidden="true"
             className="size-full object-cover opacity-60 mix-blend-overlay"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/50" />
@@ -101,7 +101,7 @@ export default function EducationHub() {
             Learn the thing you need this month.
           </h1>
           <p className="mt-5 max-w-2xl text-white/80 leading-relaxed">
-            Short, practical programmes built with KCA University for Kenyan founders — from testing
+            Short, practical programmes built with KCA University for Kenyan founders â€” from testing
             a first idea to running a growing business. Browse everything below, or filter to the
             stage you're actually at. Every programme ends in a verifiable certificate.
           </p>
@@ -117,7 +117,7 @@ export default function EducationHub() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search programmes — e.g. pricing, bookkeeping, pitching..."
+                placeholder="Search programmes â€” e.g. pricing, bookkeeping, pitching..."
                 aria-label="Search programmes"
                 className="pl-9"
               />
@@ -194,7 +194,7 @@ export default function EducationHub() {
                   ))}
                   <p className="text-xs text-muted-foreground sm:col-span-2">
                     Pick whichever description sounds most like this week. You can change it any
-                    time — and programmes that apply to everyone always stay visible.
+                    time â€” and programmes that apply to everyone always stay visible.
                   </p>
                 </div>
               )}
@@ -230,7 +230,7 @@ export default function EducationHub() {
 
             {!isLoading && published.length === 0 && (
               <p className="py-16 text-center text-muted-foreground">
-                New programmes are being published — check back soon.
+                New programmes are being published â€” check back soon.
               </p>
             )}
 
@@ -277,7 +277,7 @@ export default function EducationHub() {
                       />
                       <div className="flex flex-1 flex-col p-6">
                         <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                          <GraduationCap className="size-3.5" /> {c.module_count} modules ·{" "}
+                          <GraduationCap className="size-3.5" /> {c.module_count} modules Â·{" "}
                           {c.lesson_count} lessons
                         </div>
                         <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">

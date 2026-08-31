@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -10,6 +11,12 @@ import {
   type NextAction,
 } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  COURSE_PRICING_TYPES,
+  formatCoursePrice,
+  type CoursePricingType,
+} from "@/lib/types/learning";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +76,7 @@ export default function MentorDashboard() {
   const active = myMatches.filter((m) => m.status === "active");
   const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated");
   const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
+  const [showPendingModal, setShowPendingModal] = useState(false);
 
   const nextActions = [
     pending.length > 0 && {
@@ -76,26 +84,26 @@ export default function MentorDashboard() {
       icon: <Users className="size-5" />,
       title: `Respond to ${pending.length} pending request${pending.length === 1 ? "" : "s"}`,
       description: "A founder is waiting to hear back from you.",
-      to: "/mentor",
+      onClick: () => setShowPendingModal(true),
     },
     pendingSubmissions.length > 0 && {
       key: "milestones",
       icon: <ClipboardCheck className="size-5" />,
       title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
       description: "Signing off the final milestone releases their incubation certificate.",
-      to: "/mentor",
+      onClick: () => document.getElementById("milestones-section")?.scrollIntoView({ behavior: "smooth" }),
     },
     active.length > 0 && {
       key: "session",
       icon: <Calendar className="size-5" />,
       title: "Log a mentorship session",
       description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
-      to: "/mentor",
+      onClick: () => { if (active.length === 1) setWorkspaceMatch(active[0]); else document.getElementById("active-mentees")?.scrollIntoView({ behavior: "smooth" }); },
     },
   ].filter(Boolean) as NextAction[];
 
   return (
-    <AppShell title="Mentor hub" subtitle="Sessions, requests and the founders you're supporting.">
+    <AppShell>
       {profileLoading && (
         <div className="text-sm text-muted-foreground">Loading your mentor profile…</div>
       )}
@@ -103,48 +111,43 @@ export default function MentorDashboard() {
       {!profileLoading && !profile && <CreateMentorProfileForm />}
 
       {!profileLoading && profile && (
-        <>
-          <MentorProfileCard profile={profile} />
+        <Tabs defaultValue="requests" className="mt-6">
+          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14">
+            <TabsTrigger 
+              value="requests" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Requests {pending.length > 0 && `(${pending.length})`}
+              </span>
+            </TabsTrigger>
+            
+            <TabsTrigger 
+              value="founders" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Founders
+              </span>
+            </TabsTrigger>
+            
+            <TabsTrigger 
+              value="courses" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Courses & Bootcamps
+              </span>
+            </TabsTrigger>
+          </TabsList>
 
-          <NextActionsCard actions={nextActions} />
-
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-            <StatCard
-              label="Pending requests"
-              value={pending.length}
-              icon={<Users className="size-5" />}
-              accent
-            />
-            <StatCard
-              label="Active mentees"
-              value={active.length}
-              icon={<CheckCircle2 className="size-5" />}
-            />
-            <StatCard
-              label="Past mentorships"
-              value={history.length}
-              icon={<Clock className="size-5" />}
-            />
-            <StatCard
-              label="Profile status"
-              value={profile.approval_status === "approved" ? "Approved" : profile.approval_status}
-              icon={<Users className="size-5" />}
-            />
-          </div>
-
-          {profile.approval_status !== "approved" && (
-            <div className="mt-6">
-              <EmptyHint>
-                Your mentor profile is <b>{profile.approval_status}</b>. Once an administrator
-                approves it, you'll appear in the public mentor directory and can be matched with
-                mentees.
-              </EmptyHint>
-            </div>
-          )}
-
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter(a => a.key === 'requests')} />
             <div>
-              <SectionTitle title="Incoming requests" />
+              <div id="incoming-requests"><SectionTitle title="Incoming requests" subtitle="Founders requesting your mentorship" /></div>
               {pending.length === 0 ? (
                 <EmptyHint>No pending requests right now.</EmptyHint>
               ) : (
@@ -160,66 +163,92 @@ export default function MentorDashboard() {
                 </div>
               )}
             </div>
-            <div>
-              <SectionTitle title="Founders you support" />
+          </TabsContent>
+
+          <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter(a => a.key === 'session' || a.key === 'milestones')} />
+            
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:max-w-2xl">
+              <StatCard
+                label="Active founders"
+                value={active.length}
+                icon={<CheckCircle2 className="size-5" />}
+              />
+              <StatCard
+                label="Past mentorships"
+                value={history.length}
+                icon={<Clock className="size-5" />}
+              />
+            </div>
+
+            <div id="active-mentees">
+              <SectionTitle title="Founders you support" subtitle="Access workspaces and track progress" />
               {active.length === 0 ? (
-                <EmptyHint>No active mentees yet.</EmptyHint>
+                <EmptyHint>No active founders yet.</EmptyHint>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 lg:max-w-3xl">
                   {active.map((m) => (
                     <div key={m.id} className="card-soft flex items-center justify-between p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="grid size-9 place-items-center rounded-md bg-accent text-navy">
-                          <CheckCircle2 className="size-4" />
+                      <div className="flex items-center gap-4">
+                        <div className="grid size-10 place-items-center rounded-none bg-accent text-navy">
+                          <CheckCircle2 className="size-5" />
                         </div>
                         <div>
                           <div className="font-semibold text-navy">
-                            {m.mentee?.full_name ?? "Mentee"}
+                            {m.mentee?.full_name ?? "Founder"}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-xs text-muted-foreground mt-0.5">
                             {m.pathway === "virtual_incubation"
                               ? "Virtual incubation"
                               : "Career growth"}
                           </div>
                         </div>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => setWorkspaceMatch(m)}>
-                        <MessageSquare className="size-4" /> Workspace
+                      <Button size="sm" variant="outline" className="rounded-none" onClick={() => setWorkspaceMatch(m)}>
+                        <MessageSquare className="size-4 mr-2" /> Workspace
                       </Button>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          </div>
 
-          <MilestoneReviewSection />
+            <MilestoneReviewSection />
 
-          {profile.approval_status === "approved" && <MentorContentSection />}
-
-          {history.length > 0 && (
-            <section className="mt-8">
-              <SectionTitle title="Past mentorships" />
-              <div className="grid gap-3 md:grid-cols-2">
-                {history.map((m) => (
-                  <div key={m.id} className="card-soft flex items-center justify-between p-4">
-                    <div>
-                      <div className="font-semibold text-navy">
-                        {m.mentee?.full_name ?? "Mentee"}
+            {history.length > 0 && (
+              <section className="mt-8">
+                <SectionTitle title="Past mentorships" />
+                <div className="grid gap-3 md:grid-cols-2 lg:max-w-3xl">
+                  {history.map((m) => (
+                    <div key={m.id} className="card-soft flex items-center justify-between p-4">
+                      <div>
+                        <div className="font-semibold text-navy">
+                          {m.mentee?.full_name ?? "Founder"}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {m.pathway === "virtual_incubation"
+                            ? "Virtual incubation"
+                            : "Career growth"}
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        {m.pathway === "virtual_incubation"
-                          ? "Virtual incubation"
-                          : "Career growth"}
-                      </div>
+                      <Pill tone={m.status === "completed" ? "success" : "danger"}>{m.status}</Pill>
                     </div>
-                    <Pill tone={m.status === "completed" ? "success" : "danger"}>{m.status}</Pill>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
+                  ))}
+                </div>
+              </section>
+            )}
+          </TabsContent>
+
+          <TabsContent value="courses" className="space-y-8 mt-0 focus:outline-none">
+            {profile.approval_status === "approved" ? (
+              <MentorContentSection />
+            ) : (
+              <EmptyHint>Your profile needs to be approved before you can propose courses or bootcamps.</EmptyHint>
+            )}
+          </TabsContent>
+
+          
+        </Tabs>
       )}
 
       <MentorshipWorkspace
@@ -227,200 +256,36 @@ export default function MentorDashboard() {
         viewerId={user?.id ?? ""}
         onClose={() => setWorkspaceMatch(null)}
       />
+      <Dialog open={showPendingModal} onOpenChange={setShowPendingModal}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Pending Requests</DialogTitle>
+            <DialogDescription>
+              Review founders who have requested you as a mentor.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            {pending.map((r) => (
+              <RequestRow
+                key={r.id}
+                match={r}
+                activeCount={active.length}
+                capacity={profile?.mentorship_capacity ?? 1}
+              />
+            ))}
+          </div>
+          <DialogFooter className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => {
+              setShowPendingModal(false);
+              document.getElementById("incoming-requests")?.scrollIntoView({ behavior: "smooth" });
+            }}>
+              See all incoming requests
+            </Button>
+            <Button variant="outline" onClick={() => setShowPendingModal(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
-  );
-}
-
-function MentorProfileCard({ profile }: { profile: MentorProfile }) {
-  const [editing, setEditing] = useState(false);
-
-  if (editing) {
-    return <CreateMentorProfileForm existing={profile} onDone={() => setEditing(false)} />;
-  }
-
-  return (
-    <div className="card-soft flex flex-wrap items-start justify-between gap-4 p-5">
-      <div>
-        <div className="flex items-center gap-2">
-          <h3 className="font-display text-lg font-semibold text-navy">Your mentor profile</h3>
-          <Pill
-            tone={
-              profile.approval_status === "approved"
-                ? "success"
-                : profile.approval_status === "rejected"
-                  ? "danger"
-                  : "warning"
-            }
-          >
-            {profile.approval_status}
-          </Pill>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {profile.industry_sectors.map((s) => (
-            <Pill key={s} tone="navy">
-              {s}
-            </Pill>
-          ))}
-          {profile.expertise.map((s) => (
-            <Pill key={s}>{s}</Pill>
-          ))}
-        </div>
-        <div className="mt-2 text-xs text-muted-foreground">
-          {profile.years_experience} yrs experience · capacity for {profile.mentorship_capacity}{" "}
-          mentees
-        </div>
-      </div>
-      <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-        Edit profile
-      </Button>
-    </div>
-  );
-}
-
-function CreateMentorProfileForm({
-  existing,
-  onDone,
-}: {
-  existing?: MentorProfile;
-  onDone?: () => void;
-}) {
-  const [expertise, setExpertise] = useState(existing?.expertise.join(", ") ?? "");
-  const [industrySectors, setIndustrySectors] = useState(
-    existing?.industry_sectors.join(", ") ?? "",
-  );
-  const [yearsExperience, setYearsExperience] = useState(String(existing?.years_experience ?? ""));
-  const [capacity, setCapacity] = useState(String(existing?.mentorship_capacity ?? 3));
-
-  const createProfile = useCreateMentorProfile();
-  const updateProfile = useUpdateMentorProfile();
-  const pending = createProfile.isPending || updateProfile.isPending;
-
-  function handleSubmit() {
-    const expertiseArr = expertise
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const sectorsArr = industrySectors
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const years = Number(yearsExperience);
-    const cap = Number(capacity);
-
-    if (expertiseArr.length === 0 || sectorsArr.length === 0) {
-      toast.error("Add at least one expertise area and one industry sector.");
-      return;
-    }
-    if (!Number.isFinite(years) || years < 0) {
-      toast.error("Enter a valid number of years of experience.");
-      return;
-    }
-    if (!Number.isFinite(cap) || cap < 1) {
-      toast.error("Mentorship capacity must be at least 1.");
-      return;
-    }
-
-    if (existing) {
-      updateProfile.mutate(
-        {
-          expertise: expertiseArr,
-          industry_sectors: sectorsArr,
-          years_experience: years,
-          mentorship_capacity: cap,
-        },
-        {
-          onSuccess: () => {
-            toast.success("Mentor profile updated.");
-            onDone?.();
-          },
-          onError: (err: Error) => toast.error(err.message || "Could not update your profile."),
-        },
-      );
-    } else {
-      createProfile.mutate(
-        {
-          expertise: expertiseArr,
-          industry_sectors: sectorsArr,
-          years_experience: years,
-          mentorship_capacity: cap,
-        },
-        {
-          onSuccess: () => toast.success("Mentor profile submitted. It's pending admin approval."),
-          onError: (err: Error) => toast.error(err.message || "Could not create your profile."),
-        },
-      );
-    }
-  }
-
-  return (
-    <div className="card-soft p-6">
-      <SectionTitle
-        title={existing ? "Edit your mentor profile" : "Create your mentor profile"}
-        subtitle={
-          existing
-            ? undefined
-            : "Profiles start pending and are reviewed by an admin before you appear in the public directory."
-        }
-      />
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="md:col-span-2">
-          <Label htmlFor="expertise">Expertise (comma-separated)</Label>
-          <Input
-            id="expertise"
-            value={expertise}
-            onChange={(e) => setExpertise(e.target.value)}
-            placeholder="e.g. Go-to-market, Pricing, Fundraising"
-            className="mt-1.5"
-          />
-        </div>
-        <div className="md:col-span-2">
-          <Label htmlFor="sectors">Industry sectors (comma-separated)</Label>
-          <Input
-            id="sectors"
-            value={industrySectors}
-            onChange={(e) => setIndustrySectors(e.target.value)}
-            placeholder="e.g. Agritech, Fintech, Health"
-            className="mt-1.5"
-          />
-        </div>
-        <div>
-          <Label htmlFor="years">Years of experience</Label>
-          <Input
-            id="years"
-            type="number"
-            min={0}
-            value={yearsExperience}
-            onChange={(e) => setYearsExperience(e.target.value)}
-            className="mt-1.5"
-          />
-        </div>
-        <div>
-          <Label htmlFor="capacity">Mentorship capacity</Label>
-          <Input
-            id="capacity"
-            type="number"
-            min={1}
-            value={capacity}
-            onChange={(e) => setCapacity(e.target.value)}
-            className="mt-1.5"
-          />
-        </div>
-      </div>
-      <div className="mt-5 flex gap-2">
-        <Button
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-          onClick={handleSubmit}
-          disabled={pending}
-        >
-          {pending ? "Saving…" : existing ? "Save changes" : "Submit profile"}
-        </Button>
-        {existing && (
-          <Button variant="outline" onClick={onDone} disabled={pending}>
-            Cancel
-          </Button>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -521,9 +386,9 @@ function MilestoneReviewSection() {
   if (!isLoading && submissions.length === 0) return null;
 
   return (
-    <section className="mt-8">
-      <SectionTitle
-        title="Milestones to validate"
+    <section id="milestones-section" className="mt-8">
+        <SectionTitle
+          title="Milestones to validate"
         subtitle="Work submitted by the founders you support. Signing off the final milestone releases their incubation certificate."
       />
 
@@ -638,8 +503,12 @@ function MentorContentSection() {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [accessType, setAccessType] = useState<"free" | "paid">("free");
+  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
   const [price, setPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
+  const [discountEndsAt, setDiscountEndsAt] = useState("");
+  const [stage, setStage] = useState("all");
+  const [sector, setSector] = useState("");
 
   const totalEarned = earnings
     .filter((p) => p.status === "completed")
@@ -648,17 +517,27 @@ function MentorContentSection() {
   const reset = () => {
     setTitle("");
     setDescription("");
-    setAccessType("free");
+    setPricingType("free");
     setPrice("");
+    setDiscountPercent("");
+    setDiscountEndsAt("");
+    setStage("all");
+    setSector("");
   };
 
   const submit = async () => {
+    const list = Number(price) || 0;
+    const pct = Number(discountPercent) || 0;
     if (!title.trim() || !description.trim()) {
       toast.error("Give it a title and a short description first.");
       return;
     }
-    if (accessType === "paid" && (!price || Number(price) <= 0)) {
+    if (pricingType !== "free" && list <= 0) {
       toast.error("Set a price for paid content, or switch it to free.");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("A discounted course needs a discount between 1% and 99%.");
       return;
     }
     try {
@@ -666,8 +545,16 @@ function MentorContentSection() {
         title: title.trim(),
         description: description.trim(),
         pass_mark_percentage: 70,
-        pricing_type: accessType,
-        price_amount: accessType === "paid" ? Number(price) : null,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        discount_ends_at:
+          pricingType === "discounted" && discountEndsAt
+            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
+            : null,
+        recommended_stage: stage === "all" ? [] : [stage],
+        sector: sector || undefined,
+        approval_status: "pending",
       });
       toast.success("Submitted for review", {
         description: "An admin will review this before it's published, same as any other course.",
@@ -713,21 +600,54 @@ function MentorContentSection() {
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="stage">Recommended Stage</Label>
+                <Select value={stage} onValueChange={setStage}>
+                  <SelectTrigger id="stage">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Stages</SelectItem>
+                    <SelectItem value="idea">Idea</SelectItem>
+                    <SelectItem value="validation">Validation</SelectItem>
+                    <SelectItem value="mvp">MVP</SelectItem>
+                    <SelectItem value="early_growth">Early Growth</SelectItem>
+                    <SelectItem value="scaling">Scaling</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sector">Sector (Optional)</Label>
+                <Input
+                  id="sector"
+                  placeholder="e.g. Fintech, Agtech..."
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
+                />
+              </div>
               <div>
-                <Label>Access</Label>
-                <Select value={accessType} onValueChange={(v) => setAccessType(v as "free" | "paid")}>
+                <Label>Pricing</Label>
+                <Select
+                  value={pricingType}
+                  onValueChange={(v) => setPricingType(v as CoursePricingType)}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="free">Free — open to every learner</SelectItem>
-                    <SelectItem value="paid">Paid — learners pay to enrol</SelectItem>
+                    {COURSE_PRICING_TYPES.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        {p.label} — {p.hint}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              {accessType === "paid" && (
+              {pricingType !== "free" && (
                 <div>
-                  <Label htmlFor="mc-price">Price (KES)</Label>
+                  <Label htmlFor="mc-price">
+                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}
+                  </Label>
                   <Input
                     id="mc-price"
                     type="number"
@@ -740,6 +660,37 @@ function MentorContentSection() {
                     shown on your earnings before anything is paid out, never a surprise
                     deduction.
                   </p>
+                </div>
+              )}
+              {pricingType === "discounted" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="mc-discount">Discount %</Label>
+                    <Input
+                      id="mc-discount"
+                      type="number"
+                      min="1"
+                      max="99"
+                      value={discountPercent}
+                      onChange={(e) => setDiscountPercent(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="mc-discount-end">Offer ends (optional)</Label>
+                    <Input
+                      id="mc-discount-end"
+                      type="date"
+                      value={discountEndsAt}
+                      onChange={(e) => setDiscountEndsAt(e.target.value)}
+                    />
+                  </div>
+                  {Number(price) > 0 && Number(discountPercent) > 0 && (
+                    <p className="col-span-2 text-xs text-muted-foreground">
+                      Learners pay KES{" "}
+                      {(Math.round(Number(price) * (100 - Number(discountPercent))) / 100).toLocaleString()}{" "}
+                      instead of KES {Number(price).toLocaleString()}.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -784,18 +735,44 @@ function MentorContentSection() {
       {myCourses.length > 0 && (
         <div className="mt-4 grid gap-2 md:grid-cols-2">
           {myCourses.map((c) => (
-            <div key={c.id} className="card-soft flex items-center justify-between gap-3 p-3">
+<div key={c.id} className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                <div className="text-xs text-muted-foreground">
-                  {c.pricing_type === "paid"
-                    ? `KES ${c.price_amount} · paid`
-                    : "Free"}
+                <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                  {(() => {
+                    const p = formatCoursePrice(c);
+                    return (
+                      <>
+                        <span className={p.isFree ? "text-emerald-600" : "text-navy font-medium"}>
+                          {p.now}
+                        </span>
+                        {p.was && <span className="line-through opacity-60">{p.was}</span>}
+                        {p.discountLabel && (
+                          <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-navy">
+                            {p.discountLabel}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
+                    {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending admin review"}
+                  </Pill>
+                  <Pill tone={c.is_published ? "navy" : "neutral"}>
+                    {c.is_published ? "Published" : "Draft"}
+                  </Pill>
                 </div>
               </div>
-              <Pill tone={c.is_published ? "success" : "warning"}>
-                {c.is_published ? "Live" : "Pending review"}
-              </Pill>
+              
+              <div className="shrink-0 flex items-center">
+                {!c.is_published && (
+                  <Button asChild size="sm" variant="outline" className="h-8">
+                    <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -803,3 +780,7 @@ function MentorContentSection() {
     </section>
   );
 }
+
+
+
+

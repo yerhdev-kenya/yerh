@@ -4,8 +4,10 @@ import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
 
 import Landing from "@/pages/Landing";
 import AboutUs from "@/pages/AboutUs";
+import HowItWorks from "@/pages/HowItWorks";
 import AuthScreen from "@/pages/AuthScreen";
 import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Onboarding from "@/pages/Onboarding";
 import ContactUs from "@/pages/ContactUs";
 import Accelerators from "@/pages/Accelerators";
@@ -23,15 +25,21 @@ import ApplyInfo from "@/pages/apply/ApplyInfo";
 import ApplyForm from "@/pages/apply/ApplyForm";
 import NotFound from "@/pages/NotFound";
 import PublicMarketplace from "@/pages/public/PublicMarketplace";
+import PublicProductDetail from "@/pages/public/PublicProductDetail";
+import PublicVentureProfile from "@/pages/public/PublicVentureProfile";
 
 export const publicRoutes: RouteObject[] = [
   { path: "/", element: <Landing /> },
   { path: "/marketplace", element: <PublicMarketplace /> },
+  { path: "/marketplace/product/:id", element: <PublicProductDetail /> },
+  { path: "/marketplace/venture/:id", element: <PublicVentureProfile /> },
   { path: "/about", element: <AboutUs /> },
+  { path: "/how-it-works", element: <HowItWorks /> },
   { path: "/contact", element: <ContactUs /> },
   { path: "/login", element: <AuthScreen /> },
   { path: "/register", element: <AuthScreen /> },
   { path: "/forgot-password", element: <ForgotPassword /> },
+  { path: "/reset-password", element: <ResetPassword /> },
   { path: "/onboarding", element: <Onboarding /> },
   { path: "/blog", element: <Blog /> },
   { path: "/blog/:slug", element: <BlogPostDetail /> },
@@ -42,7 +50,7 @@ export const publicRoutes: RouteObject[] = [
   { path: "/privacy", element: <PrivacyPolicy /> },
   { path: "/terms", element: <TermsOfService /> },
 
-  // Applying for a role — reachable by guests, who have no dashboard yet.
+  // Applying for a role ?" reachable by guests, who have no dashboard yet.
   { path: "/apply", element: <ApplyOverview /> },
   { path: "/apply/:type", element: <ApplyInfo /> },
   {

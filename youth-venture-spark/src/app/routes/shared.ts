@@ -5,6 +5,7 @@ export const ADMIN_PORTAL_ROLES = ["platform_admin", "content_manager"] as const
 
 /** Roles that have a dashboard — guests must apply and be approved first. */
 export const DASHBOARD_ROLES = [
+  "guest_public",
   "youth_entrepreneur",
   "mentor",
   "complementor",

@@ -1,26 +1,42 @@
-import { useState } from "react";
-import { Navbar } from "@/components/layout";
+import { useState, type FormEvent } from "react";
+import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
+import { ScrollReveal } from "@/components/yerh/ScrollReveal";
 import { Button } from "@/components/ui/button";
-import { Linkedin, Twitter, Instagram, Facebook } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Mail, CheckCircle2, Linkedin, Twitter, Instagram, Facebook } from "lucide-react";
+import { toast } from "sonner";
+import { usePageHeroImages } from "@/hooks/useSiteContent";
+import { HeroMedia } from "@/components/shared/HeroMedia";
 
 export default function Newsletter() {
   const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
+  const heroes = usePageHeroImages();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (email) setSubmitted(true);
+    if (!email) return;
+
+    setLoading(true);
+    // Simulate API call
+    setTimeout(() => {
+      setLoading(false);
+      setSubscribed(true);
+      toast.success("Successfully subscribed to our newsletter!");
+      setEmail("");
+    }, 1000);
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
-      <Navbar />
+    <div className="min-h-screen bg-background flex flex-col">
+      <PublicNav />
 
       <main className="flex-grow grid lg:grid-cols-2">
         {/* Left Side: Image */}
         <div className="hidden lg:block relative bg-navy">
-          <img
-            src="https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1200&q=80"
+          <HeroMedia
+            src={heroes.newsletter}
             alt="Newsletter"
             className="absolute inset-0 w-full h-full object-cover opacity-80"
           />
@@ -36,7 +52,7 @@ export default function Newsletter() {
             your inbox.
           </p>
 
-          {submitted ? (
+          {subscribed ? (
             <div className="bg-green-50 text-green-800 p-6 rounded-lg border border-green-200">
               <h3 className="font-bold text-lg mb-2">Thanks for subscribing!</h3>
               <p>You'll start receiving our updates soon.</p>
@@ -92,7 +108,7 @@ export default function Newsletter() {
       <div className="bg-black/95 border-t-[3px] border-[#2eb962]">
         <div className="mx-auto flex flex-col md:flex-row h-auto md:h-16 max-w-[1440px] items-center justify-between px-4 lg:px-8 text-white/70 py-4 md:py-0 gap-4">
           <div className="text-[10px] md:text-sm font-bold text-center md:text-left">
-            © {new Date().getFullYear()} YERH |{" "}
+            Â© {new Date().getFullYear()} YERH |{" "}
             <a href="/privacy" target="_blank" className="hover:text-[#2eb962] transition-colors">
               Privacy Policy
             </a>{" "}

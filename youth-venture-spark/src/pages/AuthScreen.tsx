@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
-import { useAuth } from "@/app/auth-context";
+import { useAuth, GOOGLE_NO_ACCOUNT_KEY } from "@/app/auth-context";
 import { ROLE_HOME } from "@/config/roles";
 import { mapAuthError, type MappedAuthError } from "@/lib/auth-errors";
 import { LoginForm } from "@/components/auth/LoginForm";
@@ -76,10 +76,22 @@ export default function AuthScreen() {
   }
 
   function handleGoogle() {
-    signInWithGoogle().catch((err) => {
+    signInWithGoogle(isLogin ? "login" : "signup").catch((err) => {
       reportError(err, isLogin ? setLoginError : setRegisterError);
     });
   }
+
+  // A login-intent Google attempt for an unknown account is rejected after the
+  // OAuth round-trip; explain why the user landed back here signed out.
+  useEffect(() => {
+    if (localStorage.getItem(GOOGLE_NO_ACCOUNT_KEY) !== "1") return;
+    localStorage.removeItem(GOOGLE_NO_ACCOUNT_KEY);
+    const message =
+      "No YERH account exists for that Google account. Please create one on the sign-up page first.";
+    setIsLogin(true);
+    setLoginError({ field: "form", message });
+    toast.error(message);
+  }, []);
 
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-3 lg:p-4 font-sans">

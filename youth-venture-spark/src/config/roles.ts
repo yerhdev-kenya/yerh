@@ -14,7 +14,7 @@ export const ROLE_LABEL: Record<DbRoleName, string> = {
 };
 
 export const ROLE_HOME: Record<DbRoleName, string> = {
-  guest_public: "/apply",
+  guest_public: "/dashboard",
   youth_entrepreneur: "/dashboard",
   mentor: "/mentor",
   complementor: "/complementor",

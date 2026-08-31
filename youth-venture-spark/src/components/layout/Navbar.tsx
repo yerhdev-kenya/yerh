@@ -30,7 +30,6 @@ const NAV_DATA = [
       { label: "Accelerators", href: "/accelerators" },
       { label: "Pre-Accelerator", href: "/pre-accelerator" },
       { label: "Events", href: "/events" },
-      { label: "Mentorship", href: "/mentorship" },
       { label: "Apply", href: "/apply" },
     ],
   },
@@ -57,7 +56,7 @@ const NAV_DATA = [
     title: "About Us",
     links: [
       { label: "Our Story", href: "/about" },
-      { label: "How it works", href: "/#how" },
+      { label: "How it works", href: "/how-it-works" },
       { label: "Opportunities", href: "/hub-opportunities" },
       { label: "Contact", href: "/contact" },
     ],
@@ -148,7 +147,7 @@ export function Navbar() {
         </a>
       </div>
 
-      <header className="sticky top-0 z-40 bg-white border-b border-border/40 shadow-sm">
+      <header className="sticky top-0 z-40 bg-slate-100 border-b border-border/40 shadow-sm">
         <div className="mx-auto flex h-20 w-full max-w-360 items-center justify-between px-4 lg:px-8">
           <div className="flex shrink-0 mr-4">
             <Link to="/" className="group inline-block" onClick={() => setActiveMenu(null)}>
@@ -215,7 +214,7 @@ export function Navbar() {
 
                   {/* Mega Menu Dropdown */}
                   <div
-                    className={`fixed left-0 top-28 w-full bg-white border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
+                      className={`fixed left-0 top-28 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
                     style={{ zIndex: -1 }}
                   >
                     <div className="mx-auto max-w-360 px-8 py-12">
@@ -634,3 +633,8 @@ export function Navbar() {
     </>
   );
 }
+
+
+
+
+
