@@ -13,7 +13,7 @@ import {
   useCheckInWithToken,
   useEventCapacities,
 } from "@/hooks/useEvents";
-import { registrationClosed, type EventWithMeta } from "@/lib/types/events";
+import { type EventWithMeta } from "@/lib/types/events";
 import { EventListingCard, deliveryModeLabel } from "@/components/events/EventListingCard";
 import { CheckCircle2, Video, ChevronDown, ChevronUp, CalendarDays } from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
