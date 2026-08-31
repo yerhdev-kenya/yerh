@@ -55,8 +55,12 @@ import {
 import type { CourseLesson } from "@/lib/rows";
 import {
   COURSE_LEVELS,
+  COURSE_PRICING_TYPES,
+  formatCoursePrice,
   formatDuration,
+  isDiscountActive,
   type CourseLevel,
+  type CoursePricingType,
   type CourseWithMeta,
   type QuizQuestionDraft,
 } from "@/lib/types/learning";
