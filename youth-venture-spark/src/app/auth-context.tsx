@@ -143,6 +143,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       try {
+        if (session && (await rejectNewGoogleLogin(session))) {
+          if (active) setUser(null);
+          return;
+        }
         const appUser = session ? await loadAppUser(session) : null;
         if (active) setUser(appUser);
       } catch {
@@ -154,6 +158,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
       try {
+        if (session && (await rejectNewGoogleLogin(session))) {
+          if (active) setUser(null);
+          return;
+        }
         const appUser = session ? await loadAppUser(session) : null;
         if (active) setUser(appUser);
       } catch {
