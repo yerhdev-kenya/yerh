@@ -95,9 +95,7 @@ export function EventListingCard({
   footer?: ReactNode;
   className?: string;
 }) {
-  const deadlineLabel = event.start_time
-    ? registrationDeadlineLabel(event as EventWithMeta)
-    : null;
+  const deadlineLabel = event.start_time ? registrationDeadlineLabel(event as EventWithMeta) : null;
   const closed = event.start_time ? registrationClosed(event as EventWithMeta) : false;
   const blurb = eventBlurb(event);
 
@@ -130,10 +128,7 @@ export function EventListingCard({
                 {deliveryModeLabel(event.delivery_mode)}
               </Pill>
               {showCapacity && (
-                <EventCapacityPill
-                  capacity={event.capacity ?? null}
-                  registered={registeredCount}
-                />
+                <EventCapacityPill capacity={event.capacity ?? null} registered={registeredCount} />
               )}
             </div>
             {statusPill}
