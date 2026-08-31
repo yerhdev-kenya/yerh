@@ -17,6 +17,7 @@ import type {
   QuizForAttempt,
   QuizAttemptResult,
   CoursePayment,
+  CoursePricingType,
 } from "@/lib/types/learning";
 
 export type CourseWithCounts = CourseWithMeta & { module_count: number; lesson_count: number };
