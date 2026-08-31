@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/accordion";
 import { SurveyModal } from "@/components/yerh/SurveyModal";
 import { PaymentModal } from "@/components/shared";
+import { courseEffectivePrice } from "@/lib/types/learning";
 import { QuizDialog } from "@/components/yerh/QuizDialog";
 import { LearningPlayerModal } from "@/components/yerh/LearningPlayerModal";
 import {
@@ -126,7 +127,7 @@ export default function CourseDetail() {
        navigate(`/mentorship?mentor=${course.created_by}`);
        return;
     }
-    if (course?.pricing_type === "paid" && (course.price_amount ?? 0) > 0) {
+    if (courseEffectivePrice(course) > 0) {
       setPaymentNoticeOpen(true);
       return;
     }
@@ -274,7 +275,7 @@ export default function CourseDetail() {
             <PaymentModal
         isOpen={paymentNoticeOpen}
         onCancel={() => setPaymentNoticeOpen(false)}
-        amount={course.price_amount || 0}
+        amount={courseEffectivePrice(course)}
         description={`Unlock ${course.title} to start learning.`}
         title="Course Enrollment"
         onSuccess={handlePaymentSuccess}
