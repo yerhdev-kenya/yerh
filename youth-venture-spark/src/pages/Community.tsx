@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
@@ -257,7 +257,7 @@ export default function Community() {
                             {item.profiles?.full_name ?? "A YERH member"}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {item.forums?.title ?? "Network"} Â· {timeAgoShort(item.created_at)}
+                            {item.forums?.title ?? "Network"} · {timeAgoShort(item.created_at)}
                           </p>
                         </div>
                       </div>

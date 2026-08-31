@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, SectionTitle, EmptyHint, AppImage, ImageUploadField } from "@/components/shared";
@@ -105,7 +105,7 @@ export default function AdminBlogCms() {
 
   return (
     <AppShell
-      title="Admin Â· Content Manager"
+      title="Admin · Content Manager"
       subtitle="Manage all your site's articles, news, testimonials, and static content from one place."
       actions={
         <div className="flex gap-2">
@@ -147,15 +147,15 @@ export default function AdminBlogCms() {
           <section>
             <SectionTitle
               title="All Articles"
-              subtitle={`${posts.length} total Â· ${publishedCount} published Â· ${posts.length - publishedCount} draft`}
+              subtitle={`${posts.length} total · ${publishedCount} published · ${posts.length - publishedCount} draft`}
             />
 
             {isLoading ? (
               <Skeleton className="h-64 rounded-xl" />
             ) : posts.length === 0 ? (
-              <EmptyHint>No articles yet â€” write the first one.</EmptyHint>
+              <EmptyHint>No articles yet — write the first one.</EmptyHint>
             ) : (
-              <div className="card-soft overflow-hidden border border-border/50 shadow-sm">
+              <div className="card-soft overflow-x-auto border border-border/50 shadow-sm">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground border-b border-border/50">
                     <tr>
@@ -179,7 +179,7 @@ export default function AdminBlogCms() {
                             <div className="min-w-0">
                               <div className="truncate font-bold text-navy text-base">{p.title}</div>
                               <div className="truncate text-xs text-muted-foreground mt-1 font-medium">
-                                /blog/{p.slug} Â· {p.profiles?.full_name ?? "YERH Team"}
+                                /blog/{p.slug} · {p.profiles?.full_name ?? "YERH Team"}
                               </div>
                             </div>
                           </div>

@@ -108,7 +108,7 @@ export default function Newsletter() {
       <div className="bg-black/95 border-t-[3px] border-[#2eb962]">
         <div className="mx-auto flex flex-col md:flex-row h-auto md:h-16 max-w-[1440px] items-center justify-between px-4 lg:px-8 text-white/70 py-4 md:py-0 gap-4">
           <div className="text-[10px] md:text-sm font-bold text-center md:text-left">
-            Â© {new Date().getFullYear()} YERH |{" "}
+            © {new Date().getFullYear()} YERH |{" "}
             <a href="/privacy" target="_blank" className="hover:text-[#2eb962] transition-colors">
               Privacy Policy
             </a>{" "}

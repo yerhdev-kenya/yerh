@@ -19,7 +19,7 @@ export function CommunityLiveFeed() {
   const marqueeItems = [...activity, ...activity];
 
   return (
-    <div className="bg-white rounded-none border border-border/60 shadow-sm overflow-hidden flex flex-col h-[550px]">
+    <div className="flex h-[550px] max-w-full flex-col overflow-hidden rounded-none border border-border/60 bg-white shadow-sm">
       <div className="bg-navy p-4 px-6 flex items-center justify-between text-white shrink-0">
         <h3 className="font-display font-bold text-lg flex items-center gap-2">Community</h3>
         <div className="relative">
@@ -43,19 +43,19 @@ export function CommunityLiveFeed() {
         <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
 
-        <div className="flex flex-col gap-4 p-4 animate-marquee-vertical hover:[animation-play-state:paused]">
+        <div className="flex max-w-full flex-col gap-4 p-4 animate-marquee-vertical hover:[animation-play-state:paused]">
           {marqueeItems.map((item, idx) => (
             <div
               key={`${item.id}-${idx}`}
-              className="bg-white p-4 rounded-xl border border-border/50 shadow-sm flex gap-4 items-start"
+              className="flex w-full max-w-full items-start gap-4 overflow-hidden rounded-xl border border-border/50 bg-white p-4 shadow-sm"
             >
               <AppImage
                 src={item.profiles?.profile_photo_url}
                 alt={item.profiles?.full_name ?? "YERH member"}
-                className="size-10 rounded-full object-cover shrink-0"
+                className="size-10 shrink-0 rounded-full object-cover"
               />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-navy-foreground/80 leading-snug">
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm leading-snug text-navy-foreground/80">
                   <span className="font-bold text-navy">
                     {item.profiles?.full_name ?? "A YERH member"}
                   </span>{" "}
@@ -64,10 +64,10 @@ export function CommunityLiveFeed() {
                     {item.forums?.title ?? "the network"}
                   </span>
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-snug">
+                <p className="mt-1 min-w-0 break-words text-xs leading-snug text-muted-foreground line-clamp-2">
                   {item.content}
                 </p>
-                <div className="flex items-center gap-4 mt-2 text-xs font-medium text-muted-foreground">
+                <div className="mt-2 flex items-center gap-4 text-xs font-medium text-muted-foreground">
                   <span>{timeAgoShort(item.created_at)}</span>
                   <span className="flex items-center gap-1">
                     <MessageSquare size={12} /> Reply

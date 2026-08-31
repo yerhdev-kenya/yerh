@@ -4,6 +4,7 @@ import { useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export function AppShell({
   children,
@@ -18,21 +19,28 @@ export function AppShell({
 }) {
   const { user } = useAuth();
   const loc = useLocation();
+  const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
 
-  // Default to mini sidebar
+  // Default to mini sidebar on desktop
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
 
+  // Automatically close mobile sidebar on route navigation
+  useEffect(() => {
+    setOpen(false);
+  }, [loc.pathname]);
+
+  // Auto-collapse after 5s idle on desktop only
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (!isCollapsed && !isHovered) {
+    if (!isMobile && !isCollapsed && !isHovered) {
       timer = setTimeout(() => {
         setIsCollapsed(true);
       }, 5000);
     }
     return () => clearTimeout(timer);
-  }, [isCollapsed, isHovered]);
+  }, [isMobile, isCollapsed, isHovered]);
 
   if (!user) {
     if (typeof window !== "undefined" && !loc.pathname.startsWith("/login")) {

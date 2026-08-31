@@ -254,7 +254,7 @@ function AnnouncementsSection() {
       {announcements.length === 0 ? (
         <EmptyHint>No announcements configured.</EmptyHint>
       ) : (
-        <div className="card-soft overflow-hidden border border-border/50 shadow-sm">
+        <div className="card-soft overflow-x-auto border border-border/50 shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground border-b border-border/50">
               <tr>
