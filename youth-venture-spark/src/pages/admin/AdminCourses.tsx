@@ -155,8 +155,28 @@ export default function AdminCourses() {
     }
   };
 
+  if (editingCourse) {
+    return (
+      <AppShell title="Edit course" subtitle="Content, pricing and publishing">
+        <Button variant="outline" size="sm" className="mb-4" onClick={() => setEditingCourse(null)}>
+          Back to courses
+        </Button>
+        <CourseEditor courseId={editingCourse} />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell title="Course Management" subtitle="Verify and organize mentor courses">
+      <AdminCreateCourseDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={(id) => {
+          setCreateOpen(false);
+          refetch();
+          setEditingCourse(id);
+        }}
+      />
       {selectedMentor ? (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
