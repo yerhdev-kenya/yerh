@@ -14,6 +14,10 @@
 -- safe to run on a database where some of it already exists.
 -- ============================================================================
 
+-- gen_random_bytes() / hmac() live in pgcrypto. Some databases never had the
+-- extension installed (the original check-in migration assumed it was).
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- ---------------------------------------------------------------- metadata --
 ALTER TABLE public.events
   ADD COLUMN IF NOT EXISTS event_type TEXT,
