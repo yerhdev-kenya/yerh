@@ -175,6 +175,27 @@ function toPreview(form: EventFormState): EventCardData {
   };
 }
 
+/** One titled group inside the event form, matching the listing's soft cards. */
+function FormSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-3xl border border-border/60 bg-white p-5 shadow-sm space-y-3">
+      <div>
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold">{title}</div>
+        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function EventCardsSkeleton() {
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -625,7 +646,7 @@ export default function AdminEvents() {
                 />
               </div>
 
-              <div className="rounded-md border border-border p-4 space-y-3">
+              <div className="rounded-3xl border border-border/60 bg-white p-5 shadow-sm space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-widest text-gold">
                   Facilitation
                 </div>
@@ -657,7 +678,7 @@ export default function AdminEvents() {
                 hint="Shown on the events listing. Without one, the YERH logo is used."
               />
 
-              <div className="rounded-md border border-border p-4 space-y-3">
+              <div className="rounded-3xl border border-border/60 bg-white p-5 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <Label htmlFor="certEligible">Certificate eligible</Label>
