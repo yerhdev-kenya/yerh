@@ -160,13 +160,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return appUser;
   };
 
-  const signInWithGoogle: AuthCtx["signInWithGoogle"] = async () => {
+  const signInWithGoogle: AuthCtx["signInWithGoogle"] = async (intent = "signup") => {
+    if (intent === "login") {
+      // Marker checked after the OAuth round-trip: a brand-new auth user means
+      // this Google account has no YERH account, so we refuse the sign-in.
+      localStorage.setItem(GOOGLE_LOGIN_ONLY_KEY, "1");
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/onboarding` },
       // Configured supabase OAuth redirect URL
     });
-    if (error) throw error;
+    if (error) {
+      localStorage.removeItem(GOOGLE_LOGIN_ONLY_KEY);
+      throw error;
+    }
   };
 
   const signOut: AuthCtx["signOut"] = async () => {
