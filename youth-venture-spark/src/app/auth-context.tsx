@@ -47,7 +47,7 @@ interface AuthCtx {
     password: string,
     fullName: string,
   ) => Promise<AppUser | null>;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (intent?: "login" | "signup") => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: ProfileUpdate) => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -55,6 +55,34 @@ interface AuthCtx {
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
+
+/** Set before a login-intent Google OAuth redirect; consumed on the callback. */
+export const GOOGLE_LOGIN_ONLY_KEY = "yerh_google_login_only";
+/** Set when a login-only Google attempt hit a non-existent account. */
+export const GOOGLE_NO_ACCOUNT_KEY = "yerh_google_no_account";
+
+/** An auth user created this recently arrived via the OAuth round-trip just now. */
+const NEW_ACCOUNT_WINDOW_MS = 2 * 60 * 1000;
+
+function isBrandNewAuthUser(session: Session): boolean {
+  const created = session.user.created_at ? Date.parse(session.user.created_at) : 0;
+  return created > 0 && Date.now() - created < NEW_ACCOUNT_WINDOW_MS;
+}
+
+/**
+ * Rejects a login-intent Google sign-in for a Google identity that has never
+ * created a YERH account: sign back out and flag the login page to explain.
+ * Returns true when the session was rejected.
+ */
+async function rejectNewGoogleLogin(session: Session): Promise<boolean> {
+  if (localStorage.getItem(GOOGLE_LOGIN_ONLY_KEY) !== "1") return false;
+  localStorage.removeItem(GOOGLE_LOGIN_ONLY_KEY);
+  if (!isBrandNewAuthUser(session)) return false;
+  localStorage.setItem(GOOGLE_NO_ACCOUNT_KEY, "1");
+  await supabase.auth.signOut();
+  return true;
+}
+
 
 class SuspendedAccountError extends Error {
   constructor() {
