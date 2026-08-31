@@ -58,7 +58,7 @@ import {
   COURSE_PRICING_TYPES,
   formatCoursePrice,
   formatDuration,
-  isDiscountActive,
+  
   type CourseLevel,
   type CoursePricingType,
   type CourseWithMeta,
