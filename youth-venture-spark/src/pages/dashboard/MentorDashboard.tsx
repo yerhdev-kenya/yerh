@@ -621,20 +621,28 @@ function MentorContentSection() {
                 />
               </div>
               <div>
-                <Label>Access</Label>
-                <Select value={accessType} onValueChange={(v) => setAccessType(v as "free" | "paid")}>
+                <Label>Pricing</Label>
+                <Select
+                  value={pricingType}
+                  onValueChange={(v) => setPricingType(v as CoursePricingType)}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="free">Free — open to every learner</SelectItem>
-                    <SelectItem value="paid">Paid — learners pay to enrol</SelectItem>
+                    {COURSE_PRICING_TYPES.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        {p.label} — {p.hint}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              {accessType === "paid" && (
+              {pricingType !== "free" && (
                 <div>
-                  <Label htmlFor="mc-price">Price (KES)</Label>
+                  <Label htmlFor="mc-price">
+                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}
+                  </Label>
                   <Input
                     id="mc-price"
                     type="number"
@@ -647,6 +655,37 @@ function MentorContentSection() {
                     shown on your earnings before anything is paid out, never a surprise
                     deduction.
                   </p>
+                </div>
+              )}
+              {pricingType === "discounted" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="mc-discount">Discount %</Label>
+                    <Input
+                      id="mc-discount"
+                      type="number"
+                      min="1"
+                      max="99"
+                      value={discountPercent}
+                      onChange={(e) => setDiscountPercent(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="mc-discount-end">Offer ends (optional)</Label>
+                    <Input
+                      id="mc-discount-end"
+                      type="date"
+                      value={discountEndsAt}
+                      onChange={(e) => setDiscountEndsAt(e.target.value)}
+                    />
+                  </div>
+                  {Number(price) > 0 && Number(discountPercent) > 0 && (
+                    <p className="col-span-2 text-xs text-muted-foreground">
+                      Learners pay KES{" "}
+                      {(Math.round(Number(price) * (100 - Number(discountPercent))) / 100).toLocaleString()}{" "}
+                      instead of KES {Number(price).toLocaleString()}.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
