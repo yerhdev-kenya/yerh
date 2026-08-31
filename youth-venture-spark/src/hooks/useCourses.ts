@@ -300,8 +300,11 @@ export function useCreateCourse() {
       title: string;
       description: string;
       pass_mark_percentage: number;
-      pricing_type?: "free" | "paid";
+      pricing_type?: CoursePricingType;
       price_amount?: number | null;
+      price_currency?: string;
+      discount_percent?: number | null;
+      discount_ends_at?: string | null;
       recommended_stage?: string[];
       sector?: string;
       approval_status?: string;
