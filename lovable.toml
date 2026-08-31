@@ -1,0 +1,4 @@
+[run]
+install = "bun install --cwd youth-venture-spark"
+dev = "bun run --cwd youth-venture-spark dev"
+build = "bun run --cwd youth-venture-spark build"

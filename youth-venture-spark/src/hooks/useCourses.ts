@@ -17,6 +17,7 @@ import type {
   QuizForAttempt,
   QuizAttemptResult,
   CoursePayment,
+  CoursePricingType,
 } from "@/lib/types/learning";
 
 export type CourseWithCounts = CourseWithMeta & { module_count: number; lesson_count: number };
@@ -300,8 +301,11 @@ export function useCreateCourse() {
       title: string;
       description: string;
       pass_mark_percentage: number;
-      pricing_type?: "free" | "paid";
+      pricing_type?: CoursePricingType;
       price_amount?: number | null;
+      price_currency?: string;
+      discount_percent?: number | null;
+      discount_ends_at?: string | null;
       recommended_stage?: string[];
       sector?: string;
       approval_status?: string;

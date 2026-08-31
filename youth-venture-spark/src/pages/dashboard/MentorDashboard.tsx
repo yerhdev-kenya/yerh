@@ -11,6 +11,11 @@ import {
   type NextAction,
 } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  COURSE_PRICING_TYPES,
+  formatCoursePrice,
+  type CoursePricingType,
+} from "@/lib/types/learning";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { Button } from "@/components/ui/button";
@@ -498,8 +503,10 @@ function MentorContentSection() {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [accessType, setAccessType] = useState<"free" | "paid">("free");
+  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
   const [price, setPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
+  const [discountEndsAt, setDiscountEndsAt] = useState("");
   const [stage, setStage] = useState("all");
   const [sector, setSector] = useState("");
 
@@ -510,19 +517,27 @@ function MentorContentSection() {
   const reset = () => {
     setTitle("");
     setDescription("");
-    setAccessType("free");
+    setPricingType("free");
     setPrice("");
+    setDiscountPercent("");
+    setDiscountEndsAt("");
     setStage("all");
     setSector("");
   };
 
   const submit = async () => {
+    const list = Number(price) || 0;
+    const pct = Number(discountPercent) || 0;
     if (!title.trim() || !description.trim()) {
       toast.error("Give it a title and a short description first.");
       return;
     }
-    if (accessType === "paid" && (!price || Number(price) <= 0)) {
+    if (pricingType !== "free" && list <= 0) {
       toast.error("Set a price for paid content, or switch it to free.");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("A discounted course needs a discount between 1% and 99%.");
       return;
     }
     try {
@@ -530,8 +545,13 @@ function MentorContentSection() {
         title: title.trim(),
         description: description.trim(),
         pass_mark_percentage: 70,
-        pricing_type: accessType,
-        price_amount: accessType === "paid" ? Number(price) : null,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        discount_ends_at:
+          pricingType === "discounted" && discountEndsAt
+            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
+            : null,
         recommended_stage: stage === "all" ? [] : [stage],
         sector: sector || undefined,
         approval_status: "pending",
@@ -606,20 +626,28 @@ function MentorContentSection() {
                 />
               </div>
               <div>
-                <Label>Access</Label>
-                <Select value={accessType} onValueChange={(v) => setAccessType(v as "free" | "paid")}>
+                <Label>Pricing</Label>
+                <Select
+                  value={pricingType}
+                  onValueChange={(v) => setPricingType(v as CoursePricingType)}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="free">Free — open to every learner</SelectItem>
-                    <SelectItem value="paid">Paid — learners pay to enrol</SelectItem>
+                    {COURSE_PRICING_TYPES.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        {p.label} — {p.hint}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              {accessType === "paid" && (
+              {pricingType !== "free" && (
                 <div>
-                  <Label htmlFor="mc-price">Price (KES)</Label>
+                  <Label htmlFor="mc-price">
+                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}
+                  </Label>
                   <Input
                     id="mc-price"
                     type="number"
@@ -632,6 +660,37 @@ function MentorContentSection() {
                     shown on your earnings before anything is paid out, never a surprise
                     deduction.
                   </p>
+                </div>
+              )}
+              {pricingType === "discounted" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="mc-discount">Discount %</Label>
+                    <Input
+                      id="mc-discount"
+                      type="number"
+                      min="1"
+                      max="99"
+                      value={discountPercent}
+                      onChange={(e) => setDiscountPercent(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="mc-discount-end">Offer ends (optional)</Label>
+                    <Input
+                      id="mc-discount-end"
+                      type="date"
+                      value={discountEndsAt}
+                      onChange={(e) => setDiscountEndsAt(e.target.value)}
+                    />
+                  </div>
+                  {Number(price) > 0 && Number(discountPercent) > 0 && (
+                    <p className="col-span-2 text-xs text-muted-foreground">
+                      Learners pay KES{" "}
+                      {(Math.round(Number(price) * (100 - Number(discountPercent))) / 100).toLocaleString()}{" "}
+                      instead of KES {Number(price).toLocaleString()}.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -679,10 +738,23 @@ function MentorContentSection() {
 <div key={c.id} className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {c.pricing_type === "paid" || c.access_type === "paid"
-                    ? `${c.price_currency ?? 'KES'} ${c.price_amount} · paid`
-                    : "Free"}
+                <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                  {(() => {
+                    const p = formatCoursePrice(c);
+                    return (
+                      <>
+                        <span className={p.isFree ? "text-emerald-600" : "text-navy font-medium"}>
+                          {p.now}
+                        </span>
+                        {p.was && <span className="line-through opacity-60">{p.was}</span>}
+                        {p.discountLabel && (
+                          <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-navy">
+                            {p.discountLabel}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
@@ -695,7 +767,7 @@ function MentorContentSection() {
               </div>
               
               <div className="shrink-0 flex items-center">
-                {c.approval_status === "approved" && (
+                {!c.is_published && (
                   <Button asChild size="sm" variant="outline" className="h-8">
                     <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
                   </Button>

@@ -14,6 +14,7 @@ import {
 import { useMentors, useMyMentorshipMatches } from "@/hooks/useMentorship";
 import { useCourses, useMyEnrollments, useEnrollInCourse } from "@/hooks/useCourses";
 import { EmptyHint, Pill, PaymentModal } from "@/components/shared";
+import { courseEffectivePrice, formatCoursePrice } from "@/lib/types/learning";
 import { Briefcase, BookOpen, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -51,7 +52,7 @@ export default function MentorDetail() {
       toast.info("You need to be matched with this mentor first to enroll in their courses.");
       return;
     }
-    if (course.pricing_type === "paid" && course.price_amount > 0) {
+    if (courseEffectivePrice(course) > 0) {
       setPayingCourse(course);
       return;
     }
@@ -192,13 +193,17 @@ export default function MentorDetail() {
                     <div className="mt-4 pt-4 border-t border-border mt-auto">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
                         <Pill tone="neutral" className="text-xs py-0.5 px-2">{course.level}</Pill>
-                        {course.pricing_type === "paid" ? (
-                          <Pill tone="gold" className="text-xs py-0.5 px-2">
-                            {course.price_currency} {course.price_amount}
-                          </Pill>
-                        ) : (
-                          <Pill tone="neutral" className="text-xs py-0.5 px-2">Free</Pill>
-                        )}
+{(() => {
+                          const p = formatCoursePrice(course);
+                          if (p.isFree) return <Pill tone="neutral" className="text-xs py-0.5 px-2">Free</Pill>;
+                          return (
+                            <span className="flex items-center gap-1.5">
+                              <Pill tone="gold" className="text-xs py-0.5 px-2">{p.now}</Pill>
+                              {p.was && <span className="line-through opacity-60">{p.was}</span>}
+                              {p.discountLabel && <span className="font-semibold text-navy">{p.discountLabel}</span>}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <Button size="sm" className="w-full bg-navy text-navy-foreground hover:bg-navy/90" onClick={() => handleEnroll(course)}>
                         Enroll
@@ -217,7 +222,7 @@ export default function MentorDetail() {
         isOpen={!!payingCourse}
         title="Course Enrollment"
         description={`Unlock "${payingCourse?.title}" to start learning.`}
-        amount={payingCourse?.price_amount || 0}
+        amount={courseEffectivePrice(payingCourse)}
         onSuccess={handlePaymentSuccess}
         onCancel={() => setPayingCourse(null)}
       />
