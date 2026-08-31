@@ -1,0 +1,714 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { AppShell } from "@/components/layout/AppShell";
+import {
+  StatCard,
+  SectionTitle,
+  Pill,
+  EmptyHint,
+  NextActionsCard,
+  type NextAction,
+} from "@/components/shared";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useMyMentorProfile,
+  useCreateMentorProfile,
+  useUpdateMentorProfile,
+  useMyMentorshipMatches,
+  useUpdateMatchStatus,
+  type MentorshipMatchWithProfiles,
+} from "@/hooks/useMentorship";
+import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
+import { useAuth } from "@/app/auth-context";
+import type { MentorProfile } from "@/lib/rows";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { useCreateCourse, useMyCourses, useMyCourseEarnings } from "@/hooks/useCourses";
+import {
+  Users,
+  Calendar,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  MessageSquare,
+  ClipboardCheck,
+  BookOpen,
+  Wallet,
+} from "lucide-react";
+
+type MatchRow = MentorshipMatchWithProfiles;
+
+export default function MentorDashboard() {
+  const { user } = useAuth();
+  const { data: profile, isLoading: profileLoading } = useMyMentorProfile();
+  const { data: matches } = useMyMentorshipMatches();
+  const { data: submissionQueue = [] } = useMentorSubmissionQueue();
+  const [workspaceMatch, setWorkspaceMatch] = useState<MatchRow | null>(null);
+
+  const myMatches = (matches ?? []).filter((m) => m.mentor_id === user?.id);
+  const pending = myMatches.filter((m) => m.status === "pending");
+  const active = myMatches.filter((m) => m.status === "active");
+  const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated");
+  const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
+  const [showPendingModal, setShowPendingModal] = useState(false);
+
+  const nextActions = [
+    pending.length > 0 && {
+      key: "requests",
+      icon: <Users className="size-5" />,
+      title: `Respond to ${pending.length} pending request${pending.length === 1 ? "" : "s"}`,
+      description: "A founder is waiting to hear back from you.",
+      onClick: () => setShowPendingModal(true),
+    },
+    pendingSubmissions.length > 0 && {
+      key: "milestones",
+      icon: <ClipboardCheck className="size-5" />,
+      title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
+      description: "Signing off the final milestone releases their incubation certificate.",
+      onClick: () => document.getElementById("milestones-section")?.scrollIntoView({ behavior: "smooth" }),
+    },
+    active.length > 0 && {
+      key: "session",
+      icon: <Calendar className="size-5" />,
+      title: "Log a mentorship session",
+      description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
+      onClick: () => { if (active.length === 1) setWorkspaceMatch(active[0]); else document.getElementById("active-mentees")?.scrollIntoView({ behavior: "smooth" }); },
+    },
+  ].filter(Boolean) as NextAction[];
+
+  return (
+    <AppShell>
+      {profileLoading && (
+        <div className="text-sm text-muted-foreground">Loading your mentor profile…</div>
+      )}
+
+      {!profileLoading && !profile && <CreateMentorProfileForm />}
+
+      {!profileLoading && profile && (
+        <Tabs defaultValue="requests" className="mt-6">
+          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14">
+            <TabsTrigger 
+              value="requests" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Requests {pending.length > 0 && `(${pending.length})`}
+              </span>
+            </TabsTrigger>
+            
+            <TabsTrigger 
+              value="founders" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Founders
+              </span>
+            </TabsTrigger>
+            
+            <TabsTrigger 
+              value="courses" 
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Courses & Bootcamps
+              </span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter(a => a.key === 'requests')} />
+            <div>
+              <div id="incoming-requests"><SectionTitle title="Incoming requests" subtitle="Founders requesting your mentorship" /></div>
+              {pending.length === 0 ? (
+                <EmptyHint>No pending requests right now.</EmptyHint>
+              ) : (
+                <div className="space-y-3">
+                  {pending.map((r) => (
+                    <RequestRow
+                      key={r.id}
+                      match={r}
+                      activeCount={active.length}
+                      capacity={profile.mentorship_capacity}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter(a => a.key === 'session' || a.key === 'milestones')} />
+            
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:max-w-2xl">
+              <StatCard
+                label="Active founders"
+                value={active.length}
+                icon={<CheckCircle2 className="size-5" />}
+              />
+              <StatCard
+                label="Past mentorships"
+                value={history.length}
+                icon={<Clock className="size-5" />}
+              />
+            </div>
+
+            <div id="active-mentees">
+              <SectionTitle title="Founders you support" subtitle="Access workspaces and track progress" />
+              {active.length === 0 ? (
+                <EmptyHint>No active founders yet.</EmptyHint>
+              ) : (
+                <div className="space-y-3 lg:max-w-3xl">
+                  {active.map((m) => (
+                    <div key={m.id} className="card-soft flex items-center justify-between p-4">
+                      <div className="flex items-center gap-4">
+                        <div className="grid size-10 place-items-center rounded-none bg-accent text-navy">
+                          <CheckCircle2 className="size-5" />
+                        </div>
+                        <div>
+                          <div className="font-semibold text-navy">
+                            {m.mentee?.full_name ?? "Founder"}
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            {m.pathway === "virtual_incubation"
+                              ? "Virtual incubation"
+                              : "Career growth"}
+                          </div>
+                        </div>
+                      </div>
+                      <Button size="sm" variant="outline" className="rounded-none" onClick={() => setWorkspaceMatch(m)}>
+                        <MessageSquare className="size-4 mr-2" /> Workspace
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <MilestoneReviewSection />
+
+            {history.length > 0 && (
+              <section className="mt-8">
+                <SectionTitle title="Past mentorships" />
+                <div className="grid gap-3 md:grid-cols-2 lg:max-w-3xl">
+                  {history.map((m) => (
+                    <div key={m.id} className="card-soft flex items-center justify-between p-4">
+                      <div>
+                        <div className="font-semibold text-navy">
+                          {m.mentee?.full_name ?? "Founder"}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {m.pathway === "virtual_incubation"
+                            ? "Virtual incubation"
+                            : "Career growth"}
+                        </div>
+                      </div>
+                      <Pill tone={m.status === "completed" ? "success" : "danger"}>{m.status}</Pill>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </TabsContent>
+
+          <TabsContent value="courses" className="space-y-8 mt-0 focus:outline-none">
+            {profile.approval_status === "approved" ? (
+              <MentorContentSection />
+            ) : (
+              <EmptyHint>Your profile needs to be approved before you can propose courses or bootcamps.</EmptyHint>
+            )}
+          </TabsContent>
+
+          
+        </Tabs>
+      )}
+
+      <MentorshipWorkspace
+        match={workspaceMatch}
+        viewerId={user?.id ?? ""}
+        onClose={() => setWorkspaceMatch(null)}
+      />
+      <Dialog open={showPendingModal} onOpenChange={setShowPendingModal}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Pending Requests</DialogTitle>
+            <DialogDescription>
+              Review founders who have requested you as a mentor.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            {pending.map((r) => (
+              <RequestRow
+                key={r.id}
+                match={r}
+                activeCount={active.length}
+                capacity={profile?.mentorship_capacity ?? 1}
+              />
+            ))}
+          </div>
+          <DialogFooter className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => {
+              setShowPendingModal(false);
+              document.getElementById("incoming-requests")?.scrollIntoView({ behavior: "smooth" });
+            }}>
+              See all incoming requests
+            </Button>
+            <Button variant="outline" onClick={() => setShowPendingModal(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AppShell>
+  );
+}
+
+function RequestRow({
+  match,
+  activeCount,
+  capacity,
+}: {
+  match: MatchRow;
+  activeCount: number;
+  capacity: number;
+}) {
+  const updateStatus = useUpdateMatchStatus();
+  const wouldExceed = activeCount >= capacity;
+
+  function accept() {
+    if (wouldExceed) {
+      const proceed = window.confirm(
+        `You're already supporting ${activeCount} of your stated ${capacity}. Accepting this ` +
+          `will put you over — you can still say yes, this is just making sure it's on purpose.`,
+      );
+      if (!proceed) return;
+    }
+    updateStatus.mutate(
+      { matchId: match.id, status: "active" },
+      {
+        onSuccess: () =>
+          toast.success(`You're now mentoring ${match.mentee?.full_name ?? "this founder"}.`),
+        onError: (err: Error) => toast.error(err.message || "Could not accept this request."),
+      },
+    );
+  }
+
+  function decline() {
+    updateStatus.mutate(
+      { matchId: match.id, status: "terminated" },
+      {
+        onSuccess: () => toast.success("Request declined."),
+        onError: (err: Error) => toast.error(err.message || "Could not decline this request."),
+      },
+    );
+  }
+
+  return (
+    <div className="card-soft flex items-center justify-between p-4">
+      <div>
+        <div className="font-semibold text-navy">{match.mentee?.full_name ?? "Mentee"}</div>
+        <div className="text-xs text-muted-foreground">
+          {match.pathway === "virtual_incubation" ? "Virtual incubation" : "Career growth"}
+        </div>
+        <div className={`mt-0.5 text-xs ${wouldExceed ? "font-medium text-amber-700" : "text-muted-foreground"}`}>
+          You're at {activeCount} of {capacity} stated capacity
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={decline} disabled={updateStatus.isPending}>
+          <XCircle className="size-4" /> Decline
+        </Button>
+        <Button
+          size="sm"
+          className="bg-navy text-navy-foreground hover:bg-navy/90"
+          onClick={accept}
+          disabled={updateStatus.isPending}
+        >
+          <CheckCircle2 className="size-4" /> Accept
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Milestone submissions from the founders this mentor supports.
+ *
+ * This is the platform's real assessment step: course quizzes score themselves
+ * against a pass mark, so a mentor signing off a milestone is the only place a
+ * human judges a learner's work. Course authoring — questions, answers and pass
+ * marks — belongs to platform_admin.
+ */
+function MilestoneReviewSection() {
+  const { data: submissions = [], isLoading } = useMentorSubmissionQueue();
+  const validate = useValidateMilestone();
+  const [notes, setNotes] = useState<Record<string, string>>({});
+
+  const pending = submissions.filter((s) => s.status === "pending");
+  const reviewed = submissions.filter((s) => s.status !== "pending");
+
+  const decide = async (id: string, status: "complete" | "needs_revision") => {
+    try {
+      await validate.mutateAsync({ submissionId: id, status, mentorNotes: notes[id] });
+      toast.success(status === "complete" ? "Milestone signed off" : "Sent back for revision");
+      setNotes((n) => ({ ...n, [id]: "" }));
+    } catch (err) {
+      toast.error("Couldn't record your decision", { description: (err as Error).message });
+    }
+  };
+
+  if (!isLoading && submissions.length === 0) return null;
+
+  return (
+    <section id="milestones-section" className="mt-8">
+        <SectionTitle
+          title="Milestones to validate"
+        subtitle="Work submitted by the founders you support. Signing off the final milestone releases their incubation certificate."
+      />
+
+      {isLoading && <Skeleton className="h-28 rounded-xl" />}
+
+      {!isLoading && pending.length === 0 && (
+        <EmptyHint>Nothing waiting on you — every submission has been reviewed.</EmptyHint>
+      )}
+
+      <div className="space-y-3">
+        {pending.map((sub) => (
+          <div key={sub.id} className="card-soft p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-semibold text-navy">
+                  {sub.ventures?.business_name ?? "Venture"}
+                </div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  Stage {sub.incubation_milestones?.stage_number ?? "?"} ·{" "}
+                  {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                </div>
+              </div>
+              <Pill tone="warning">awaiting review</Pill>
+            </div>
+
+            {sub.submission_file_url && (
+              <a
+                href={sub.submission_file_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block text-sm font-semibold text-navy underline underline-offset-2 hover:text-gold"
+              >
+                Open submitted file
+              </a>
+            )}
+
+            <Textarea
+              rows={2}
+              className="mt-3"
+              placeholder="Notes for the founder (optional for a sign-off, expected when sending back)"
+              value={notes[sub.id] ?? ""}
+              onChange={(e) => setNotes((n) => ({ ...n, [sub.id]: e.target.value }))}
+            />
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => decide(sub.id, "complete")}
+                disabled={validate.isPending}
+                className="bg-navy text-navy-foreground hover:bg-navy/90"
+              >
+                Sign off
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => decide(sub.id, "needs_revision")}
+                disabled={validate.isPending}
+              >
+                Send back for revision
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {reviewed.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Already reviewed
+          </h4>
+          <div className="grid gap-2 md:grid-cols-2">
+            {reviewed.map((sub) => (
+              <div key={sub.id} className="card-soft flex items-center justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-navy">
+                    {sub.ventures?.business_name ?? "Venture"}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                  </div>
+                </div>
+                <Pill tone={sub.status === "complete" ? "success" : "warning"}>
+                  {sub.status === "complete" ? "signed off" : "needs revision"}
+                </Pill>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Lets an approved mentor propose a course or bootcamp — free or paid.
+ * Submitting only creates the course record and sends it into the same
+ * admin review queue as every other course (courses_update_own_or_admin +
+ * admin_set_approval — see 20260827083000_mentor_course_monetization.sql);
+ * it is never published by this action alone, whether it's free or paid.
+ *
+ * NOTE: this intentionally stops at proposing the course. Building out the
+ * actual lesson/module content still requires the admin course editor
+ * (/admin/courses), which isn't yet scoped for a non-admin owner to use
+ * safely — it currently lists every course in the system, not just theirs.
+ * Extending it to mentors is the natural next step once this is live.
+ */
+function MentorContentSection() {
+  const { data: myCourses = [], isLoading } = useMyCourses();
+  const { data: earnings = [] } = useMyCourseEarnings();
+  const createCourse = useCreateCourse();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [accessType, setAccessType] = useState<"free" | "paid">("free");
+  const [price, setPrice] = useState("");
+  const [stage, setStage] = useState("all");
+  const [sector, setSector] = useState("");
+
+  const totalEarned = earnings
+    .filter((p) => p.status === "completed")
+    .reduce((sum, p) => sum + Number(p.mentor_payout_amount), 0);
+
+  const reset = () => {
+    setTitle("");
+    setDescription("");
+    setAccessType("free");
+    setPrice("");
+    setStage("all");
+    setSector("");
+  };
+
+  const submit = async () => {
+    if (!title.trim() || !description.trim()) {
+      toast.error("Give it a title and a short description first.");
+      return;
+    }
+    if (accessType === "paid" && (!price || Number(price) <= 0)) {
+      toast.error("Set a price for paid content, or switch it to free.");
+      return;
+    }
+    try {
+      await createCourse.mutateAsync({
+        title: title.trim(),
+        description: description.trim(),
+        pass_mark_percentage: 70,
+        pricing_type: accessType,
+        price_amount: accessType === "paid" ? Number(price) : null,
+        recommended_stage: stage === "all" ? [] : [stage],
+        sector: sector || undefined,
+        approval_status: "pending",
+      });
+      toast.success("Submitted for review", {
+        description: "An admin will review this before it's published, same as any other course.",
+      });
+      setOpen(false);
+      reset();
+    } catch (err) {
+      toast.error("Couldn't submit that", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <section className="mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle
+          title="Courses & bootcamps"
+          subtitle="Share what you know — free or paid. Everything goes through the same review as any other course."
+        />
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
+              <BookOpen className="size-4" /> Propose a course
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Propose a course or bootcamp</DialogTitle>
+              <DialogDescription>
+                This submits it for admin review — it won't be visible to anyone until approved.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="mc-title">Title</Label>
+                <Input id="mc-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="mc-desc">Description</Label>
+                <Textarea
+                  id="mc-desc"
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="stage">Recommended Stage</Label>
+                <Select value={stage} onValueChange={setStage}>
+                  <SelectTrigger id="stage">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Stages</SelectItem>
+                    <SelectItem value="idea">Idea</SelectItem>
+                    <SelectItem value="validation">Validation</SelectItem>
+                    <SelectItem value="mvp">MVP</SelectItem>
+                    <SelectItem value="early_growth">Early Growth</SelectItem>
+                    <SelectItem value="scaling">Scaling</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sector">Sector (Optional)</Label>
+                <Input
+                  id="sector"
+                  placeholder="e.g. Fintech, Agtech..."
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Access</Label>
+                <Select value={accessType} onValueChange={(v) => setAccessType(v as "free" | "paid")}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="free">Free — open to every learner</SelectItem>
+                    <SelectItem value="paid">Paid — learners pay to enrol</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {accessType === "paid" && (
+                <div>
+                  <Label htmlFor="mc-price">Price (KES)</Label>
+                  <Input
+                    id="mc-price"
+                    type="number"
+                    min="1"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    YERH takes a share of each payment to support the platform — the split is
+                    shown on your earnings before anything is paid out, never a surprise
+                    deduction.
+                  </p>
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={submit}
+                disabled={createCourse.isPending}
+                className="bg-navy text-navy-foreground hover:bg-navy/90"
+              >
+                Submit for review
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {earnings.some((p) => p.status === "completed") && (
+        <div className="card-soft mt-4 flex items-center gap-3 p-4">
+          <div className="grid size-9 place-items-center rounded-md bg-accent text-navy">
+            <Wallet className="size-4" />
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Your earnings so far</div>
+            <div className="font-semibold text-navy">
+              KES {totalEarned.toLocaleString()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isLoading && <Skeleton className="mt-4 h-16 rounded-xl" />}
+
+      {!isLoading && myCourses.length === 0 && (
+        <div className="mt-4">
+          <EmptyHint>You haven't proposed any courses yet.</EmptyHint>
+        </div>
+      )}
+
+      {myCourses.length > 0 && (
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {myCourses.map((c) => (
+<div key={c.id} className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium text-navy">{c.title}</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {c.pricing_type === "paid" || c.access_type === "paid"
+                    ? `${c.price_currency ?? 'KES'} ${c.price_amount} · paid`
+                    : "Free"}
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
+                    {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending admin review"}
+                  </Pill>
+                  <Pill tone={c.is_published ? "navy" : "neutral"}>
+                    {c.is_published ? "Published" : "Draft"}
+                  </Pill>
+                </div>
+              </div>
+              
+              <div className="shrink-0 flex items-center">
+                {c.approval_status === "approved" && (
+                  <Button asChild size="sm" variant="outline" className="h-8">
+                    <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+
+
+

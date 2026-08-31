@@ -1,0 +1,193 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/client";
+import { useAuth } from "@/app/auth-context";
+import type { NavItemRow, NavGroup } from "@/lib/rows";
+import { resolveNavIcon } from "@/components/layout/nav-icons";
+
+// nav_items isn't in the generated Database type yet ?" see
+// database.types.interim.ts. This is the one isolated boundary cast;
+// every call site below is still checked against NavItemRow/Insert/Update.
+// Once database.types.ts is regenerated, delete this and call
+// supabase.from("nav_items") directly like every other table.
+const navItems = () => (supabase as unknown as SupabaseClient).from("nav_items");
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: ReturnType<typeof resolveNavIcon>;
+  permission?: string;
+}
+
+function mapLabels(row: NavItemRow): NavItemRow {
+  const newRow = { ...row };
+  if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home"; if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
+  if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
+  if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
+  
+  return newRow;
+}
+
+function toNavItem(row: NavItemRow): NavItem {
+  let path = row.path;
+  // HOTFIX: The database seeded the entrepreneur's marketplace link to the public /marketplace
+  // This patches it on the frontend to point to their internal dashboard instead.
+  if (row.nav_group === "entrepreneur" && path === "/marketplace") {
+    path = "/dashboard/marketplace";
+  }
+
+  return {
+    to: path,
+    label: row.label,
+    icon: resolveNavIcon(row.icon),
+    permission: row.permission ?? undefined,
+  };
+}
+
+/** Active nav items for one sidebar, in display order ?" what AppSidebar renders. */
+export function useNavItems(navGroup: NavGroup | null) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["nav_items", navGroup, user?.id],
+    enabled: !!navGroup,
+    queryFn: async (): Promise<NavItem[]> => {
+      const { data, error } = await navItems()
+        .select("*")
+        .eq("nav_group", navGroup as NavGroup)
+        .eq("is_active", true)
+        .order("order_index");
+      if (error) throw error;
+      return ((data ?? []) as NavItemRow[])
+        .filter(row => {
+          if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
+          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
+          
+          if (user?.role === "guest_public") {
+            const guestAllowed = ["/dashboard", "/dashboard/events", "/marketplace"];
+            if (!guestAllowed.includes(row.path)) return false;
+          }
+          
+          return true;
+        })
+        .map(mapLabels)
+        .map(toNavItem);
+    },
+  });
+}
+
+/** Every nav item across every group, active or not ?" the admin editor's source of truth. */
+export function useAllNavItems() {
+  return useQuery({
+    queryKey: ["admin", "nav_items"],
+    queryFn: async (): Promise<NavItemRow[]> => {
+      const { data, error } = await navItems().select("*").order("nav_group").order("order_index");
+      if (error) throw error;
+      return ((data ?? []) as NavItemRow[])
+        .filter(row => {
+          if (row.nav_group === "entrepreneur" && (row.path === "/community" || row.path === "/events/mine")) return false;
+          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
+          return true;
+        })
+        .map(mapLabels);
+    },
+  });
+}
+
+function useInvalidateNav() {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({ queryKey: ["nav_items"] });
+    queryClient.invalidateQueries({ queryKey: ["admin", "nav_items"] });
+  };
+}
+
+export function useCreateNavItem() {
+  const { user } = useAuth();
+  const invalidate = useInvalidateNav();
+  return useMutation({
+    mutationFn: async (input: {
+      nav_group: NavGroup;
+      path: string;
+      label: string;
+      icon: string;
+      permission: string | null;
+      order_index: number;
+    }) => {
+      const { error } = await navItems().insert({ ...input, updated_by: user?.id });
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateNavItem() {
+  const { user } = useAuth();
+  const invalidate = useInvalidateNav();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...patch
+    }: {
+      id: string;
+      nav_group?: NavGroup;
+      path?: string;
+      label?: string;
+      icon?: string;
+      permission?: string | null;
+      order_index?: number;
+      is_active?: boolean;
+    }) => {
+      const { error } = await navItems()
+        .update({ ...patch, updated_by: user?.id, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteNavItem() {
+  const invalidate = useInvalidateNav();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await navItems().delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/** Swaps order_index with the item immediately before/after it in the same group. */
+export function useReorderNavItem() {
+  const { user } = useAuth();
+  const invalidate = useInvalidateNav();
+  return useMutation({
+    mutationFn: async ({ a, b }: { a: NavItemRow; b: NavItemRow }) => {
+      const now = new Date().toISOString();
+      const [{ error: e1 }, { error: e2 }] = await Promise.all([
+        navItems()
+          .update({ order_index: b.order_index, updated_by: user?.id, updated_at: now })
+          .eq("id", a.id),
+        navItems()
+          .update({ order_index: a.order_index, updated_by: user?.id, updated_at: now })
+          .eq("id", b.id),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/** All permission names, for the admin editor's permission picker. */
+export function usePermissionNames() {
+  return useQuery({
+    queryKey: ["permissions", "names"],
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.from("permissions").select("name").order("name");
+      if (error) throw error;
+      return (data ?? []).map((p) => p.name);
+    },
+  });
+}
+

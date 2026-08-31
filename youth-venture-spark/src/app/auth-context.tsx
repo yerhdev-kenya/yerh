@@ -1,0 +1,242 @@
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/client";
+import type { Profile, ProfileUpdate } from "@/lib/rows";
+
+// The role names seeded in supabase/seed.sql, consolidated to the six the
+// platform actually operates with (migration 20260819090000). Investor and
+// Partner both map to `complementor`, distinguished by
+// complementor_profiles.org_type rather than by separate roles.
+export type DbRoleName =
+  | "guest_public"
+  | "youth_entrepreneur"
+  | "mentor"
+  | "complementor"
+  | "content_manager"
+  | "platform_admin";
+
+const ADMIN_PORTAL_ROLES: DbRoleName[] = ["platform_admin", "content_manager"];
+
+/** Roles that have a dashboard. Guests browse only until an application is approved. */
+const DASHBOARD_ROLES: DbRoleName[] = [
+  "youth_entrepreneur",
+  "mentor",
+  "complementor",
+  "content_manager",
+  "platform_admin",
+];
+
+export interface AppUser {
+  id: string;
+  email: string;
+  profile: Profile;
+  role: DbRoleName;
+  permissions: Set<string>;
+  canAccessAdminPortal: boolean;
+  isPlatformAdmin: boolean;
+  /** False for guest_public — they must apply for a role and be approved first. */
+  hasDashboard: boolean;
+}
+
+interface AuthCtx {
+  user: AppUser | null;
+  loading: boolean;
+  signInWithPassword: (email: string, password: string) => Promise<AppUser>;
+  signUpWithPassword: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<AppUser | null>;
+  signInWithGoogle: () => Promise<void>;
+  signOut: () => Promise<void>;
+  updateProfile: (patch: ProfileUpdate) => Promise<void>;
+  refreshUser: () => Promise<void>;
+  hasPermission: (permissionName: string) => boolean;
+}
+
+const Ctx = createContext<AuthCtx | null>(null);
+
+class SuspendedAccountError extends Error {
+  constructor() {
+    super("This account has been suspended. Contact a YERH administrator for help.");
+  }
+}
+
+async function loadAppUser(session: Session): Promise<AppUser> {
+  const uid = session.user.id;
+
+  const [{ data: profile, error: profileError }, { data: roleRows }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", uid).single(),
+    supabase.from("user_roles").select("role_id, roles(name)").eq("user_id", uid),
+  ]);
+
+  if (profileError || !profile) {
+    throw new Error("Could not load your profile. Please try signing in again.");
+  }
+  if (!profile.is_active) {
+    await supabase.auth.signOut();
+    throw new SuspendedAccountError();
+  }
+
+  const roleId = roleRows?.[0]?.role_id ?? null;
+  // Default to guest_public: an unrecognised or missing role should grant the
+  // least access, never a dashboard.
+  const roleName = (roleRows?.[0]?.roles?.name as DbRoleName | undefined) ?? "guest_public";
+
+  let permissions = new Set<string>();
+  if (roleId != null) {
+    const { data: permRows } = await supabase
+      .from("role_permissions")
+      .select("permissions(name)")
+      .eq("role_id", roleId);
+    permissions = new Set(
+      (permRows ?? []).map((r) => r.permissions?.name).filter((n): n is string => !!n),
+    );
+  }
+
+  return {
+    id: uid,
+    email: session.user.email ?? "",
+    profile,
+    role: roleName,
+    permissions,
+    canAccessAdminPortal: ADMIN_PORTAL_ROLES.includes(roleName),
+    isPlatformAdmin: roleName === "platform_admin",
+    hasDashboard: DASHBOARD_ROLES.includes(roleName),
+  };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      try {
+        const appUser = session ? await loadAppUser(session) : null;
+        if (active) setUser(appUser);
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      try {
+        const appUser = session ? await loadAppUser(session) : null;
+        if (active) setUser(appUser);
+      } catch {
+        if (active) setUser(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
+  const signInWithPassword: AuthCtx["signInWithPassword"] = async (email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    const appUser = await loadAppUser(data.session);
+    setUser(appUser);
+    return appUser;
+  };
+
+  const signUpWithPassword: AuthCtx["signUpWithPassword"] = async (email, password, fullName) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } },
+    });
+    if (error) throw error;
+    if (!data.session) return null; // email confirmation required
+    const appUser = await loadAppUser(data.session);
+    setUser(appUser);
+    return appUser;
+  };
+
+  const signInWithGoogle: AuthCtx["signInWithGoogle"] = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/onboarding` },
+    });
+    if (error) throw error;
+  };
+
+  const signOut: AuthCtx["signOut"] = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+  };
+
+  const updateProfile: AuthCtx["updateProfile"] = async (patch) => {
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    if (!authUser) return;
+
+    const { data: updated, error } = await supabase
+      .from("profiles")
+      .update(patch)
+      .eq("id", authUser.id)
+      .select("*")
+      .single();
+    if (error) throw error;
+
+    setUser((u) => (u && updated ? { ...u, profile: updated } : u));
+  };
+
+  const refreshUser = useCallback(async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      setUser(null);
+      return;
+    }
+    const appUser = await loadAppUser(session);
+    setUser(appUser);
+  }, []);
+
+  const hasPermission = useCallback(
+    (permissionName: string) =>
+      !!user && (user.isPlatformAdmin || user.permissions.has(permissionName)),
+    [user],
+  );
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="size-10 animate-pulse rounded-full bg-gold" />
+      </div>
+    );
+  }
+
+  return (
+    <Ctx.Provider
+      value={{
+        user,
+        loading,
+        signInWithPassword,
+        signUpWithPassword,
+        signInWithGoogle,
+        signOut,
+        updateProfile,
+        refreshUser,
+        hasPermission,
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useAuth() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useAuth must be inside AuthProvider");
+  return v;
+}

@@ -1,0 +1,78 @@
+import { DashboardAnnouncementBanner } from "@/components/layout/DashboardAnnouncementBanner";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation, Navigate } from "react-router-dom";
+import { useAuth } from "@/app/auth-context";
+import { AppSidebar } from "@/components/layout/AppSidebar";
+import { AppTopbar } from "@/components/layout/AppTopbar";
+
+export function AppShell({
+  children,
+  title,
+  subtitle,
+  actions,
+}: {
+  children: ReactNode;
+  title?: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
+  const { user } = useAuth();
+  const loc = useLocation();
+  const [open, setOpen] = useState(false);
+
+  // Default to mini sidebar
+  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (!isCollapsed && !isHovered) {
+      timer = setTimeout(() => {
+        setIsCollapsed(true);
+      }, 5000);
+    }
+    return () => clearTimeout(timer);
+  }, [isCollapsed, isHovered]);
+
+  if (!user) {
+    if (typeof window !== "undefined" && !loc.pathname.startsWith("/login")) {
+      return <Navigate to="/login" replace />;
+    }
+    return null;
+  }
+
+  const toggleCollapse = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsCollapsed(!isCollapsed);
+  };
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <AppSidebar
+        open={open}
+        isCollapsed={isCollapsed}
+        onClose={() => setOpen(false)}
+        onToggleCollapse={toggleCollapse}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      />
+
+      {open && (
+        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
+      )}
+
+      <div
+        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-28" : "lg:pl-72"}`}
+      >
+        <DashboardAnnouncementBanner />
+        <AppTopbar
+          title={title}
+          subtitle={subtitle}
+          actions={actions}
+          onMenuOpen={() => setOpen(true)}
+        />
+        <main className="px-4 py-6 lg:px-8 lg:py-8 flex-1">{children}</main>
+      </div>
+    </div>
+  );
+}
