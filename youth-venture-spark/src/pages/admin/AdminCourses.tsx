@@ -184,6 +184,9 @@ export default function AdminCourses() {
                   </div>
                   
                   <div className="flex gap-2 mt-2">
+                    <Button size="sm" variant="outline" onClick={() => setEditingCourse(c.id)}>
+                      Edit &amp; price
+                    </Button>
                     <Button size="sm" variant="outline" asChild>
                       <Link to="/admin/approvals">View in Approvals</Link>
                     </Button>
