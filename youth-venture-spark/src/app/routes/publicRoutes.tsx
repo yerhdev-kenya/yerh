@@ -7,6 +7,7 @@ import AboutUs from "@/pages/AboutUs";
 import HowItWorks from "@/pages/HowItWorks";
 import AuthScreen from "@/pages/AuthScreen";
 import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Onboarding from "@/pages/Onboarding";
 import ContactUs from "@/pages/ContactUs";
 import Accelerators from "@/pages/Accelerators";
@@ -38,6 +39,7 @@ export const publicRoutes: RouteObject[] = [
   { path: "/login", element: <AuthScreen /> },
   { path: "/register", element: <AuthScreen /> },
   { path: "/forgot-password", element: <ForgotPassword /> },
+  { path: "/reset-password", element: <ResetPassword /> },
   { path: "/onboarding", element: <Onboarding /> },
   { path: "/blog", element: <Blog /> },
   { path: "/blog/:slug", element: <BlogPostDetail /> },
