@@ -14,10 +14,7 @@ import {
   useEventCapacities,
 } from "@/hooks/useEvents";
 import { registrationClosed, type EventWithMeta } from "@/lib/types/events";
-import {
-  EventListingCard,
-  deliveryModeLabel,
-} from "@/components/events/EventListingCard";
+import { EventListingCard, deliveryModeLabel } from "@/components/events/EventListingCard";
 import { CheckCircle2, Video, ChevronDown, ChevronUp, CalendarDays } from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
 
@@ -172,13 +169,11 @@ function DashboardEventCard({
 
   const { isFull, spotsLeft } = eventCapacityState(event.capacity, registeredCount);
   const soldOut = isFull && !registration;
-  const closed = registrationClosed(event);
 
   const now = Date.now();
   const hasStarted = now >= new Date(event.start_time).getTime();
   const hasEnded = now >= new Date(event.end_time).getTime();
   const isLive = hasStarted && !hasEnded;
-  const deadlineLabel = registrationDeadlineLabel(event);
 
   const handleRegister = () => {
     registerMutation.mutate(event.id, {
@@ -205,216 +200,133 @@ function DashboardEventCard({
   };
 
   return (
-    <div
-      className={`bg-white rounded-3xl border transition-all duration-500 ease-in-out overflow-hidden ${isExpanded ? "shadow-lg border-navy/20 ring-1 ring-navy/5 -translate-y-1" : "border-border/60 shadow-sm hover:border-navy/30 hover:shadow-md"}`}
-    >
-      <div className="flex flex-col md:flex-row">
-        <div className="md:w-72 h-56 md:h-auto shrink-0 relative overflow-hidden bg-muted m-2 rounded-[1.5rem]">
-          <img
-            src={`https://images.unsplash.com/photo-${EVENT_PHOTOS[Math.abs(event.id.charCodeAt(0)) % EVENT_PHOTOS.length]}?w=600&q=80`}
-            alt={event.title}
-            className="w-full h-full object-cover"
-          />
-        </div>
+    <EventListingCard
+      event={event}
+      registeredCount={registeredCount}
+      raised={isExpanded}
+      statusPill={
+        registration ? (
+          <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
+            {registration.attended ? "Attended" : "Booked"}
+          </Pill>
+        ) : null
+      }
+      footer={
+        <div
+          className={`grid transition-all duration-500 ease-in-out ${isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+        >
+          <div className="overflow-hidden">
+            <div className="p-6 md:p-8 md:pl-[320px] bg-surface/50 border-t border-border/40">
+              <h4 className="font-bold text-navy mb-2">About this event</h4>
+              <p className="text-muted-foreground text-sm leading-relaxed mb-8">
+                {event.description || "More details will be shared closer to the event date."}
+              </p>
 
-        <div className="flex-1 p-6 md:p-8 flex flex-col">
-          <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {event.event_type && (
-                <Pill tone="navy" className="text-[10px] uppercase tracking-wider">
-                  {EVENT_TYPE_LABEL[event.event_type] ?? event.event_type}
-                </Pill>
-              )}
-              <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
-                {deliveryModeLabel(event.delivery_mode)}
-              </Pill>
-              <EventCapacityPill capacity={event.capacity} registered={registeredCount} />
-            </div>
-            {registration && (
-              <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
-                {registration.attended ? "Attended" : "Booked"}
-              </Pill>
-            )}
-          </div>
-
-          <h3 className="font-display font-bold text-3xl text-navy mb-3 leading-tight">
-            {event.title}
-          </h3>
-
-          <p className="text-muted-foreground text-sm line-clamp-2 mb-6 font-medium">
-            {event.description}
-          </p>
-
-          <div className="grid grid-cols-2 gap-4 mt-auto mb-4">
-            <div>
-              <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
-                Date
-              </div>
-              <div className="text-sm font-bold text-navy flex items-center gap-1.5">
-                <CalendarIcon size={14} className="text-gold" />{" "}
-                {formatEventDate(event.start_time, event.end_time)}
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
-                Location
-              </div>
-              {/* Real venue, from events.venue_name — this used to be the
-                  hardcoded string "In person" because there was nowhere to
-                  store one. */}
-              <div className="text-sm font-bold text-navy flex items-center gap-1.5 truncate pr-4">
-                <MapPin size={14} className="text-gold shrink-0" /> {eventLocationLabel(event)}
-              </div>
-              {event.venue_address && (
-                <div className="mt-0.5 truncate pr-4 text-xs text-muted-foreground">
-                  {event.venue_address}
+              <div className="grid sm:grid-cols-2 gap-8">
+                <div>
+                  <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">
+                    Format
+                  </h4>
+                  <div className="text-sm font-medium text-navy">
+                    {deliveryModeLabel(event.delivery_mode)}
+                  </div>
                 </div>
-              )}
-            </div>
-            {event.facilitator_name && (
-              <div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
-                  Facilitator
-                </div>
-                <div className="truncate pr-4 text-sm font-bold text-navy">
-                  {event.facilitator_name}
-                </div>
-                {event.facilitator_title && (
-                  <div className="truncate pr-4 text-xs text-muted-foreground">
-                    {event.facilitator_title}
+                {event.capacity != null && (
+                  <div>
+                    <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">
+                      Capacity
+                    </h4>
+                    <div className="text-sm font-medium text-navy">
+                      {registeredCount} of {event.capacity} spots taken
+                      {!isFull && spotsLeft !== null && ` · ${spotsLeft} left`}
+                    </div>
                   </div>
                 )}
               </div>
-            )}
-            {deadlineLabel && (
-              <div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-1">
-                  Registration
-                </div>
-                <div className={`text-sm font-bold ${closed ? "text-rose-600" : "text-navy"}`}>
-                  {deadlineLabel}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {codeOpen && registration && !registration.attended && (
-            <div className="mb-6 rounded-2xl border border-gold/40 bg-gold/5 p-4">
-              <div className="text-sm font-medium text-navy">
-                Enter the 6-digit code the facilitator is showing
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                It changes every minute — or just scan the QR on screen with your camera.
-              </p>
-              <div className="mt-3 flex gap-2">
-                <Input
-                  value={codeEntry}
-                  onChange={(e) => setCodeEntry(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && codeEntry.length === 6) handleCheckIn();
-                  }}
-                  inputMode="numeric"
-                  placeholder="000000"
-                  aria-label="Check-in code"
-                  className="h-11 max-w-[10rem] text-center font-mono text-lg tracking-[0.3em]"
-                />
-                <Button
-                  className="h-11 rounded-full bg-navy px-6 font-bold text-white hover:bg-navy/90"
-                  onClick={handleCheckIn}
-                  disabled={codeEntry.length !== 6 || checkInMutation.isPending}
-                >
-                  {checkInMutation.isPending ? "Checking in…" : "Check in"}
-                </Button>
-              </div>
             </div>
-          )}
-
-          {/* Action Bar */}
-          <div className="flex flex-wrap items-center gap-3">
-            {registration && isLive && event.meeting_link && (
-              <a href={event.meeting_link} target="_blank" rel="noreferrer" className="flex-1">
-                <DynamicActionButton className="w-full h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md">
-                  <Video className="size-4 mr-2" /> Join Event
-                </DynamicActionButton>
-              </a>
-            )}
-
-            {registration ? (
-              !registration.attended && isLive ? (
-                <DynamicActionButton
-                  className="flex-1 h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md"
-                  onClick={() => setCodeOpen((o) => !o)}
-                >
-                  <CheckCircle2 className="size-4 mr-2" /> Check In
-                </DynamicActionButton>
-              ) : (
-                <Link to="/events/mine" className="flex-1">
-                  <DynamicActionButton className="w-full h-12 bg-navy/10 text-navy font-bold rounded-full hover:bg-navy/20 shadow-none">
-                    View in My Events
-                  </DynamicActionButton>
-                </Link>
-              )
-            ) : (
-              <DynamicActionButton
-                className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
-                onClick={handleRegister}
-                loading={registerMutation.isPending}
-                disabled={soldOut}
-              >
-                {soldOut ? "Sold out" : "Register"}
-              </DynamicActionButton>
-            )}
-
+          </div>
+        </div>
+      }
+    >
+      {codeOpen && registration && !registration.attended && (
+        <div className="mb-6 rounded-2xl border border-gold/40 bg-gold/5 p-4">
+          <div className="text-sm font-medium text-navy">
+            Enter the 6-digit code the facilitator is showing
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            It changes every minute — or just scan the QR on screen with your camera.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <Input
+              value={codeEntry}
+              onChange={(e) => setCodeEntry(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && codeEntry.length === 6) handleCheckIn();
+              }}
+              inputMode="numeric"
+              placeholder="000000"
+              aria-label="Check-in code"
+              className="h-11 max-w-[10rem] text-center font-mono text-lg tracking-[0.3em]"
+            />
             <Button
-              variant="ghost"
-              className="h-12 px-6 rounded-full font-bold text-navy hover:bg-surface transition-colors border border-transparent hover:border-border/60"
-              onClick={onToggleExpand}
+              className="h-11 rounded-full bg-navy px-6 font-bold text-white hover:bg-navy/90"
+              onClick={handleCheckIn}
+              disabled={codeEntry.length !== 6 || checkInMutation.isPending}
             >
-              See Details{" "}
-              <ChevronDown
-                className={`size-4 ml-1 transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}
-              />
+              {checkInMutation.isPending ? "Checking in…" : "Check in"}
             </Button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Expandable Details Section */}
-      <div
-        className={`grid transition-all duration-500 ease-in-out ${isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-      >
-        <div className="overflow-hidden">
-          <div className="p-6 md:p-8 md:pl-[320px] bg-surface/50 border-t border-border/40">
-            <h4 className="font-bold text-navy mb-2">About this event</h4>
-            <p className="text-muted-foreground text-sm leading-relaxed mb-8">
-              {event.description || "More details will be shared closer to the event date."}
-            </p>
+      {/* Action Bar */}
+      <div className="flex flex-wrap items-center gap-3">
+        {registration && isLive && event.meeting_link && (
+          <a href={event.meeting_link} target="_blank" rel="noreferrer" className="flex-1">
+            <DynamicActionButton className="w-full h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md">
+              <Video className="size-4 mr-2" /> Join Event
+            </DynamicActionButton>
+          </a>
+        )}
 
-            <div className="grid sm:grid-cols-2 gap-8">
-              <div>
-                <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">
-                  Format
-                </h4>
-                <div className="text-sm font-medium text-navy">
-                  {deliveryModeLabel(event.delivery_mode)}
-                </div>
-              </div>
-              {event.capacity != null && (
-                <div>
-                  <h4 className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">
-                    Capacity
-                  </h4>
-                  <div className="text-sm font-medium text-navy">
-                    {registeredCount} of {event.capacity} spots taken
-                    {!isFull && spotsLeft !== null && ` · ${spotsLeft} left`}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        {registration ? (
+          !registration.attended && isLive ? (
+            <DynamicActionButton
+              className="flex-1 h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md"
+              onClick={() => setCodeOpen((o) => !o)}
+            >
+              <CheckCircle2 className="size-4 mr-2" /> Check In
+            </DynamicActionButton>
+          ) : (
+            <Link to="/events/mine" className="flex-1">
+              <DynamicActionButton className="w-full h-12 bg-navy/10 text-navy font-bold rounded-full hover:bg-navy/20 shadow-none">
+                View in My Events
+              </DynamicActionButton>
+            </Link>
+          )
+        ) : (
+          <DynamicActionButton
+            className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+            onClick={handleRegister}
+            loading={registerMutation.isPending}
+            disabled={soldOut}
+          >
+            {soldOut ? "Sold out" : "Register"}
+          </DynamicActionButton>
+        )}
+
+        <Button
+          variant="ghost"
+          className="h-12 px-6 rounded-full font-bold text-navy hover:bg-surface transition-colors border border-transparent hover:border-border/60"
+          onClick={onToggleExpand}
+        >
+          See Details{" "}
+          <ChevronDown
+            className={`size-4 ml-1 transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}
+          />
+        </Button>
       </div>
-    </div>
+    </EventListingCard>
   );
 }
 
@@ -441,7 +353,10 @@ export default function Events() {
         <Link to="/dashboard/events" className="pb-3 border-b-2 border-gold text-navy font-bold">
           General Bootcamps & Events
         </Link>
-        <Link to="/events/mine" className="pb-3 border-b-2 border-transparent text-muted-foreground hover:text-navy transition-colors">
+        <Link
+          to="/events/mine"
+          className="pb-3 border-b-2 border-transparent text-muted-foreground hover:text-navy transition-colors"
+        >
           My Events
         </Link>
       </div>
