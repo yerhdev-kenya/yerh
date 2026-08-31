@@ -343,6 +343,7 @@ export function CourseEditor({
 
       <div className="mt-5">
         {tab === "details" && <DetailsTab course={course} />}
+        {tab === "pricing" && <PricingTab course={course} />}
         {tab === "curriculum" && <CurriculumTab course={course} />}
         {tab === "assessment" && <AssessmentTab course={course} />}
         {tab === "publish" && <PublishTab course={course} />}
