@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, EventCapacityPill, eventCapacityState } from "@/components/shared";
+import { Pill, eventCapacityState } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
@@ -13,55 +13,13 @@ import {
   useCheckInWithToken,
   useEventCapacities,
 } from "@/hooks/useEvents";
+import { registrationClosed, type EventWithMeta } from "@/lib/types/events";
 import {
-  EVENT_TYPE_LABEL,
-  eventLocationLabel,
-  registrationClosed,
-  registrationDeadlineLabel,
-  type EventWithMeta,
-} from "@/lib/types/events";
-import {
-  Calendar as CalendarIcon,
-  MapPin,
-  CheckCircle2,
-  Video,
-  ChevronDown,
-  ChevronUp,
-  CalendarCheck,
-  CalendarDays,
-} from "lucide-react";
+  EventListingCard,
+  deliveryModeLabel,
+} from "@/components/events/EventListingCard";
+import { CheckCircle2, Video, ChevronDown, ChevronUp, CalendarDays } from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
-
-const EVENT_PHOTOS = [
-  "1540575467063-178a50c2df87",
-  "1515187029135-18ee286d815b",
-  "1531206715517-5c0ba140b2b8",
-];
-
-function deliveryModeLabel(mode: string) {
-  if (mode === "virtual") return "Virtual";
-  if (mode === "in_person") return "In-person";
-  if (mode === "hybrid") return "Hybrid";
-  return mode;
-}
-
-// Superseded by eventLocationLabel() in lib/types/events.ts, which reads the
-// real venue rather than returning a fixed "In person" string.
-
-function formatEventDate(startIso: string, endIso: string) {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  const sameDay = start.toDateString() === end.toDateString();
-  if (sameDay) {
-    return start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  }
-  const sameMonth =
-    start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  if (sameMonth) {
-    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${end.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}`;
-  }
-  return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
-}
 
 // Simple Calendar Component
 const MiniCalendar = ({
