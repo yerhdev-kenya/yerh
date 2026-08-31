@@ -94,7 +94,7 @@ export function LoginForm({
             />
             <path fill="none" d="M1 1h22v22H1z" />
           </svg>
-          Continue with Google
+          Sign in with Google
         </Button>
       </div>
 
