@@ -87,6 +87,7 @@ const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
 
 const EDITOR_TABS = [
   { id: "details", label: "Details" },
+  { id: "pricing", label: "Pricing" },
   { id: "curriculum", label: "Curriculum" },
   { id: "assessment", label: "Assessment" },
   { id: "publish", label: "Publish" },
