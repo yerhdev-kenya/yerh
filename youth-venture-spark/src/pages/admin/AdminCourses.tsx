@@ -308,7 +308,7 @@ export function CourseEditor({
   onRequestDelete,
 }: {
   courseId: string;
-  onRequestDelete: (c: CourseDetail) => void;
+  onRequestDelete?: (c: CourseDetail) => void;
 }) {
   const { data: course, isLoading } = useCourse(courseId);
   const [tab, setTab] = useState("details");
@@ -321,18 +321,20 @@ export function CourseEditor({
         <div className="min-w-0">
           <h2 className="truncate font-display text-lg font-semibold text-navy">{course.title}</h2>
           <p className="text-xs text-muted-foreground">
-            {course.course_modules.length} modules Ã‚Â·{" "}
+            {course.course_modules.length} modules ·{" "}
             {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => onRequestDelete(course as unknown as CourseWithMeta)}
-          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-        >
-          <Trash2 className="size-4" /> Delete course
-        </Button>
+        {onRequestDelete && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onRequestDelete(course as unknown as CourseWithMeta)}
+            className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <Trash2 className="size-4" /> Delete course
+          </Button>
+        )}
       </div>
 
       <div className="mt-4">
