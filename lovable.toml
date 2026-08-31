@@ -1,0 +1,4 @@
+[run]
+install = "cd youth-venture-spark && bun install"
+dev = "cd youth-venture-spark && bun run dev"
+build = "cd youth-venture-spark && bun run build"
