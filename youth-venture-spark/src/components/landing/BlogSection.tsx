@@ -30,11 +30,11 @@ export function BlogSection() {
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <section className="py-24 bg-[#0a1835]" id="blog">
+    <section className="w-full max-w-full overflow-hidden py-24 bg-[#0a1835]" id="blog">
       <div className="mx-auto max-w-[1440px] px-4 lg:px-8">
-        <div className="grid lg:grid-cols-12 gap-12">
+        <div className="grid gap-12 lg:grid-cols-12">
           {/* Left Side: Blogs */}
-          <div className="lg:col-span-8 flex flex-col">
+          <div className="lg:col-span-8 flex flex-col min-w-0">
             <div className="flex items-center justify-between mb-8 border-b border-white/20 pb-4">
               <h2 className="font-display text-2xl md:text-3xl font-bold text-white">
                 News & Updates
@@ -51,34 +51,39 @@ export function BlogSection() {
               <p className="py-10 text-white/60">No news published yet — check back soon.</p>
             )}
 
-            <div className={`relative group flex-1 ${posts.length === 0 ? "hidden" : ""}`}>
-              <div className="overflow-hidden" ref={emblaRef}>
-                <div className="flex -ml-4">
+            <div className={`relative group flex-1 max-w-full overflow-hidden ${posts.length === 0 ? "hidden" : ""}`}>
+              <div className="overflow-hidden max-w-full" ref={emblaRef}>
+                <div className="flex -ml-4 max-w-full">
                   {posts.map((post) => (
-                    <div key={post.id} className="flex-[0_0_100%] md:flex-[0_0_50%] min-w-0 pl-4">
+                    <div
+                      key={post.id}
+                      className="flex-[0_0_100%] md:flex-[0_0_50%] min-w-0 max-w-full pl-4"
+                    >
                       <Link
                         to={`/blog/${post.slug}`}
-                        className="cursor-pointer h-full flex flex-col group/card"
+                        className="group/card flex h-full w-full max-w-full cursor-pointer flex-col overflow-hidden"
                       >
-                        <div className="aspect-video w-full overflow-hidden rounded-xl bg-muted mb-4 relative">
+                        <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-xl bg-muted">
                           <AppImage
                             src={post.cover_image_url}
                             alt={post.title}
-                            className="h-full w-full object-cover group-hover/card:scale-105 transition-transform duration-700"
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover/card:scale-105"
                           />
-                          <div className="absolute bottom-4 right-4 bg-gold text-navy text-xs font-bold px-3 py-1.5 rounded uppercase tracking-wider">
+                          <div className="absolute bottom-4 right-4 rounded bg-gold px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-navy">
                             {post.category}
                           </div>
                         </div>
-                        <div className="flex flex-col flex-1">
-                          <span className="text-gold font-bold text-sm mb-2">
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <span className="mb-2 text-sm font-bold text-gold">
                             {formatDate(post)}
                           </span>
-                          <h3 className="font-display text-xl font-bold text-white mb-3 group-hover/card:text-gold transition-colors line-clamp-2 leading-snug">
+                          <h3 className="mb-3 min-w-0 break-words font-display text-xl font-bold leading-snug text-white transition-colors group-hover/card:text-gold line-clamp-2">
                             {post.title}
                           </h3>
-                          <p className="text-white/70 line-clamp-2 text-sm mb-4">{post.excerpt}</p>
-                          <div className="mt-auto flex items-center gap-1 text-gold text-sm font-bold opacity-80 group-hover/card:opacity-100 transition-opacity">
+                          <p className="mb-4 min-w-0 break-words text-sm text-white/70 line-clamp-2">
+                            {post.excerpt}
+                          </p>
+                          <div className="mt-auto flex items-center gap-1 text-sm font-bold text-gold opacity-80 transition-opacity group-hover/card:opacity-100">
                             View More <ArrowRight className="size-4" />
                           </div>
                         </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,11 +70,30 @@ export function Navbar() {
   const { user, signOut } = useAuth();
   const { contact, socials } = useSiteContact();
   const hasNewEvents = useHasNewEvents();
+  const location = useLocation();
 
   const handleMobileSignOut = async () => {
     setMobileMenuOpen(false);
     await signOut();
   };
+
+  // Close menu on route navigation
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setExpandedMobileMenu(null);
+  }, [location.pathname]);
+
+  // Lock body scroll when mobile menu is open to prevent background scrolling
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
 
   // Close dropdown on scroll
   useEffect(() => {
@@ -147,7 +166,7 @@ export function Navbar() {
         </a>
       </div>
 
-      <header className="sticky top-0 z-40 bg-slate-100 border-b border-border/40 shadow-sm">
+      <header className="sticky top-0 z-40 bg-slate-100 border-b border-border/40 shadow-sm max-w-full overflow-x-hidden">
         <div className="mx-auto flex h-20 w-full max-w-360 items-center justify-between px-4 lg:px-8">
           <div className="flex shrink-0 mr-4">
             <Link to="/" className="group inline-block" onClick={() => setActiveMenu(null)}>
@@ -214,7 +233,7 @@ export function Navbar() {
 
                   {/* Mega Menu Dropdown */}
                   <div
-                      className={`fixed left-0 top-28 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
+                    className={`fixed left-0 top-32 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
                     style={{ zIndex: -1 }}
                   >
                     <div className="mx-auto max-w-360 px-8 py-12">
@@ -403,7 +422,7 @@ export function Navbar() {
         {/* Backdrop for Mega Menu */}
         {activeMenu && (
           <div
-            className="fixed inset-0 top-28 bg-black/20 backdrop-blur-sm z-[-2]"
+            className="fixed inset-0 top-32 bg-black/20 backdrop-blur-sm z-[-2]"
             onMouseEnter={() => setActiveMenu(null)}
           />
         )}
@@ -419,7 +438,11 @@ export function Navbar() {
 
       {/* Mobile Menu Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-[75vw] bg-navy text-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto flex flex-col ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
+        className={`fixed inset-y-0 right-0 z-50 w-[80vw] max-w-sm bg-navy text-white shadow-2xl transition-all duration-300 ease-in-out lg:hidden overflow-y-auto overflow-x-hidden flex flex-col ${
+          mobileMenuOpen
+            ? "translate-x-0 opacity-100 pointer-events-auto visible"
+            : "translate-x-full opacity-0 pointer-events-none invisible"
+        }`}
       >
         <div className="flex flex-col flex-1 p-4 lg:p-6">
           <div className="flex justify-end mb-4">

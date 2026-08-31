@@ -55,12 +55,12 @@ export default function Courses() {
               are in right now.
             </p>
           </div>
-          <Link
-            to="/education"
+          <a
+            href="#browse-programmes"
             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-gold px-4 py-2.5 text-sm font-semibold text-navy transition hover:bg-gold/90"
           >
             <Compass className="size-4" /> Explore all programmes <ArrowRight className="size-4" />
-          </Link>
+          </a>
         </div>
       </section>
 
@@ -88,9 +88,17 @@ export default function Courses() {
         </section>
       )}
 
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div
+        id="browse-programmes"
+        className="scroll-mt-24 mb-4 flex items-center justify-between gap-3"
+      >
         <div>
-          <h2 className="font-display text-xl font-semibold text-navy">Browse programmes</h2>
+          <a
+            href="#browse-programmes"
+            className="font-display text-xl font-semibold text-navy hover:text-gold"
+          >
+            Browse programmes
+          </a>
           <p className="mt-1 text-sm text-muted-foreground">Find your next useful skill.</p>
         </div>
         <Link

@@ -1,4 +1,4 @@
-﻿import { useSetApproval } from '@/hooks/useAdmin';
+import { useSetApproval } from '@/hooks/useAdmin';
 import { supabase } from '@/lib/client';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -755,7 +755,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
             <Label>Level</Label>
             <Select value={level} onValueChange={(v) => setLevel(v as CourseLevel)}>
               <SelectTrigger>
-                <SelectValue placeholder="SelectÃ¢â‚¬Â¦" />
+                <SelectValue placeholder="Select…" />
               </SelectTrigger>
               <SelectContent>
                 {COURSE_LEVELS.map((l) => (
@@ -870,11 +870,11 @@ function DetailsTab({ course }: { course: CourseDetail }) {
           disabled={updateCourse.isPending}
           className="bg-navy text-navy-foreground hover:bg-navy/90"
         >
-          {updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save details"}
+          {updateCourse.isPending ? "Saving…" : "Save details"}
         </Button>
       </div>
 
-      {/* Live preview Ã¢â‚¬â€ the real catalogue card markup, so it cannot drift. */}
+      {/* Live preview — the real catalogue card markup, so it cannot drift. */}
       <div className="xl:sticky xl:top-4 xl:self-start">
         <LivePreview description="the course card learners see" contentHeight={360}>
           <div className="p-4">
@@ -895,7 +895,7 @@ function DetailsTab({ course }: { course: CourseDetail }) {
                   <Pill tone="gold">Pass mark {course.pass_mark_percentage}%</Pill>
                 </div>
                 <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-                  <GraduationCap className="size-4" /> {course.course_modules.length} modules Ã‚Â·{" "}
+                  <GraduationCap className="size-4" /> {course.course_modules.length} modules ·{" "}
                   {course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0)} lessons
                 </div>
               </div>
@@ -1168,8 +1168,8 @@ function LessonRow({
             contentType === "reading"
               ? "Optional link"
               : contentType === "video"
-                ? "Video URL (YouTube, Vimeo, DriveÃ¢â‚¬Â¦)"
-                : "Ã¢â‚¬Â¦or paste a file link"
+                ? "Video URL (YouTube, Vimeo, Drive…)"
+                : "…or paste a file link"
           }
           className="h-8 flex-1 text-sm"
         />
@@ -1345,7 +1345,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
         onClick={save}
         disabled={upsertQuiz.isPending || updateCourse.isPending}
       >
-        {upsertQuiz.isPending || updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save quiz"}
+        {upsertQuiz.isPending || updateCourse.isPending ? "Saving…" : "Save quiz"}
       </Button>
     </div>
   );
@@ -1502,7 +1502,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         disabled={updateCourse.isPending}
         className="bg-navy text-navy-foreground hover:bg-navy/90"
       >
-        {updateCourse.isPending ? "SavingÃ¢â‚¬Â¦" : "Save"}
+        {updateCourse.isPending ? "Saving…" : "Save"}
       </Button>
     </div>
   );

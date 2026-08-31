@@ -97,42 +97,44 @@ export default function AdminMarketplace() {
       return <EmptyHint message={`No ${type}s found.`} />;
     }
     return (
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3 text-left">{type === "venture" ? "Venture" : "Title"}</th>
-            <th className="px-4 py-3 text-left">{type === "venture" ? "Sector" : "Venture"}</th>
-            <th className="px-4 py-3 text-left">Submitted</th>
-            <th className="px-4 py-3 text-left">Status</th>
-            <th className="px-4 py-3"></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {items.map((item) => (
-            <tr key={item.id} className="hover:bg-muted/30">
-              <td className="px-4 py-3 font-medium text-navy">{type === "venture" ? item.business_name : item.title}</td>
-              <td className="px-4 py-3 text-navy">{type === "venture" ? item.sector : item.ventures?.business_name}</td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {new Date(item.created_at).toLocaleDateString()}
-              </td>
-              <td className="px-4 py-3">
-                <StatusBadge status={item.approval_status} />
-              </td>
-              <td className="px-4 py-3 text-right">
-                <Button size="sm" variant="outline" className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-[10px]" onClick={() => setSelectedItem(item)}>
-                  {item.approval_status === "pending" ? "Review" : "View"}
-                </Button>
-              </td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3 text-left">{type === "venture" ? "Venture" : "Title"}</th>
+              <th className="px-4 py-3 text-left">{type === "venture" ? "Sector" : "Venture"}</th>
+              <th className="px-4 py-3 text-left">Submitted</th>
+              <th className="px-4 py-3 text-left">Status</th>
+              <th className="px-4 py-3"></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {items.map((item) => (
+              <tr key={item.id} className="hover:bg-muted/30">
+                <td className="px-4 py-3 font-medium text-navy">{type === "venture" ? item.business_name : item.title}</td>
+                <td className="px-4 py-3 text-navy">{type === "venture" ? item.sector : item.ventures?.business_name}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {new Date(item.created_at).toLocaleDateString()}
+                </td>
+                <td className="px-4 py-3">
+                  <StatusBadge status={item.approval_status} />
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <Button size="sm" variant="outline" className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-[10px]" onClick={() => setSelectedItem(item)}>
+                    {item.approval_status === "pending" ? "Review" : "View"}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   };
 
   return (
     <AppShell
-      title="Admin Â· Marketplace"
+      title="Admin · Marketplace"
       subtitle="Organize and review all ventures and listings directly."
       actions={
         <Link to="/admin/approvals">

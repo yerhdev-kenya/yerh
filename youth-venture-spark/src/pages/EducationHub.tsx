@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -277,7 +277,7 @@ export default function EducationHub() {
                       />
                       <div className="flex flex-1 flex-col p-6">
                         <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                          <GraduationCap className="size-3.5" /> {c.module_count} modules Â·{" "}
+                          <GraduationCap className="size-3.5" /> {c.module_count} modules ·{" "}
                           {c.lesson_count} lessons
                         </div>
                         <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
