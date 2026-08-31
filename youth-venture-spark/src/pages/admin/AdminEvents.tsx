@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { EventRow, EventInsert } from "@/lib/rows";
 import { EVENT_TYPES, requiresVenue, type EventWithMeta } from "@/lib/types/events";
+import { EventListingCard, type EventCardData } from "@/components/events/EventListingCard";
 import {
   Plus,
   Pencil,
@@ -143,6 +144,56 @@ function toForm(event: EventWithMeta): EventFormState {
       ? toDatetimeLocal(event.registration_deadline)
       : "",
   };
+}
+
+/**
+ * The form, shaped like an event row, so the dialog can render the exact card
+ * participants will see on the events listing.
+ */
+function toPreview(form: EventFormState): EventCardData {
+  const iso = (value: string) => {
+    if (!value) return "";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString();
+  };
+  return {
+    id: "preview",
+    title: form.title.trim() || "Untitled event",
+    description: form.description.trim() || null,
+    summary: form.summary.trim() || null,
+    delivery_mode: form.delivery_mode,
+    event_type: (form.event_type || null) as EventWithMeta["event_type"],
+    start_time: iso(form.start_time),
+    end_time: iso(form.end_time),
+    capacity: form.capacity.trim() ? Number(form.capacity) : null,
+    cover_image_url: form.cover_image_url,
+    venue_name: form.venue_name.trim() || null,
+    venue_address: form.venue_address.trim() || null,
+    facilitator_name: form.facilitator_name.trim() || null,
+    facilitator_title: form.facilitator_title.trim() || null,
+    registration_deadline: iso(form.registration_deadline) || null,
+  };
+}
+
+/** One titled group inside the event form, matching the listing's soft cards. */
+function FormSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-3xl border border-border/60 bg-white p-5 shadow-sm space-y-3">
+      <div>
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold">{title}</div>
+        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 function EventCardsSkeleton() {
@@ -416,236 +467,269 @@ export default function AdminEvents() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
           <DialogHeader>
-            <DialogTitle>{isEditing ? "Edit event" : "New event"}</DialogTitle>
+            <DialogTitle className="font-display text-2xl text-navy">
+              {isEditing ? "Edit event" : "New event"}
+            </DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              Everything here shapes the card participants see on the events listing — the preview
+              on the right is that card.
+            </p>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div>
-              <Label htmlFor="title">Event title</Label>
-              <Input
-                id="title"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="e.g. Investor Readiness Workshop"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="summary">Summary</Label>
-              <Input
-                id="summary"
-                value={form.summary}
-                onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
-                placeholder="One line for the event card"
-              />
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-6 py-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+            <div className="space-y-5">
               <div>
-                <Label>Event type</Label>
-                <Select
-                  value={form.event_type}
-                  onValueChange={(v) => setForm((f) => ({ ...f, event_type: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EVENT_TYPES.map((t) => (
-                      <SelectItem key={t.value} value={t.value}>
-                        {t.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Delivery mode</Label>
-                <Select
-                  value={form.delivery_mode}
-                  onValueChange={(v) => setForm((f) => ({ ...f, delivery_mode: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DELIVERY_MODES.map((m) => (
-                      <SelectItem key={m.value} value={m.value}>
-                        {m.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="capacity">Capacity</Label>
+                <Label htmlFor="title">Event title</Label>
                 <Input
-                  id="capacity"
-                  type="number"
-                  min={1}
-                  value={form.capacity}
-                  onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
-                  placeholder="e.g. 50"
+                  id="title"
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="e.g. Investor Readiness Workshop"
                 />
               </div>
-            </div>
 
-            {/* Venue only matters when people physically turn up somewhere. */}
-            {requiresVenue(form.delivery_mode) && (
-              <div className="grid grid-cols-2 gap-3 rounded-md border border-border p-3">
+              <div>
+                <Label htmlFor="summary">Summary</Label>
+                <Input
+                  id="summary"
+                  value={form.summary}
+                  onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
+                  placeholder="One line for the event card"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <Label htmlFor="venue_name">
-                    Venue <span className="text-rose-500">*</span>
+                  <Label>Event type</Label>
+                  <Select
+                    value={form.event_type}
+                    onValueChange={(v) => setForm((f) => ({ ...f, event_type: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EVENT_TYPES.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Delivery mode</Label>
+                  <Select
+                    value={form.delivery_mode}
+                    onValueChange={(v) => setForm((f) => ({ ...f, delivery_mode: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DELIVERY_MODES.map((m) => (
+                        <SelectItem key={m.value} value={m.value}>
+                          {m.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="capacity">Capacity</Label>
+                  <Input
+                    id="capacity"
+                    type="number"
+                    min={1}
+                    value={form.capacity}
+                    onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
+                    placeholder="e.g. 50"
+                  />
+                </div>
+              </div>
+
+              {/* Venue only matters when people physically turn up somewhere. */}
+              {requiresVenue(form.delivery_mode) && (
+                <div className="grid grid-cols-2 gap-3 rounded-md border border-border p-3">
+                  <div>
+                    <Label htmlFor="venue_name">
+                      Venue <span className="text-rose-500">*</span>
+                    </Label>
+                    <Input
+                      id="venue_name"
+                      value={form.venue_name}
+                      onChange={(e) => setForm((f) => ({ ...f, venue_name: e.target.value }))}
+                      placeholder="e.g. KCA University, Main Hall"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="venue_address">Address</Label>
+                    <Input
+                      id="venue_address"
+                      value={form.venue_address}
+                      onChange={(e) => setForm((f) => ({ ...f, venue_address: e.target.value }))}
+                      placeholder="e.g. Thika Road, Ruaraka, Nairobi"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="facilitator_name">Facilitator</Label>
+                  <Input
+                    id="facilitator_name"
+                    value={form.facilitator_name}
+                    onChange={(e) => setForm((f) => ({ ...f, facilitator_name: e.target.value }))}
+                    placeholder="e.g. Aisha Mwangi"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="facilitator_title">Facilitator title</Label>
+                  <Input
+                    id="facilitator_title"
+                    value={form.facilitator_title}
+                    onChange={(e) => setForm((f) => ({ ...f, facilitator_title: e.target.value }))}
+                    placeholder="e.g. Lecturer, KCA University"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="registration_deadline">Registration closes (optional)</Label>
+                <Input
+                  id="registration_deadline"
+                  type="datetime-local"
+                  value={form.registration_deadline}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, registration_deadline: e.target.value }))
+                  }
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Leave blank to keep registration open until the event starts.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="start_time">
+                    <Clock className="mr-1 inline size-3.5" /> Start
                   </Label>
                   <Input
-                    id="venue_name"
-                    value={form.venue_name}
-                    onChange={(e) => setForm((f) => ({ ...f, venue_name: e.target.value }))}
-                    placeholder="e.g. KCA University, Main Hall"
+                    id="start_time"
+                    type="datetime-local"
+                    value={form.start_time}
+                    onChange={(e) => setForm((f) => ({ ...f, start_time: e.target.value }))}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="venue_address">Address</Label>
+                  <Label htmlFor="end_time">
+                    <Clock className="mr-1 inline size-3.5" /> End
+                  </Label>
                   <Input
-                    id="venue_address"
-                    value={form.venue_address}
-                    onChange={(e) => setForm((f) => ({ ...f, venue_address: e.target.value }))}
-                    placeholder="e.g. Thika Road, Ruaraka, Nairobi"
+                    id="end_time"
+                    type="datetime-local"
+                    value={form.end_time}
+                    onChange={(e) => setForm((f) => ({ ...f, end_time: e.target.value }))}
                   />
                 </div>
               </div>
-            )}
 
-            <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="facilitator_name">Facilitator</Label>
-                <Input
-                  id="facilitator_name"
-                  value={form.facilitator_name}
-                  onChange={(e) => setForm((f) => ({ ...f, facilitator_name: e.target.value }))}
-                  placeholder="e.g. Aisha Mwangi"
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  rows={3}
                 />
               </div>
-              <div>
-                <Label htmlFor="facilitator_title">Facilitator title</Label>
-                <Input
-                  id="facilitator_title"
-                  value={form.facilitator_title}
-                  onChange={(e) => setForm((f) => ({ ...f, facilitator_title: e.target.value }))}
-                  placeholder="e.g. Lecturer, KCA University"
-                />
+
+              <div className="rounded-3xl border border-border/60 bg-white p-5 shadow-sm space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+                  Facilitation
+                </div>
+                <div>
+                  <Label htmlFor="meetingLink">Meeting link (Zoom, Google Meet, Teams…)</Label>
+                  <Input
+                    id="meetingLink"
+                    value={form.meeting_link}
+                    onChange={(e) => setForm((f) => ({ ...f, meeting_link: e.target.value }))}
+                    placeholder="https://zoom.us/j/…"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="cohortName">Cohort name (optional)</Label>
+                  <Input
+                    id="cohortName"
+                    value={form.cohort_name}
+                    onChange={(e) => setForm((f) => ({ ...f, cohort_name: e.target.value }))}
+                    placeholder="e.g. Cohort 4"
+                  />
+                </div>
+              </div>
+
+              <ImageUploadField
+                label="Event cover image"
+                scope="cms"
+                value={form.cover_image_url}
+                onChange={(url) => setForm((f) => ({ ...f, cover_image_url: url }))}
+                hint="Shown on the events listing. Without one, the YERH logo is used."
+              />
+
+              <div className="rounded-3xl border border-border/60 bg-white p-5 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="certEligible">Certificate eligible</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Attendees can request a certificate after attending.
+                    </p>
+                  </div>
+                  <Switch
+                    id="certEligible"
+                    checked={form.certificate_eligible}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, certificate_eligible: v }))}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="isPublished">Published</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Published events are visible on the public events page and open for
+                      registration.
+                    </p>
+                  </div>
+                  <Switch
+                    id="isPublished"
+                    checked={form.is_published}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, is_published: v }))}
+                  />
+                </div>
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="registration_deadline">Registration closes (optional)</Label>
-              <Input
-                id="registration_deadline"
-                type="datetime-local"
-                value={form.registration_deadline}
-                onChange={(e) => setForm((f) => ({ ...f, registration_deadline: e.target.value }))}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                Leave blank to keep registration open until the event starts.
+            {/* Live preview — the same card component the listing renders. */}
+            <div className="lg:sticky lg:top-2 lg:self-start">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-widest text-gold">
+                  Participant preview
+                </span>
+                <Pill tone={form.is_published ? "success" : "default"}>
+                  {form.is_published ? "Published" : "Draft"}
+                </Pill>
+              </div>
+              <div className="rounded-[1.75rem] bg-surface/60 p-3">
+                <EventListingCard
+                  event={toPreview(form)}
+                  registeredCount={0}
+                  showCapacity={!!form.capacity.trim()}
+                />
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Cover, summary, type, venue and facilitator all appear exactly as shown once the
+                event is published.
               </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="start_time">
-                  <Clock className="mr-1 inline size-3.5" /> Start
-                </Label>
-                <Input
-                  id="start_time"
-                  type="datetime-local"
-                  value={form.start_time}
-                  onChange={(e) => setForm((f) => ({ ...f, start_time: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="end_time">
-                  <Clock className="mr-1 inline size-3.5" /> End
-                </Label>
-                <Input
-                  id="end_time"
-                  type="datetime-local"
-                  value={form.end_time}
-                  onChange={(e) => setForm((f) => ({ ...f, end_time: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                rows={3}
-              />
-            </div>
-
-            <div className="rounded-md border border-border p-4 space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-widest text-gold">
-                Facilitation
-              </div>
-              <div>
-                <Label htmlFor="meetingLink">Meeting link (Zoom, Google Meet, Teams…)</Label>
-                <Input
-                  id="meetingLink"
-                  value={form.meeting_link}
-                  onChange={(e) => setForm((f) => ({ ...f, meeting_link: e.target.value }))}
-                  placeholder="https://zoom.us/j/…"
-                />
-              </div>
-              <div>
-                <Label htmlFor="cohortName">Cohort name (optional)</Label>
-                <Input
-                  id="cohortName"
-                  value={form.cohort_name}
-                  onChange={(e) => setForm((f) => ({ ...f, cohort_name: e.target.value }))}
-                  placeholder="e.g. Cohort 4"
-                />
-              </div>
-            </div>
-
-            <ImageUploadField
-              label="Event cover image"
-              scope="cms"
-              value={form.cover_image_url}
-              onChange={(url) => setForm((f) => ({ ...f, cover_image_url: url }))}
-              hint="Shown on the events listing. Without one, the YERH logo is used."
-            />
-
-            <div className="rounded-md border border-border p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="certEligible">Certificate eligible</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Attendees can request a certificate after attending.
-                  </p>
-                </div>
-                <Switch
-                  id="certEligible"
-                  checked={form.certificate_eligible}
-                  onCheckedChange={(v) => setForm((f) => ({ ...f, certificate_eligible: v }))}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="isPublished">Published</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Published events are visible on the public events page and open for
-                    registration.
-                  </p>
-                </div>
-                <Switch
-                  id="isPublished"
-                  checked={form.is_published}
-                  onCheckedChange={(v) => setForm((f) => ({ ...f, is_published: v }))}
-                />
-              </div>
             </div>
           </div>
           <DialogFooter>
