@@ -498,8 +498,10 @@ function MentorContentSection() {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [accessType, setAccessType] = useState<"free" | "paid">("free");
+  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
   const [price, setPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
+  const [discountEndsAt, setDiscountEndsAt] = useState("");
   const [stage, setStage] = useState("all");
   const [sector, setSector] = useState("");
 
@@ -510,19 +512,27 @@ function MentorContentSection() {
   const reset = () => {
     setTitle("");
     setDescription("");
-    setAccessType("free");
+    setPricingType("free");
     setPrice("");
+    setDiscountPercent("");
+    setDiscountEndsAt("");
     setStage("all");
     setSector("");
   };
 
   const submit = async () => {
+    const list = Number(price) || 0;
+    const pct = Number(discountPercent) || 0;
     if (!title.trim() || !description.trim()) {
       toast.error("Give it a title and a short description first.");
       return;
     }
-    if (accessType === "paid" && (!price || Number(price) <= 0)) {
+    if (pricingType !== "free" && list <= 0) {
       toast.error("Set a price for paid content, or switch it to free.");
+      return;
+    }
+    if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
+      toast.error("A discounted course needs a discount between 1% and 99%.");
       return;
     }
     try {
@@ -530,8 +540,13 @@ function MentorContentSection() {
         title: title.trim(),
         description: description.trim(),
         pass_mark_percentage: 70,
-        pricing_type: accessType,
-        price_amount: accessType === "paid" ? Number(price) : null,
+        pricing_type: pricingType,
+        price_amount: pricingType === "free" ? null : list,
+        discount_percent: pricingType === "discounted" ? pct : null,
+        discount_ends_at:
+          pricingType === "discounted" && discountEndsAt
+            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
+            : null,
         recommended_stage: stage === "all" ? [] : [stage],
         sector: sector || undefined,
         approval_status: "pending",
