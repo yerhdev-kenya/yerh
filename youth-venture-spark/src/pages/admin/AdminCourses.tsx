@@ -169,12 +169,8 @@ export default function AdminCourses() {
                   <h3 className="font-semibold text-lg text-navy">{c.title}</h3>
                   <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
                     <span>{c.level || "Beginner"}</span>
-                    <span>â€¢</span>
-                    <span>
-                      {c.pricing_type === "paid" && (c.price_amount ?? 0) > 0
-                        ? `${c.price_currency || "KES"} ${c.price_amount}`
-                        : "Free"}
-                    </span>
+                    <span>·</span>
+                    <CoursePriceTag course={c} />
                   </div>
                 </div>
                 <div className="flex flex-col md:items-end gap-2 shrink-0">
