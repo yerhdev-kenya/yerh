@@ -106,6 +106,8 @@ export default function AdminCourses() {
   const [filter, setFilter] = useState("all");
   const [selectedMentor, setSelectedMentor] = useState<string | null>(null);
   const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
+  const [editingCourse, setEditingCourse] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
     const fetchNames = async () => {
