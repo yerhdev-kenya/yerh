@@ -50,12 +50,26 @@ import {
 import { toast } from "sonner";
 
 const TYPE_ICON = { video: PlayCircle, reading: BookOpen, file: FileText } as const;
+const TYPE_LABEL = {
+  video: "Video lesson",
+  reading: "Reading",
+  file: "Downloadable file",
+} as const;
 
 const LEVEL_LABEL: Record<string, string> = {
   beginner: "Beginner",
   intermediate: "Intermediate",
   advanced: "Advanced",
 };
+
+function lessonPreview(content: string | null | undefined) {
+  if (!content) return "Open this lesson to begin learning.";
+  const plainText = content
+    .replace(/[#*_>`~-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plainText.length > 140 ? `${plainText.slice(0, 140)}…` : plainText;
+}
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -181,6 +195,26 @@ export default function CourseDetail() {
       toast.success("Lesson complete");
     } catch (err) {
       toast.error("Couldn't save progress", { description: (err as Error).message });
+    }
+  };
+
+  const markModuleComplete = async (lessonIds: string[]) => {
+    if (!isEnrolled) {
+      toast("Enroll in this course first", {
+        description: "Your progress is available after enrollment.",
+      });
+      return;
+    }
+
+    try {
+      for (const lessonId of lessonIds) {
+        if (!completedIds.has(lessonId)) await completeLesson.mutateAsync(lessonId);
+      }
+      toast.success("Module complete", { description: "Your learning progress has been updated." });
+    } catch (err) {
+      toast.error("Complete the earlier lessons first", {
+        description: (err as Error).message,
+      });
     }
   };
 
@@ -419,7 +453,23 @@ export default function CourseDetail() {
                       </div>
                     </AccordionTrigger>
                     <AccordionContent>
-                      <ul className="divide-y divide-border">
+                      {!moduleDone && (
+                        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-accent/30 px-3 py-2">
+                          <span className="text-xs text-muted-foreground">
+                            Mark each lesson in this module as complete in order.
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!isEnrolled || completeLesson.isPending}
+                            onClick={() => markModuleComplete(mod.course_lessons.map((l) => l.id))}
+                          >
+                            <CheckCircle2 className="size-3.5" />
+                            {completeLesson.isPending ? "Updating…" : "Mark module complete"}
+                          </Button>
+                        </div>
+                      )}
+                      <ul className="grid gap-3 md:grid-cols-2">
                         {mod.course_lessons.map((l) => {
                           const done = completedIds.has(l.id);
                           const locked = isLocked(l.id);
@@ -428,23 +478,42 @@ export default function CourseDetail() {
                             <li key={l.id}>
                               <button
                                 onClick={() => openLesson(l.id)}
-                                className="flex w-full items-center justify-between py-2.5 text-left transition hover:bg-accent/30"
+                                className={`flex min-h-32 w-full flex-col justify-between rounded-xl border p-4 text-left transition hover:border-gold/50 hover:bg-accent/20 ${
+                                  locked
+                                    ? "border-border bg-muted/20"
+                                    : "border-border bg-background"
+                                }`}
                               >
-                                <div className="flex items-center gap-3">
-                                  {done ? (
-                                    <CheckCircle2 className="size-4 shrink-0 text-gold" />
-                                  ) : locked ? (
-                                    <Lock className="size-4 shrink-0 text-muted-foreground" />
-                                  ) : (
-                                    <Icon className="size-4 shrink-0 text-navy" />
-                                  )}
-                                  <span
-                                    className={`text-sm ${locked ? "text-muted-foreground" : "text-navy"}`}
-                                  >
-                                    {l.title}
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    {done ? (
+                                      <CheckCircle2 className="size-4 shrink-0 text-gold" />
+                                    ) : locked ? (
+                                      <Lock className="size-4 shrink-0 text-muted-foreground" />
+                                    ) : (
+                                      <Icon className="size-4 shrink-0 text-navy" />
+                                    )}
+                                    <span
+                                      className={`truncate text-sm font-semibold ${locked ? "text-muted-foreground" : "text-navy"}`}
+                                    >
+                                      {l.title}
+                                    </span>
+                                  </div>
+                                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                                </div>
+                                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                                  {lessonPreview(l.content_body)}
+                                </p>
+                                <div className="mt-3 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                                  <span>
+                                    {l.content_type === "file"
+                                      ? "Course material"
+                                      : TYPE_LABEL[l.content_type]}
+                                  </span>
+                                  <span>
+                                    {done ? "Completed" : locked ? "Locked" : "Open lesson"}
                                   </span>
                                 </div>
-                                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                               </button>
                             </li>
                           );
