@@ -733,10 +733,23 @@ function MentorContentSection() {
 <div key={c.id} className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-navy">{c.title}</div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {c.pricing_type === "paid" || c.access_type === "paid"
-                    ? `${c.price_currency ?? 'KES'} ${c.price_amount} · paid`
-                    : "Free"}
+                <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                  {(() => {
+                    const p = formatCoursePrice(c);
+                    return (
+                      <>
+                        <span className={p.isFree ? "text-emerald-600" : "text-navy font-medium"}>
+                          {p.now}
+                        </span>
+                        {p.was && <span className="line-through opacity-60">{p.was}</span>}
+                        {p.discountLabel && (
+                          <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold text-navy">
+                            {p.discountLabel}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
@@ -749,7 +762,7 @@ function MentorContentSection() {
               </div>
               
               <div className="shrink-0 flex items-center">
-                {c.approval_status === "approved" && (
+                {!c.is_published && (
                   <Button asChild size="sm" variant="outline" className="h-8">
                     <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
                   </Button>
