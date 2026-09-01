@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DynamicActionButton, ImageUploadField, MultiImageUploadField } from "@/components/shared";
+import { DynamicActionButton, ImageUploadField, MultiImageUploadField, PaymentModal } from "@/components/shared";
 import { useCreateVenture, useCreateListing } from "@/hooks/useMarketplace";
 import { toast } from "sonner";
 import type { FormEvent } from "react";
@@ -119,7 +119,7 @@ export default function Projects() {
           {ventures && ventures.length === 0 ? (
             <>
               You don't have a venture profile yet.{" "}
-              <Link to="/dashboard/marketplace" className="font-medium text-navy underline">
+              <Link to="/marketplace" className="font-medium text-navy underline">
                 Create one on the marketplace
               </Link>{" "}
               to get started.
@@ -194,6 +194,24 @@ export default function Projects() {
 
 function CreateVentureDialog() {
   const [open, setOpen] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
+  const [hasPaid, setHasPaid] = useState(() => localStorage.getItem("has_paid_marketplace_fast_track") === "true");
+
+  const handleOpenAttempt = (isOpen: boolean) => {
+    if (isOpen && !hasPaid) {
+      setShowPayment(true);
+      return;
+    }
+    setOpen(isOpen);
+  };
+
+  const handlePaymentSuccess = () => {
+    localStorage.setItem("has_paid_marketplace_fast_track", "true");
+    setHasPaid(true);
+    setShowPayment(false);
+    setOpen(true);
+  };
+
   const createVenture = useCreateVenture();
   const createListing = useCreateListing();
 
@@ -254,7 +272,16 @@ function CreateVentureDialog() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <>
+      <PaymentModal 
+        isOpen={showPayment} 
+        title="Marketplace Access Fee" 
+        description="To create venture profiles and list products on the marketplace, a one-time fast-track fee of 1,000 KES is required if you haven't completed the virtual incubation pathway." 
+        amount={1000} 
+        onSuccess={handlePaymentSuccess} 
+        onCancel={() => setShowPayment(false)}
+      />
+      <Dialog open={open} onOpenChange={handleOpenAttempt}>
       <DialogTrigger asChild>
         <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm">
           <Plus className="size-4 mr-2" /> New venture
@@ -328,10 +355,7 @@ function CreateVentureDialog() {
           </DialogFooter>
         </form>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+    </>
   );
 }
-
-
-
-

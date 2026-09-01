@@ -7,6 +7,7 @@ import {
   DynamicActionButton,
   ImageUploadField,
   MultiImageUploadField,
+  PaymentModal,
 } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,6 +65,24 @@ function errorMessage(err: unknown) {
 
 function SubmitListingDialog() {
   const [open, setOpen] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
+  const [hasPaid, setHasPaid] = useState(() => localStorage.getItem("has_paid_marketplace_fast_track") === "true");
+  
+  const handleOpenAttempt = (isOpen: boolean) => {
+    if (isOpen && !hasPaid) {
+      setShowPayment(true);
+      return;
+    }
+    setOpen(isOpen);
+  };
+
+  const handlePaymentSuccess = () => {
+    localStorage.setItem("has_paid_marketplace_fast_track", "true");
+    setHasPaid(true);
+    setShowPayment(false);
+    setOpen(true);
+  };
+
   const { data: ventures } = useMyVentures();
   const createListing = useCreateListing();
   const navigate = useNavigate();
@@ -104,12 +123,21 @@ function SubmitListingDialog() {
         image_urls: [] as string[],
       });
     } catch (err) {
-      toast.error(err.message || "Failed to list product.");
+      toast.error((err as Error).message || "Failed to list product.");
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <>
+      <PaymentModal 
+        isOpen={showPayment} 
+        title="Marketplace Access Fee" 
+        description="To list products and services on the marketplace, a one-time fast-track fee of 1,000 KES is required if you haven't completed the virtual incubation pathway." 
+        amount={1000} 
+        onSuccess={handlePaymentSuccess} 
+        onCancel={() => setShowPayment(false)}
+      />
+      <Dialog open={open} onOpenChange={handleOpenAttempt}>
       <DialogTrigger asChild>
         <Button className="bg-gold text-navy hover:bg-gold/90 rounded-sm">
           <Plus className="mr-2 size-4" /> Post Product
@@ -167,7 +195,7 @@ function SubmitListingDialog() {
               <Input value={form.price_indicator} onChange={(e) => update({ price_indicator: e.target.value })} placeholder="$50 or Negotiable" />
             </div>
             <div className="space-y-1">
-              <ImageUploadField label="Product Image" scope="marketplace" value={form.image_url} onChange={(url) => update({ image_urls: urls })} />
+              <ImageUploadField label="Product Image" scope="own" value={form.image_urls?.[0] ?? ""} onChange={(url) => update({ image_urls: [url] })} />
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-sm">Cancel</Button>
@@ -178,7 +206,8 @@ function SubmitListingDialog() {
           </form>
         )}
       </DialogContent>
-    </Dialog>
+      </Dialog>
+    </>
   );
 }
 
@@ -276,7 +305,7 @@ export default function Marketplace() {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {listings?.map((listing) => (
                                       <div key={listing.id} className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group">
-                      <Link to={`/dashboard/marketplace/${listing.id}`} className="absolute inset-0 z-0" />
+                      <Link to={`/marketplace/product/`} className="absolute inset-0 z-0" />
                       <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
                       {listing.image_urls && listing.image_urls.length > 0 ? (
                         <img
@@ -293,7 +322,7 @@ export default function Marketplace() {
                     
                     <div className="flex flex-col mb-4">
                       <h3 className="font-display text-lg font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
-                        <Link to={`/dashboard/marketplace/${listing.id}`}>{listing.title}</Link>
+                        <Link to={`/marketplace/product/`}>{listing.title}</Link>
                       </h3>
                       {listing.price_indicator && (
                         <div className="text-xs font-semibold text-gold mt-1">{listing.price_indicator}</div>
@@ -303,7 +332,7 @@ export default function Marketplace() {
                     <div className="text-xs text-navy/70 font-medium mb-3 flex items-center gap-1.5 border-l-2 border-gold pl-2 relative z-10">
                        <span className="opacity-60">By</span> 
                        <span className="text-navy font-bold hover:text-gold transition-colors">
-  <Link to={`/dashboard/marketplace/venture/${listing.venture_id}`}>
+  <Link to={`/marketplace/venture/${listing.venture_id}`}>
     {listing.ventures?.business_name}
   </Link>
 </span>
@@ -326,7 +355,7 @@ export default function Marketplace() {
                         variant="ghost"
                         className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs"
                       >
-                        <Link to={`/dashboard/marketplace/${listing.id}`}>
+                        <Link to={`/marketplace/product/`}>
                           Details <ArrowRight className="ml-1 size-3" />
                         </Link>
                       </Button>

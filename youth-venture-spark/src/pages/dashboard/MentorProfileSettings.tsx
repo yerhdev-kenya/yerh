@@ -40,7 +40,7 @@ function MentorProfileCard({ profile }: { profile: MentorProfile }) {
           <h3 className="font-display text-lg font-bold text-navy flex items-center gap-2 m-0">
             Mentor Status
             {profile.approval_status === "approved" && (
-              <CheckCircle2 className="w-5 h-5 text-emerald-500 fill-emerald-50" title="Approved Mentor" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-500 fill-emerald-50" />
             )}
           </h3>
           {profile.approval_status !== "approved" && (

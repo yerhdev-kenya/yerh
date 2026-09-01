@@ -1,4 +1,4 @@
-﻿import { AppShell } from "@/components/layout/AppShell";
+import { AppShell } from "@/components/layout/AppShell";
 import { SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
@@ -26,7 +26,7 @@ export default function GuestDashboard() {
 
         <div className="pt-6">
           <SectionTitle title="Explore as a Guest" subtitle="Here is what you can access right now." />
-          <div className="grid md:grid-cols-2 gap-6 mt-4">
+          <div className="grid md:grid-cols-3 gap-6 mt-4">
             
             <Link to="/events">
               <div className="card-soft p-6 hover:border-navy/30 transition-colors cursor-pointer h-full flex flex-col">
@@ -48,6 +48,18 @@ export default function GuestDashboard() {
                 <h3 className="font-bold text-navy text-xl mb-2">Marketplace</h3>
                 <p className="text-muted-foreground text-sm flex-grow">
                   Discover amazing products and services offered by our youth entrepreneurs.
+                </p>
+              </div>
+            </Link>
+
+            <Link to="/network">
+              <div className="card-soft p-6 hover:border-emerald-500/50 transition-colors cursor-pointer h-full flex flex-col">
+                <div className="bg-emerald-500/10 w-12 h-12 rounded-full flex items-center justify-center mb-4 text-emerald-600">
+                  <Sparkles className="size-6" />
+                </div>
+                <h3 className="font-bold text-navy text-xl mb-2">Community</h3>
+                <p className="text-muted-foreground text-sm flex-grow">
+                  Join the general discussion. Chat, learn, and connect with other members.
                 </p>
               </div>
             </Link>

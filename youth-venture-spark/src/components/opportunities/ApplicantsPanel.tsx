@@ -96,7 +96,7 @@ export function ApplicantsPanel({ opportunity }: { opportunity: Opportunity }) {
             <tr key={app.id} className="hover:bg-navy/5 transition-colors">
               <td className="px-4 py-3 font-medium text-navy whitespace-nowrap">
                 <Link
-                  to={`/dashboard/marketplace/venture/${app.venture_id}`}
+                  to={`/marketplace/venture/${app.venture_id}`}
                   className="hover:text-gold transition-colors"
                 >
                   {app.ventures?.business_name ?? "—"}

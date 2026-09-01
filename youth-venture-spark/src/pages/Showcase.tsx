@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { HeroMedia } from "@/components/shared/HeroMedia";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
@@ -92,7 +92,7 @@ export default function Showcase() {
                       )}
                       {s.venture_id && (
                         <Link
-                          to={`/dashboard/marketplace/venture/${s.venture_id}`}
+                          to={`/marketplace/venture/${s.venture_id}`}
                           className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-gold"
                         >
                           View venture profile <ArrowRight className="size-4" />
@@ -119,7 +119,7 @@ export default function Showcase() {
             </p>
             <Link to="/apply/founder" className="mt-8 inline-block">
               <DynamicActionButton className="px-8 py-6 text-base font-semibold">
-                Apply as a founder
+                Register as a founder
               </DynamicActionButton>
             </Link>
           </ScrollReveal>

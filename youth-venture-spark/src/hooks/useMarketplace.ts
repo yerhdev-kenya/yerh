@@ -74,11 +74,11 @@ export function useCreateVenture() {
       if (!user) throw new Error("Sign in required.");
       const { data, error } = await supabase
         .from("ventures")
-        .insert({ ...input, owner_id: user.id })
+        .insert({ ...input, owner_id: user.id } as any)
         .select("*")
         .single();
       if (error) throw error;
-      return data;
+      return data as any;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ventures"] }),
   });

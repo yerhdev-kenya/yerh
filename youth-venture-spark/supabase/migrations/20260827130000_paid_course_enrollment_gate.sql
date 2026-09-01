@@ -54,7 +54,7 @@ CREATE POLICY "course_enrollments_insert_own_active" ON public.course_enrollment
               SELECT 1
               FROM public.course_payments p
               WHERE p.course_id = c.id
-                AND p.payer_id = auth.uid()
+                AND p.user_id = auth.uid()
                 AND p.status = 'completed'
             )
           )

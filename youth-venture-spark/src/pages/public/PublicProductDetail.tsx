@@ -73,10 +73,10 @@ export default function PublicProductDetail() {
 
     try {
       await sendInquiry.mutateAsync({
+        recipient_id: listing!.ventures.owner_id,
         venture_id: listing!.venture_id,
         listing_id: listing!.id,
-        sender_name: name.trim(),
-        sender_email: email.trim(),
+        contact_details: `${name.trim()} (${email.trim()})`,
         message: message.trim(),
       });
       toast.success("Message sent successfully!");
@@ -120,7 +120,8 @@ export default function PublicProductDetail() {
               <ArrowLeft className="mr-2 size-4" /> Back to Marketplace
             </Button>
           </Link>
-          <EmptyHint title="Product Not Found">
+          <EmptyHint>
+            <div className="font-semibold text-lg text-foreground mb-2">Product Not Found</div>
             The product you're looking for doesn't exist or has been removed.
           </EmptyHint>
         </div>

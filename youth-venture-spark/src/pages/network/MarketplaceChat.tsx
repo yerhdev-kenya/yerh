@@ -49,7 +49,7 @@ export function MarketplaceChat() {
         category: categoryId,
         description: `Marketplace chat for ${venture.business_name}`,
         is_private: false
-      }, { onConflict: "id" });
+      } as any, { onConflict: "id" });
 
       setActiveForumId(deterministicForumId);
     };

@@ -192,10 +192,10 @@ export default function MentorDetail() {
                     
                     <div className="mt-4 pt-4 border-t border-border mt-auto">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
-                        <Pill tone="neutral" className="text-xs py-0.5 px-2">{course.level}</Pill>
+                        <Pill tone="default" className="text-xs py-0.5 px-2">{course.level}</Pill>
 {(() => {
                           const p = formatCoursePrice(course);
-                          if (p.isFree) return <Pill tone="neutral" className="text-xs py-0.5 px-2">Free</Pill>;
+                          if (p.isFree) return <Pill tone="default" className="text-xs py-0.5 px-2">Free</Pill>;
                           return (
                             <span className="flex items-center gap-1.5">
                               <Pill tone="gold" className="text-xs py-0.5 px-2">{p.now}</Pill>

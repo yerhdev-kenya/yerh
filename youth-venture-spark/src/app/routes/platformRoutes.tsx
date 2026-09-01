@@ -1,5 +1,6 @@
 // Stephen's track — Platform, People, Ventures.
 import type { RouteObject } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { ProtectedRoute } from "@/components/routing/ProtectedRoute";
 import { ADMIN_PORTAL_ROLES, DASHBOARD_ROLES } from "@/app/routes/shared";
 
@@ -15,6 +16,7 @@ function DashboardRouter() {
   return <EntrepreneurDashboard />;
 }
 
+import EntrepreneurIncubation from "@/pages/dashboard/EntrepreneurIncubation";
 import MentorDashboard from "@/pages/dashboard/MentorDashboard";
 import MentorCourseEditor from "@/pages/dashboard/MentorCourseEditor";
 import ComplementorDashboard from "@/pages/dashboard/ComplementorDashboard";
@@ -27,6 +29,28 @@ import VentureProfile from "@/pages/marketplace/VentureProfile";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
 import Network from "@/pages/network/Network";
 import Showcase from "@/pages/Showcase";
+import PublicMarketplace from "@/pages/public/PublicMarketplace";
+import PublicProductDetail from "@/pages/public/PublicProductDetail";
+import PublicVentureProfile from "@/pages/public/PublicVentureProfile";
+
+function SmartMarketplace() {
+  const { user } = useAuth();
+  return user ? <Marketplace /> : <PublicMarketplace />;
+}
+function SmartProductDetail() {
+  const { user } = useAuth();
+  return user ? <ProductDetail /> : <PublicProductDetail />;
+}
+function SmartVentureProfile() {
+  const { user } = useAuth();
+  return user ? <VentureProfile /> : <PublicVentureProfile />;
+}
+
+function SmartCommunity() {
+  const { user } = useAuth();
+  if (user) return <Navigate to="/network" replace />;
+  return <Community />;
+}
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicOpportunities from "@/pages/PublicOpportunities";
@@ -60,6 +84,14 @@ export const platformRoutes: RouteObject[] = [
       </ProtectedRoute>
     ),
   },
+    {
+      path: "/incubation",
+      element: (
+        <ProtectedRoute roles={["youth_entrepreneur"]}>
+          <EntrepreneurIncubation />
+        </ProtectedRoute>
+      ),
+    },
   {
     path: "/mentor",
     element: (
@@ -77,7 +109,7 @@ export const platformRoutes: RouteObject[] = [
     ),
   },
 
-  { path: "/community", element: <Community /> },
+  { path: "/community", element: <SmartCommunity /> },
   { path: "/projects", element: <Projects /> },
   { path: "/projects/:id", element: <ProjectDetail /> },
 
@@ -91,9 +123,9 @@ export const platformRoutes: RouteObject[] = [
       </ProtectedRoute>
     ),
   },
-  { path: "/dashboard/marketplace", element: <Marketplace /> },
-  { path: "/dashboard/marketplace/:id", element: <ProductDetail /> },
-  { path: "/dashboard/marketplace/venture/:id", element: <VentureProfile /> },
+  { path: "/marketplace", element: <SmartMarketplace /> },
+  { path: "/marketplace/product/:id", element: <SmartProductDetail /> },
+  { path: "/marketplace/venture/:id", element: <SmartVentureProfile /> },
 
   { path: "/network", element: <Network /> },
   { path: "/showcase", element: <Showcase /> },

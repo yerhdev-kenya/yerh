@@ -265,8 +265,8 @@ export default function PublicEvents() {
   const displayedEvents = filteredEvents.slice(0, visibleCount);
 
   const handleBook = (event: EventWithMeta) => {
-    if (!requireAuth(`/dashboard/events?event=${event.id}`)) return;
-    navigate("/dashboard/events");
+    if (!requireAuth(`/events?event=${event.id}`)) return;
+    navigate("/events");
   };
 
   return (

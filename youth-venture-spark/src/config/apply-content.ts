@@ -85,7 +85,7 @@ export const APPLY_CONTENT: Record<ApplicationType, ApplyContent> = {
     ],
     reviewNote:
       "Founder applications are usually reviewed within 2–3 working days. You don't need a registered company or revenue to be accepted — you need a real problem and the intent to work on it.",
-    ctaLabel: "Apply as a Founder",
+    ctaLabel: "Register as a Founder",
     formIntro: "Tell us about what you're building. Short, specific answers beat polished ones.",
     fields: [
       {
