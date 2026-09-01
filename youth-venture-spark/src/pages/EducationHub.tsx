@@ -266,7 +266,7 @@ export default function EducationHub() {
             ) : (
               <ScrollReveal>
                 {filteredMilestones.length > 0 && (
-                  <div className="mb-12">
+                  <div>
                     <h3 className="font-display text-2xl font-bold text-navy mb-6">
                       Core Incubation Pathway
                     </h3>
@@ -284,7 +284,7 @@ export default function EducationHub() {
                           return (
                             <Link
                               key={m.id}
-                              to={user ? "/dashboard/incubation" : "/register"}
+                              to={user?.role === "youth_entrepreneur" ? "/incubation" : "/apply"}
                               className="group flex flex-col overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-md"
                             >
                               {hasImage && imageUrl ? (
@@ -313,7 +313,9 @@ export default function EducationHub() {
 
                                 <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-navy opacity-0 transition group-hover:opacity-100">
                                   <BookOpen className="size-3.5 text-gold" />{" "}
-                                  {user ? "Continue Journey" : "Join Pathway"}
+                                  {user?.role === "youth_entrepreneur"
+                                    ? "Continue Journey"
+                                    : "Apply as Entrepreneur"}
                                 </div>
                               </div>
                             </Link>
@@ -322,9 +324,8 @@ export default function EducationHub() {
                     </div>
                   </div>
                 )}
-
                 {filteredMentorCourses.length > 0 && (
-                  <div>
+                  <div className="mb-12">
                     <h3 className="font-display text-2xl font-bold text-navy mb-6">
                       General Courses & Mentor Masterclasses
                     </h3>

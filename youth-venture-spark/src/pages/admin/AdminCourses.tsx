@@ -938,7 +938,7 @@ function AdminCreateCourseDialog({
         pricing_type: pricingType,
         price_amount: pricingType === "free" ? null : list,
         discount_percent: pricingType === "discounted" ? pct : null,
-        // Admin-authored courses are approved on creation; mentors go to review.
+        approval_status: "approved",
       });
       toast.success("Course created");
       setTitle("");
@@ -948,6 +948,7 @@ function AdminCreateCourseDialog({
       setDiscountPercent("");
       onCreated((created as { id: string }).id);
     } catch (err) {
+      console.error("Course creation error:", err);
       toast.error("Couldn't create course", { description: (err as Error).message });
     }
   };

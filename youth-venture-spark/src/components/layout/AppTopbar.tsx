@@ -78,7 +78,11 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
               >
                 <div className="flex items-center justify-center size-8 rounded-full bg-navy text-gold font-display font-bold text-xs shadow-sm overflow-hidden">
                   {user.profile.profile_photo_url ? (
-                    <img src={user.profile.profile_photo_url} alt="Profile" className="size-full object-cover" />
+                    <img
+                      src={user.profile.profile_photo_url}
+                      alt="Profile"
+                      className="size-full object-cover"
+                    />
                   ) : (
                     initial.toUpperCase()
                   )}
@@ -91,7 +95,11 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
                   <div className="flex items-center gap-3">
                     <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md overflow-hidden">
                       {user.profile.profile_photo_url ? (
-                        <img src={user.profile.profile_photo_url} alt="Profile" className="size-full object-cover" />
+                        <img
+                          src={user.profile.profile_photo_url}
+                          alt="Profile"
+                          className="size-full object-cover"
+                        />
                       ) : (
                         <span className="font-display text-lg font-bold uppercase text-white">
                           {initial.toUpperCase()}
