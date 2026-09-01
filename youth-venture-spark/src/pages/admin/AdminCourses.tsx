@@ -467,7 +467,7 @@ export default function AdminCourses() {
       <Tabs defaultValue="incubation" className="mb-6">
         <TabsList className="mb-6">
           <TabsTrigger value="incubation">Incubation Pathway</TabsTrigger>
-          <TabsTrigger value="mentor">Mentor Courses</TabsTrigger>
+          <TabsTrigger value="mentor">Course Catalog</TabsTrigger>
         </TabsList>
 
         <TabsContent value="incubation">
@@ -488,7 +488,7 @@ export default function AdminCourses() {
             <div className="space-y-6">
               <div className="flex items-center gap-4">
                 <Button variant="outline" size="sm" onClick={() => setSelectedMentor(null)}>
-                  Back to Mentors
+                  Back to Creators
                 </Button>
                 <h2 className="text-xl font-display font-semibold text-navy">
                   {selectedMentor === "unknown"
