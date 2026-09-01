@@ -362,6 +362,7 @@ export default function AdminCourses() {
   const [filter, setFilter] = useState("all");
   const [selectedMentor, setSelectedMentor] = useState<string | null>(null);
   const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
+  const [mentorRoles, setMentorRoles] = useState<Record<string, string[]>>({});
   const [editingCourse, setEditingCourse] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -400,21 +401,36 @@ export default function AdminCourses() {
     }
   };
 
-  useEffect(() => {
-    const fetchNames = async () => {
-      const uids = Array.from(new Set(courses.map((c) => c.created_by).filter(Boolean)));
-      if (uids.length === 0) return;
-      const { data } = await supabase.from("profiles").select("id, full_name").in("id", uids);
-      if (data) {
-        const map: Record<string, string> = {};
-        data.forEach((p) => {
-          map[p.id] = p.full_name;
-        });
-        setMentorNames(map);
-      }
-    };
-    fetchNames();
-  }, [courses]);
+    useEffect(() => {
+      const fetchNamesAndRoles = async () => {
+        const uids = Array.from(new Set(courses.map((c) => c.created_by).filter(Boolean)));
+        if (uids.length === 0) return;
+        
+        const { data: profiles } = await supabase.from("profiles").select("id, full_name").in("id", uids);
+        if (profiles) {
+          const map: Record<string, string> = {};
+          profiles.forEach((p) => {
+            map[p.id] = p.full_name;
+          });
+          setMentorNames(map);
+        }
+
+        const { data: rolesData } = await supabase
+          .from("user_roles")
+          .select("user_id, roles(name)")
+          .in("user_id", uids);
+
+        if (rolesData) {
+          const rMap: Record<string, string[]> = {};
+          rolesData.forEach((r: any) => {
+            if (!rMap[r.user_id]) rMap[r.user_id] = [];
+            if (r.roles && r.roles.name) rMap[r.user_id].push(r.roles.name);
+          });
+          setMentorRoles(rMap);
+        }
+      };
+      fetchNamesAndRoles();
+    }, [courses]);
 
   const filtered = useMemo(() => {
     return courses.filter((c) => {
@@ -431,12 +447,18 @@ export default function AdminCourses() {
   const groupedByMentor = useMemo(() => {
     const groups: Record<string, typeof courses> = {};
     filtered.forEach((c) => {
-      const mentorId = c.created_by || "unknown";
+      let mentorId = c.created_by || "unknown";
+      
+      const roles = mentorRoles[mentorId] || [];
+      if (roles.includes("platform_admin") || roles.includes("content_manager")) {
+        mentorId = "platform";
+      }
+
       if (!groups[mentorId]) groups[mentorId] = [];
       groups[mentorId].push(c);
     });
     return groups;
-  }, [filtered]);
+  }, [filtered, mentorRoles]);
 
   const handleVerify = async (id: string, status: "approved" | "rejected") => {
     try {
@@ -491,10 +513,9 @@ export default function AdminCourses() {
                   Back to Creators
                 </Button>
                 <h2 className="text-xl font-display font-semibold text-navy">
-                  {selectedMentor === "unknown"
-                    ? "Unknown Mentors"
-                    : mentorNames[selectedMentor] || "Loading..."}
-                  's Courses
+                  {selectedMentor === "platform"
+                    ? "Platform Courses"
+                    : `${selectedMentor === "unknown" ? "Unknown Mentors" : mentorNames[selectedMentor] || "Loading..."}'s Courses`}
                 </h2>
               </div>
 
@@ -615,9 +636,11 @@ export default function AdminCourses() {
                       >
                         <BookOpen className="size-8 text-gold mb-3 group-hover:scale-110 transition-transform" />
                         <h3 className="font-semibold text-lg text-navy mb-1 line-clamp-1">
-                          {mentorId === "unknown"
-                            ? "Unknown Mentor"
-                            : mentorNames[mentorId] || "Loading..."}
+                          {mentorId === "platform"
+                            ? "Platform Courses"
+                            : mentorId === "unknown"
+                              ? "Unknown Mentor"
+                              : mentorNames[mentorId] || "Loading..."}
                         </h3>
                         <p className="text-sm text-muted-foreground">
                           {mentorCourses.length} {mentorCourses.length === 1 ? "Course" : "Courses"}
