@@ -214,7 +214,7 @@ export default function ProductDetail() {
                   className="w-full bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm"
                   size="lg"
                   onClick={() => {
-                    if (requireAuth(`/marketplace/product/`)) {
+                    if (requireAuth(`/marketplace/product/${id}`)) {
                       setInquiryOpen(true);
                     }
                   }}

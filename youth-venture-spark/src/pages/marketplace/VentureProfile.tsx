@@ -339,7 +339,7 @@ export default function VentureProfile() {
                           <span className="font-bold text-gold-foreground">
                             {p.price_indicator || "Price on request"}
                           </span>
-                          <Link to={`/marketplace/product/`}>
+                          <Link to={`/marketplace/product/${listing.id}`}>
                             <DynamicActionButton size="sm" variant="outline">
                               Details
                             </DynamicActionButton>

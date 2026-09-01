@@ -566,7 +566,7 @@ export default function ProjectDetail() {
                 key={listing.id}
                 className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
               >
-                <Link to={`/marketplace/product/`} className="absolute inset-0 z-0" />
+                <Link to={`/marketplace/product/${listing.id}`} className="absolute inset-0 z-0" />
                 <div className="relative z-10 pointer-events-none">
                   {/* The edit button needs pointer-events-auto */}
                   <div className="pointer-events-auto absolute top-0 right-0 z-20">
@@ -622,7 +622,7 @@ export default function ProjectDetail() {
                     {listing.category.replace(/_/g, " ")}
                   </span>
                   <Link
-                    to={`/marketplace/product/`}
+                    to={`/marketplace/product/${listing.id}`}
                     className="text-xs font-semibold text-navy hover:text-gold transition-colors"
                   >
                     View <ArrowLeft className="inline size-3 ml-1 rotate-180" />
