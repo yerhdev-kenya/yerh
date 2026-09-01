@@ -46,14 +46,25 @@ import {
   GraduationCap,
   BookOpen,
   Clock,
+  Wrench,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isGatedLesson } from "@/lib/types/learning";
 
-const TYPE_ICON = { video: PlayCircle, reading: BookOpen, file: FileText } as const;
+const TYPE_ICON = {
+  video: PlayCircle,
+  reading: BookOpen,
+  file: FileText,
+  practical: Wrench,
+  assessment: ClipboardList,
+} as const;
 const TYPE_LABEL = {
   video: "Video lesson",
   reading: "Reading",
   file: "Downloadable file",
+  practical: "Practical execution",
+  assessment: "Module assessment",
 } as const;
 
 const LEVEL_LABEL: Record<string, string> = {
@@ -324,6 +335,7 @@ export default function CourseDetail() {
         <LearningPlayerModal
           open={!!playerLessonId}
           onOpenChange={(o) => !o && setPlayerLessonId(null)}
+          courseId={course.id}
           courseTitle={course.title}
           modules={modules}
           activeLessonId={playerLessonId}
@@ -462,7 +474,13 @@ export default function CourseDetail() {
                             size="sm"
                             variant="outline"
                             disabled={!isEnrolled || completeLesson.isPending}
-                            onClick={() => markModuleComplete(mod.course_lessons.map((l) => l.id))}
+                            onClick={() =>
+                              markModuleComplete(
+                                mod.course_lessons
+                                  .filter((l) => !isGatedLesson(l.content_type))
+                                  .map((l) => l.id),
+                              )
+                            }
                           >
                             <CheckCircle2 className="size-3.5" />
                             {completeLesson.isPending ? "Updating…" : "Mark module complete"}
@@ -511,7 +529,15 @@ export default function CourseDetail() {
                                       : TYPE_LABEL[l.content_type]}
                                   </span>
                                   <span>
-                                    {done ? "Completed" : locked ? "Locked" : "Open lesson"}
+                                    {done
+                                      ? "Completed"
+                                      : locked
+                                        ? "Locked"
+                                        : l.content_type === "practical"
+                                          ? "Submission required"
+                                          : l.content_type === "assessment"
+                                            ? "Assessment required"
+                                            : "Open lesson"}
                                   </span>
                                 </div>
                               </button>
