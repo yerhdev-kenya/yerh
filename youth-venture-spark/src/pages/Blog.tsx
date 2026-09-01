@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { HeroMedia } from "@/components/shared/HeroMedia";
@@ -36,7 +36,7 @@ const DEFAULT_BLOG_PAGE = {
 export default function Blog() {
   const heroes = usePageHeroImages();
   const { data: posts = [], isLoading } = useBlogPosts();
-  const pageData = useSiteSetting("blog_page").data ?? DEFAULT_BLOG_PAGE;
+  const pageData = useSiteSetting<typeof DEFAULT_BLOG_PAGE>("blog_page").data ?? DEFAULT_BLOG_PAGE;
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(6);

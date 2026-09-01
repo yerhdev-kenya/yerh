@@ -548,8 +548,9 @@ function SuccessStoriesSection() {
           .map((t) => t.trim())
           .filter(Boolean),
         venture_id: form.venture_id || null,
+        is_published: true,
       });
-      toast.success("Success story added.");
+      toast.success("Success story added — now live on the Showcase page.");
       setForm(SUCCESS_STORY_EMPTY_FORM);
       setShowForm(false);
     } catch (err) {
