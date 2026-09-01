@@ -214,3 +214,109 @@ export function formatDuration(minutes: number | null | undefined): string | nul
   if (!hours) return `${mins}m`;
   return mins ? `${hours}h ${mins}m` : `${hours}h`;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Module-level activities (20260901090000)                                   */
+/*                                                                             */
+/*  A lesson may now be a `practical` (learner submits evidence of execution)  */
+/*  or an `assessment` (short module quiz). Both gate lesson completion, and   */
+/*  therefore feed course certificate eligibility, alongside the unchanged     */
+/*  course-level final quiz.                                                   */
+/* -------------------------------------------------------------------------- */
+
+import type { LessonContentType, LessonSubmissionType } from "@/lib/rows";
+
+export const LESSON_CONTENT_TYPES: {
+  value: LessonContentType;
+  label: string;
+  hint: string;
+}[] = [
+  { value: "reading", label: "Reading", hint: "Written material the learner reads through." },
+  { value: "video", label: "Video", hint: "An embedded video lesson." },
+  { value: "file", label: "File", hint: "A downloadable resource." },
+  {
+    value: "practical",
+    label: "Practical execution",
+    hint: "The learner must submit proof of work before the lesson counts.",
+  },
+  {
+    value: "assessment",
+    label: "Assessment",
+    hint: "A module-level quiz the learner must pass before moving on.",
+  },
+];
+
+export const LESSON_SUBMISSION_TYPES: { value: LessonSubmissionType; label: string }[] = [
+  { value: "any", label: "Write-up or link" },
+  { value: "text", label: "Written response only" },
+  { value: "link", label: "Link only" },
+  { value: "file", label: "File upload only" },
+];
+
+/** Lesson types whose completion is earned, never self-ticked. */
+export const GATED_LESSON_TYPES: LessonContentType[] = ["practical", "assessment"];
+
+export function isGatedLesson(type: LessonContentType | null | undefined): boolean {
+  return !!type && GATED_LESSON_TYPES.includes(type);
+}
+
+/** `public.lesson_assessments` — carries the answer key, admin/author only. */
+export interface LessonAssessment {
+  id: string;
+  lesson_id: string;
+  title: string;
+  questions_json: QuizQuestionDraft[];
+  pass_mark: number;
+  max_attempts: number | null;
+  created_at: string;
+}
+
+/** `public.lesson_assessment_summary` — answer-free, safe for learners. */
+export interface LessonAssessmentSummary {
+  lesson_id: string;
+  course_id: string;
+  title: string;
+  pass_mark: number;
+  max_attempts: number | null;
+  question_count: number;
+}
+
+/** Return shape of get_lesson_assessment(). Null when none is authored yet. */
+export interface LessonAssessmentForAttempt {
+  lesson_id: string;
+  title: string;
+  pass_mark: number;
+  max_attempts: number | null;
+  questions: QuizQuestionForAttempt[];
+}
+
+/** Return shape of submit_lesson_assessment(). */
+export interface LessonAssessmentResult {
+  attempt_no: number;
+  score_percentage: number;
+  passed: boolean;
+  attempts_remaining: number | null;
+}
+
+/** `public.lesson_assessment_attempts`. */
+export interface LessonAssessmentAttempt {
+  id: string;
+  lesson_id: string;
+  course_id: string;
+  user_id: string;
+  attempt_no: number;
+  score_percentage: number;
+  passed: boolean;
+  submitted_at: string;
+}
+
+/** `public.lesson_submissions` — written only by submit_lesson_practical(). */
+export interface LessonSubmission {
+  id: string;
+  lesson_id: string;
+  user_id: string;
+  course_id: string;
+  submission_text: string | null;
+  submission_url: string | null;
+  submitted_at: string;
+}
