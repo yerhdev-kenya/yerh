@@ -225,7 +225,12 @@ export default function ApplyForm() {
               disabled={submit.isPending}
               className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
             >
-              <Send className="size-4" /> {submit.isPending ? "Submitting…" : "Submit application"}
+              <Send className="size-4" />{" "}
+              {submit.isPending
+                ? "Submitting..."
+                : applicationType === "founder"
+                  ? "Register"
+                  : "Submit application"}
             </Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">
               You'll be notified once a YERH administrator reviews your application.
