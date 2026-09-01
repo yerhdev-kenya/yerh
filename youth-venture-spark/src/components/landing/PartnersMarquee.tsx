@@ -1,13 +1,24 @@
-import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { Pill } from "@/components/shared/Pill";
-import { GraduationCap, Landmark, Building2, Globe, Building } from "lucide-react";
-
 const PARTNERS_LIST = [
-  { name: "KCA University", icon: GraduationCap },
-  { name: "Ministry of ICT", icon: Landmark },
-  { name: "KCB Foundation", icon: Building2 },
-  { name: "UN Habitat", icon: Globe },
-  { name: "GIZ", icon: Building },
+  {
+    name: "British Council",
+    logo: "/British Council.png",
+    href: "https://www.britishcouncil.org/",
+  },
+  {
+    name: "KCA University",
+    logo: "/KCA University logo.png",
+    href: "https://www.kca.ac.ke/",
+  },
+  {
+    name: "University of Nottingham",
+    logo: "/UoNottingham.jpg",
+    href: "https://www.nottingham.ac.uk/",
+  },
+  {
+    name: "Youth Enterprise Development Fund",
+    logo: "/youth enterprise logo.jpg",
+    href: "https://www.yedf.go.ke/",
+  },
 ];
 
 const MARQUEE_PARTNERS = [...PARTNERS_LIST, ...PARTNERS_LIST, ...PARTNERS_LIST, ...PARTNERS_LIST];
@@ -24,17 +35,20 @@ export function PartnersMarquee() {
       <div className="relative flex overflow-x-hidden group">
         <div className="flex animate-marquee group-hover:[animation-play-state:paused] whitespace-nowrap">
           {MARQUEE_PARTNERS.map((partner, idx) => (
-            <div
+            <a
               key={`${partner.name}-${idx}`}
-              className="flex items-center gap-3 px-8 py-4 mx-4 rounded-xl border border-border/50 bg-background/50 backdrop-blur-sm shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-gold/50 hover:shadow-elevated hover:bg-background cursor-default"
+              href={partner.href}
+              target="_blank"
+              rel="noreferrer"
+              className="mx-4 flex items-center justify-center rounded-xl border border-border/50 bg-background/50 px-8 py-4 shadow-sm backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-elevated hover:bg-background"
+              aria-label={partner.name}
             >
-              <div className="grid size-10 place-items-center rounded-lg bg-navy/5 text-navy">
-                <partner.icon className="size-5" />
-              </div>
-              <span className="font-display font-semibold text-lg text-navy/80">
-                {partner.name}
-              </span>
-            </div>
+              <img
+                src={partner.logo}
+                alt={partner.name}
+                className="h-12 w-auto max-w-[180px] object-contain"
+              />
+            </a>
           ))}
         </div>
       </div>
