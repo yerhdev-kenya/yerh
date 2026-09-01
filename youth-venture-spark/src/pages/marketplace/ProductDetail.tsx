@@ -74,10 +74,9 @@ export default function ProductDetail() {
 
     try {
       await sendInquiry.mutateAsync({
-        recipient_id: listing!.ventures.owner_id,
-        venture_id: listing!.venture_id,
         listing_id: listing!.id,
-        contact_details: `${name.trim()} (${email.trim()})`,
+        sender_name: name.trim(),
+        sender_email: email.trim(),
         message: message.trim(),
       });
       toast.success("Message sent successfully!");
