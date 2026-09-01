@@ -123,7 +123,7 @@ function SubmitListingDialog() {
         image_urls: [] as string[],
       });
     } catch (err) {
-      toast.error(err.message || "Failed to list product.");
+      toast.error((err as Error).message || "Failed to list product.");
     }
   };
 
@@ -195,7 +195,7 @@ function SubmitListingDialog() {
               <Input value={form.price_indicator} onChange={(e) => update({ price_indicator: e.target.value })} placeholder="$50 or Negotiable" />
             </div>
             <div className="space-y-1">
-              <ImageUploadField label="Product Image" scope="marketplace" value={form.image_url} onChange={(url) => update({ image_urls: urls })} />
+              <ImageUploadField label="Product Image" scope="own" value={form.image_urls?.[0] ?? ""} onChange={(url) => update({ image_urls: [url] })} />
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-sm">Cancel</Button>

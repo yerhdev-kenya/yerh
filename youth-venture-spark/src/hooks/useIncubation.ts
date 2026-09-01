@@ -222,7 +222,7 @@ export function useIssueIncubationCertificate() {
         p_program_id: input.programId,
       });
       if (error) throw error;
-      return data;
+      return data as any;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["certificates"] });

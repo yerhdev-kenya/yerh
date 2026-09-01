@@ -100,7 +100,7 @@ export default function Mentorship() {
   const otherMentors = filtered.filter(m => {
     if (existingMatch(m)) return false;
     // Only show mentors who have created additional courses
-    const hasCourses = (allCourses ?? []).some(c => c.creator_id === m.user_id);
+    const hasCourses = (allCourses ?? []).some(c => c.created_by === m.user_id);
     return hasCourses;
   });
 

@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useVentureListings, type VentureRow } from "@/hooks/useMarketplace";
+import { useVentureListings } from "@/hooks/useMarketplace";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { MarketplaceListing } from "@/lib/rows";
-import { useVentureLikesSync, useVentureMessages, useSendMessageToVenture } from "@/hooks/useVentureInteractions";
+import type { Venture } from "@/lib/rows.platform";
+import { useVentureLikesSync, useVentureMessages } from "@/hooks/useVentureInteractions";
 import { Building2, Mail, ExternalLink, Heart, ShoppingBag, ArrowRight, X, MessageCircle } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
 import { InquiryChat } from "@/components/network/InquiryChat";
 
-export function VentureProfileCard({ venture }: { venture: VentureRow }) {
+export function VentureProfileCard({ venture }: { venture: Venture }) {
   const { user } = useAuth();
   const { data: listings = [] } = useVentureListings(venture.id);
   const { hasLiked, toggleLike, totalLikes, isLoading } = useVentureLikesSync(venture.id);
@@ -117,8 +118,8 @@ export function VentureProfileCard({ venture }: { venture: VentureRow }) {
               {listings.map(listing => (
                 <div key={listing.id} className="min-w-[200px] w-[200px] sm:min-w-[240px] sm:w-[240px] border border-border/50 rounded-none overflow-hidden shrink-0 snap-start bg-surface/30 group">
                   <div className="h-28 bg-surface relative overflow-hidden">
-                    {listing.image_url ? (
-                      <img src={listing.image_url} alt={listing.title} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                    {listing.image_urls?.[0] ? (
+                      <img src={listing.image_urls[0]} alt={listing.title} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
                     ) : (
                       <div className="w-full h-full grid place-items-center text-muted-foreground">
                         <ShoppingBag className="w-8 h-8 opacity-20" />
@@ -132,7 +133,7 @@ export function VentureProfileCard({ venture }: { venture: VentureRow }) {
                     </p>
                     <div className="mt-3 flex items-center justify-between">
                       <span className="text-xs font-bold text-navy">
-                        {listing.price ? `Ksh ${listing.price}` : "Contact for price"}
+                        {listing.price_indicator ? `${listing.price_indicator}` : "Contact for price"}
                       </span>
                       <Button size="sm" variant="ghost" onClick={() => setSelectedListing(listing as any)} className="h-6 text-[10px] px-2 uppercase tracking-wider rounded-none hover:bg-gold/10 hover:text-navy">
                         View <ArrowRight className="w-3 h-3 ml-1" />
@@ -151,21 +152,28 @@ export function VentureProfileCard({ venture }: { venture: VentureRow }) {
         <DialogContent className="sm:max-w-2xl p-0 overflow-hidden bg-white">
           <div className="flex flex-col md:flex-row h-full max-h-[80vh]">
             <div className="md:w-1/2 bg-surface relative min-h-48 md:min-h-full">
-              {selectedListing?.image_url ? (
-                <img src={selectedListing.image_url} alt={selectedListing.title} className="w-full h-full object-cover absolute inset-0" />
+              {selectedListing?.image_urls?.[0] ? (
+                <img src={selectedListing.image_urls[0]} alt={selectedListing.title} className="w-full h-full object-cover absolute inset-0" />
               ) : (
                 <div className="w-full h-full absolute inset-0 grid place-items-center text-muted-foreground">
                   <ShoppingBag className="w-12 h-12 opacity-20" />
                 </div>
               )}
             </div>
-            <div className="md:w-1/2 p-6 overflow-y-auto custom-scrollbar flex flex-col">
-              <DialogHeader>
-                <DialogTitle className="font-display text-2xl text-navy">{selectedListing?.title}</DialogTitle>
-                <DialogDescription className="text-xs font-bold uppercase tracking-wider text-gold mt-1">
-                  {selectedListing?.price ? `Ksh ${selectedListing.price}` : "Contact for price"}
-                </DialogDescription>
-              </DialogHeader>
+            <div className="md:w-1/2 p-6 md:p-8 flex flex-col h-full overflow-y-auto">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div>
+                  <div className="inline-flex px-2 py-0.5 bg-background border border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                    {selectedListing?.category}
+                  </div>
+                  <DialogTitle className="text-xl md:text-2xl font-display font-bold text-navy">
+                    {selectedListing?.title}
+                  </DialogTitle>
+                </div>
+                <div className="text-lg font-bold text-navy shrink-0">
+                  {selectedListing?.price_indicator ? `${selectedListing.price_indicator}` : "Contact for price"}
+                </div>
+              </div>
               
               <div className="mt-6 flex-1 text-sm text-navy/80 leading-relaxed whitespace-pre-wrap">
                 {selectedListing?.description}
