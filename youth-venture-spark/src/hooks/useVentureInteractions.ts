@@ -20,7 +20,7 @@ export function useVentureLikesSync(ventureId: string) {
         category: "system",
         description: "System forum for venture likes",
         is_private: false
-      }, { onConflict: "id" });
+      } as any, { onConflict: "id" });
 
       // Find the post
       const { data: existing } = await (supabase as any)
@@ -98,7 +98,7 @@ export function useVentureMessages(ventureId: string) {
       
       // Group by the *other* user
       const conversations = new Map<string, any>();
-      for (const msg of (data || [])) {
+      for (const msg of ((data as any[]) || [])) {
         const otherUserId = msg.sender_id === user?.id ? msg.recipient_id : msg.sender_id;
         if (!conversations.has(otherUserId)) {
           const otherProfile = msg.sender_id === user?.id ? msg.recipient : msg.sender;

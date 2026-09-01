@@ -52,7 +52,7 @@ export default function EntrepreneurIncubation() {
           venture_id: ventureId,
           pathway: "virtual_incubation",
           status: "pending"
-        })
+        } as any)
         .select("*")
         .single();
       if (error) throw error;
@@ -120,7 +120,7 @@ export default function EntrepreneurIncubation() {
           <Clock className="size-16 text-navy mb-6 animate-pulse" />
           <h2 className="font-display text-2xl font-bold text-navy mb-3">Application Received</h2>
           <p className="max-w-xl text-muted-foreground">
-            You have successfully initiated the pathway for <strong>{primaryVenture.business_name}</strong>. Our admin team is currently reviewing your profile to hand-pick and auto-assign the perfect expert mentor for your specific stage and sector.
+            You have successfully initiated the pathway for <strong>{primaryVenture?.business_name}</strong>. Our admin team is currently reviewing your profile to hand-pick and auto-assign the perfect expert mentor for your specific stage and sector.
           </p>
           <Pill tone="gold" className="mt-6 px-4 py-2 text-sm uppercase tracking-widest font-bold">Matching in Progress</Pill>
         </div>
@@ -130,7 +130,7 @@ export default function EntrepreneurIncubation() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div>
                 <Pill tone="gold" className="mb-3 uppercase tracking-widest text-[10px] font-bold">Active Program</Pill>
-                <h2 className="font-display text-2xl font-bold">{primaryVenture.business_name}</h2>
+                <h2 className="font-display text-2xl font-bold">{primaryVenture?.business_name}</h2>
                 <p className="text-white/80 mt-1 flex items-center gap-2">
                   <GraduationCap className="size-4" /> Matched with Mentor
                 </p>

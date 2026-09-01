@@ -61,9 +61,6 @@ export function VentureProfileCard({ venture }: { venture: Venture }) {
                   {venture.sector}
                 </span>
               </div>
-              <p className="text-sm text-muted-foreground mt-0.5 max-w-2xl">
-                {venture.county}
-              </p>
             </div>
           </div>
           

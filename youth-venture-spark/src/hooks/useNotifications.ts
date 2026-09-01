@@ -38,7 +38,7 @@ export function useMarkNotificationRead() {
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .from("notifications")
-        .update({ read_at: new Date().toISOString() })
+        .update({ read_at: new Date().toISOString() } as any)
         .eq("id", id);
       if (error) throw error;
     },
@@ -82,7 +82,7 @@ export function useMarkAllNotificationsRead() {
       if (!user) return;
       const { error } = await supabase
         .from("notifications")
-        .update({ read_at: new Date().toISOString() })
+        .update({ read_at: new Date().toISOString() } as any)
         .eq("user_id", user.id)
         .is("read_at", null);
       if (error) throw error;

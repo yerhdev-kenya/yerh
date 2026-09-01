@@ -364,7 +364,7 @@ export function useCreateForum() {
       category: string;
       is_private: boolean;
     }) => {
-      const { data, error } = await supabase.from("forums").insert(input).select("*").single();
+      const { data, error } = await supabase.from("forums").insert(input as any).select("*").single();
       if (error) throw error;
       return data;
     },
@@ -376,7 +376,7 @@ export function useAddForumMember() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: { forum_id: string; user_id: string }) => {
-      const { error } = await supabase.from("forum_members").insert(input);
+      const { error } = await supabase.from("forum_members").insert(input as any);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forum_members"] }),

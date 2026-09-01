@@ -528,7 +528,7 @@ export function useActiveCohorts() {
         .eq("is_active", true)
         .order("start_date", { ascending: false });
       if (error) throw error;
-      return data;
+      return (data ?? []) as any[];
     },
   });
 }

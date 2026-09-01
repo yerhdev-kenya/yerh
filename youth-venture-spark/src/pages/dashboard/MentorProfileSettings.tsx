@@ -99,7 +99,7 @@ function MentorProfileCard({ profile }: { profile: MentorProfile }) {
   );
 }
 
-function CreateMentorProfileForm({
+export function CreateMentorProfileForm({
   existing,
   onDone,
 }: {

@@ -94,7 +94,7 @@ export default function AdminMarketplace() {
       );
     }
     if (!items || items.length === 0) {
-      return <EmptyHint message={`No ${type}s found.`} />;
+      return <EmptyHint>No {type}s found.</EmptyHint>;
     }
     return (
       <div className="overflow-x-auto">

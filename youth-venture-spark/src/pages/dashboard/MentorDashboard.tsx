@@ -37,6 +37,7 @@ import {
   useUpdateMatchStatus,
   type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
+import { CreateMentorProfileForm } from "./MentorProfileSettings";
 import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { useAuth } from "@/app/auth-context";
 import type { MentorProfile } from "@/lib/rows";

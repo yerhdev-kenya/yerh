@@ -786,7 +786,7 @@ function SortableArticleCard({ slug, post, i, isEditing, onRemove }: { slug: str
       )}
 
       <div className="aspect-[4/3] bg-muted relative">
-        <img src={post.cover_image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={post.cover_image_url ?? undefined} alt="" className="absolute inset-0 w-full h-full object-cover" />
         {isEditing && (
           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm z-10 pointer-events-none">
             <Button size="sm" variant="destructive" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="shadow-lg pointer-events-auto">
@@ -980,7 +980,7 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
             {availablePosts.map(post => (
               <div key={post.slug} className="flex gap-3 items-center p-2 rounded-lg hover:bg-muted/30 border border-transparent hover:border-gold/30 cursor-pointer transition-all duration-200 group" onClick={() => toggleSlug(post.slug)}>
-                <img src={post.cover_image_url} alt="" className="size-14 rounded object-cover shadow-sm group-hover:scale-105 transition-transform" />
+                <img src={post.cover_image_url ?? undefined} alt="" className="size-14 rounded object-cover shadow-sm group-hover:scale-105 transition-transform" />
                 <div className="min-w-0 flex-grow">
                   <div className="text-[10px] font-bold text-gold uppercase tracking-wider">{post.category}</div>
                   <div className="text-sm font-medium text-navy truncate group-hover:text-gold transition-colors">{post.title}</div>
