@@ -30,9 +30,6 @@ import PublicVentureProfile from "@/pages/public/PublicVentureProfile";
 
 export const publicRoutes: RouteObject[] = [
   { path: "/", element: <Landing /> },
-  { path: "/marketplace", element: <PublicMarketplace /> },
-  { path: "/marketplace/product/:id", element: <PublicProductDetail /> },
-  { path: "/marketplace/venture/:id", element: <PublicVentureProfile /> },
   { path: "/about", element: <AboutUs /> },
   { path: "/how-it-works", element: <HowItWorks /> },
   { path: "/contact", element: <ContactUs /> },

@@ -757,10 +757,7 @@ function MentorContentSection() {
                   })()}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
-                    {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending admin review"}
-                  </Pill>
-                  <Pill tone={c.is_published ? "navy" : "neutral"}>
+                  <Pill tone={c.is_published ? "navy" : "default"}>
                     {c.is_published ? "Published" : "Draft"}
                   </Pill>
                 </div>

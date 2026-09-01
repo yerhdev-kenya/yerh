@@ -32,6 +32,11 @@ export default function ApplyInfo() {
   );
   const isPending = existing?.status === "pending";
 
+  let blockReason: string | undefined = undefined;
+  if (user && user.role !== "guest_public") {
+    blockReason = "You already have a role. Contact the admin to bring down your role first is when you can apply as this role.";
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <PublicNav />
@@ -70,6 +75,7 @@ export default function ApplyInfo() {
               ctaLabel={content.ctaLabel}
               isPending={isPending}
               signedIn={!!user}
+              blockReason={blockReason}
               tone="hero"
             />
           </div>
@@ -138,6 +144,7 @@ export default function ApplyInfo() {
             isPending={isPending}
             signedIn={!!user}
             appliedOn={existing?.created_at}
+            blockReason={blockReason}
             tone="page"
           />
         </div>
@@ -160,6 +167,7 @@ function ApplyCta({
   isPending,
   signedIn,
   appliedOn,
+  blockReason,
   tone,
 }: {
   applicationType: ApplicationType;
@@ -167,6 +175,7 @@ function ApplyCta({
   isPending: boolean;
   signedIn: boolean;
   appliedOn?: string;
+  blockReason?: string;
   tone: "hero" | "page";
 }) {
   const onHero = tone === "hero";
@@ -174,23 +183,29 @@ function ApplyCta({
     ? "bg-gold text-navy hover:bg-gold/90 font-bold"
     : "bg-navy text-navy-foreground hover:bg-navy/90";
 
+  if (blockReason) {
+    return (
+      <div className="max-w-md text-sm text-rose-500 font-medium">
+        {blockReason}
+      </div>
+    );
+  }
+
   if (isPending) {
     return onHero ? (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/25">
         <Clock className="size-3.5" /> Application under review
       </span>
     ) : (
-      <>
-        <Pill tone="warning">
-          <Clock className="mr-1 inline size-3" /> Application under review
-        </Pill>
-        {appliedOn && (
-          <p className="max-w-md text-sm text-muted-foreground">
-            You applied on {new Date(appliedOn).toLocaleDateString()}. We'll notify you as soon as a
-            YERH administrator has reviewed it.
-          </p>
-        )}
-      </>
+      <div className="text-center">
+        <div className="inline-flex items-center gap-1.5 font-semibold text-navy">
+          <Check className="size-5 text-emerald-600" />
+          Application received
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          We are reviewing your application{appliedOn && ` (submitted ${new Date(appliedOn).toLocaleDateString()})`}.
+        </p>
+      </div>
     );
   }
 

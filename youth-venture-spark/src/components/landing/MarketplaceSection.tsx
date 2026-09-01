@@ -30,7 +30,7 @@ export function MarketplaceSection() {
               </h2>
             </div>
             <Link
-              to="/dashboard/marketplace"
+              to="/marketplace"
               className="group flex items-center gap-1 text-sm font-medium text-navy hover:text-gold transition-colors"
             >
               Explore all ventures
@@ -100,7 +100,7 @@ export function MarketplaceSection() {
                       )}
                       <div className="flex items-center justify-between pt-4 border-t border-white/20">
                         <span className="text-xs text-white/60">Approved YERH venture</span>
-                        <Link to={`/dashboard/marketplace/venture/${venture.id}`}>
+                        <Link to={`/marketplace/venture/${venture.id}`}>
                           <Button
                             size="sm"
                             className="rounded-full bg-white text-navy hover:bg-gold hover:text-navy group/btn"

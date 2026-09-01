@@ -106,6 +106,13 @@ async function loadAppUser(session: Session): Promise<AppUser> {
     throw new SuspendedAccountError();
   }
 
+  // Sync Google avatar if missing in profile
+  if (!profile.profile_photo_url && session.user.user_metadata?.avatar_url) {
+    const avatar_url = session.user.user_metadata.avatar_url;
+    profile.profile_photo_url = avatar_url;
+    supabase.from("profiles").update({ profile_photo_url: avatar_url }).eq("id", uid).then();
+  }
+
   const roleId = roleRows?.[0]?.role_id ?? null;
   // Default to guest_public: an unrecognised or missing role should grant the
   // least access, never a dashboard.
@@ -204,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/onboarding` },
+      options: { redirectTo: `${window.location.origin}/dashboard` },
       // Configured supabase OAuth redirect URL
     });
     if (error) {

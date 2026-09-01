@@ -220,14 +220,21 @@ export function useDecideIncubationAdmission() {
       matchId,
       status,
       adminNotes,
+      mentorId,
     }: {
       matchId: string;
       status: "active" | "waitlisted" | "needs_more_info" | "terminated";
       adminNotes?: string;
+      mentorId?: string;
     }) => {
+      const updateData: any = { status, admin_notes: adminNotes ?? null };
+      if (mentorId) {
+        updateData.mentor_id = mentorId;
+      }
+      
       const { error } = await (supabase as unknown as SupabaseClient)
         .from("mentorship_matches")
-        .update({ status, admin_notes: adminNotes ?? null })
+        .update(updateData)
         .eq("id", matchId);
       if (error) throw error;
     },

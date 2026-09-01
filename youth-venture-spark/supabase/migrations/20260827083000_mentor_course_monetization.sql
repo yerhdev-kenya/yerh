@@ -85,7 +85,7 @@ COMMENT ON POLICY "courses_update_own_or_admin" ON public.courses IS
 CREATE TABLE public.course_payments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   course_id UUID REFERENCES public.courses(id) ON DELETE CASCADE NOT NULL,
-  payer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   provider TEXT CHECK (provider IN ('mpesa', 'card')) NOT NULL,
   provider_reference TEXT,
   amount NUMERIC(10,2) NOT NULL CHECK (amount > 0),
@@ -99,7 +99,7 @@ CREATE TABLE public.course_payments (
 );
 
 CREATE INDEX idx_course_payments_course_id ON public.course_payments(course_id);
-CREATE INDEX idx_course_payments_payer_id ON public.course_payments(payer_id);
+CREATE INDEX idx_course_payments_user_id ON public.course_payments(user_id);
 
 ALTER TABLE public.course_payments ENABLE ROW LEVEL SECURITY;
 
@@ -108,7 +108,7 @@ ALTER TABLE public.course_payments ENABLE ROW LEVEL SECURITY;
 -- numbers" principle applied here too); admin sees everything.
 CREATE POLICY "course_payments_select_payer_creator_or_admin" ON public.course_payments
   FOR SELECT USING (
-    payer_id = auth.uid()
+    user_id = auth.uid()
     OR public.is_admin()
     OR EXISTS (SELECT 1 FROM public.courses c WHERE c.id = course_payments.course_id AND c.created_by = auth.uid())
   );
@@ -121,7 +121,7 @@ CREATE POLICY "course_payments_select_payer_creator_or_admin" ON public.course_p
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.record_course_payment(
   p_course_id UUID,
-  p_payer_id UUID,
+  p_user_id UUID,
   p_provider TEXT,
   p_provider_reference TEXT,
   p_amount NUMERIC,
@@ -172,12 +172,12 @@ BEGIN
   v_payout_amount := p_amount - v_fee_amount;
 
   INSERT INTO public.course_payments (
-    course_id, payer_id, provider, provider_reference, amount, currency,
+    course_id, user_id, provider, provider_reference, amount, currency,
     platform_fee_percent_applied, platform_fee_amount, mentor_payout_amount, status,
     completed_at
   )
   VALUES (
-    p_course_id, p_payer_id, p_provider, p_provider_reference, p_amount, v_course.price_currency,
+    p_course_id, p_user_id, p_provider, p_provider_reference, p_amount, v_course.price_currency,
     v_fee_percent, v_fee_amount, v_payout_amount, p_status,
     CASE WHEN p_status = 'completed' THEN TIMEZONE('utc', NOW()) ELSE NULL END
   )
@@ -188,7 +188,7 @@ BEGIN
 
   IF p_status = 'completed' THEN
     INSERT INTO public.course_enrollments (user_id, course_id)
-    VALUES (p_payer_id, p_course_id)
+    VALUES (p_user_id, p_course_id)
     ON CONFLICT (user_id, course_id) DO NOTHING;
 
     IF v_course.created_by IS NOT NULL THEN

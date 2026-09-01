@@ -150,7 +150,7 @@ export default function VentureDiscovery() {
                   <div>
                     <h4 className="font-display text-xl font-bold text-navy">
                       <Link
-                        to={`/dashboard/marketplace/venture/${venture.id}`}
+                        to={`/marketplace/venture/${venture.id}`}
                         className="hover:text-gold transition-colors"
                       >
                         {venture.business_name}
@@ -193,7 +193,7 @@ export default function VentureDiscovery() {
                     <Handshake className="size-4" />
                     Express Interest
                   </button>
-                  <Link to={`/dashboard/marketplace/venture/${venture.id}`} className="flex-1">
+                  <Link to={`/marketplace/venture/${venture.id}`} className="flex-1">
                     <button className="w-full py-2.5 px-4 bg-surface hover:bg-navy/5 border border-border text-navy text-sm font-semibold rounded-md transition-all">
                       View Profile
                     </button>

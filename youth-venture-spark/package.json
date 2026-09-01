@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "db:push": "npx supabase db push",
+    "db:pull": "npx supabase db pull",
     "db:reset": "npx supabase db reset",
     "db:seed": "npx supabase seed --local",
     "db:seed:remote": "npx supabase seed --linked"

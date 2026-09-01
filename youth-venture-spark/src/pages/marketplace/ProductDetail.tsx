@@ -74,10 +74,10 @@ export default function ProductDetail() {
 
     try {
       await sendInquiry.mutateAsync({
+        recipient_id: listing!.ventures.owner_id,
         venture_id: listing!.venture_id,
         listing_id: listing!.id,
-        sender_name: name.trim(),
-        sender_email: email.trim(),
+        contact_details: `${name.trim()} (${email.trim()})`,
         message: message.trim(),
       });
       toast.success("Message sent successfully!");
@@ -114,7 +114,11 @@ export default function ProductDetail() {
         <div className="container mx-auto px-4 lg:px-8 py-12">
           <Button size="sm" variant="outline" className="mb-6 rounded-sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 size-4" /> Go Back</Button>
           <EmptyHint>
+<<<<<<< HEAD
             <div className="font-bold text-lg mb-2">Product Not Found</div>
+=======
+            <div className="font-semibold text-lg text-foreground mb-2">Product Not Found</div>
+>>>>>>> origin/dev2
             The product you're looking for doesn't exist or has been removed.
           </EmptyHint>
         </div>
@@ -193,7 +197,7 @@ export default function ProductDetail() {
                   className="w-full bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm"
                   size="lg"
                   onClick={() => {
-                    if (requireAuth(`/dashboard/marketplace/${listing.id}`)) {
+                    if (requireAuth(`/marketplace/product/`)) {
                       setInquiryOpen(true);
                     }
                   }}

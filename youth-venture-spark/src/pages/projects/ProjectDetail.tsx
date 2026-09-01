@@ -47,7 +47,7 @@ import {
   useIssueIncubationCertificate,
 } from "@/hooks/useIncubation";
 import type { IncubationMilestone, IncubationSubmission, Venture, MarketplaceListing } from "@/lib/rows";
-import { ArrowLeft, CheckCircle2, Circle, AlertCircle, Award, Edit3, Plus, PackageCheck, Tag, Pencil } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, AlertCircle, Award, Edit3, Plus, PackageCheck, Tag, Pencil, Clock } from "lucide-react";
 
 const SECTOR_OPTIONS = ["Technology", "Agriculture", "Creative Industry", "Manufacturing", "Services"];
 const STAGE_OPTIONS = [
@@ -426,7 +426,7 @@ export default function ProjectDetail() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {listings.map((listing) => (
                             <div key={listing.id} className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group">
-                <Link to={`/dashboard/marketplace/${listing.id}`} className="absolute inset-0 z-0" />
+                <Link to={`/marketplace/product/`} className="absolute inset-0 z-0" />
                 <div className="relative z-10 pointer-events-none">
                   {/* The edit button needs pointer-events-auto */}
                   <div className="pointer-events-auto absolute top-0 right-0 z-20">
@@ -458,7 +458,7 @@ export default function ProjectDetail() {
                 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
                   <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">{listing.category.replace(/_/g, " ")}</span>
-                  <Link to={`/dashboard/marketplace/${listing.id}`} className="text-xs font-semibold text-navy hover:text-gold transition-colors">
+                  <Link to={`/marketplace/product/`} className="text-xs font-semibold text-navy hover:text-gold transition-colors">
                     View <ArrowLeft className="inline size-3 ml-1 rotate-180" />
                   </Link>
                 </div>
@@ -493,7 +493,7 @@ export default function ProjectDetail() {
           <SectionTitle title={program ? program.title : "Incubation milestones"} subtitle={program?.description ?? undefined} />
           <div className="space-y-3">
             {(milestones ?? []).map((m) => (
-              <MilestoneRow key={m.id} milestone={m} ventureId={venture.id} submission={submissionFor(m.id)} />
+              <MilestoneRow key={m.id} milestone={m} ventureId={venture.id} submission={submissionFor(m.id)} mentorName={match?.mentor?.full_name} />
             ))}
             {(!milestones || milestones.length === 0) && (
               <EmptyHint>No incubation milestones have been set up yet.</EmptyHint>
@@ -522,7 +522,7 @@ export default function ProjectDetail() {
   );
 }
 
-function MilestoneRow({ milestone, ventureId, submission }: { milestone: IncubationMilestone; ventureId: string; submission: IncubationSubmission | undefined; }) {
+function MilestoneRow({ milestone, ventureId, submission, mentorName }: { milestone: IncubationMilestone; ventureId: string; submission: IncubationSubmission | undefined; mentorName?: string | null }) {
   const [url, setUrl] = useState(submission?.submission_file_url ?? "");
   const submitMilestone = useSubmitMilestone();
 
@@ -558,7 +558,16 @@ function MilestoneRow({ milestone, ventureId, submission }: { milestone: Incubat
         </div>
       )}
 
-      {status !== "complete" && (
+      {status === "pending" ? (
+        <div className="mt-4 rounded-md bg-blue-50/50 p-4 border border-blue-100 text-sm">
+          <p className="text-blue-800 flex items-center gap-2 font-medium">
+            <Clock className="size-4" /> Submitted and waiting for review
+          </p>
+          <p className="text-blue-700/80 mt-1">
+            {mentorName ? `Your mentor, ${mentorName}, will review this submission and approve it so you can proceed to the next stage.` : "Your mentor will review this submission and approve it so you can proceed to the next stage."}
+          </p>
+        </div>
+      ) : status !== "complete" ? (
         <div className="mt-4 space-y-3">
           <DocumentUploadField label="Upload your submission" value={url && !/^https?:\/\//i.test(url) ? url : null} onChange={(path) => setUrl(path ?? "")} hint="Upload the document, deck or evidence for this stage - or paste a link below instead." />
           <div className="flex flex-wrap items-end gap-2">
@@ -570,7 +579,7 @@ function MilestoneRow({ milestone, ventureId, submission }: { milestone: Incubat
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
