@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth, GOOGLE_NO_ACCOUNT_KEY } from "@/app/auth-context";
 import { ROLE_HOME } from "@/config/roles";
@@ -15,7 +15,7 @@ export default function AuthScreen() {
   const redirect = new URLSearchParams(location.search).get("redirect");
   const safeRedirect = redirect?.startsWith("/") ? redirect : null;
   const [isLogin, setIsLogin] = useState(location.pathname === "/login");
-  const { signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } = useAuth();
+  const { user, signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<MappedAuthError | null>(null);
@@ -92,6 +92,11 @@ export default function AuthScreen() {
     setLoginError({ field: "form", message });
     toast.error(message);
   }, []);
+
+  // Authenticated users shouldn't land on the registration page.
+  if (user && location.pathname === "/register") {
+    return <Navigate to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"} replace />;
+  }
 
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-3 lg:p-4 font-sans">
