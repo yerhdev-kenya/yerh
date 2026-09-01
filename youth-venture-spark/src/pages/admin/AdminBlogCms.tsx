@@ -817,12 +817,18 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
   );
 
   useEffect(() => {
-    if (setting.data?.popular_slugs) {
-      setSelectedSlugs(setting.data.popular_slugs);
+    if (!isEditing && setting.data?.popular_slugs) {
+      // Filter out any slugs that no longer exist or aren't published
+      const validSlugs = setting.data.popular_slugs.filter((slug: string) => 
+        posts.some(p => p.slug === slug)
+      );
+      setSelectedSlugs(validSlugs);
     }
-  }, [setting.data]);
+  }, [setting.data, isEditing, posts]);
 
-  const originalSlugs = setting.data?.popular_slugs || [];
+  const originalSlugs = (setting.data?.popular_slugs || []).filter((slug: string) => 
+    posts.some(p => p.slug === slug)
+  );
   const isDirty = selectedSlugs.length !== originalSlugs.length || 
                   selectedSlugs.some((slug, i) => slug !== originalSlugs[i]);
 
