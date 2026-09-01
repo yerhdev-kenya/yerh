@@ -29,7 +29,7 @@ const EVENTS = [
     title: "Founder Meetup Nairobi",
     date: "Oct 12, 2026",
     category: "Networking",
-    image: "/public/yer carousel img.png",
+    image: "/yer%20carousel%20img.png",
   },
   {
     id: 2,
@@ -43,7 +43,7 @@ const EVENTS = [
     title: "Investor Mixer",
     date: "Dec 01, 2026",
     category: "Funding",
-    image: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1000&q=80",
+    image: "/carousel3.png",
   },
 ];
 
