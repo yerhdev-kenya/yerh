@@ -33,7 +33,7 @@ export function Logo({
           <div
             className={`text-[10px] uppercase tracking-[0.18em] ${light ? "text-white/60" : "text-muted-foreground"}`}
           >
-            Youth Entrepreneurship Hub
+            Youth Entrepreneurship Resource Hub
           </div>
         </div>
       )}

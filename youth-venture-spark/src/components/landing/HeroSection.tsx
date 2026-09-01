@@ -29,7 +29,7 @@ const EVENTS = [
     title: "Founder Meetup Nairobi",
     date: "Oct 12, 2026",
     category: "Networking",
-    image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1000&q=80",
+    image: "/yer%20carousel%20img.png",
   },
   {
     id: 2,
@@ -43,12 +43,12 @@ const EVENTS = [
     title: "Investor Mixer",
     date: "Dec 01, 2026",
     category: "Funding",
-    image: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1000&q=80",
+    image: "/carousel3.png",
   },
 ];
 
 export function HeroSection() {
-  const youthCount = useCountUp(12000, 2500);
+  const youthCount = useCountUp(2500,12000);
   const coursesCount = useCountUp(240, 2000);
   const mentorsCount = useCountUp(38, 1500);
 

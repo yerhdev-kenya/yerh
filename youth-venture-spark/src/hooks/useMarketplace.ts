@@ -79,7 +79,7 @@ export function useCreateVenture() {
         .select("*")
         .single();
       if (error) throw error;
-      return data as any;
+      return data as unknown as Venture;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ventures"] }),
   });

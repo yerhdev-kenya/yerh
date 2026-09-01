@@ -20,8 +20,8 @@ import {
   useMarketplaceListing,
   useTrackListingView,
   useTrackListingClick,
+  useSendInquiry,
 } from "@/hooks/useMarketplace";
-import { useSendInquiry } from "@/hooks/useInquiries";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import {
   ArrowLeft,
@@ -114,7 +114,7 @@ export default function ProductDetail() {
         <div className="container mx-auto px-4 lg:px-8 py-12">
           <Button size="sm" variant="outline" className="mb-6 rounded-sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 size-4" /> Go Back</Button>
           <EmptyHint>
-            <div className="font-semibold text-lg text-foreground mb-2">Product Not Found</div>
+            <div className="font-bold text-lg mb-2">Product Not Found</div>
             The product you're looking for doesn't exist or has been removed.
           </EmptyHint>
         </div>
