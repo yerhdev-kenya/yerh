@@ -80,6 +80,17 @@ export function Navbar() {
   const hasNewEvents = useHasNewEvents();
   const location = useLocation();
 
+  const orderedTopNav = [
+    { kind: "dropdown" as const, item: NAV_DATA.find((entry) => entry.title === "About Us")! },
+    { kind: "link" as const, label: "Events", href: "/events" },
+    { kind: "link" as const, label: "Community", href: "/community" },
+    { kind: "link" as const, label: "Marketplace", href: "/marketplace" },
+    ...NAV_DATA.filter((entry) => entry.title !== "About Us").map((item) => ({
+      kind: "dropdown" as const,
+      item,
+    })),
+  ];
+
   const handleMobileSignOut = async () => {
     setMobileMenuOpen(false);
     await signOut();
@@ -191,101 +202,80 @@ export function Navbar() {
           {/* Desktop Nav - Techstars Style */}
           <nav className="hidden lg:flex flex-1 items-center justify-center h-full">
             <ul className="flex items-stretch h-full gap-2 xl:gap-6">
-              {/* Special Events Link with Blinking Indicator */}
-              <li className="relative flex items-center h-full px-3 cursor-pointer group">
-                <Link
-                  to="/events"
-                  className="flex items-center gap-1 text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
-                >
-                  Events
-                  {hasNewEvents && (
-                    <span className="ml-1 px-1.5 py-0.5 bg-gold text-navy text-[10px] font-bold rounded-md animate-pulse uppercase tracking-wider shadow-sm">
-                      New!
+              {orderedTopNav.map((entry) => {
+                if (entry.kind === "link") {
+                  return (
+                    <li key={entry.label} className="relative flex items-center h-full px-3 cursor-pointer group">
+                      <Link
+                        to={entry.href}
+                        className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
+                      >
+                        {entry.label}
+                      </Link>
+                      <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
+                    </li>
+                  );
+                }
+
+                const item = entry.item;
+                return (
+                  <li
+                    key={item.title}
+                    className="relative flex items-center h-full px-3 cursor-pointer group"
+                    onMouseEnter={() => setActiveMenu(item.title)}
+                    onMouseLeave={() => setActiveMenu(null)}
+                  >
+                    <span
+                      className={`text-base font-bold transition-colors whitespace-nowrap ${activeMenu === item.title ? "text-gold" : "text-navy hover:text-navy/80"}`}
+                    >
+                      {item.title}
                     </span>
-                  )}
-                </Link>
-                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
-              </li>
 
-              <li className="relative flex items-center h-full px-3 cursor-pointer group">
-                <Link
-                  to="/community"
-                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
-                >
-                  Community
-                </Link>
-                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
-              </li>
-              
-              <li className="relative flex items-center h-full px-3 cursor-pointer group">
-                <Link
-                  to="/marketplace"
-                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
-                >
-                  Marketplace
-                </Link>
-                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
-              </li>
+                    <div
+                      className={`absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left ${activeMenu === item.title ? "scale-x-100" : "scale-x-0"}`}
+                    />
 
-              {NAV_DATA.map((item) => (
-                <li
-                  key={item.title}
-                  className="relative flex items-center h-full px-3 cursor-pointer group"
-                  onMouseEnter={() => setActiveMenu(item.title)}
-                  onMouseLeave={() => setActiveMenu(null)}
-                >
-                  <span
-                    className={`text-base font-bold transition-colors whitespace-nowrap ${activeMenu === item.title ? "text-gold" : "text-navy hover:text-navy/80"}`}
-                  >
-                    {item.title}
-                  </span>
-
-                  {/* Underline indicator */}
-                  <div
-                    className={`absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left ${activeMenu === item.title ? "scale-x-100" : "scale-x-0"}`}
-                  />
-
-                  {/* Mega Menu Dropdown */}
-                  <div
-                    className={`fixed left-0 top-32 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out z-[70] ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
-                  >
-                    <div className="mx-auto max-w-360 px-8 py-12">
-                      <div className="grid grid-cols-12 gap-8">
-                        <div className="col-span-4 border-r border-border/40 pr-8">
-                          <h3 className="text-3xl font-display font-bold text-navy mb-4">
-                            {item.title}
-                          </h3>
-                          <p className="text-muted-foreground">
-                            Find your path into the YERH network and access the resources you need
-                            to build and grow.
-                          </p>
-                        </div>
-                        <div className="col-span-8">
-                          <ul className="grid grid-cols-2 gap-x-12 gap-y-4">
-                            {item.links.map((link) => (
-                              <li
-                                key={link.label}
-                                className="border-b-2 border-navy/20 last:border-0"
-                              >
-                                <Link
-                                  to={link.href}
-                                  onClick={() => setActiveMenu(null)}
-                                  className="group/link flex items-center justify-between p-4 rounded-xl hover:bg-slate-100 text-lg font-bold text-navy hover:text-gold transition-colors"
+                    <div
+                      className={`fixed left-0 top-32 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out z-[70] ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
+                    >
+                      <div className="mx-auto max-w-360 px-8 py-12">
+                        <div className="grid grid-cols-12 gap-8">
+                          <div className="col-span-4 border-r border-border/40 pr-8">
+                            <h3 className="text-3xl font-display font-bold text-navy mb-4">
+                              {item.title}
+                            </h3>
+                            <p className="text-muted-foreground">
+                              Find your path into the YERH network and access the resources you need
+                              to build and grow.
+                            </p>
+                          </div>
+                          <div className="col-span-8">
+                            <ul className="grid grid-cols-2 gap-x-12 gap-y-4">
+                              {item.links.map((link) => (
+                                <li
+                                  key={link.label}
+                                  className="border-b-2 border-navy/20 last:border-0"
                                 >
-                                  {link.label}
-                                  <div className="size-8 rounded-full bg-navy flex items-center justify-center text-white group-hover/link:bg-gold transition-colors">
-                                    <ArrowRight size={16} />
-                                  </div>
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
+                                  <Link
+                                    to={link.href}
+                                    onClick={() => setActiveMenu(null)}
+                                    className="group/link flex items-center justify-between p-4 rounded-xl hover:bg-slate-100 text-lg font-bold text-navy hover:text-gold transition-colors"
+                                  >
+                                    {link.label}
+                                    <div className="size-8 rounded-full bg-navy flex items-center justify-center text-white group-hover/link:bg-gold transition-colors">
+                                      <ArrowRight size={16} />
+                                    </div>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
