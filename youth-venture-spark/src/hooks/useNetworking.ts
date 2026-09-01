@@ -75,7 +75,7 @@ export interface ForumPostMentionWithProfile {
 }
 
 export type ForumPostWithAuthor = ForumPost & {
-  profiles: Profile;
+  profiles: Profile & { user_roles?: { roles: { name: string } | null }[] };
   /** Present (non-null) only when this post is a reply to another post. */
   parent: ForumPostParent | null;
   /** Every reaction on this post — NET-002. */
@@ -93,7 +93,7 @@ export function useForumPosts(forumId: string | undefined) {
       const { data, error } = await (supabase as unknown as SupabaseClient)
         .from("forum_posts")
         .select(
-          "*, profiles(*), forum_post_reactions(user_id), forum_post_mentions(mentioned_user_id, profiles(full_name))",
+          "*, profiles(*, user_roles(roles(name))), forum_post_reactions(user_id), forum_post_mentions(mentioned_user_id, profiles(full_name))",
         )
         .eq("forum_id", forumId!)
         .order("created_at", { ascending: false });

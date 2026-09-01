@@ -33,10 +33,6 @@ export default function AuthScreen() {
     setLoginError(null);
     try {
       const user = await signInWithPassword(email, password);
-      if (!user.profile.onboarded) {
-        navigate("/onboarding");
-        return;
-      }
       // Guests have no dashboard — ROLE_HOME.guest_public sends them to /apply.
       navigate(safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public));
     } catch (err) {
@@ -67,7 +63,7 @@ export default function AuthScreen() {
         story_consent: data.storyConsent,
         onboarded: false,
       });
-      navigate("/onboarding", { state: safeRedirect ? { redirect: safeRedirect } : undefined });
+      navigate(safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public));
     } catch (err) {
       reportError(err, setRegisterError);
     } finally {

@@ -525,7 +525,7 @@ function IncubationCohortSection({
         </div>
       )}
 
-      <AdmissionDecisionDialog match={reviewing} onClose={() => setReviewing(null)} />
+      <AdmissionDecisionDialog match={reviewing} mentors={mentors} onClose={() => setReviewing(null)} />
     </section>
   );
 }
@@ -609,24 +609,40 @@ function AdmissionDecisionDialog({
               </SelectContent>
             </Select>
           </div>
-          <Textarea
-            rows={3}
-            placeholder="Note for the applicant (optional) — reason for waitlisting, what's missing, etc."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </div>
+          
+          {status === "active" && (
+            <div className="space-y-2">
+              <Label>Assign Mentor</Label>
+              <Select value={selectedMentor} onValueChange={setSelectedMentor}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a mentor..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {mentors.map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {m.profiles?.full_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
+          <div className="space-y-2">
+            <Label>Notes (Optional)</Label>
+            <Textarea
+              placeholder="Internal notes or feedback for the applicant"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+        </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={decide.isPending}
-            className="bg-navy text-navy-foreground hover:bg-navy/90"
-          >
-            {decide.isPending ? "Saving…" : "Save decision"}
+          <Button onClick={handleSubmit} disabled={decide.isPending}>
+            {decide.isPending ? "Saving..." : "Save decision"}
           </Button>
         </DialogFooter>
       </DialogContent>

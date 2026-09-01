@@ -75,7 +75,7 @@ export default function VentureProfile() {
       <AppShell>
         <div className="max-w-5xl mx-auto space-y-6">
           <Link
-            to="/dashboard/marketplace"
+            to="/marketplace"
             className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-navy transition-colors"
           >
             <ArrowLeft className="mr-1.5 size-4" />
@@ -102,7 +102,7 @@ export default function VentureProfile() {
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Back Link */}
         <Link
-          to="/dashboard/marketplace"
+          to="/marketplace"
           className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-navy transition-colors mb-2"
         >
           <ArrowLeft className="mr-1.5 size-4" />
@@ -339,7 +339,7 @@ export default function VentureProfile() {
                           <span className="font-bold text-gold-foreground">
                             {p.price_indicator || "Price on request"}
                           </span>
-                          <Link to={`/dashboard/marketplace/${p.id}`}>
+                          <Link to={`/marketplace/product/`}>
                             <DynamicActionButton size="sm" variant="outline">
                               Details
                             </DynamicActionButton>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
 import { useMyMentorshipMatches } from "@/hooks/useMentorship";
+import { useMentorSubmissionQueue } from "@/hooks/useIncubation";
 import { ForumFeed } from "@/components/network/ForumFeed";
 import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export function MentorshipCircle() {
   const isMentorRole = user?.role === "mentor";
   
   const { data: matches = [], isLoading: matchesLoading } = useMyMentorshipMatches();
+  const { data: mentorQueue = [] } = useMentorSubmissionQueue();
   
   const activeMatches = matches.filter(m => m.status === "active");
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
@@ -52,30 +54,26 @@ export function MentorshipCircle() {
         
         if (newForum) {
           existingForum = newForum;
-        } else {
-          // If insert failed (likely due to RLS or unique constraint), we try to fetch it again, or we might need an admin function.
-          // Since we can't fetch it if we aren't a member, we MUST be added as a member.
-          // Wait, the UUID of the forum isn't known unless we fetch it. We should use `match.id` as the forum `id`!
         }
       }
 
       // To completely bypass UUID generation issues, let's just use `match.id` as the forum ID directly!
       const deterministicForumId = match.id;
       
-      // Upsert the forum using deterministic ID
-      await supabase.from("forums").upsert({
+      // Insert the forum using deterministic ID (ignore duplicate errors)
+      await supabase.from("forums").insert({
         id: deterministicForumId,
         title: `Mentorship: ${match.mentee?.full_name} & ${match.mentor?.full_name}`,
         category: categoryId,
         description: `Private mentorship chat`,
         is_private: true
-      }, { onConflict: "id" });
+      });
       
       // Ensure the current user is a member so they can read/write posts
-      await supabase.from("forum_members").upsert({
+      await supabase.from("forum_members").insert({
         forum_id: deterministicForumId,
         user_id: user.id
-      }, { onConflict: "forum_id,user_id" }).maybeSingle();
+      });
 
       if (isMounted) {
         setActiveForumId(deterministicForumId);
@@ -111,6 +109,7 @@ export function MentorshipCircle() {
           )}
           {activeMatches.map(m => {
             const cp = isMentorRole ? m.mentee : m.mentor;
+            const pendingCount = isMentorRole ? mentorQueue.filter(s => s.venture_id === m.venture_id && s.status === "pending").length : 0;
             return (
               <button
                 key={m.id}
@@ -124,7 +123,7 @@ export function MentorshipCircle() {
                 }`}>
                   {(cp?.full_name || "?").charAt(0).toUpperCase()}
                 </div>
-                <div className="flex flex-col min-w-0">
+                <div className="flex flex-col min-w-0 flex-1">
                   <span className="font-bold truncate">{cp?.full_name || "Unknown"}</span>
                   <span className={`text-[10px] uppercase tracking-wider font-semibold truncate ${
                     selectedMatchId === m.id ? "text-white/70" : "text-muted-foreground"
@@ -132,6 +131,11 @@ export function MentorshipCircle() {
                     {m.pathway.replace("_", " ")}
                   </span>
                 </div>
+                {pendingCount > 0 && (
+                  <div className="shrink-0 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {pendingCount}
+                  </div>
+                )}
               </button>
             )
           })}

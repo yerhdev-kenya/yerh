@@ -7,6 +7,8 @@ import { Pill, EmptyHint, ImageUploadField, DocumentUploadField } from "@/compon
 import { ContentTabList } from "@/components/shared/ContentTabList";
 import { LivePreview } from "@/components/admin/LivePreview";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useIncubationPrograms, useIncubationMilestones, useAddMilestone, useUpdateMilestone, useDeleteMilestone, useCreateIncubationProgram } from "@/hooks/useIncubation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -98,18 +100,225 @@ const EDITOR_TABS = [
   { id: "cohorts", label: "Cohorts" },
 ];
 
-export default function AdminCourses() {
-  const { data: courses = [], isLoading, refetch } = useAdminCourses();
-  const setApproval = useSetApproval();
-  
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [selectedMentor, setSelectedMentor] = useState<string | null>(null);
-  const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
-  const [editingCourse, setEditingCourse] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
+const parseMilestoneDesc = (desc: string) => {
+  const parts = desc.split('|||');
+  if (parts.length > 1) {
+    return { imageUrl: parts[0], text: parts[1] };
+  }
+  return { imageUrl: "", text: desc };
+};
 
-  useEffect(() => {
+function AdminIncubationSection() {
+  const { data: programs = [] } = useIncubationPrograms();
+  const programId = programs[0]?.id;
+  const { data: milestones = [], isLoading } = useIncubationMilestones(programId);
+  const addMilestone = useAddMilestone();
+  const updateMilestone = useUpdateMilestone();
+  const deleteMilestone = useDeleteMilestone();
+  const createProgram = useCreateIncubationProgram();
+  const [newStageName, setNewStageName] = useState("");
+  const [newStageDesc, setNewStageDesc] = useState("");
+  const [newStageImage, setNewStageImage] = useState("");
+  
+  // Editing state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [editImage, setEditImage] = useState("");
+
+  const handleAddStage = async () => {
+    try {
+      let pid = programId;
+      if (!pid) {
+        const prog = await createProgram.mutateAsync({ title: "Core Incubation", description: "Default program" });
+        pid = prog.id;
+      }
+      const nextNumber = milestones.length > 0 ? Math.max(...milestones.map(m => m.stage_number)) + 1 : 1;
+      const finalDesc = newStageImage ? `${newStageImage}|||${newStageDesc}` : newStageDesc;
+      
+      await addMilestone.mutateAsync({
+        program_id: pid,
+        stage_number: nextNumber,
+        stage_name: newStageName,
+        required_output_description: finalDesc
+      });
+      toast.success("Stage added to Incubation Pathway");
+      setNewStageName("");
+      setNewStageDesc("");
+      setNewStageImage("");
+    } catch(err: any) {
+      toast.error("Failed to add stage", { description: err.message });
+    }
+  };
+
+  const handleSaveEdit = async (id: string) => {
+    try {
+      const finalDesc = editImage ? `${editImage}|||${editDesc}` : editDesc;
+      await updateMilestone.mutateAsync({
+        id,
+        stage_name: editName,
+        required_output_description: finalDesc,
+      });
+      toast.success("Stage updated");
+      setEditingId(null);
+    } catch(err: any) {
+      toast.error("Failed to update stage", { description: err.message });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this stage? If entrepreneurs are already enrolled, this may fail or cause issues.")) return;
+    try {
+      await deleteMilestone.mutateAsync(id);
+      toast.success("Stage deleted");
+    } catch (err: any) {
+      toast.error("Cannot delete stage. Some founders may have already completed it.", { description: err.message });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-md border border-border p-4 bg-muted/30 mb-6">
+        <h3 className="font-semibold text-navy mb-2">Incubation Pathway Configuration</h3>
+        <p className="text-sm text-muted-foreground">Manage the core global stages that entrepreneurs must complete. Changes here are synced to all entrepreneur dashboards.</p>
+      </div>
+      
+      <div className="space-y-4">
+        {milestones.sort((a,b) => a.stage_number - b.stage_number).map(m => {
+          const isEditing = editingId === m.id;
+          const parsed = parseMilestoneDesc(m.required_output_description);
+          
+          return (
+            <div key={m.id} className="card-soft rounded-none p-4 flex flex-col md:flex-row gap-4 justify-between md:items-start transition hover:border-navy/30">
+              {isEditing ? (
+                <div className="flex-1 space-y-4">
+                  <div>
+                    <Label>Stage Name</Label>
+                    <Input value={editName} onChange={e => setEditName(e.target.value)} />
+                  </div>
+                  <div>
+                    <Label>Description</Label>
+                    <Input value={editDesc} onChange={e => setEditDesc(e.target.value)} />
+                  </div>
+                  <div>
+                    <ImageUploadField 
+                      label="Cover Image (Optional)" 
+                      value={editImage} 
+                      onChange={setEditImage} 
+                      hint="16:9 ratio recommended"
+                    />
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <Button size="sm" onClick={() => handleSaveEdit(m.id)} className="bg-emerald-600 text-white hover:bg-emerald-700">Save</Button>
+                    <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex-1 cursor-pointer flex gap-4" onClick={() => { setEditingId(m.id); setEditName(m.stage_name); setEditDesc(parsed.text); setEditImage(parsed.imageUrl); }}>
+                    {parsed.imageUrl && (
+                      <div className="shrink-0 w-32 h-20 bg-muted overflow-hidden">
+                        <img src={parsed.imageUrl} alt={m.stage_name} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-bold text-navy text-lg hover:text-gold transition">Stage {m.stage_number}: {m.stage_name}</h4>
+                        <Check className="size-4 text-emerald-500" title="Synced" />
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{parsed.text}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2 shrink-0">
+                    <Button size="sm" variant="outline" onClick={() => { setEditingId(m.id); setEditName(m.stage_name); setEditDesc(parsed.text); setEditImage(parsed.imageUrl); }}>
+                      Edit
+                    </Button>
+                    <Button size="sm" variant="ghost" className="text-rose-500 hover:text-rose-600 hover:bg-rose-50" onClick={() => handleDelete(m.id)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+        {milestones.length === 0 && !isLoading && (
+          <EmptyHint>No stages configured yet. Defaulting to standard 8 stages on frontend until configured.</EmptyHint>
+        )}
+      </div>
+      
+      <div className="card-soft p-5 border-dashed border-2 bg-transparent mt-6">
+        <h4 className="font-semibold text-navy mb-4">Add New Stage</h4>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <Label>Stage Name</Label>
+            <Input value={newStageName} onChange={e => setNewStageName(e.target.value)} placeholder="e.g. Legal Structuring" />
+          </div>
+          <div>
+            <Label>Description / Required Output</Label>
+            <Input value={newStageDesc} onChange={e => setNewStageDesc(e.target.value)} placeholder="e.g. Upload your incorporation certificate" />
+          </div>
+          <div className="col-span-full">
+            <ImageUploadField 
+              label="Cover Image (Optional)" 
+              value={newStageImage} 
+              onChange={setNewStageImage} 
+              hint="16:9 ratio recommended"
+            />
+          </div>
+        </div>
+        <Button onClick={handleAddStage} disabled={!newStageName || addMilestone.isPending} className="mt-4 bg-navy text-white hover:bg-navy/90">
+          <Plus className="size-4 mr-2" /> Add Stage
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminCourses() {
+    const { data: courses = [], isLoading, refetch } = useAdminCourses();
+    const setApproval = useSetApproval();
+    const deleteCourse = useDeleteCourse();
+    
+    const [search, setSearch] = useState("");
+    const [filter, setFilter] = useState("all");
+    const [selectedMentor, setSelectedMentor] = useState<string | null>(null);
+    const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
+    const [editingCourse, setEditingCourse] = useState<string | null>(null);
+    const [createOpen, setCreateOpen] = useState(false);
+    
+    const [courseToDelete, setCourseToDelete] = useState<{id: string, title: string, created_by: string} | null>(null);
+    const [deleteReason, setDeleteReason] = useState("");
+
+    const handleDeleteCourse = async () => {
+      if (!courseToDelete) return;
+      if (!deleteReason.trim()) {
+        toast.error("Please provide a reason for deletion.");
+        return;
+      }
+      try {
+        await deleteCourse.mutateAsync(courseToDelete.id);
+        
+        if (courseToDelete.created_by) {
+          await supabase.rpc('notify', {
+            p_user_id: courseToDelete.created_by,
+            p_type: 'course_deleted',
+            p_title: 'Course Removed',
+            p_body: `Your course "${courseToDelete.title}" was removed by an admin. Reason: ${deleteReason}`,
+            p_link_path: '/dashboard/courses'
+          });
+        }
+  
+        toast.success("Course deleted and mentor notified.");
+        setCourseToDelete(null);
+        setDeleteReason("");
+        refetch();
+      } catch (err: any) {
+        toast.error("Failed to delete course", { description: err.message });
+      }
+    };
+  
+    useEffect(() => {
     const fetchNames = async () => {
       const uids = Array.from(new Set(courses.map(c => c.created_by).filter(Boolean)));
       if (uids.length === 0) return;
@@ -167,10 +376,21 @@ export default function AdminCourses() {
   }
 
   return (
-    <AppShell title="Course Management" subtitle="Verify and organize mentor courses">
-      <AdminCreateCourseDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
+    <AppShell title="Course Management" subtitle="Manage incubation pathways and verify mentor courses">
+      <Tabs defaultValue="incubation" className="mb-6">
+        <TabsList className="mb-6">
+          <TabsTrigger value="incubation">Incubation Pathway</TabsTrigger>
+          <TabsTrigger value="mentor">Mentor Courses</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="incubation">
+          <AdminIncubationSection />
+        </TabsContent>
+
+        <TabsContent value="mentor">
+          <AdminCreateCourseDialog
+            open={createOpen}
+            onOpenChange={setCreateOpen}
         onCreated={(id) => {
           setCreateOpen(false);
           refetch();
@@ -213,10 +433,13 @@ export default function AdminCourses() {
                     <Button size="sm" variant="outline" onClick={() => setEditingCourse(c.id)}>
                       Edit &amp; price
                     </Button>
-                    <Button size="sm" variant="outline" asChild>
-                      <Link to="/admin/approvals">View in Approvals</Link>
-                    </Button>
-                    {c.approval_status === "pending" && (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to="/admin/approvals">View in Approvals</Link>
+                      </Button>
+                      <Button size="sm" variant="outline" className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200" onClick={() => setCourseToDelete({ id: c.id, title: c.title, created_by: c.created_by || "" })}>
+                        <Trash2 className="size-4 mr-1" /> Delete
+                      </Button>
+                      {c.approval_status === "pending" && (
                       <>
                         <Button size="sm" onClick={() => handleVerify(c.id, "approved")} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                           <Check className="size-4 mr-1" /> Approve
@@ -300,6 +523,35 @@ export default function AdminCourses() {
           </div>
         </>
       )}
+      </TabsContent>
+      </Tabs>
+
+      <Dialog open={!!courseToDelete} onOpenChange={(open) => !open && setCourseToDelete(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete Course</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                You are about to delete <strong>{courseToDelete?.title}</strong>. 
+                Please provide a reason to notify the mentor.
+              </p>
+              <Textarea
+                placeholder="Reason for deletion..."
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                rows={3}
+              />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCourseToDelete(null)}>Cancel</Button>
+              <Button variant="destructive" onClick={handleDeleteCourse} disabled={deleteCourse.isPending || !deleteReason.trim()}>
+                {deleteCourse.isPending ? "Deleting..." : "Delete and Notify"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
     </AppShell>
   );
 }

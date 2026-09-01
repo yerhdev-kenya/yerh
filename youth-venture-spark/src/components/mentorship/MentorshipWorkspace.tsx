@@ -31,8 +31,9 @@ import {
 import { resolveDocumentUrl } from "@/hooks/useUpload";
 import { useMyCourses } from "@/hooks/useCourses";
 import { useCreateEvent } from "@/hooks/useEvents";
+import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import type { MentorshipSession } from "@/lib/rows";
-import { Calendar, FileText, Upload, Trash2, Flag, Target, CheckCircle2, Video } from "lucide-react";
+import { Calendar, FileText, Upload, Trash2, Flag, Target, CheckCircle2, Video, Rocket } from "lucide-react";
 
 interface MentorshipWorkspaceProps {
   match: MentorshipMatchWithProfiles | null;
@@ -65,6 +66,9 @@ export function MentorshipWorkspace({ match, viewerId, onClose }: MentorshipWork
         {match && (
           <div className="space-y-6">
             <GoalsSection match={match} />
+            {match.pathway === "virtual_incubation" && isMentor && match.venture_id && (
+              <IncubationReviewSection ventureId={match.venture_id} />
+            )}
             <SessionsSection match={match} />
             <DocumentsSection matchId={match.id} />
             {isMentor && <EscalationSection matchId={match.id} />}
@@ -668,6 +672,87 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
                 Mark Complete
               </Button>
             )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function IncubationReviewSection({ ventureId }: { ventureId: string }) {
+  const { data: submissions = [] } = useMentorSubmissionQueue();
+  const validate = useValidateMilestone();
+  const [notes, setNotes] = useState<Record<string, string>>({});
+
+  const pending = submissions.filter((s) => s.status === "pending" && s.venture_id === ventureId);
+
+  const decide = async (id: string, status: "complete" | "needs_revision") => {
+    try {
+      await validate.mutateAsync({ submissionId: id, status, mentorNotes: notes[id] });
+      toast.success(status === "complete" ? "Milestone signed off" : "Sent back for revision");
+      setNotes((n) => ({ ...n, [id]: "" }));
+    } catch (err) {
+      toast.error("Couldn't record your decision", { description: (err as Error).message });
+    }
+  };
+
+  if (pending.length === 0) return null;
+
+  return (
+    <section className="rounded-lg border border-gold bg-gold/5 p-4">
+      <div className="mb-3 flex items-center gap-2 font-display text-base font-bold text-navy">
+        <Rocket className="size-4 text-gold" /> Pending Incubation Submissions
+      </div>
+      <div className="space-y-3">
+        {pending.map((sub) => (
+          <div key={sub.id} className="card-soft bg-white p-4 text-sm">
+            <div className="flex items-center justify-between font-medium text-navy">
+              <span>
+                Stage {sub.incubation_milestones?.stage_number}: {sub.incubation_milestones?.stage_name}
+              </span>
+              <Pill tone="warning">Needs your review</Pill>
+            </div>
+            
+            {sub.submission_file_url && (
+              <a
+                href={sub.submission_file_url.startsWith("http") ? sub.submission_file_url : resolveDocumentUrl(sub.submission_file_url)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 block rounded bg-muted/30 p-2 text-xs text-navy hover:bg-muted/50 truncate flex items-center gap-2"
+              >
+                <FileText className="size-3.5 text-muted-foreground shrink-0" />
+                {sub.submission_file_url}
+              </a>
+            )}
+
+            <div className="mt-4 space-y-2">
+              <Label className="text-xs">Feedback notes (required if sending back)</Label>
+              <Textarea
+                placeholder="Give constructive feedback..."
+                className="min-h-[80px] text-xs"
+                value={notes[sub.id] || ""}
+                onChange={(e) => setNotes({ ...notes, [sub.id]: e.target.value })}
+              />
+              <div className="flex items-center gap-2 pt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="flex-1 border-rose-200 text-rose-700 hover:bg-rose-50 rounded-sm"
+                  onClick={() => decide(sub.id, "needs_revision")}
+                  disabled={validate.isPending || !notes[sub.id]?.trim()}
+                >
+                  Send back
+                </Button>
+                <Button
+                  size="sm"
+                  className="flex-1 bg-emerald-600 text-white hover:bg-emerald-700 rounded-sm"
+                  onClick={() => decide(sub.id, "complete")}
+                  disabled={validate.isPending}
+                >
+                  Sign off & Approve
+                </Button>
+              </div>
+            </div>
           </div>
         ))}
       </div>

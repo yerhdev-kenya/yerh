@@ -71,6 +71,10 @@ export default function ApplyForm() {
     return <Navigate to="/login" state={{ from: `/apply/${type}/form` }} replace />;
   }
 
+  if (user.role !== "guest_public") {
+    return <Navigate to={`/apply/${type}`} replace />;
+  }
+
   const applicationType = type as ApplicationType;
   const config = APPLICATION_CONFIG[applicationType];
   const content = APPLY_CONTENT[applicationType];

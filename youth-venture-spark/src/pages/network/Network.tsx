@@ -5,7 +5,7 @@ import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, GraduationCap, MessageSquare } from "lucide-react";
+import { Building2, GraduationCap, MessageSquare, Rocket } from "lucide-react";
 import { GeneralDiscussion } from "./GeneralDiscussion";
 import { MarketplaceChat } from "./MarketplaceChat";
 import { MentorshipCircle } from "./MentorshipCircle";
@@ -20,9 +20,10 @@ export default function Network() {
   const isMentor = user?.role === "mentor";
   const isInvestor = user?.role === "complementor" && user?.profile?.complementor_type === "investor";
   const isPartner = user?.role === "complementor" && user?.profile?.complementor_type === "partner";
+  const isGuest = user?.role === "guest_public";
 
   // Tab permissions
-  const canSeeGeneral = isEntrepreneur;
+  const canSeeGeneral = isEntrepreneur || isGuest;
   const canSeeMarketplace = isEntrepreneur || isInvestor || isPartner;
   const canSeeMentorship = isEntrepreneur || isMentor;
 
@@ -65,7 +66,7 @@ export default function Network() {
                 value="mentorship" 
                 className="rounded-none px-6 py-2.5 text-sm font-bold uppercase tracking-wider data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
               >
-                <GraduationCap className="w-4 h-4 mr-2 opacity-70" /> Mentorship Circle
+                <Rocket className="w-4 h-4 mr-2 opacity-70" /> Incubation Cohort
               </TabsTrigger>
             )}
           </TabsList>

@@ -23,7 +23,7 @@ function mapLabels(row: NavItemRow): NavItemRow {
   const newRow = { ...row };
   if (newRow.label.toLowerCase() === "dashboard") newRow.label = "Home"; if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
   if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture")) newRow.label = "Venture";
-  if (newRow.nav_group === "entrepreneur" && newRow.path === "/dashboard/events") newRow.label = "Events";
+  if (newRow.nav_group === "entrepreneur" && newRow.path === "/events") newRow.label = "Events";
   
   return newRow;
 }
@@ -33,7 +33,7 @@ function toNavItem(row: NavItemRow): NavItem {
   // HOTFIX: The database seeded the entrepreneur's marketplace link to the public /marketplace
   // This patches it on the frontend to point to their internal dashboard instead.
   if (row.nav_group === "entrepreneur" && path === "/marketplace") {
-    path = "/dashboard/marketplace";
+    path = "/marketplace";
   }
 
   return {
@@ -63,7 +63,7 @@ export function useNavItems(navGroup: NavGroup | null) {
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
           
           if (user?.role === "guest_public") {
-            const guestAllowed = ["/dashboard", "/dashboard/events", "/marketplace"];
+            const guestAllowed = ["/dashboard", "/events", "/marketplace"];
             if (!guestAllowed.includes(row.path)) return false;
           }
           

@@ -268,6 +268,43 @@ export function useAddMilestone() {
   });
 }
 
+export function useUpdateMilestone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      stage_number?: number;
+      stage_name?: string;
+      required_output_description?: string;
+    }) => {
+      const { id, ...updates } = input;
+      const { data, error } = await supabase
+        .from("incubation_milestones")
+        .update(updates)
+        .eq("id", id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] }),
+  });
+}
+
+export function useDeleteMilestone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("incubation_milestones")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] }),
+  });
+}
+
 /**
  * Milestone submissions awaiting the signed-in mentor's sign-off.
  *

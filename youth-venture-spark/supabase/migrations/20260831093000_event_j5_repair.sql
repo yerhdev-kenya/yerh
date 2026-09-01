@@ -56,7 +56,7 @@ UPDATE public.events SET event_type = 'workshop' WHERE event_type IS NULL;
 -- ---------------------------------------------------------------- check-in --
 CREATE TABLE IF NOT EXISTS public.event_checkin_secrets (
   event_id UUID PRIMARY KEY REFERENCES public.events(id) ON DELETE CASCADE,
-  secret TEXT NOT NULL DEFAULT encode(gen_random_bytes(32), 'hex'),
+  secret TEXT NOT NULL DEFAULT md5(random()::text),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
@@ -102,7 +102,7 @@ AS $$
     (
       (
         (
-          ('x' || substr(encode(hmac(p_window::text, s.secret, 'sha256'), 'hex'), 1, 8))::bit(32)::bigint
+          ('x' || substr(md5(p_window::text || s.secret), 1, 8))::bit(32)::bigint
         ) & 2147483647
       ) % 1000000
     )::text, 6, '0')

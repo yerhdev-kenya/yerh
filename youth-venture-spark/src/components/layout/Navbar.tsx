@@ -19,6 +19,14 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/app/auth-context";
 import { ROLE_HOME, ROLE_LABEL } from "@/config/roles";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useSiteContact } from "@/hooks/useSiteContent";
 import { useHasNewEvents } from "@/hooks/useEvents";
 import { whatsappUrl } from "@/config/site-contact";
@@ -181,7 +189,7 @@ export function Navbar() {
               <li className="relative flex items-center h-full px-3 cursor-pointer group">
                 <Link
                   to="/events"
-                  className="flex items-center gap-1 text-base font-bold text-navy hover:text-navy/80 transition-colors"
+                  className="flex items-center gap-1 text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
                 >
                   Events
                   {hasNewEvents && (
@@ -196,7 +204,7 @@ export function Navbar() {
               <li className="relative flex items-center h-full px-3 cursor-pointer group">
                 <Link
                   to="/community"
-                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors"
+                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
                 >
                   Community
                 </Link>
@@ -206,7 +214,7 @@ export function Navbar() {
               <li className="relative flex items-center h-full px-3 cursor-pointer group">
                 <Link
                   to="/marketplace"
-                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors"
+                  className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
                 >
                   Marketplace
                 </Link>
@@ -221,7 +229,7 @@ export function Navbar() {
                   onMouseLeave={() => setActiveMenu(null)}
                 >
                   <span
-                    className={`text-base font-bold transition-colors ${activeMenu === item.title ? "text-gold" : "text-navy hover:text-navy/80"}`}
+                    className={`text-base font-bold transition-colors whitespace-nowrap ${activeMenu === item.title ? "text-gold" : "text-navy hover:text-navy/80"}`}
                   >
                     {item.title}
                   </span>
@@ -339,13 +347,52 @@ export function Navbar() {
             </div>
 
             {/* User avatar / sign-in */}
-            <div className="relative group cursor-pointer flex items-center h-full">
+            <div className="relative flex items-center h-full">
               {user ? (
-                <div className="flex items-center justify-center size-11 rounded-full border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105">
-                  <span className="font-display font-bold text-base uppercase text-white">
-                    {user.profile.full_name?.charAt(0) || "Y"}
-                  </span>
-                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="outline-none">
+                    <div className="flex items-center justify-center size-11 rounded-full border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105 overflow-hidden">
+                      {user.profile.profile_photo_url ? (
+                        <img src={user.profile.profile_photo_url} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="font-display font-bold text-base uppercase text-white">
+                          {user.profile.full_name?.charAt(0) || "Y"}
+                        </span>
+                      )}
+                    </div>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 mt-2 z-50">
+                    <div className="px-2 py-1.5 border-b border-border/50 bg-navy/5 mb-1">
+                      <p className="font-bold text-navy truncate text-sm">
+                        {user.profile.full_name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    </div>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
+                        className="flex items-center gap-2 cursor-pointer"
+                      >
+                        <LayoutDashboard className="size-4" />
+                        {user.hasDashboard ? "Dashboard" : "Apply for access"}
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to="/profile"
+                        className="flex items-center gap-2 cursor-pointer"
+                      >
+                        <UserCircle className="size-4" />
+                        My Profile
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={signOut} className="flex items-center gap-2 text-rose-600 cursor-pointer focus:text-rose-700">
+                      <LogOut className="size-4" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ) : (
                 <Link
                   to="/login"
@@ -357,56 +404,6 @@ export function Navbar() {
                   </span>
                 </Link>
               )}
-
-              {/* Hover Dropdown */}
-              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0 z-50 overflow-hidden">
-                {user ? (
-                  <div className="flex flex-col">
-                    <div className="px-4 py-3 border-b border-border/50 bg-navy/5">
-                      <p className="font-bold text-navy truncate text-sm">
-                        {user.profile.full_name}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                    </div>
-                    <Link
-                      to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
-                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors"
-                    >
-                      <LayoutDashboard className="size-4" />
-                      {user.hasDashboard ? "Dashboard" : "Apply for access"}
-                    </Link>
-                    <Link
-                      to="/profile"
-                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors"
-                    >
-                      <UserCircle className="size-4" />
-                      My Profile
-                    </Link>
-                    <button
-                      onClick={signOut}
-                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors text-left w-full"
-                    >
-                      <LogOut className="size-4" />
-                      Sign Out
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col p-2 gap-1">
-                    <Link
-                      to="/login"
-                      className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors"
-                    >
-                      Sign In
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold rounded-lg bg-gold text-white hover:bg-gold/90 transition-colors"
-                    >
-                      Join Today
-                    </Link>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
 
@@ -458,10 +455,14 @@ export function Navbar() {
             {user ? (
               <>
                 <div className="flex items-center gap-3">
-                  <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md">
-                    <span className="font-display text-lg font-bold uppercase text-white">
-                      {user.profile.full_name?.charAt(0) || "Y"}
-                    </span>
+                  <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md overflow-hidden">
+                    {user.profile.profile_photo_url ? (
+                      <img src={user.profile.profile_photo_url} alt="Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="font-display text-lg font-bold uppercase text-white">
+                        {user.profile.full_name?.charAt(0) || "Y"}
+                      </span>
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display font-bold text-white">

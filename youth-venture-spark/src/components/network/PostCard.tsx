@@ -155,6 +155,11 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
           <div>
             <div className="flex items-center gap-1.5">
               <h4 className="text-sm font-bold text-navy">{author?.full_name ?? "YERH member"}</h4>
+              {author?.user_roles?.some(r => r.roles?.name === "guest_public") && (
+                <span className="inline-flex items-center rounded-full bg-navy/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-navy">
+                  Guest
+                </span>
+              )}
             </div>
             {author?.county_location && (
               <p className="text-xs text-muted-foreground">{author.county_location}</p>

@@ -97,7 +97,12 @@ export default function Mentorship() {
 
   
   const myMentors = filtered.filter(m => existingMatch(m));
-  const otherMentors = filtered.filter(m => !existingMatch(m));
+  const otherMentors = filtered.filter(m => {
+    if (existingMatch(m)) return false;
+    // Only show mentors who have created additional courses
+    const hasCourses = (allCourses ?? []).some(c => c.creator_id === m.user_id);
+    return hasCourses;
+  });
 
   return (
     <AppShell title="Mentorship" subtitle="Find an experienced operator to guide your next step.">
@@ -125,7 +130,7 @@ export default function Mentorship() {
                 Before you can connect with mentors and access their exclusive programs, you must create a venture profile.
               </p>
               <div className="mt-5">
-                <Link to="/dashboard/marketplace">
+                <Link to="/marketplace">
                   <Button className="bg-rose-600 text-white hover:bg-rose-700 font-bold uppercase tracking-wider rounded-none">
                     Create Venture Profile <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
