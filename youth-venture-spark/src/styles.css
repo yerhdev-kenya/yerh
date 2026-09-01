@@ -184,6 +184,15 @@
     width: 100%;
     min-height: 100vh;
   }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .overflow-x-auto > table,
+  .card-soft > table,
+  [class*="overflow-x-auto"] > table {
+    min-width: 640px;
+  }
   * {
     border-color: var(--color-border);
   }

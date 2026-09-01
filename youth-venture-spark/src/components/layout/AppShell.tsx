@@ -17,7 +17,7 @@ export function AppShell({
   subtitle?: string;
   actions?: ReactNode;
 }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const loc = useLocation();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -42,9 +42,17 @@ export function AppShell({
     return () => clearTimeout(timer);
   }, [isMobile, isCollapsed, isHovered]);
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-surface flex items-center justify-center">
+        <div className="size-8 border-4 border-navy/20 border-t-gold rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   if (!user) {
     if (typeof window !== "undefined" && !loc.pathname.startsWith("/login")) {
-      return <Navigate to="/login" replace />;
+      return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
     }
     return null;
   }

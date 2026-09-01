@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,8 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const { user, signOut } = useAuth();
   const { contact, socials } = useSiteContact();
   const hasNewEvents = useHasNewEvents();
@@ -77,11 +79,24 @@ export function Navbar() {
     await signOut();
   };
 
-  // Close menu on route navigation
+  // Close menu and dropdown on route navigation
   useEffect(() => {
     setMobileMenuOpen(false);
     setExpandedMobileMenu(null);
+    setUserMenuOpen(false);
+    setActiveMenu(null);
   }, [location.pathname]);
+
+  // Click outside to close user dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Lock body scroll when mobile menu is open to prevent background scrolling
   useEffect(() => {
@@ -97,7 +112,10 @@ export function Navbar() {
 
   // Close dropdown on scroll
   useEffect(() => {
-    const handleScroll = () => setActiveMenu(null);
+    const handleScroll = () => {
+      setActiveMenu(null);
+      setUserMenuOpen(false);
+    };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -166,7 +184,7 @@ export function Navbar() {
         </a>
       </div>
 
-      <header className="sticky top-0 z-40 bg-slate-100 border-b border-border/40 shadow-sm max-w-full overflow-x-hidden">
+      <header className="sticky top-0 z-[100] bg-slate-100 border-b border-border/40 shadow-sm max-w-full">
         <div className="mx-auto flex h-20 w-full max-w-360 items-center justify-between px-4 lg:px-8">
           <div className="flex shrink-0 mr-4">
             <Link to="/" className="group inline-block" onClick={() => setActiveMenu(null)}>
@@ -339,13 +357,28 @@ export function Navbar() {
             </div>
 
             {/* User avatar / sign-in */}
-            <div className="relative group cursor-pointer flex items-center h-full">
+            <div
+              ref={userMenuRef}
+              className="relative flex items-center h-full"
+              onMouseEnter={() => {
+                if (user) setUserMenuOpen(true);
+              }}
+              onMouseLeave={() => {
+                setUserMenuOpen(false);
+              }}
+            >
               {user ? (
-                <div className="flex items-center justify-center size-11 rounded-full border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105">
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  className="flex items-center justify-center size-11 rounded-full border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold"
+                  aria-label="Toggle user menu"
+                  aria-expanded={userMenuOpen}
+                >
                   <span className="font-display font-bold text-base uppercase text-white">
-                    {user.profile.full_name?.charAt(0) || "Y"}
+                    {user.profile.full_name?.charAt(0) || user.email?.charAt(0) || "Y"}
                   </span>
-                </div>
+                </button>
               ) : (
                 <Link
                   to="/login"
@@ -358,55 +391,61 @@ export function Navbar() {
                 </Link>
               )}
 
-              {/* Hover Dropdown */}
-              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white shadow-2xl border border-border/50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0 z-50 overflow-hidden">
-                {user ? (
-                  <div className="flex flex-col">
-                    <div className="px-4 py-3 border-b border-border/50 bg-navy/5">
-                      <p className="font-bold text-navy truncate text-sm">
-                        {user.profile.full_name}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+              {/* User Dropdown Card */}
+              {userMenuOpen && user && (
+                <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-gold/30 bg-navy p-5 text-white shadow-2xl z-[110] overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+                  <div className="flex items-center gap-3">
+                    <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md">
+                      <span className="font-display text-lg font-bold uppercase text-white">
+                        {user.profile.full_name?.charAt(0) || user.email?.charAt(0) || "Y"}
+                      </span>
                     </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display font-bold text-white text-base">
+                        {user.profile.full_name || "User"}
+                      </p>
+                      <p className="truncate text-xs text-white/60">{user.email}</p>
+                    </div>
+                  </div>
+
+                  <span className="mt-3 inline-block rounded-full bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
+                    {ROLE_LABEL[user.role]}
+                  </span>
+
+                  <div className="mt-4 flex flex-col gap-2.5">
                     <Link
                       to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
-                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center justify-center gap-2 rounded-full bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90 shadow-sm"
                     >
                       <LayoutDashboard className="size-4" />
-                      {user.hasDashboard ? "Dashboard" : "Apply for access"}
+                      {user.hasDashboard ? "My Dashboard" : "Apply for access"}
                     </Link>
-                    <Link
-                      to="/profile"
-                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-navy hover:bg-gold hover:text-white transition-colors"
-                    >
-                      <UserCircle className="size-4" />
-                      My Profile
-                    </Link>
-                    <button
-                      onClick={signOut}
-                      className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors text-left w-full"
-                    >
-                      <LogOut className="size-4" />
-                      Sign Out
-                    </button>
+
+                    <div className="flex gap-2">
+                      <Link
+                        to="/profile"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/25 py-2 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
+                      >
+                        <UserCircle className="size-4" />
+                        Profile
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setUserMenuOpen(false);
+                          await signOut();
+                        }}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-red-400/40 py-2 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 cursor-pointer"
+                      >
+                        <LogOut className="size-4" />
+                        Sign Out
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <div className="flex flex-col p-2 gap-1">
-                    <Link
-                      to="/login"
-                      className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium rounded-lg text-navy hover:bg-navy/5 transition-colors"
-                    >
-                      Sign In
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold rounded-lg bg-gold text-white hover:bg-gold/90 transition-colors"
-                    >
-                      Join Today
-                    </Link>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
 
