@@ -50,7 +50,7 @@ export function MentorshipCircle() {
           category: categoryId,
           description: `Private mentorship chat for ${match.pathway}`,
           is_private: true
-        }).select().maybeSingle();
+        } as any).select().maybeSingle();
         
         if (newForum) {
           existingForum = newForum;
@@ -67,13 +67,13 @@ export function MentorshipCircle() {
         category: categoryId,
         description: `Private mentorship chat`,
         is_private: true
-      });
+      } as any);
       
       // Ensure the current user is a member so they can read/write posts
       await supabase.from("forum_members").insert({
         forum_id: deterministicForumId,
         user_id: user.id
-      });
+      } as any);
 
       if (isMounted) {
         setActiveForumId(deterministicForumId);
@@ -172,21 +172,13 @@ export function MentorshipCircle() {
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {counterpart.email && (
-                  <a 
-                    href={`mailto:${counterpart.email}?subject=YERH Mentorship: ${selectedMatch.pathway.replace("_", " ")}`} 
-                    className="flex items-center gap-2 text-xs font-bold px-4 py-2 bg-gold/10 hover:bg-gold/20 text-navy rounded-none transition-colors border border-gold/30"
-                    title="Send an official email to this user"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-gold" /> Email {isMentorRole ? "Mentee" : "Mentor"}
-                  </a>
-                )}
-                <Button variant="outline" size="sm" onClick={() => setWorkspaceOpen(true)} className="rounded-none text-xs font-bold border-border hover:bg-surface text-navy">
-                  Workspace
-                </Button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" onClick={() => setWorkspaceOpen(true)} className="rounded-none text-xs font-bold border-border hover:bg-surface text-navy">
+                    <GraduationCap className="w-3.5 h-3.5 mr-2" />
+                    Open Workspace
+                  </Button>
+                </div>
               </div>
-            </div>
             
             <div className="flex-1 bg-white rounded-none shadow-sm border border-border/50 p-5 lg:p-6">
               <ForumFeed 

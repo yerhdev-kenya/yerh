@@ -23,7 +23,7 @@ export function GeneralDiscussion() {
           category: "general",
           description: "A place for open discussion.",
           is_private: false
-        }, { onConflict: "id" });
+        } as any, { onConflict: "id" });
       };
       init();
     }

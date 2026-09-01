@@ -18,8 +18,8 @@ export default function Network() {
   // Role Checks
   const isEntrepreneur = user?.role === "youth_entrepreneur";
   const isMentor = user?.role === "mentor";
-  const isInvestor = user?.role === "complementor" && user?.profile?.complementor_type === "investor";
-  const isPartner = user?.role === "complementor" && user?.profile?.complementor_type === "partner";
+  const isInvestor = user?.role === "complementor" && (user?.profile as any)?.complementor_type === "investor";
+  const isPartner = user?.role === "complementor" && (user?.profile as any)?.complementor_type === "partner";
   const isGuest = user?.role === "guest_public";
 
   // Tab permissions

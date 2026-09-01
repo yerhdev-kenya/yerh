@@ -36,7 +36,7 @@ export default function Profile() {
         user_id: user?.id,
         requested_email: newEmail.trim(),
         status: "pending"
-      });
+      } as any);
       if (error) throw error;
       toast.success("Email change request sent to admins.", { description: "You will be notified once it is approved." });
       setEmailModalOpen(false);

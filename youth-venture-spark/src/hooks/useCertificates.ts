@@ -41,7 +41,7 @@ export function useIssueCourseCertificate() {
         p_course_id: courseId,
       });
       if (error) throw error;
-      return data;
+      return data as any;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["certificates"] }),
   });
@@ -55,7 +55,7 @@ export function useIssueEventCertificate() {
         p_event_id: eventId,
       });
       if (error) throw error;
-      return data;
+      return data as any;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["certificates"] }),
   });
