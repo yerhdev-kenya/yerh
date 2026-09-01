@@ -401,36 +401,39 @@ export default function AdminCourses() {
     }
   };
 
-    useEffect(() => {
-      const fetchNamesAndRoles = async () => {
-        const uids = Array.from(new Set(courses.map((c) => c.created_by).filter(Boolean)));
-        if (uids.length === 0) return;
-        
-        const { data: profiles } = await supabase.from("profiles").select("id, full_name").in("id", uids);
-        if (profiles) {
-          const map: Record<string, string> = {};
-          profiles.forEach((p) => {
-            map[p.id] = p.full_name;
-          });
-          setMentorNames(map);
-        }
+  useEffect(() => {
+    const fetchNamesAndRoles = async () => {
+      const uids = Array.from(new Set(courses.map((c) => c.created_by).filter(Boolean)));
+      if (uids.length === 0) return;
 
-        const { data: rolesData } = await supabase
-          .from("user_roles")
-          .select("user_id, roles(name)")
-          .in("user_id", uids);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", uids);
+      if (profiles) {
+        const map: Record<string, string> = {};
+        profiles.forEach((p) => {
+          map[p.id] = p.full_name;
+        });
+        setMentorNames(map);
+      }
 
-        if (rolesData) {
-          const rMap: Record<string, string[]> = {};
-          rolesData.forEach((r: any) => {
-            if (!rMap[r.user_id]) rMap[r.user_id] = [];
-            if (r.roles && r.roles.name) rMap[r.user_id].push(r.roles.name);
-          });
-          setMentorRoles(rMap);
-        }
-      };
-      fetchNamesAndRoles();
-    }, [courses]);
+      const { data: rolesData } = await supabase
+        .from("user_roles")
+        .select("user_id, roles(name)")
+        .in("user_id", uids);
+
+      if (rolesData) {
+        const rMap: Record<string, string[]> = {};
+        rolesData.forEach((r: any) => {
+          if (!rMap[r.user_id]) rMap[r.user_id] = [];
+          if (r.roles && r.roles.name) rMap[r.user_id].push(r.roles.name);
+        });
+        setMentorRoles(rMap);
+      }
+    };
+    fetchNamesAndRoles();
+  }, [courses]);
 
   const filtered = useMemo(() => {
     return courses.filter((c) => {
@@ -448,7 +451,7 @@ export default function AdminCourses() {
     const groups: Record<string, typeof courses> = {};
     filtered.forEach((c) => {
       let mentorId = c.created_by || "unknown";
-      
+
       const roles = mentorRoles[mentorId] || [];
       if (roles.includes("platform_admin") || roles.includes("content_manager")) {
         mentorId = "platform";
