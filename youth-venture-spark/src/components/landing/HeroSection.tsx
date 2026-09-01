@@ -29,7 +29,7 @@ const EVENTS = [
     title: "Founder Meetup Nairobi",
     date: "Oct 12, 2026",
     category: "Networking",
-    image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1000&q=80",
+    image: "/public/yer carousel img.png",
   },
   {
     id: 2,
