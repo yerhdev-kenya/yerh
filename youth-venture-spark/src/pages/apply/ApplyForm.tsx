@@ -30,7 +30,7 @@ function draftKey(applicationType: ApplicationType, userId: string) {
 
 export default function ApplyForm() {
   const { type } = useParams<{ type: string }>();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const submit = useSubmitRoleApplication();
 
@@ -63,6 +63,14 @@ export default function ApplyForm() {
     localStorage.setItem(draftKey(type as ApplicationType, user.id), JSON.stringify(answers));
     setLastSavedAt(Date.now());
   }, [answers, validType, user, type]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-surface flex items-center justify-center">
+        <div className="size-8 border-4 border-navy/20 border-t-gold rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!type || !VALID.includes(type as ApplicationType)) {
     return <Navigate to="/apply" replace />;
