@@ -93,6 +93,11 @@ export default function AuthScreen() {
     toast.error(message);
   }, []);
 
+  // Authenticated users shouldn't land on the registration page.
+  if (user && location.pathname === "/register") {
+    return <Navigate to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"} replace />;
+  }
+
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-3 lg:p-4 font-sans">
       {/* Mobile header: brand + full nav breadth in a scrollable chip strip */}
