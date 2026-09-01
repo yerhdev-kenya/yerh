@@ -195,11 +195,7 @@ function SubmitListingDialog() {
               <Input value={form.price_indicator} onChange={(e) => update({ price_indicator: e.target.value })} placeholder="$50 or Negotiable" />
             </div>
             <div className="space-y-1">
-<<<<<<< HEAD
               <ImageUploadField label="Product Image" scope="marketplace" value={form.image_url} onChange={(url) => update({ image_url: url })} />
-=======
-              <ImageUploadField label="Product Image" scope="own" value={form.image_urls?.[0] ?? ""} onChange={(url) => update({ image_urls: [url] })} />
->>>>>>> origin/dev2
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-sm">Cancel</Button>
