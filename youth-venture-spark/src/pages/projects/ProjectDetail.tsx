@@ -566,7 +566,7 @@ export default function ProjectDetail() {
                 key={listing.id}
                 className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
               >
-                <Link to={`/marketplace/product/`} className="absolute inset-0 z-0" />
+                <Link to={`/marketplace/product/${listing.id}`} className="absolute inset-0 z-0" />
                 <div className="relative z-10 pointer-events-none">
                   {/* The edit button needs pointer-events-auto */}
                   <div className="pointer-events-auto absolute top-0 right-0 z-20">
@@ -622,7 +622,7 @@ export default function ProjectDetail() {
                     {listing.category.replace(/_/g, " ")}
                   </span>
                   <Link
-                    to={`/marketplace/product/`}
+                    to={`/marketplace/product/${listing.id}`}
                     className="text-xs font-semibold text-navy hover:text-gold transition-colors"
                   >
                     View <ArrowLeft className="inline size-3 ml-1 rotate-180" />
@@ -730,18 +730,29 @@ function MilestoneRow({
   const [url, setUrl] = useState(submission?.submission_file_url ?? "");
   const submitMilestone = useSubmitMilestone();
 
+  useEffect(() => {
+    if (submission?.submission_file_url) {
+      setUrl(submission.submission_file_url);
+    }
+  }, [submission?.submission_file_url]);
+
   function handleSubmit() {
-    if (!url.trim()) return toast.error("Add a link to your submission first.");
+    if (!url.trim()) return toast.error("Add a link or upload a file first.");
     submitMilestone.mutate(
       { venture_id: ventureId, milestone_id: milestone.id, submission_file_url: url.trim() },
       {
         onSuccess: () => toast.success(`Submitted "${milestone.stage_name}" for review.`),
-        onError: (err: Error) => toast.error(err.message || "Could not submit this milestone."),
+        onError: (err: Error) => {
+          console.error("Milestone submission error:", err);
+          toast.error(err.message || "Could not submit this milestone.");
+          alert("Submission failed: " + (err.message || "Unknown error"));
+        },
       },
     );
   }
 
   const status = submission?.status ?? "not_started";
+  const isLink = /^https?:\/\//i.test(url);
 
   return (
     <div className="card-soft p-5 rounded-sm">
@@ -753,9 +764,11 @@ function MilestoneRow({
             </span>
             <h3 className="font-display font-semibold text-navy">{milestone.stage_name}</h3>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {milestone.required_output_description}
-          </p>
+          {milestone.required_output_description && (
+            <p className="mt-2 text-sm text-muted-foreground whitespace-pre-line">
+              {milestone.required_output_description.split("|||").pop()}
+            </p>
+          )}
         </div>
         <StatusPill status={status} />
       </div>
@@ -779,21 +792,27 @@ function MilestoneRow({
         </div>
       ) : status !== "complete" ? (
         <div className="mt-4 space-y-3">
-          <DocumentUploadField
-            label="Upload your submission"
-            value={url && !/^https?:\/\//i.test(url) ? url : null}
-            onChange={(path) => setUrl(path ?? "")}
-            hint="Upload the document, deck or evidence for this stage - or paste a link below instead."
-          />
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-60 flex-1">
-              <Input
-                value={/^https?:\/\//i.test(url) ? url : ""}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="...or paste a link (Google Doc, Figma, repo...)"
-                className="rounded-sm"
-              />
+          {!isLink && (
+            <DocumentUploadField
+              label="Upload your submission"
+              value={url || null}
+              onChange={(path) => setUrl(path ?? "")}
+              hint="Upload the document, deck or evidence for this stage - or paste a link below instead."
+            />
+          )}
+          {(!url || isLink) && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-60 flex-1">
+                <Input
+                  value={isLink ? url : ""}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="...or paste a link (Google Doc, Figma, repo...)"
+                  className="rounded-sm"
+                />
+              </div>
             </div>
+          )}
+          <div className="flex justify-end pt-2">
             <Button
               size="sm"
               className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm"

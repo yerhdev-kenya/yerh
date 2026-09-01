@@ -360,7 +360,7 @@ export default function Marketplace() {
                     key={listing.id}
                     className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
                   >
-                    <Link to={`/marketplace/product/`} className="absolute inset-0 z-0" />
+                    <Link to={`/marketplace/product/${listing.id}`} className="absolute inset-0 z-0" />
                     <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
                       {listing.image_urls && listing.image_urls.length > 0 ? (
                         <img
@@ -377,7 +377,7 @@ export default function Marketplace() {
 
                     <div className="flex flex-col mb-4">
                       <h3 className="font-display text-lg font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
-                        <Link to={`/marketplace/product/`}>{listing.title}</Link>
+                        <Link to={`/marketplace/product/${listing.id}`}>{listing.title}</Link>
                       </h3>
                       {listing.price_indicator && (
                         <div className="text-xs font-semibold text-gold mt-1">
@@ -412,7 +412,7 @@ export default function Marketplace() {
                         variant="ghost"
                         className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs"
                       >
-                        <Link to={`/marketplace/product/`}>
+                        <Link to={`/marketplace/product/${listing.id}`}>
                           Details <ArrowRight className="ml-1 size-3" />
                         </Link>
                       </Button>
