@@ -180,7 +180,7 @@ export function Navbar() {
         </a>
       </div>
 
-      <header className="sticky top-0 z-40 bg-slate-100 border-b border-border/40 shadow-sm max-w-full overflow-x-hidden">
+      <header className="sticky top-0 z-[60] bg-slate-100 border-b border-border/40 shadow-sm max-w-full overflow-x-hidden">
         <div className="mx-auto flex h-20 w-full max-w-360 items-center justify-between px-4 lg:px-8">
           <div className="flex shrink-0 mr-4">
             <Link to="/" className="group inline-block" onClick={() => setActiveMenu(null)}>
@@ -247,8 +247,7 @@ export function Navbar() {
 
                   {/* Mega Menu Dropdown */}
                   <div
-                    className={`fixed left-0 top-32 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
-                    style={{ zIndex: -1 }}
+                    className={`fixed left-0 top-32 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out z-[70] ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
                   >
                     <div className="mx-auto max-w-360 px-8 py-12">
                       <div className="grid grid-cols-12 gap-8">
@@ -425,7 +424,7 @@ export function Navbar() {
         {/* Backdrop for Mega Menu */}
         {activeMenu && (
           <div
-            className="fixed inset-0 top-32 bg-black/20 backdrop-blur-sm z-[-2]"
+            className="fixed inset-0 top-32 bg-black/20 backdrop-blur-sm z-[65]"
             onMouseEnter={() => setActiveMenu(null)}
           />
         )}

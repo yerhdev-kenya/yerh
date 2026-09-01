@@ -1,12 +1,12 @@
 const PARTNERS_LIST = [
   {
     name: "British Council",
-    logo: "/British Council.png",
+    logo: "/British%20Council.png",
     href: "https://www.britishcouncil.org/",
   },
   {
     name: "KCA University",
-    logo: "/KCA University logo.png",
+    logo: "/KCA%20University%20logo.png",
     href: "https://www.kca.ac.ke/",
   },
   {
@@ -16,7 +16,7 @@ const PARTNERS_LIST = [
   },
   {
     name: "Youth Enterprise Development Fund",
-    logo: "/youth enterprise logo.jpg",
+    logo: "/youth%20enterprise%20logo.jpg",
     href: "https://www.yedf.go.ke/",
   },
 ];
@@ -28,7 +28,7 @@ export function PartnersMarquee() {
     <section className="border-t border-border bg-surface/50 py-16 overflow-hidden">
       <div className="mx-auto max-w-7xl px-4 lg:px-8 mb-12 text-center">
         <h2 className="font-display text-2xl font-bold tracking-tight text-navy">
-          Powered by global leaders.
+          Our partners
         </h2>
       </div>
 
