@@ -102,11 +102,17 @@ export function Navbar() {
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = "hidden";
+      document.body.style.overflowX = "hidden";
+      document.documentElement.style.overflowX = "hidden";
     } else {
       document.body.style.overflow = "";
+      document.body.style.overflowX = "";
+      document.documentElement.style.overflowX = "";
     }
     return () => {
       document.body.style.overflow = "";
+      document.body.style.overflowX = "";
+      document.documentElement.style.overflowX = "";
     };
   }, [mobileMenuOpen]);
 
@@ -470,17 +476,18 @@ export function Navbar() {
       {/* Backdrop for Mobile Menu */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-y-0 left-0 bg-black/50 z-[105] lg:hidden"
+          style={{ width: "100dvw" }}
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
       {/* Mobile Menu Drawer */}
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-[80vw] max-w-sm bg-navy text-white shadow-2xl transition-all duration-300 ease-in-out lg:hidden overflow-y-auto overflow-x-hidden flex flex-col ${
+        className={`fixed inset-y-0 right-0 z-[110] w-[80vw] max-w-sm bg-navy text-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden overflow-y-auto overflow-x-hidden flex flex-col will-change-transform ${
           mobileMenuOpen
-            ? "translate-x-0 opacity-100 pointer-events-auto visible"
-            : "translate-x-full opacity-0 pointer-events-none invisible"
+            ? "translate-x-0 pointer-events-auto visible"
+            : "translate-x-full pointer-events-none invisible"
         }`}
       >
         <div className="flex flex-col flex-1 p-4 lg:p-6">

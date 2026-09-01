@@ -10,21 +10,30 @@ DO $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'courses' AND column_name = 'access_type'
+    WHERE table_schema = 'public' 
+      AND table_name = 'courses' 
+      AND column_name = 'access_type'
+      AND is_generated = 'NEVER'
   ) AND NOT EXISTS (
     SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'courses' AND column_name = 'pricing_type'
+    WHERE table_schema = 'public' 
+      AND table_name = 'courses' 
+      AND column_name = 'pricing_type'
   ) THEN
     ALTER TABLE public.courses RENAME COLUMN access_type TO pricing_type;
   END IF;
 END $$;
 
 ALTER TABLE public.courses
-  ADD COLUMN IF NOT EXISTS pricing_type TEXT DEFAULT 'free' NOT NULL;
+  ADD COLUMN IF NOT EXISTS pricing_type TEXT DEFAULT 'free';
 
 UPDATE public.courses
 SET pricing_type = 'free'
 WHERE pricing_type IS NULL;
+
+ALTER TABLE public.courses
+  ALTER COLUMN pricing_type SET DEFAULT 'free',
+  ALTER COLUMN pricing_type SET NOT NULL;
 
 ALTER TABLE public.courses
   DROP CONSTRAINT IF EXISTS courses_access_type_check;
@@ -34,7 +43,7 @@ ALTER TABLE public.courses
 
 ALTER TABLE public.courses
   ADD CONSTRAINT courses_pricing_type_check
-  CHECK (pricing_type IN ('free', 'paid'));
+  CHECK (pricing_type IN ('free', 'paid', 'discounted'));
 
 DROP POLICY IF EXISTS "course_enrollments_insert_own_active" ON public.course_enrollments;
 CREATE POLICY "course_enrollments_insert_own_active" ON public.course_enrollments
