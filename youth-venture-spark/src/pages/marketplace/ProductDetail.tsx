@@ -20,8 +20,8 @@ import {
   useMarketplaceListing,
   useTrackListingView,
   useTrackListingClick,
+  useSendInquiry,
 } from "@/hooks/useMarketplace";
-import { useSendInquiry } from "@/hooks/useInquiries";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import {
   ArrowLeft,
@@ -66,7 +66,7 @@ export default function ProductDetail() {
 
   const handleSubmitInquiry = async (e: FormEvent) => {
     e.preventDefault();
-    if (!requireAuth(`/marketplace/listings/${listingId}`)) return;
+    if (!requireAuth(`/marketplace/listings/${id}`)) return;
     if (!name.trim() || !email.trim() || !message.trim()) {
       toast.error("All fields are required.");
       return;
@@ -113,7 +113,8 @@ export default function ProductDetail() {
       <AppShell>
         <div className="container mx-auto px-4 lg:px-8 py-12">
           <Button size="sm" variant="outline" className="mb-6 rounded-sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 size-4" /> Go Back</Button>
-          <EmptyHint title="Product Not Found">
+          <EmptyHint>
+            <div className="font-bold text-lg mb-2">Product Not Found</div>
             The product you're looking for doesn't exist or has been removed.
           </EmptyHint>
         </div>

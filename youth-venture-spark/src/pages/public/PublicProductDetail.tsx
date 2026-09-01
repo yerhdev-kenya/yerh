@@ -20,8 +20,8 @@ import {
   useMarketplaceListing,
   useTrackListingView,
   useTrackListingClick,
+  useSendInquiry,
 } from "@/hooks/useMarketplace";
-import { useSendInquiry } from "@/hooks/useInquiries";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import {
   ArrowLeft,
@@ -120,7 +120,8 @@ export default function PublicProductDetail() {
               <ArrowLeft className="mr-2 size-4" /> Back to Marketplace
             </Button>
           </Link>
-          <EmptyHint title="Product Not Found">
+          <EmptyHint>
+            <div className="font-bold text-lg mb-2">Product Not Found</div>
             The product you're looking for doesn't exist or has been removed.
           </EmptyHint>
         </div>

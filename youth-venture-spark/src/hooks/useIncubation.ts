@@ -216,13 +216,13 @@ export function useIncubationRollup(programId: string | undefined) {
 export function useIssueIncubationCertificate() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { ventureId: string; programId: string }) => {
+    mutationFn: async (input: { ventureId: string; programId: string }): Promise<any> => {
       const { data, error } = await supabase.rpc("issue_incubation_certificate", {
         p_venture_id: input.ventureId,
         p_program_id: input.programId,
       });
       if (error) throw error;
-      return data;
+      return data as any;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["certificates"] });
