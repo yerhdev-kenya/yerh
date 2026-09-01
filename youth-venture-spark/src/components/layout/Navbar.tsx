@@ -401,11 +401,11 @@ export function Navbar() {
               ) : (
                 <Link
                   to="/login"
-                  className="flex items-center justify-center h-11 px-6 rounded-full border-[3px] border-gold transition-all text-white bg-navy shadow-md hover:scale-105 gap-2"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border-[3px] border-gold bg-navy text-white shadow-md transition-all hover:scale-[1.02] whitespace-nowrap"
                 >
-                  <UserCircle className="size-5" />
-                  <span className="whitespace-nowrap font-bold text-sm uppercase tracking-wide text-white">
-                    SIGN
+                  <UserCircle className="size-4 shrink-0" />
+                  <span className="font-bold text-[11px] uppercase tracking-[0.14em] leading-none text-white">
+                    Sign in
                   </span>
                 </Link>
               )}
