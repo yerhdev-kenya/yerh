@@ -231,7 +231,7 @@ export function useDecideIncubationAdmission() {
       if (mentorId) {
         updateData.mentor_id = mentorId;
       }
-      
+
       const { error } = await (supabase as unknown as SupabaseClient)
         .from("mentorship_matches")
         .update(updateData)
@@ -496,13 +496,17 @@ export function useAdminMentorProfiles() {
   });
 }
 
-
 // Demo Days
 
 export function useCreateDemoDay() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { mentor_id: string; mentee_id: string; course_id: string; event_id: string }) => {
+    mutationFn: async (input: {
+      mentor_id: string;
+      mentee_id: string;
+      course_id: string;
+      event_id: string;
+    }) => {
       const { data, error } = await supabase.from("demo_days").insert(input).select("*").single();
       if (error) throw error;
       return data;

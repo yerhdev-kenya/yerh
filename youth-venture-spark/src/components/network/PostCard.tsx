@@ -155,7 +155,7 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
           <div>
             <div className="flex items-center gap-1.5">
               <h4 className="text-sm font-bold text-navy">{author?.full_name ?? "YERH member"}</h4>
-              {author?.user_roles?.some(r => r.roles?.name === "guest_public") && (
+              {author?.user_roles?.some((r) => r.roles?.name === "guest_public") && (
                 <span className="inline-flex items-center rounded-full bg-navy/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-navy">
                   Guest
                 </span>
@@ -309,7 +309,9 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-navy uppercase tracking-wider">Subject</label>
+              <label className="text-xs font-bold text-navy uppercase tracking-wider">
+                Subject
+              </label>
               <Input
                 value={emailSubject}
                 onChange={(e) => setEmailSubject(e.target.value)}
@@ -317,7 +319,9 @@ export function PostCard({ post, viewerId, onReply }: PostCardProps) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-navy uppercase tracking-wider">Message</label>
+              <label className="text-xs font-bold text-navy uppercase tracking-wider">
+                Message
+              </label>
               <Textarea
                 value={emailBody}
                 onChange={(e) => setEmailBody(e.target.value)}

@@ -48,7 +48,7 @@ const EVENTS = [
 ];
 
 export function HeroSection() {
-  const youthCount = useCountUp(2500,12000);
+  const youthCount = useCountUp(2500, 12000);
   const coursesCount = useCountUp(240, 2000);
   const mentorsCount = useCountUp(38, 1500);
 

@@ -61,10 +61,10 @@ export function useAutoClearNotifications() {
 
     for (const n of unread) {
       if (!n.link_path) continue;
-      
+
       const matchExact = n.link_path === currentPathExact;
       const matchBase = n.link_path === currentPathBase;
-      
+
       // Some link_paths might be '/network?post=123', others just '/events'
       if ((matchExact || matchBase) && !markedRef.current.has(n.id)) {
         markedRef.current.add(n.id);
@@ -108,7 +108,7 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
   const { user } = useAuth();
   const { data: notifications = [] } = useNotifications();
   const { unseenCount: unseenAnnouncements } = useAnnouncementInbox();
-  
+
   // Conditionally fetch queues for admin badge
   const isAdmin = !!user?.canAccessAdminPortal;
   const { data: approvalItems = [] } = useApprovalQueue({ enabled: isAdmin });
@@ -133,11 +133,12 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
 
   // Add the pending approvals count to the admin approvals nav item
   if (isAdmin && navPaths.includes("/admin/approvals")) {
-     const pendingCount = approvalItems.filter(i => i.status === "pending").length + 
-                          roleApps.filter(a => a.status === "pending").length;
-     if (pendingCount > 0) {
-        counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + pendingCount;
-     }
+    const pendingCount =
+      approvalItems.filter((i) => i.status === "pending").length +
+      roleApps.filter((a) => a.status === "pending").length;
+    if (pendingCount > 0) {
+      counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + pendingCount;
+    }
   }
 
   return counts;

@@ -7,7 +7,8 @@ import type {
   VentureInsert,
   VentureUpdate,
   MarketplaceListing,
-  MarketplaceListingInsert, MarketplaceListing,
+  MarketplaceListingInsert,
+  MarketplaceListing,
 } from "@/lib/rows";
 
 export interface MarketplaceFilters {
@@ -152,7 +153,6 @@ export function useCreateListing() {
   });
 }
 
-
 export function useUpdateListing() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -238,9 +238,6 @@ export function useListingInquiries(listingId: string | undefined) {
   });
 }
 
-
-
-
 export function useVentureListings(ventureId: string | undefined) {
   return useQuery({
     queryKey: ["marketplace_listings", "by_venture", ventureId],
@@ -257,8 +254,6 @@ export function useVentureListings(ventureId: string | undefined) {
   });
 }
 
-
-
 export function useDeleteListing() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -271,4 +266,3 @@ export function useDeleteListing() {
     },
   });
 }
-

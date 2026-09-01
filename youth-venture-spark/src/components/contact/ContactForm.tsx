@@ -40,7 +40,8 @@ export function ContactForm() {
           </div>
           <h3 className="text-xl font-bold text-navy mb-2">Thank you for reaching out!</h3>
           <p className="text-muted-foreground text-sm mb-6">
-            Your message has been received by the YERH administration team. We will get back to you as soon as possible.
+            Your message has been received by the YERH administration team. We will get back to you
+            as soon as possible.
           </p>
           <button
             type="button"

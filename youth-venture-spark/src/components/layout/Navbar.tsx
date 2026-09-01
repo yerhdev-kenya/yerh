@@ -216,7 +216,7 @@ export function Navbar() {
                 </Link>
                 <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
               </li>
-              
+
               <li className="relative flex items-center h-full px-3 cursor-pointer group">
                 <Link
                   to="/marketplace"
@@ -359,7 +359,11 @@ export function Navbar() {
                   <DropdownMenuTrigger className="outline-none">
                     <div className="flex items-center justify-center size-11 rounded-full border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105 overflow-hidden">
                       {user.profile.profile_photo_url ? (
-                        <img src={user.profile.profile_photo_url} alt="Avatar" className="w-full h-full object-cover" />
+                        <img
+                          src={user.profile.profile_photo_url}
+                          alt="Avatar"
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
                         <span className="font-display font-bold text-base uppercase text-white">
                           {user.profile.full_name?.charAt(0) || "Y"}
@@ -384,16 +388,16 @@ export function Navbar() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link
-                        to="/profile"
-                        className="flex items-center gap-2 cursor-pointer"
-                      >
+                      <Link to="/profile" className="flex items-center gap-2 cursor-pointer">
                         <UserCircle className="size-4" />
                         My Profile
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={signOut} className="flex items-center gap-2 text-rose-600 cursor-pointer focus:text-rose-700">
+                    <DropdownMenuItem
+                      onClick={signOut}
+                      className="flex items-center gap-2 text-rose-600 cursor-pointer focus:text-rose-700"
+                    >
                       <LogOut className="size-4" />
                       Sign Out
                     </DropdownMenuItem>
@@ -464,7 +468,11 @@ export function Navbar() {
                 <div className="flex items-center gap-3">
                   <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md overflow-hidden">
                     {user.profile.profile_photo_url ? (
-                      <img src={user.profile.profile_photo_url} alt="Avatar" className="w-full h-full object-cover" />
+                      <img
+                        src={user.profile.profile_photo_url}
+                        alt="Avatar"
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
                       <span className="font-display text-lg font-bold uppercase text-white">
                         {user.profile.full_name?.charAt(0) || "Y"}
@@ -664,8 +672,3 @@ export function Navbar() {
     </>
   );
 }
-
-
-
-
-

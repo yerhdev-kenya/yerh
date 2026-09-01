@@ -61,9 +61,10 @@ export default function EducationHub() {
   const { data: courses = [], isLoading } = useCourses();
   const { data: programs = [] } = useIncubationPrograms();
   const programId = programs[0]?.id;
-  const { data: milestones = [], isLoading: milestonesLoading } = useIncubationMilestones(programId);
+  const { data: milestones = [], isLoading: milestonesLoading } =
+    useIncubationMilestones(programId);
   const { user } = useAuth();
-  
+
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<StageValue | "all">("all");
   const heroImages = usePageHeroImages();
@@ -86,7 +87,10 @@ export default function EducationHub() {
   const filteredMilestones = useMemo(() => {
     const q = search.trim().toLowerCase();
     return milestones.filter((m) => {
-      const matchesSearch = !q || m.stage_name.toLowerCase().includes(q) || (m.required_output_description ?? "").toLowerCase().includes(q);
+      const matchesSearch =
+        !q ||
+        m.stage_name.toLowerCase().includes(q) ||
+        (m.required_output_description ?? "").toLowerCase().includes(q);
       return matchesSearch;
     });
   }, [milestones, search]);
@@ -117,9 +121,9 @@ export default function EducationHub() {
             Learn the thing you need this month.
           </h1>
           <p className="mt-5 max-w-2xl text-white/80 leading-relaxed">
-            Short, practical programmes built with KCA University for Kenyan founders â€” from testing
-            a first idea to running a growing business. Browse everything below, or filter to the
-            stage you're actually at. Every programme ends in a verifiable certificate.
+            Short, practical programmes built with KCA University for Kenyan founders â€” from
+            testing a first idea to running a growing business. Browse everything below, or filter
+            to the stage you're actually at. Every programme ends in a verifiable certificate.
           </p>
         </div>
       </section>
@@ -263,52 +267,67 @@ export default function EducationHub() {
               <ScrollReveal>
                 {filteredMilestones.length > 0 && (
                   <div className="mb-12">
-                    <h3 className="font-display text-2xl font-bold text-navy mb-6">Core Incubation Pathway</h3>
+                    <h3 className="font-display text-2xl font-bold text-navy mb-6">
+                      Core Incubation Pathway
+                    </h3>
                     <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                      {filteredMilestones.sort((a,b) => a.stage_number - b.stage_number).map((m) => {
-                        const parts = (m.required_output_description || "").split('|||');
-                        const hasImage = parts.length > 1;
-                        const imageUrl = hasImage ? parts[0] : "";
-                        const textDesc = hasImage ? parts[1] : (m.required_output_description || "");
-                        
-                        return (
-                          <Link
-                            key={m.id}
-                            to={user ? "/dashboard/incubation" : "/register"}
-                            className="group flex flex-col overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-md"
-                          >
-                            {hasImage && imageUrl ? (
-                              <AppImage src={imageUrl} alt={m.stage_name} className="h-40 w-full object-cover" />
-                            ) : (
-                              <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
-                                <h4 className="font-display text-2xl font-bold text-white">Stage {m.stage_number}</h4>
-                              </div>
-                            )}
-                            <div className="flex flex-1 flex-col p-6">
-                              <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                                <GraduationCap className="size-3.5" /> Core Stage {m.stage_number}
-                              </div>
-                              <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
-                                {m.stage_name}
-                              </h3>
-                              <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-                                {textDesc}
-                              </p>
+                      {filteredMilestones
+                        .sort((a, b) => a.stage_number - b.stage_number)
+                        .map((m) => {
+                          const parts = (m.required_output_description || "").split("|||");
+                          const hasImage = parts.length > 1;
+                          const imageUrl = hasImage ? parts[0] : "";
+                          const textDesc = hasImage
+                            ? parts[1]
+                            : m.required_output_description || "";
 
-                              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-navy opacity-0 transition group-hover:opacity-100">
-                                <BookOpen className="size-3.5 text-gold" /> {user ? "Continue Journey" : "Join Pathway"}
+                          return (
+                            <Link
+                              key={m.id}
+                              to={user ? "/dashboard/incubation" : "/register"}
+                              className="group flex flex-col overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-md"
+                            >
+                              {hasImage && imageUrl ? (
+                                <AppImage
+                                  src={imageUrl}
+                                  alt={m.stage_name}
+                                  className="h-40 w-full object-cover"
+                                />
+                              ) : (
+                                <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
+                                  <h4 className="font-display text-2xl font-bold text-white">
+                                    Stage {m.stage_number}
+                                  </h4>
+                                </div>
+                              )}
+                              <div className="flex flex-1 flex-col p-6">
+                                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
+                                  <GraduationCap className="size-3.5" /> Core Stage {m.stage_number}
+                                </div>
+                                <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
+                                  {m.stage_name}
+                                </h3>
+                                <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+                                  {textDesc}
+                                </p>
+
+                                <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-navy opacity-0 transition group-hover:opacity-100">
+                                  <BookOpen className="size-3.5 text-gold" />{" "}
+                                  {user ? "Continue Journey" : "Join Pathway"}
+                                </div>
                               </div>
-                            </div>
-                          </Link>
-                        )
-                      })}
+                            </Link>
+                          );
+                        })}
                     </div>
                   </div>
                 )}
 
                 {filteredMentorCourses.length > 0 && (
                   <div>
-                    <h3 className="font-display text-2xl font-bold text-navy mb-6">General Courses & Mentor Masterclasses</h3>
+                    <h3 className="font-display text-2xl font-bold text-navy mb-6">
+                      General Courses & Mentor Masterclasses
+                    </h3>
                     <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                       {filteredMentorCourses.map((c) => (
                         <Link
@@ -323,13 +342,16 @@ export default function EducationHub() {
                           />
                           <div className="flex flex-1 flex-col p-6">
                             <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                              <GraduationCap className="size-3.5" /> {c.module_count} modules · {c.lesson_count} lessons
+                              <GraduationCap className="size-3.5" /> {c.module_count} modules ·{" "}
+                              {c.lesson_count} lessons
                             </div>
                             <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
                               {c.title}
                             </h3>
                             {c.instructor_name && (
-                              <p className="text-xs font-semibold text-gold mb-2">By Mentor: {c.instructor_name}</p>
+                              <p className="text-xs font-semibold text-gold mb-2">
+                                By Mentor: {c.instructor_name}
+                              </p>
                             )}
                             <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
                               {c.description}
@@ -375,8 +397,8 @@ export default function EducationHub() {
                     Ready to start?
                   </h2>
                   <p className="mx-auto mb-8 max-w-xl text-lg text-white/80">
-                    Create a free YERH account to enrol, track your progress across modules, and earn
-                    a certificate you can verify and share.
+                    Create a free YERH account to enrol, track your progress across modules, and
+                    earn a certificate you can verify and share.
                   </p>
                   <Link to="/register">
                     <Button className="rounded-full bg-gold px-10 py-6 font-bold uppercase tracking-wider text-navy hover:bg-gold/90">

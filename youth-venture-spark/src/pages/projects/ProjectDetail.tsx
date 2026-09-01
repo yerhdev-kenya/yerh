@@ -37,7 +37,8 @@ import {
   useUpdateVenture,
   useVentureListings,
   useCreateListing,
-  useUpdateListing, useDeleteListing,
+  useUpdateListing,
+  useDeleteListing,
 } from "@/hooks/useMarketplace";
 import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import {
@@ -47,10 +48,33 @@ import {
   useSubmitMilestone,
   useIssueIncubationCertificate,
 } from "@/hooks/useIncubation";
-import type { IncubationMilestone, IncubationSubmission, Venture, MarketplaceListing } from "@/lib/rows";
-import { ArrowLeft, CheckCircle2, Circle, AlertCircle, Award, Edit3, Plus, PackageCheck, Tag, Pencil, Clock } from "lucide-react";
+import type {
+  IncubationMilestone,
+  IncubationSubmission,
+  Venture,
+  MarketplaceListing,
+} from "@/lib/rows";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Circle,
+  AlertCircle,
+  Award,
+  Edit3,
+  Plus,
+  PackageCheck,
+  Tag,
+  Pencil,
+  Clock,
+} from "lucide-react";
 
-const SECTOR_OPTIONS = ["Technology", "Agriculture", "Creative Industry", "Manufacturing", "Services"];
+const SECTOR_OPTIONS = [
+  "Technology",
+  "Agriculture",
+  "Creative Industry",
+  "Manufacturing",
+  "Services",
+];
 const STAGE_OPTIONS = [
   { value: "idea", label: "Idea" },
   { value: "validation", label: "Validation" },
@@ -122,31 +146,51 @@ function EditVentureDialog({ venture }: { venture: Venture }) {
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="space-y-1">
             <Label>Business Name</Label>
-            <Input required value={form.business_name} onChange={(e) => update({ business_name: e.target.value })} />
+            <Input
+              required
+              value={form.business_name}
+              onChange={(e) => update({ business_name: e.target.value })}
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label>Sector</Label>
               <Select value={form.sector} onValueChange={(val) => update({ sector: val })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {SECTOR_OPTIONS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {SECTOR_OPTIONS.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
               <Label>Stage</Label>
               <Select value={form.stage} onValueChange={(val) => update({ stage: val })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {STAGE_OPTIONS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                  {STAGE_OPTIONS.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="space-y-1">
             <Label>Description</Label>
-            <Textarea value={form.description} onChange={(e) => update({ description: e.target.value })} rows={3} />
+            <Textarea
+              value={form.description}
+              onChange={(e) => update({ description: e.target.value })}
+              rows={3}
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
@@ -155,15 +199,34 @@ function EditVentureDialog({ venture }: { venture: Venture }) {
             </div>
             <div className="space-y-1">
               <Label>Website URL</Label>
-              <Input value={form.website_url} onChange={(e) => update({ website_url: e.target.value })} />
+              <Input
+                value={form.website_url}
+                onChange={(e) => update({ website_url: e.target.value })}
+              />
             </div>
           </div>
           <div className="space-y-1">
-            <ImageUploadField label="Logo" scope="own" value={form.logo_url ?? ""} onChange={(url) => update({ logo_url: url })} />
+            <ImageUploadField
+              label="Logo"
+              scope="own"
+              value={form.logo_url ?? ""}
+              onChange={(url) => update({ logo_url: url })}
+            />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-sm">Cancel</Button>
-            <DynamicActionButton type="submit" disabled={updateVenture.isPending} className="rounded-sm">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="rounded-sm"
+            >
+              Cancel
+            </Button>
+            <DynamicActionButton
+              type="submit"
+              disabled={updateVenture.isPending}
+              className="rounded-sm"
+            >
               {updateVenture.isPending ? "Saving..." : "Save Changes"}
             </DynamicActionButton>
           </DialogFooter>
@@ -173,7 +236,13 @@ function EditVentureDialog({ venture }: { venture: Venture }) {
   );
 }
 
-function ProductListingDialog({ ventureId, listing }: { ventureId: string, listing?: MarketplaceListing }) {
+function ProductListingDialog({
+  ventureId,
+  listing,
+}: {
+  ventureId: string;
+  listing?: MarketplaceListing;
+}) {
   const [open, setOpen] = useState(false);
   const createListing = useCreateListing();
   const updateListing = useUpdateListing();
@@ -250,7 +319,11 @@ function ProductListingDialog({ ventureId, listing }: { ventureId: string, listi
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {isEditing ? (
-          <Button variant="outline" size="sm" className="rounded-sm absolute top-2 right-2 bg-white/90 backdrop-blur-sm shadow-sm hover:bg-gold hover:text-navy hover:border-gold opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-sm absolute top-2 right-2 bg-white/90 backdrop-blur-sm shadow-sm hover:bg-gold hover:text-navy hover:border-gold opacity-0 group-hover:opacity-100 transition-opacity"
+          >
             <Pencil className="size-3.5 mr-1.5" /> Edit
           </Button>
         ) : (
@@ -269,36 +342,74 @@ function ProductListingDialog({ ventureId, listing }: { ventureId: string, listi
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="space-y-1">
             <Label>Listing Title</Label>
-            <Input required value={form.title} onChange={(e) => update({ title: e.target.value })} />
+            <Input
+              required
+              value={form.title}
+              onChange={(e) => update({ title: e.target.value })}
+            />
           </div>
           <div className="space-y-1">
             <Label>Category</Label>
             <Select value={form.category} onValueChange={(val) => update({ category: val })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                {SECTOR_OPTIONS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                {SECTOR_OPTIONS.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
             <Label>Description</Label>
-            <Textarea value={form.description} onChange={(e) => update({ description: e.target.value })} rows={3} />
+            <Textarea
+              value={form.description}
+              onChange={(e) => update({ description: e.target.value })}
+              rows={3}
+            />
           </div>
           <div className="space-y-1">
             <Label>Price Indication</Label>
-            <Input value={form.price_indicator} onChange={(e) => update({ price_indicator: e.target.value })} placeholder="$50 or Negotiable" />
+            <Input
+              value={form.price_indicator}
+              onChange={(e) => update({ price_indicator: e.target.value })}
+              placeholder="$50 or Negotiable"
+            />
           </div>
           <div className="space-y-1">
-            <MultiImageUploadField label="Product Images" scope="marketplace" urls={form.image_urls} onChange={(urls) => update({ image_urls: urls })} />
+            <MultiImageUploadField
+              label="Product Images"
+              scope="marketplace"
+              urls={form.image_urls}
+              onChange={(urls) => update({ image_urls: urls })}
+            />
           </div>
           <DialogFooter className="flex items-center justify-between">
             {isEditing ? (
-              <Button type="button" variant="ghost" className="text-red-500 hover:bg-red-50 hover:text-red-600 rounded-sm" onClick={handleDelete} disabled={isPending}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-red-500 hover:bg-red-50 hover:text-red-600 rounded-sm"
+                onClick={handleDelete}
+                disabled={isPending}
+              >
                 Delete
               </Button>
-            ) : <div />}
+            ) : (
+              <div />
+            )}
             <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-sm">Cancel</Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                className="rounded-sm"
+              >
+                Cancel
+              </Button>
               <DynamicActionButton type="submit" disabled={isPending} className="rounded-sm">
                 {isPending ? "Saving..." : "Save Product"}
               </DynamicActionButton>
@@ -323,7 +434,7 @@ export default function ProjectDetail() {
   const program = programs?.[0];
   const { data: milestones } = useIncubationMilestones(program?.id);
   const { data: submissions } = useIncubationSubmissions(id);
-  
+
   const { data: listings } = useVentureListings(id);
 
   const issueCertificate = useIssueIncubationCertificate();
@@ -354,9 +465,14 @@ export default function ProjectDetail() {
     );
   }
 
-  const submissionFor = (milestoneId: string) => submissions?.find((s) => s.milestone_id === milestoneId);
-  const allComplete = !!milestones && milestones.length > 0 && milestones.every((m) => submissionFor(m.id)?.status === "complete");
-  const completeCount = milestones?.filter((m) => submissionFor(m.id)?.status === "complete").length ?? 0;
+  const submissionFor = (milestoneId: string) =>
+    submissions?.find((s) => s.milestone_id === milestoneId);
+  const allComplete =
+    !!milestones &&
+    milestones.length > 0 &&
+    milestones.every((m) => submissionFor(m.id)?.status === "complete");
+  const completeCount =
+    milestones?.filter((m) => submissionFor(m.id)?.status === "complete").length ?? 0;
 
   function handleClaimCertificate() {
     if (!program) return;
@@ -365,10 +481,12 @@ export default function ProjectDetail() {
       {
         onSuccess: (cert) => {
           setIssuedNumber(cert.certificate_number);
-          toast.success("Certificate issued!", { description: `Certificate ${cert.certificate_number}` });
+          toast.success("Certificate issued!", {
+            description: `Certificate ${cert.certificate_number}`,
+          });
         },
         onError: (err: Error) => toast.error(err.message || "Could not issue the certificate."),
-      }
+      },
     );
   }
 
@@ -390,17 +508,30 @@ export default function ProjectDetail() {
       <div className="card-soft mb-8 grid gap-4 p-5 md:grid-cols-4 rounded-sm">
         <div>
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Stage</div>
-          <Pill tone="gold" className="mt-1 capitalize rounded-sm">{venture.stage}</Pill>
+          <Pill tone="gold" className="mt-1 capitalize rounded-sm">
+            {venture.stage}
+          </Pill>
         </div>
         <div>
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Sector</div>
           <div className="mt-1 text-sm font-medium text-navy">{venture.sector}</div>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Incubation status</div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Incubation status
+          </div>
           <div className="mt-1 text-sm font-medium text-navy">
             {match ? (
-              <Pill tone={match.status === "active" ? "success" : match.status === "pending" ? "warning" : "default"} className="rounded-sm">
+              <Pill
+                tone={
+                  match.status === "active"
+                    ? "success"
+                    : match.status === "pending"
+                      ? "warning"
+                      : "default"
+                }
+                className="rounded-sm"
+              >
                 {match.status}
               </Pill>
             ) : (
@@ -409,7 +540,9 @@ export default function ProjectDetail() {
           </div>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Milestones complete</div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Milestones complete
+          </div>
           <div className="mt-1 text-sm font-semibold text-navy">
             {completeCount} of {milestones?.length ?? 0}
           </div>
@@ -419,14 +552,20 @@ export default function ProjectDetail() {
       {/* Product Listings Section */}
       <div className="mb-12">
         <div className="flex items-center justify-between mb-6">
-          <SectionTitle title="Marketplace Products" subtitle="Manage products listed under this venture." />
+          <SectionTitle
+            title="Marketplace Products"
+            subtitle="Manage products listed under this venture."
+          />
           <ProductListingDialog ventureId={venture.id} />
         </div>
-        
+
         {listings && listings.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {listings.map((listing) => (
-                            <div key={listing.id} className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group">
+              <div
+                key={listing.id}
+                className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
+              >
                 <Link to={`/marketplace/product/`} className="absolute inset-0 z-0" />
                 <div className="relative z-10 pointer-events-none">
                   {/* The edit button needs pointer-events-auto */}
@@ -434,32 +573,58 @@ export default function ProjectDetail() {
                     <ProductListingDialog ventureId={venture.id} listing={listing} />
                   </div>
                 </div>
-                
+
                 <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
                   {listing.image_urls && listing.image_urls.length > 0 ? (
-                    <img src={listing.image_urls[0]} alt={listing.title} className="w-full h-full object-cover absolute inset-0 group-hover:scale-105 transition-transform duration-500 rounded-sm" />
+                    <img
+                      src={listing.image_urls[0]}
+                      alt={listing.title}
+                      className="w-full h-full object-cover absolute inset-0 group-hover:scale-105 transition-transform duration-500 rounded-sm"
+                    />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-navy/5 text-navy/20 rounded-sm">
                       <Tag className="size-12" />
                     </div>
                   )}
                   <div className="absolute top-2 left-2">
-                    <Pill tone={listing.approval_status === "approved" ? "success" : listing.approval_status === "rejected" ? "danger" : "warning"} className="rounded-sm shadow-sm backdrop-blur-sm bg-white/90">
+                    <Pill
+                      tone={
+                        listing.approval_status === "approved"
+                          ? "success"
+                          : listing.approval_status === "rejected"
+                            ? "danger"
+                            : "warning"
+                      }
+                      className="rounded-sm shadow-sm backdrop-blur-sm bg-white/90"
+                    >
                       {listing.approval_status}
                     </Pill>
                   </div>
                 </div>
-                
+
                 <div className="flex flex-col mb-4">
-                  <h3 className="font-display text-lg font-bold text-navy line-clamp-1">{listing.title}</h3>
-                  {listing.price_indicator && <div className="text-xs font-semibold text-gold mt-1">{listing.price_indicator}</div>}
+                  <h3 className="font-display text-lg font-bold text-navy line-clamp-1">
+                    {listing.title}
+                  </h3>
+                  {listing.price_indicator && (
+                    <div className="text-xs font-semibold text-gold mt-1">
+                      {listing.price_indicator}
+                    </div>
+                  )}
                 </div>
-                
-                <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">{listing.description}</p>
-                
+
+                <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">
+                  {listing.description}
+                </p>
+
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
-                  <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">{listing.category.replace(/_/g, " ")}</span>
-                  <Link to={`/marketplace/product/`} className="text-xs font-semibold text-navy hover:text-gold transition-colors">
+                  <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
+                    {listing.category.replace(/_/g, " ")}
+                  </span>
+                  <Link
+                    to={`/marketplace/product/`}
+                    className="text-xs font-semibold text-navy hover:text-gold transition-colors"
+                  >
                     View <ArrowLeft className="inline size-3 ml-1 rotate-180" />
                   </Link>
                 </div>
@@ -475,14 +640,21 @@ export default function ProjectDetail() {
         <div className="mb-6">
           <EmptyHint>
             {match?.status === "pending" ? (
-              <>Your request to join the virtual incubation pathway is still waiting on a mentor match.</>
+              <>
+                Your request to join the virtual incubation pathway is still waiting on a mentor
+                match.
+              </>
             ) : match?.status === "waitlisted" ? (
               <>This venture is on the waitlist for the incubation programme.</>
             ) : match?.status === "needs_more_info" ? (
               <>The incubation team needs more information before admitting this venture.</>
             ) : (
               <>
-                This venture isn't in the virtual incubation pathway yet. <Link to="/mentorship" className="font-medium text-navy underline">Request a mentor</Link> and choose the incubation pathway to unlock the milestone checklist.
+                This venture isn't in the virtual incubation pathway yet.{" "}
+                <Link to="/mentorship" className="font-medium text-navy underline">
+                  Request a mentor
+                </Link>{" "}
+                and choose the incubation pathway to unlock the milestone checklist.
               </>
             )}
           </EmptyHint>
@@ -491,10 +663,19 @@ export default function ProjectDetail() {
 
       {isAdmitted && (
         <>
-          <SectionTitle title={program ? program.title : "Incubation milestones"} subtitle={program?.description ?? undefined} />
+          <SectionTitle
+            title={program ? program.title : "Incubation milestones"}
+            subtitle={program?.description ?? undefined}
+          />
           <div className="space-y-3">
             {(milestones ?? []).map((m) => (
-              <MilestoneRow key={m.id} milestone={m} ventureId={venture.id} submission={submissionFor(m.id)} mentorName={match?.mentor?.full_name} />
+              <MilestoneRow
+                key={m.id}
+                milestone={m}
+                ventureId={venture.id}
+                submission={submissionFor(m.id)}
+                mentorName={match?.mentor?.full_name}
+              />
             ))}
             {(!milestones || milestones.length === 0) && (
               <EmptyHint>No incubation milestones have been set up yet.</EmptyHint>
@@ -511,11 +692,23 @@ export default function ProjectDetail() {
             </div>
             <div>
               <div className="font-display font-semibold text-navy">All milestones complete</div>
-              <div className="text-xs text-muted-foreground">{issuedNumber ? `Certificate issued: ${issuedNumber}` : "You're eligible for your incubation certificate."}</div>
+              <div className="text-xs text-muted-foreground">
+                {issuedNumber
+                  ? `Certificate issued: ${issuedNumber}`
+                  : "You're eligible for your incubation certificate."}
+              </div>
             </div>
           </div>
-          <Button className="bg-gold text-navy hover:bg-gold/90 rounded-sm" onClick={handleClaimCertificate} disabled={issueCertificate.isPending}>
-            {issueCertificate.isPending ? "Claiming..." : issuedNumber ? "Certificate issued" : "Claim your certificate"}
+          <Button
+            className="bg-gold text-navy hover:bg-gold/90 rounded-sm"
+            onClick={handleClaimCertificate}
+            disabled={issueCertificate.isPending}
+          >
+            {issueCertificate.isPending
+              ? "Claiming..."
+              : issuedNumber
+                ? "Certificate issued"
+                : "Claim your certificate"}
           </Button>
         </div>
       )}
@@ -523,7 +716,17 @@ export default function ProjectDetail() {
   );
 }
 
-function MilestoneRow({ milestone, ventureId, submission, mentorName }: { milestone: IncubationMilestone; ventureId: string; submission: IncubationSubmission | undefined; mentorName?: string | null }) {
+function MilestoneRow({
+  milestone,
+  ventureId,
+  submission,
+  mentorName,
+}: {
+  milestone: IncubationMilestone;
+  ventureId: string;
+  submission: IncubationSubmission | undefined;
+  mentorName?: string | null;
+}) {
   const [url, setUrl] = useState(submission?.submission_file_url ?? "");
   const submitMilestone = useSubmitMilestone();
 
@@ -534,7 +737,7 @@ function MilestoneRow({ milestone, ventureId, submission, mentorName }: { milest
       {
         onSuccess: () => toast.success(`Submitted "${milestone.stage_name}" for review.`),
         onError: (err: Error) => toast.error(err.message || "Could not submit this milestone."),
-      }
+      },
     );
   }
 
@@ -545,10 +748,14 @@ function MilestoneRow({ milestone, ventureId, submission, mentorName }: { milest
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center rounded-full bg-accent text-xs font-semibold text-navy">{milestone.stage_number}</span>
+            <span className="grid size-6 place-items-center rounded-full bg-accent text-xs font-semibold text-navy">
+              {milestone.stage_number}
+            </span>
             <h3 className="font-display font-semibold text-navy">{milestone.stage_name}</h3>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{milestone.required_output_description}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {milestone.required_output_description}
+          </p>
         </div>
         <StatusPill status={status} />
       </div>
@@ -565,17 +772,34 @@ function MilestoneRow({ milestone, ventureId, submission, mentorName }: { milest
             <Clock className="size-4" /> Submitted and waiting for review
           </p>
           <p className="text-blue-700/80 mt-1">
-            {mentorName ? `Your mentor, ${mentorName}, will review this submission and approve it so you can proceed to the next stage.` : "Your mentor will review this submission and approve it so you can proceed to the next stage."}
+            {mentorName
+              ? `Your mentor, ${mentorName}, will review this submission and approve it so you can proceed to the next stage.`
+              : "Your mentor will review this submission and approve it so you can proceed to the next stage."}
           </p>
         </div>
       ) : status !== "complete" ? (
         <div className="mt-4 space-y-3">
-          <DocumentUploadField label="Upload your submission" value={url && !/^https?:\/\//i.test(url) ? url : null} onChange={(path) => setUrl(path ?? "")} hint="Upload the document, deck or evidence for this stage - or paste a link below instead." />
+          <DocumentUploadField
+            label="Upload your submission"
+            value={url && !/^https?:\/\//i.test(url) ? url : null}
+            onChange={(path) => setUrl(path ?? "")}
+            hint="Upload the document, deck or evidence for this stage - or paste a link below instead."
+          />
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-60 flex-1">
-              <Input value={/^https?:\/\//i.test(url) ? url : ""} onChange={(e) => setUrl(e.target.value)} placeholder="...or paste a link (Google Doc, Figma, repo...)" className="rounded-sm" />
+              <Input
+                value={/^https?:\/\//i.test(url) ? url : ""}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="...or paste a link (Google Doc, Figma, repo...)"
+                className="rounded-sm"
+              />
             </div>
-            <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm" onClick={handleSubmit} disabled={submitMilestone.isPending}>
+            <Button
+              size="sm"
+              className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm"
+              onClick={handleSubmit}
+              disabled={submitMilestone.isPending}
+            >
               {submitMilestone.isPending ? "Submitting..." : submission ? "Resubmit" : "Submit"}
             </Button>
           </div>
@@ -586,11 +810,23 @@ function MilestoneRow({ milestone, ventureId, submission, mentorName }: { milest
 }
 
 function StatusPill({ status }: { status: string }) {
-  if (status === "complete") return <Pill tone="success" className="rounded-sm"><CheckCircle2 className="mr-1 size-3.5" /> Complete</Pill>;
-  if (status === "pending") return <Pill tone="warning" className="rounded-sm"><Circle className="mr-1 size-3.5" /> Under review</Pill>;
-  if (status === "needs_revision") return <Pill tone="danger" className="rounded-sm"><AlertCircle className="mr-1 size-3.5" /> Needs revision</Pill>;
+  if (status === "complete")
+    return (
+      <Pill tone="success" className="rounded-sm">
+        <CheckCircle2 className="mr-1 size-3.5" /> Complete
+      </Pill>
+    );
+  if (status === "pending")
+    return (
+      <Pill tone="warning" className="rounded-sm">
+        <Circle className="mr-1 size-3.5" /> Under review
+      </Pill>
+    );
+  if (status === "needs_revision")
+    return (
+      <Pill tone="danger" className="rounded-sm">
+        <AlertCircle className="mr-1 size-3.5" /> Needs revision
+      </Pill>
+    );
   return <Pill className="rounded-sm">Not started</Pill>;
 }
-
-
-

@@ -167,7 +167,9 @@ export function useMeDashboard() {
           count,
         })),
         courseEnrollments: enrollments.data?.length ?? 0,
-        courseCompletions: ((enrollments.data as any[]) ?? []).filter((e) => e.status === "completed").length,
+        courseCompletions: ((enrollments.data as any[]) ?? []).filter(
+          (e) => e.status === "completed",
+        ).length,
         eventRegistrations: registrations.data?.length ?? 0,
         eventAttendance: ((registrations.data as any[]) ?? []).filter((r) => r.attended).length,
         mentorshipMatches: matches.data?.length ?? 0,
@@ -177,7 +179,10 @@ export function useMeDashboard() {
         ventureCount: ventures.data?.length ?? 0,
         marketplaceListingCount: listings.data?.length ?? 0,
         certificatesIssued: certs.data?.length ?? 0,
-        jobsCreated: ((meRecords.data as any[]) ?? []).reduce((acc, curr) => acc + (curr.jobs_created || 0), 0),
+        jobsCreated: ((meRecords.data as any[]) ?? []).reduce(
+          (acc, curr) => acc + (curr.jobs_created || 0),
+          0,
+        ),
         revenueGenerated: ((meRecords.data as any[]) ?? []).reduce(
           (acc, curr) => acc + (curr.revenue_milestone_kes || 0),
           0,

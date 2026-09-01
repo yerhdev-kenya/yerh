@@ -30,8 +30,7 @@ interface OutboxRow {
 
 function htmlBody(row: OutboxRow, siteUrl: string): string {
   const link = row.link_path ? `${siteUrl.replace(/\/$/, "")}${row.link_path}` : null;
-  const esc = (s: string) =>
-    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<!doctype html>
 <html><body style="margin:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#111827">
   <div style="max-width:560px;margin:0 auto;padding:32px 24px">

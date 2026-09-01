@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -25,13 +31,13 @@ export default function AdminUsers() {
   const setStatus = useSetUserStatus();
   const [tab, setTab] = useState("All");
   const [q, setQ] = useState("");
-  const [selectedUser, setSelectedUser] = useState<typeof users[0] | null>(null);
+  const [selectedUser, setSelectedUser] = useState<(typeof users)[0] | null>(null);
 
-const tabs = useMemo(
+  const tabs = useMemo(
     () => [
       "All",
       ...Array.from(new Set(users.map((u) => u.role_name).filter((n): n is string => !!n))),
-      "Email Requests"
+      "Email Requests",
     ],
     [users],
   );
@@ -94,107 +100,134 @@ const tabs = useMemo(
                 key={t}
                 onClick={() => setTab(t)}
                 className={`rounded-full border px-3 py-1 text-xs transition ${
-                  tab === t 
-                    ? (t === "Email Requests" ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-bold" : "border-gold bg-gold/15 text-navy") 
-                    : (t === "Email Requests" ? "border-emerald-200 text-emerald-600 hover:border-emerald-400 font-medium" : "border-border text-muted-foreground hover:border-navy/30")
+                  tab === t
+                    ? t === "Email Requests"
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-bold"
+                      : "border-gold bg-gold/15 text-navy"
+                    : t === "Email Requests"
+                      ? "border-emerald-200 text-emerald-600 hover:border-emerald-400 font-medium"
+                      : "border-border text-muted-foreground hover:border-navy/30"
                 }`}
               >
                 {t === "Email Requests" ? "Email Change Requests" : t}
               </button>
             ))}
           </div>
-          {tab !== "Email Requests" && <Button size="sm" variant="outline" onClick={handleExportConsent} disabled={!rows.length}>
-            <Download className="size-4" /> Export consent
-          </Button>}
+          {tab !== "Email Requests" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleExportConsent}
+              disabled={!rows.length}
+            >
+              <Download className="size-4" /> Export consent
+            </Button>
+          )}
         </div>
-        {tab === "Email Requests" ? <EmailRequestsView /> : <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 text-left">User</th>
-                <th className="px-4 py-3 text-left">Role</th>
-                <th className="px-4 py-3 text-left">Email confirmed</th>
-                <th className="px-4 py-3 text-left">Consent</th>
-                <th className="px-4 py-3 text-left">Joined</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {isLoading ? (
+        {tab === "Email Requests" ? (
+          <EmailRequestsView />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <td colSpan={4} className="px-4 py-8">
-                    <Skeleton className="h-32 w-full" />
-                  </td>
+                  <th className="px-4 py-3 text-left">User</th>
+                  <th className="px-4 py-3 text-left">Role</th>
+                  <th className="px-4 py-3 text-left">Email confirmed</th>
+                  <th className="px-4 py-3 text-left">Consent</th>
+                  <th className="px-4 py-3 text-left">Joined</th>
+                  <th className="px-4 py-3"></th>
                 </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
-                    No users found.
-                  </td>
-                </tr>
-              ) : (
-                rows.map((u) => (
-                  <tr key={u.id} className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${u.is_active === false ? "bg-red-50/30" : ""}`}>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-navy-foreground"}`}>
-                          {(u.full_name ?? "?").charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className={`font-medium ${u.is_active === false ? "text-red-700/70 line-through" : "text-navy"}`}>
-                            {u.full_name ?? "Unnamed"}
-                          </div>
-                          <div className="text-xs text-muted-foreground">{u.email ?? "—"}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4">
-                      <Select
-                        value={u.role_id != null ? String(u.role_id) : undefined}
-                        disabled={setRole.isPending}
-                        onValueChange={(v) => handleRoleChange(u.id, v)}
-                      >
-                        <SelectTrigger className="h-8 w-44 bg-white">
-                          <SelectValue placeholder="No role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {roles.map((r) => (
-                            <SelectItem key={r.id} value={String(r.id)}>
-                              {r.name.replace(/_/g, " ")}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </td>
-                    <td className="px-4 py-4">
-                      {u.is_active === false ? (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full w-fit border border-red-200">
-                          <Ban className="size-3" /> Suspended
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full w-fit border border-emerald-200">
-                          <CheckCircle className="size-3" /> Active
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <div className="flex items-center justify-end gap-3">
-                        {u.is_active === false && (
-                          <div className="text-red-500 animate-pulse" title="Account Suspended">
-                            <Ban className="size-5" />
-                          </div>
-                        )}
-                        <Button size="sm" variant="outline" className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-xs" onClick={() => setSelectedUser(u)}>
-                          View
-                        </Button>
-                      </div>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8">
+                      <Skeleton className="h-32 w-full" />
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>}
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                      No users found.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((u) => (
+                    <tr
+                      key={u.id}
+                      className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${u.is_active === false ? "bg-red-50/30" : ""}`}
+                    >
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-navy-foreground"}`}
+                          >
+                            {(u.full_name ?? "?").charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <div
+                              className={`font-medium ${u.is_active === false ? "text-red-700/70 line-through" : "text-navy"}`}
+                            >
+                              {u.full_name ?? "Unnamed"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">{u.email ?? "—"}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <Select
+                          value={u.role_id != null ? String(u.role_id) : undefined}
+                          disabled={setRole.isPending}
+                          onValueChange={(v) => handleRoleChange(u.id, v)}
+                        >
+                          <SelectTrigger className="h-8 w-44 bg-white">
+                            <SelectValue placeholder="No role" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles.map((r) => (
+                              <SelectItem key={r.id} value={String(r.id)}>
+                                {r.name.replace(/_/g, " ")}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td className="px-4 py-4">
+                        {u.is_active === false ? (
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full w-fit border border-red-200">
+                            <Ban className="size-3" /> Suspended
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full w-fit border border-emerald-200">
+                            <CheckCircle className="size-3" /> Active
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 text-right">
+                        <div className="flex items-center justify-end gap-3">
+                          {u.is_active === false && (
+                            <div className="text-red-500 animate-pulse" title="Account Suspended">
+                              <Ban className="size-5" />
+                            </div>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-xs"
+                            onClick={() => setSelectedUser(u)}
+                          >
+                            View
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <Dialog open={!!selectedUser} onOpenChange={(open) => !open && setSelectedUser(null)}>
@@ -219,19 +252,26 @@ const tabs = useMemo(
                 <div>
                   <span className="text-muted-foreground block mb-1">Joined</span>
                   <span className="font-medium text-navy">
-                    {new Date(selectedUser.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" })}
+                    {new Date(selectedUser.created_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      year: "numeric",
+                    })}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block mb-1">Data Consent</span>
                   <span className="font-medium text-navy">
-                    {selectedUser.data_consent ? `Given (${new Date(selectedUser.data_consent_at).toLocaleDateString()})` : "No"}
+                    {selectedUser.data_consent
+                      ? `Given (${new Date(selectedUser.data_consent_at).toLocaleDateString()})`
+                      : "No"}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block mb-1">Story Consent</span>
                   <span className="font-medium text-navy">
-                    {selectedUser.story_consent ? `Given (${new Date(selectedUser.story_consent_at).toLocaleDateString()})` : "No"}
+                    {selectedUser.story_consent
+                      ? `Given (${new Date(selectedUser.story_consent_at).toLocaleDateString()})`
+                      : "No"}
                   </span>
                 </div>
               </div>
@@ -239,18 +279,24 @@ const tabs = useMemo(
               <div className="pt-4 border-t border-border flex justify-between items-center">
                 <span className="font-semibold text-navy">Account Status</span>
                 {selectedUser.is_active === false ? (
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="border-emerald-600 text-emerald-600 hover:bg-emerald-50 rounded-none uppercase font-bold text-xs tracking-wide"
-                    onClick={() => { handleToggleStatus(selectedUser.id, true); setSelectedUser({...selectedUser, is_active: true}); }}
+                    onClick={() => {
+                      handleToggleStatus(selectedUser.id, true);
+                      setSelectedUser({ ...selectedUser, is_active: true });
+                    }}
                   >
                     Re-activate
                   </Button>
                 ) : (
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="border-red-600 text-red-600 hover:bg-red-50 rounded-none uppercase font-bold text-xs tracking-wide"
-                    onClick={() => { handleToggleStatus(selectedUser.id, false); setSelectedUser({...selectedUser, is_active: false}); }}
+                    onClick={() => {
+                      handleToggleStatus(selectedUser.id, false);
+                      setSelectedUser({ ...selectedUser, is_active: false });
+                    }}
                   >
                     Suspend
                   </Button>

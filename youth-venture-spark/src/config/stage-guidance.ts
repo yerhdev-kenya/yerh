@@ -15,7 +15,8 @@ export interface StageGuidance {
 export const STAGE_GUIDANCE: Record<VentureStage, StageGuidance> = {
   idea: {
     label: "Idea",
-    focus: "Right now, the highest-value thing YERH offers you is talking to real people about the problem before building anything.",
+    focus:
+      "Right now, the highest-value thing YERH offers you is talking to real people about the problem before building anything.",
     suggestions: [
       "Take a foundational course on customer discovery before writing a business plan",
       "Request a mentor to pressure-test the problem, not the product",
@@ -24,7 +25,8 @@ export const STAGE_GUIDANCE: Record<VentureStage, StageGuidance> = {
   },
   validation: {
     label: "Validation",
-    focus: "You're testing with real customers — mentorship and the incubation pathway are built for exactly this stage.",
+    focus:
+      "You're testing with real customers — mentorship and the incubation pathway are built for exactly this stage.",
     suggestions: [
       "Apply for the virtual incubation pathway to get structured, milestone-based mentor feedback",
       "Use mentor sessions to review what customers are actually telling you",
@@ -33,7 +35,8 @@ export const STAGE_GUIDANCE: Record<VentureStage, StageGuidance> = {
   },
   mvp: {
     label: "MVP",
-    focus: "You have something in people's hands. This is the stage to get it in front of buyers and partners, not just mentors.",
+    focus:
+      "You have something in people's hands. This is the stage to get it in front of buyers and partners, not just mentors.",
     suggestions: [
       "List your venture and first product on the marketplace",
       "Browse the opportunities directory for early-customer or pilot programmes",
@@ -42,7 +45,8 @@ export const STAGE_GUIDANCE: Record<VentureStage, StageGuidance> = {
   },
   early_growth: {
     label: "Early growth",
-    focus: "You're making consistent sales. YERH's role now is expanding reach and access to capital, not basic guidance.",
+    focus:
+      "You're making consistent sales. YERH's role now is expanding reach and access to capital, not basic guidance.",
     suggestions: [
       "Apply to funding and partnership opportunities in the opportunities directory",
       "Add more listings — an approved venture's new listings still get a quick review, not a re-vetting",
@@ -51,7 +55,8 @@ export const STAGE_GUIDANCE: Record<VentureStage, StageGuidance> = {
   },
   scaling: {
     label: "Scaling",
-    focus: "You're growing a proven model. At this stage you're as likely to be useful to other founders as YERH is to you.",
+    focus:
+      "You're growing a proven model. At this stage you're as likely to be useful to other founders as YERH is to you.",
     suggestions: [
       "Explore becoming a mentor yourself once your venture is stable",
       "Pursue investor and partner opportunities aimed at scale-stage ventures",

@@ -516,7 +516,6 @@ export function useDeleteCourse() {
   });
 }
 
-
 // Cohorts
 
 export function useActiveCohorts() {
@@ -538,8 +537,17 @@ export function useCreateCohort() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   return useMutation({
-    mutationFn: async (input: { name: string; course_id: string; start_date: string; end_date: string }) => {
-      const { data, error } = await supabase.from("cohorts").insert({ ...input, created_by: user?.id }).select("*").single();
+    mutationFn: async (input: {
+      name: string;
+      course_id: string;
+      start_date: string;
+      end_date: string;
+    }) => {
+      const { data, error } = await supabase
+        .from("cohorts")
+        .insert({ ...input, created_by: user?.id })
+        .select("*")
+        .single();
       if (error) throw error;
       return data;
     },

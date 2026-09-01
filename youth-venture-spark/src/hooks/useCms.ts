@@ -35,7 +35,7 @@ export function useAnnouncements() {
         (a) =>
           (a.audience === "all" || a.audience === user?.role) &&
           (!a.expires_at || new Date(a.expires_at).getTime() > now) &&
-          new Date(a.created_at).getTime() <= now
+          new Date(a.created_at).getTime() <= now,
       );
     },
   });
@@ -44,7 +44,7 @@ export function useAnnouncements() {
 export function useSiteSetting<T = unknown>(key: string) {
   return useQuery({
     queryKey: ["site_settings", key],
-      refetchInterval: 3000,
+    refetchInterval: 3000,
     queryFn: async (): Promise<T | null> => {
       const { data, error } = await supabase
         .from("site_settings")
@@ -176,7 +176,13 @@ export function useCreateFaq() {
 export function useUpdateFaq() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<{ question: string; answer: string; category: string }> }) => {
+    mutationFn: async ({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<{ question: string; answer: string; category: string }>;
+    }) => {
       const { error } = await supabase.from("faqs").update(patch).eq("id", id);
       if (error) throw error;
     },
@@ -225,6 +231,6 @@ export function useDeleteFaq() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["faqs"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
-    }
+    },
   });
 }

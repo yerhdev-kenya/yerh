@@ -76,7 +76,10 @@ export function useUpdateTestimonial() {
   const invalidate = useInvalidateTestimonials();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: TestimonialUpdate }) => {
-      const { error } = await supabase.from("testimonials").update(patch as any).eq("id", id);
+      const { error } = await supabase
+        .from("testimonials")
+        .update(patch as any)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: invalidate,

@@ -694,8 +694,6 @@ function ApprovedComplementorView({ profile }: { profile: ComplementorProfile })
                     </div>
                   )}
                 </div>
-
-                
               </div>
             </div>
           </PremiumCard>

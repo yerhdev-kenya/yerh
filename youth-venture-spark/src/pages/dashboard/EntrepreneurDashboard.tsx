@@ -3,7 +3,12 @@ import { supabase } from "@/lib/client";
 import { PaymentModal } from "@/components/shared";
 import { Link, useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
 import {
   StatCard,
   SectionTitle,
@@ -54,11 +59,13 @@ export default function EntrepreneurDashboard() {
   const { data: mentors = [] } = useMentors();
   const { data: activeCohorts = [] } = useActiveCohorts();
 
-  
-
   const [showPayment, setShowPayment] = useState(false);
-  const [hasPaid, setHasPaid] = useState(() => localStorage.getItem("has_paid_admission") === "true");
-  const [showVentureAlert, setShowVentureAlert] = useState(() => localStorage.getItem("dismissed_venture_alert") !== "true");
+  const [hasPaid, setHasPaid] = useState(
+    () => localStorage.getItem("has_paid_admission") === "true",
+  );
+  const [showVentureAlert, setShowVentureAlert] = useState(
+    () => localStorage.getItem("dismissed_venture_alert") !== "true",
+  );
 
   useEffect(() => {
     if (user && !hasPaid) {
@@ -80,7 +87,9 @@ export default function EntrepreneurDashboard() {
 
   const hasVenture = ventures.length > 0;
 
-  const availableCohort = activeCohorts.find((c: any) => !enrollments.some(e => e.course_id === c.course_id));
+  const availableCohort = activeCohorts.find(
+    (c: any) => !enrollments.some((e) => e.course_id === c.course_id),
+  );
 
   const completedCourses = enrollments.filter((e) => e.status === "completed").length;
   const inProgressCourses = enrollments.filter((e) => e.status !== "completed");
@@ -176,7 +185,7 @@ export default function EntrepreneurDashboard() {
         </Link>
       }
     >
-      <PaymentModal 
+      <PaymentModal
         isOpen={showPayment}
         title="Founder Admission Fee"
         description="To unlock the entrepreneur features of the platform, a one-time admission fee is required."
@@ -196,19 +205,23 @@ export default function EntrepreneurDashboard() {
 
       {/* 8-Stage Incubation Tracker */}
       <div className="mb-8">
-        <SectionTitle title="Incubation Progress" action={
-          incubationMatch ? (
-            <Link to="/incubation" className="text-sm text-navy hover:underline">
-              Go to Hub +'
-            </Link>
-          ) : undefined
-        } />
+        <SectionTitle
+          title="Incubation Progress"
+          action={
+            incubationMatch ? (
+              <Link to="/incubation" className="text-sm text-navy hover:underline">
+                Go to Hub +'
+              </Link>
+            ) : undefined
+          }
+        />
         {!incubationMatch ? (
           <div className="card-soft p-8 text-center bg-navy/5 border border-navy/10 flex flex-col items-center">
             <Rocket className="size-10 text-gold mb-4" />
             <h3 className="font-display text-xl font-bold text-navy">The 8-Stage Pathway</h3>
             <p className="mt-2 text-sm text-muted-foreground max-w-md mb-6">
-              You haven't initiated the core incubation pathway yet. Start the structured accelerator program to validate and scale your venture.
+              You haven't initiated the core incubation pathway yet. Start the structured
+              accelerator program to validate and scale your venture.
             </p>
             <Button asChild className="bg-navy hover:bg-navy/90 text-white">
               <Link to="/incubation">Start Your Journey</Link>
@@ -220,12 +233,14 @@ export default function EntrepreneurDashboard() {
               <Clock className="size-8 text-navy animate-pulse" />
               <div>
                 <h3 className="font-bold text-navy">Pathway Initiated</h3>
-                <p className="text-sm text-muted-foreground">We are matching you with an expert mentor to guide your journey.</p>
+                <p className="text-sm text-muted-foreground">
+                  We are matching you with an expert mentor to guide your journey.
+                </p>
               </div>
             </div>
-              <Button asChild variant="outline">
-                <Link to="/incubation">View Status</Link>
-              </Button>
+            <Button asChild variant="outline">
+              <Link to="/incubation">View Status</Link>
+            </Button>
           </div>
         ) : (
           <div className="card-soft p-6">
@@ -253,19 +268,36 @@ export default function EntrepreneurDashboard() {
 
       {!hasVenture && hasPaid && showVentureAlert && (
         <div className="mb-8 border border-sky-200 bg-sky-50 p-6 shadow-sm relative">
-          <button 
+          <button
             onClick={dismissVentureAlert}
             className="absolute top-4 right-4 text-sky-400 hover:text-sky-600 transition-colors"
             aria-label="Dismiss"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
           </button>
           <div className="flex items-start gap-4">
             <AlertCircle className="size-8 text-sky-600 mt-1 shrink-0" />
             <div>
-              <h2 className="font-display text-xl font-bold text-sky-900">Create a Venture to Unlock Exclusive Courses & Mentors</h2>
+              <h2 className="font-display text-xl font-bold text-sky-900">
+                Create a Venture to Unlock Exclusive Courses & Mentors
+              </h2>
               <p className="mt-2 text-sm text-sky-800/90 leading-relaxed max-w-3xl">
-                While you will receive a dedicated mentor when you start your Incubation Pathway, creating your venture profile unlocks the ability to browse and access additional, exclusive courses created by our wider mentor network.
+                While you will receive a dedicated mentor when you start your Incubation Pathway,
+                creating your venture profile unlocks the ability to browse and access additional,
+                exclusive courses created by our wider mentor network.
               </p>
               <div className="mt-5">
                 <Link to="/projects">
@@ -521,4 +553,3 @@ function Feed({
   );
   return to ? <Link to={to}>{inner}</Link> : inner;
 }
-

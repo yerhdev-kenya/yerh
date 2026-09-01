@@ -528,7 +528,11 @@ function IncubationCohortSection({
         </div>
       )}
 
-      <AdmissionDecisionDialog match={reviewing} mentors={mentors} onClose={() => setReviewing(null)} />
+      <AdmissionDecisionDialog
+        match={reviewing}
+        mentors={mentors}
+        onClose={() => setReviewing(null)}
+      />
     </section>
   );
 }
@@ -580,7 +584,12 @@ function AdmissionDecisionDialog({
   const handleSubmit = () => {
     if (!match) return;
     decide.mutate(
-      { matchId: match.id, status, adminNotes: notes.trim() || undefined, mentorId: selectedMentor || undefined },
+      {
+        matchId: match.id,
+        status,
+        adminNotes: notes.trim() || undefined,
+        mentorId: selectedMentor || undefined,
+      },
       {
         onSuccess: () => {
           toast.success("Decision recorded and the applicant notified.");
@@ -616,7 +625,7 @@ function AdmissionDecisionDialog({
               </SelectContent>
             </Select>
           </div>
-          
+
           {status === "active" && (
             <div className="space-y-2">
               <Label>Assign Mentor</Label>

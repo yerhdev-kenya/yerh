@@ -9,7 +9,13 @@ import { supabase } from "@/lib/client";
 import type { Venture, MarketplaceListing, ApprovalStatus } from "@/lib/rows";
 import { ClipboardCheck } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useSetApproval } from "@/hooks/useAdmin";
 import { toast } from "sonner";
@@ -65,20 +71,26 @@ export default function AdminMarketplace() {
 
   const [activeTab, setActiveTab] = useState("ventures");
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
-  const [feedbackState, setFeedbackState] = useState<{ action: "rejected" | "revision_requested"; notes: string } | null>(null);
+  const [feedbackState, setFeedbackState] = useState<{
+    action: "rejected" | "revision_requested";
+    notes: string;
+  } | null>(null);
 
   const pendingVentures = ventures?.filter((v) => v.approval_status === "pending").length ?? 0;
   const pendingListings = listings?.filter((l) => l.approval_status === "pending").length ?? 0;
 
-  const handleDecide = async (status: "approved" | "rejected" | "revision_requested", notes?: string) => {
+  const handleDecide = async (
+    status: "approved" | "rejected" | "revision_requested",
+    notes?: string,
+  ) => {
     if (!selectedItem) return;
     try {
       const type = selectedItem.business_name ? "venture" : "marketplace_listing";
       await setApproval.mutateAsync({ entityType: type, id: selectedItem.id, status });
-      toast.success(`Marked as ${status}${notes ? ' (feedback recorded)' : ''}`);
+      toast.success(`Marked as ${status}${notes ? " (feedback recorded)" : ""}`);
       setSelectedItem(null);
       setFeedbackState(null);
-    } catch(err: any) {
+    } catch (err: any) {
       toast.error(err.message);
     }
   };
@@ -111,8 +123,12 @@ export default function AdminMarketplace() {
           <tbody className="divide-y divide-border">
             {items.map((item) => (
               <tr key={item.id} className="hover:bg-muted/30">
-                <td className="px-4 py-3 font-medium text-navy">{type === "venture" ? item.business_name : item.title}</td>
-                <td className="px-4 py-3 text-navy">{type === "venture" ? item.sector : item.ventures?.business_name}</td>
+                <td className="px-4 py-3 font-medium text-navy">
+                  {type === "venture" ? item.business_name : item.title}
+                </td>
+                <td className="px-4 py-3 text-navy">
+                  {type === "venture" ? item.sector : item.ventures?.business_name}
+                </td>
                 <td className="px-4 py-3 text-muted-foreground">
                   {new Date(item.created_at).toLocaleDateString()}
                 </td>
@@ -120,7 +136,12 @@ export default function AdminMarketplace() {
                   <StatusBadge status={item.approval_status} />
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Button size="sm" variant="outline" className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-[10px]" onClick={() => setSelectedItem(item)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-[10px]"
+                    onClick={() => setSelectedItem(item)}
+                  >
                     {item.approval_status === "pending" ? "Review" : "View"}
                   </Button>
                 </td>
@@ -138,7 +159,10 @@ export default function AdminMarketplace() {
       subtitle="Organize and review all ventures and listings directly."
       actions={
         <Link to="/admin/approvals">
-          <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-none uppercase font-bold text-xs tracking-wide">
+          <Button
+            size="sm"
+            className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-none uppercase font-bold text-xs tracking-wide"
+          >
             <ClipboardCheck className="size-4 mr-2" /> Go to Approvals
           </Button>
         </Link>
@@ -146,11 +170,27 @@ export default function AdminMarketplace() {
     >
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-surface/50 border border-border/50 p-1 rounded-none h-auto flex flex-wrap justify-start mb-6">
-          <TabsTrigger value="ventures" className="rounded-none px-6 py-2.5 text-sm font-bold uppercase tracking-wider data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-md transition-all">
-            Ventures {pendingVentures > 0 && <span className="ml-2 bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">{pendingVentures}</span>}
+          <TabsTrigger
+            value="ventures"
+            className="rounded-none px-6 py-2.5 text-sm font-bold uppercase tracking-wider data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+          >
+            Ventures{" "}
+            {pendingVentures > 0 && (
+              <span className="ml-2 bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">
+                {pendingVentures}
+              </span>
+            )}
           </TabsTrigger>
-          <TabsTrigger value="listings" className="rounded-none px-6 py-2.5 text-sm font-bold uppercase tracking-wider data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-md transition-all">
-            Listings {pendingListings > 0 && <span className="ml-2 bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">{pendingListings}</span>}
+          <TabsTrigger
+            value="listings"
+            className="rounded-none px-6 py-2.5 text-sm font-bold uppercase tracking-wider data-[state=active]:bg-navy data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+          >
+            Listings{" "}
+            {pendingListings > 0 && (
+              <span className="ml-2 bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">
+                {pendingListings}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
@@ -165,13 +205,26 @@ export default function AdminMarketplace() {
       </Tabs>
 
       {/* Review Dialog */}
-      <Dialog open={!!selectedItem && !feedbackState} onOpenChange={(open) => !open && setSelectedItem(null)}>
+      <Dialog
+        open={!!selectedItem && !feedbackState}
+        onOpenChange={(open) => !open && setSelectedItem(null)}
+      >
         <DialogContent className="max-h-[85vh] overflow-y-auto max-w-3xl flex flex-col rounded-none">
           <DialogHeader className="shrink-0">
             <div className="flex items-center justify-between gap-4">
-              <DialogTitle className="text-xl">Preview: {selectedItem?.business_name || selectedItem?.title}</DialogTitle>
+              <DialogTitle className="text-xl">
+                Preview: {selectedItem?.business_name || selectedItem?.title}
+              </DialogTitle>
               {selectedItem && (
-                <Pill tone={selectedItem.approval_status === "approved" ? "success" : selectedItem.approval_status === "rejected" ? "danger" : "warning"}>
+                <Pill
+                  tone={
+                    selectedItem.approval_status === "approved"
+                      ? "success"
+                      : selectedItem.approval_status === "rejected"
+                        ? "danger"
+                        : "warning"
+                  }
+                >
                   {selectedItem.approval_status.replace(/_/g, " ")}
                 </Pill>
               )}
@@ -182,26 +235,51 @@ export default function AdminMarketplace() {
             {selectedItem && (
               <dl className="mt-2 grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
                 {Object.entries(selectedItem)
-                  .filter(([k]) => !["id", "owner_id", "created_at", "updated_at", "approval_status", "venture_id", "ventures"].includes(k))
+                  .filter(
+                    ([k]) =>
+                      ![
+                        "id",
+                        "owner_id",
+                        "created_at",
+                        "updated_at",
+                        "approval_status",
+                        "venture_id",
+                        "ventures",
+                      ].includes(k),
+                  )
                   .map(([key, value]) => {
                     if (value === null || value === "") return null;
-                    
-                    if (typeof value === "string" && (key.includes("logo") || key.includes("image")) && value.startsWith("http")) {
+
+                    if (
+                      typeof value === "string" &&
+                      (key.includes("logo") || key.includes("image")) &&
+                      value.startsWith("http")
+                    ) {
                       return (
                         <div key={key} className="sm:col-span-2">
                           <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
                             {key.replace(/_/g, " ")}
                           </dt>
                           <dd>
-                            <img src={value} alt={key} className="h-24 w-auto object-contain rounded-md border border-border" />
+                            <img
+                              src={value}
+                              alt={key}
+                              className="h-24 w-auto object-contain rounded-md border border-border"
+                            />
                           </dd>
                         </div>
                       );
                     }
 
-                    const strVal = typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+                    const strVal =
+                      typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
                     return (
-                      <div key={key} className={strVal.length > 100 || typeof value === "object" ? "sm:col-span-2" : ""}>
+                      <div
+                        key={key}
+                        className={
+                          strVal.length > 100 || typeof value === "object" ? "sm:col-span-2" : ""
+                        }
+                      >
                         <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                           {key.replace(/_/g, " ")}
                         </dt>
@@ -216,26 +294,30 @@ export default function AdminMarketplace() {
           </div>
 
           <DialogFooter className="shrink-0 border-t border-border pt-4 sm:justify-between">
-            <Button variant="outline" className="rounded-none uppercase font-bold text-xs" onClick={() => setSelectedItem(null)}>
+            <Button
+              variant="outline"
+              className="rounded-none uppercase font-bold text-xs"
+              onClick={() => setSelectedItem(null)}
+            >
               Close
             </Button>
             {selectedItem?.approval_status === "pending" && (
               <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="rounded-none uppercase font-bold text-xs border-red-600 text-red-600 hover:bg-red-50"
                   onClick={() => setFeedbackState({ action: "rejected", notes: "" })}
                 >
                   Reject
                 </Button>
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="rounded-none uppercase font-bold text-xs border-amber-600 text-amber-600 hover:bg-amber-50"
                   onClick={() => setFeedbackState({ action: "revision_requested", notes: "" })}
                 >
                   Request Revision
                 </Button>
-                <Button 
+                <Button
                   className="rounded-none uppercase font-bold text-xs bg-emerald-600 text-white hover:bg-emerald-700"
                   onClick={() => handleDecide("approved")}
                 >
@@ -256,9 +338,7 @@ export default function AdminMarketplace() {
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <label className="text-sm font-medium text-navy">
-              Provide feedback (optional)
-            </label>
+            <label className="text-sm font-medium text-navy">Provide feedback (optional)</label>
             <p className="text-xs text-muted-foreground mb-3">
               This will be included in the notification sent to the user.
             </p>
@@ -271,7 +351,11 @@ export default function AdminMarketplace() {
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setFeedbackState(null)} className="rounded-none uppercase font-bold text-xs">
+            <Button
+              variant="ghost"
+              onClick={() => setFeedbackState(null)}
+              className="rounded-none uppercase font-bold text-xs"
+            >
               Cancel
             </Button>
             <Button

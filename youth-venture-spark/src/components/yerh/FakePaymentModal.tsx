@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +22,14 @@ interface FakePaymentModalProps {
   onSuccess: () => void;
 }
 
-export function FakePaymentModal({ open, onOpenChange, price, currency, itemName, onSuccess }: FakePaymentModalProps) {
+export function FakePaymentModal({
+  open,
+  onOpenChange,
+  price,
+  currency,
+  itemName,
+  onSuccess,
+}: FakePaymentModalProps) {
   const [method, setMethod] = useState<"mpesa" | "card">("mpesa");
   const [loading, setLoading] = useState(false);
 
@@ -36,14 +50,17 @@ export function FakePaymentModal({ open, onOpenChange, price, currency, itemName
         <DialogHeader>
           <DialogTitle>Complete Payment</DialogTitle>
           <DialogDescription>
-            You are paying for <strong>{itemName}</strong>. This is a sandbox environment. No real money will be charged.
+            You are paying for <strong>{itemName}</strong>. This is a sandbox environment. No real
+            money will be charged.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4 py-4">
           <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg border">
             <span className="font-medium text-navy">Total Amount</span>
-            <span className="text-lg font-bold text-navy">{currency} {price}</span>
+            <span className="text-lg font-bold text-navy">
+              {currency} {price}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -51,7 +68,9 @@ export function FakePaymentModal({ open, onOpenChange, price, currency, itemName
               type="button"
               onClick={() => setMethod("mpesa")}
               className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${
-                method === "mpesa" ? "border-green-600 bg-green-50 text-green-700" : "border-border hover:border-green-600/50"
+                method === "mpesa"
+                  ? "border-green-600 bg-green-50 text-green-700"
+                  : "border-border hover:border-green-600/50"
               }`}
             >
               <Smartphone className="size-6 mb-2" />
@@ -61,7 +80,9 @@ export function FakePaymentModal({ open, onOpenChange, price, currency, itemName
               type="button"
               onClick={() => setMethod("card")}
               className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${
-                method === "card" ? "border-navy bg-navy/5 text-navy" : "border-border hover:border-navy/50"
+                method === "card"
+                  ? "border-navy bg-navy/5 text-navy"
+                  : "border-border hover:border-navy/50"
               }`}
             >
               <CreditCard className="size-6 mb-2" />
@@ -73,13 +94,19 @@ export function FakePaymentModal({ open, onOpenChange, price, currency, itemName
             <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
               <Label htmlFor="phone">Phone Number</Label>
               <Input id="phone" placeholder="e.g. 0712 345 678" defaultValue="0712 345 678" />
-              <p className="text-xs text-muted-foreground">You will receive an STK push on your phone.</p>
+              <p className="text-xs text-muted-foreground">
+                You will receive an STK push on your phone.
+              </p>
             </div>
           ) : (
             <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
               <div className="space-y-2">
                 <Label htmlFor="card">Card Number</Label>
-                <Input id="card" placeholder="0000 0000 0000 0000" defaultValue="4242 4242 4242 4242" />
+                <Input
+                  id="card"
+                  placeholder="0000 0000 0000 0000"
+                  defaultValue="4242 4242 4242 4242"
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
@@ -99,7 +126,11 @@ export function FakePaymentModal({ open, onOpenChange, price, currency, itemName
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel
           </Button>
-          <Button onClick={handlePay} disabled={loading} className="bg-navy text-navy-foreground hover:bg-navy/90">
+          <Button
+            onClick={handlePay}
+            disabled={loading}
+            className="bg-navy text-navy-foreground hover:bg-navy/90"
+          >
             {loading ? "Processing..." : `Pay ${currency} ${price}`}
           </Button>
         </DialogFooter>

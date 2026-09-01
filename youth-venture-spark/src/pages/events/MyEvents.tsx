@@ -246,7 +246,10 @@ export default function MyEvents() {
       subtitle="Discover and register for general bootcamps and events, or manage your existing bookings."
     >
       <div className="flex gap-6 border-b border-border mb-8">
-        <Link to="/events" className="pb-3 border-b-2 border-transparent text-muted-foreground hover:text-navy transition-colors">
+        <Link
+          to="/events"
+          className="pb-3 border-b-2 border-transparent text-muted-foreground hover:text-navy transition-colors"
+        >
           General Bootcamps & Events
         </Link>
         <Link to="/events/mine" className="pb-3 border-b-2 border-gold text-navy font-bold">

@@ -2,7 +2,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { HelpCircle, Trash } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateFaq, useDeleteFaq, useAdminCms } from "@/hooks/useCms";
@@ -28,7 +35,7 @@ export function FaqsModal() {
           setAnswer("");
         },
         onError: (err) => toast.error("Error", { description: err.message }),
-      }
+      },
     );
   }
 
@@ -42,11 +49,9 @@ export function FaqsModal() {
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Frequently Asked Questions</DialogTitle>
-          <DialogDescription>
-            Add or remove FAQs from the platform.
-          </DialogDescription>
+          <DialogDescription>Add or remove FAQs from the platform.</DialogDescription>
         </DialogHeader>
-        
+
         <div className="card-soft mb-4 space-y-3 p-4">
           <Input
             placeholder="Question"

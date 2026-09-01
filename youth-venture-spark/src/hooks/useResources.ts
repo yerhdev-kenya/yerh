@@ -107,7 +107,10 @@ export function useUpdateSuccessStory() {
   const invalidate = useInvalidateSuccessStories();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: SuccessStoryUpdate }) => {
-      const { error } = await supabase.from("success_stories").update(patch as any).eq("id", id);
+      const { error } = await supabase
+        .from("success_stories")
+        .update(patch as any)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: invalidate,

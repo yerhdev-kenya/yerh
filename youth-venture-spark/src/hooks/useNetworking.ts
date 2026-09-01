@@ -364,7 +364,11 @@ export function useCreateForum() {
       category: string;
       is_private: boolean;
     }) => {
-      const { data, error } = await supabase.from("forums").insert(input as any).select("*").single();
+      const { data, error } = await supabase
+        .from("forums")
+        .insert(input as any)
+        .select("*")
+        .single();
       if (error) throw error;
       return data;
     },

@@ -34,14 +34,16 @@ export default function Showcase() {
           <div className="flex-1">
             <ScrollReveal>
               <h1 className="font-display text-4xl lg:text-6xl font-bold text-white leading-tight">
-                Ventures building <br /><span className="text-gold">Kenya's next economy.</span>
+                Ventures building <br />
+                <span className="text-gold">Kenya's next economy.</span>
               </h1>
             </ScrollReveal>
           </div>
           <div className="flex-1">
             <ScrollReveal delay={0.1}>
               <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
-                Founders who came through the YERH incubation pathway â€” validated, mentored, and selected to present at demo day.
+                Founders who came through the YERH incubation pathway â€” validated, mentored, and
+                selected to present at demo day.
               </p>
             </ScrollReveal>
           </div>
@@ -130,4 +132,3 @@ export default function Showcase() {
     </div>
   );
 }
-

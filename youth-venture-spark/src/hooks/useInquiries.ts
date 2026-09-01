@@ -29,7 +29,9 @@ export function useMyInquiries() {
       if (!user) return [];
       const { data, error } = await supabase
         .from("inquiries")
-        .select("*, ventures(business_name), marketplace_listings(title), sender:profiles!inquiries_sender_id_fkey(full_name, profile_photo_url)")
+        .select(
+          "*, ventures(business_name), marketplace_listings(title), sender:profiles!inquiries_sender_id_fkey(full_name, profile_photo_url)",
+        )
         .eq("recipient_id", user.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -44,10 +46,7 @@ export function useUpdateInquiryStatus() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase
-        .from("inquiries")
-        .update({ status })
-        .eq("id", id);
+      const { error } = await supabase.from("inquiries").update({ status }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inquiries", "mine", user?.id] }),

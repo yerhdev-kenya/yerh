@@ -10,7 +10,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Pill, EmptyHint } from "@/components/shared";
@@ -34,7 +40,17 @@ import { useMyCourses } from "@/hooks/useCourses";
 import { useCreateEvent } from "@/hooks/useEvents";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import type { MentorshipSession } from "@/lib/rows";
-import { Calendar, FileText, Upload, Trash2, Flag, Target, CheckCircle2, Video, Rocket } from "lucide-react";
+import {
+  Calendar,
+  FileText,
+  Upload,
+  Trash2,
+  Flag,
+  Target,
+  CheckCircle2,
+  Video,
+  Rocket,
+} from "lucide-react";
 
 interface MentorshipWorkspaceProps {
   match: MentorshipMatchWithProfiles | null;
@@ -267,7 +283,8 @@ function SessionCard({
               { id: session.id, status: "completed" },
               {
                 onSuccess: () => toast.success("Session marked complete."),
-                onError: (err: Error) => toast.error(err.message || "Could not update the session."),
+                onError: (err: Error) =>
+                  toast.error(err.message || "Could not update the session."),
               },
             )
           }
@@ -552,8 +569,6 @@ function EscalationSection({ matchId }: { matchId: string }) {
   );
 }
 
-
-
 function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
   const { data: myCourses = [] } = useMyCourses();
   const { data: demoDays = [] } = useMyDemoDays();
@@ -566,14 +581,16 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
   const [courseId, setCourseId] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const relevantDemoDays = demoDays.filter(d => d.mentor_id === match.mentor_id && d.mentee_id === match.mentee_id);
-  const approvedCourses = myCourses.filter(c => c.approval_status === "approved");
+  const relevantDemoDays = demoDays.filter(
+    (d) => d.mentor_id === match.mentor_id && d.mentee_id === match.mentee_id,
+  );
+  const approvedCourses = myCourses.filter((c) => c.approval_status === "approved");
 
   async function handleSchedule() {
     if (!when || !courseId) return;
     setLoading(true);
     try {
-      const selectedCourse = myCourses.find(c => c.id === courseId);
+      const selectedCourse = myCourses.find((c) => c.id === courseId);
       // 1. Create the event
       const event = await createEvent.mutateAsync({
         title: `Demo Day: ${selectedCourse?.title}`,
@@ -583,14 +600,14 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
         meeting_url: link.trim() || undefined,
         description: `Mandatory Demo Day for ${match.mentee?.full_name}`,
         is_published: true,
-        visibility: "public"
+        visibility: "public",
       });
 
       // 1.5 Register mentor and mentee to the event
       const { supabase } = await import("@/lib/client");
       await supabase.from("event_registrations").insert([
         { event_id: event.id, user_id: match.mentor_id },
-        { event_id: event.id, user_id: match.mentee_id }
+        { event_id: event.id, user_id: match.mentee_id },
       ]);
 
       // 2. Link the event to demo_days
@@ -598,9 +615,9 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
         mentor_id: match.mentor_id,
         mentee_id: match.mentee_id,
         course_id: courseId,
-        event_id: event.id
+        event_id: event.id,
       });
-      
+
       toast.success("Demo Day scheduled");
       setWhen("");
       setLink("");
@@ -615,7 +632,9 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
   async function markComplete(id: string) {
     try {
       await completeDemoDay.mutateAsync(id);
-      toast.success("Demo Day completed", { description: "The entrepreneur's certificate is now unlocked." });
+      toast.success("Demo Day completed", {
+        description: "The entrepreneur's certificate is now unlocked.",
+      });
     } catch (err: any) {
       toast.error("Failed to complete", { description: err.message });
     }
@@ -627,40 +646,67 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
         <Video className="size-4 text-gold" /> Demo Days
       </div>
       <div className="flex flex-col gap-3 rounded-md border border-border bg-muted/30 p-3">
-        <p className="text-xs text-muted-foreground">Schedule a mandatory Demo Day for a completed stage course. After completion, mark it done to unlock their certificate.</p>
-        
+        <p className="text-xs text-muted-foreground">
+          Schedule a mandatory Demo Day for a completed stage course. After completion, mark it done
+          to unlock their certificate.
+        </p>
+
         <div className="grid grid-cols-2 gap-3">
           <div className="flex-1">
-            <Label htmlFor="dd-course" className="text-xs">Course</Label>
+            <Label htmlFor="dd-course" className="text-xs">
+              Course
+            </Label>
             <Select value={courseId} onValueChange={setCourseId}>
               <SelectTrigger id="dd-course" className="h-9">
                 <SelectValue placeholder="Select course..." />
               </SelectTrigger>
               <SelectContent>
-                {approvedCourses.map(c => (
-                  <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>
+                {approvedCourses.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.title}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="flex-1">
-            <Label htmlFor="dd-sched" className="text-xs">When</Label>
-            <Input id="dd-sched" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="h-9" />
+            <Label htmlFor="dd-sched" className="text-xs">
+              When
+            </Label>
+            <Input
+              id="dd-sched"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+              className="h-9"
+            />
           </div>
         </div>
         <div className="flex gap-3 items-end">
           <div className="flex-1">
-            <Label htmlFor="dd-link" className="text-xs">Meeting Link</Label>
-            <Input id="dd-link" placeholder="https://meet.google.com/..." value={link} onChange={(e) => setLink(e.target.value)} className="h-9" />
+            <Label htmlFor="dd-link" className="text-xs">
+              Meeting Link
+            </Label>
+            <Input
+              id="dd-link"
+              placeholder="https://meet.google.com/..."
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              className="h-9"
+            />
           </div>
-          <Button onClick={handleSchedule} disabled={loading || !when || !courseId} className="bg-navy text-navy-foreground">
+          <Button
+            onClick={handleSchedule}
+            disabled={loading || !when || !courseId}
+            className="bg-navy text-navy-foreground"
+          >
             {loading ? "Scheduling..." : "Schedule Demo Day"}
           </Button>
         </div>
       </div>
 
       <div className="mt-3 space-y-2">
-        {relevantDemoDays.map(dd => (
+        {relevantDemoDays.map((dd) => (
           <div key={dd.id} className="card-soft p-3 flex items-center justify-between">
             <div>
               <div className="text-sm font-semibold text-navy">Demo Day</div>
@@ -709,14 +755,19 @@ function IncubationReviewSection({ ventureId }: { ventureId: string }) {
           <div key={sub.id} className="card-soft bg-white p-4 text-sm">
             <div className="flex items-center justify-between font-medium text-navy">
               <span>
-                Stage {sub.incubation_milestones?.stage_number}: {sub.incubation_milestones?.stage_name}
+                Stage {sub.incubation_milestones?.stage_number}:{" "}
+                {sub.incubation_milestones?.stage_name}
               </span>
               <Pill tone="warning">Needs your review</Pill>
             </div>
-            
+
             {sub.submission_file_url && (
               <a
-                href={sub.submission_file_url.startsWith("http") ? sub.submission_file_url : resolveDocumentUrl(sub.submission_file_url)}
+                href={
+                  sub.submission_file_url.startsWith("http")
+                    ? sub.submission_file_url
+                    : resolveDocumentUrl(sub.submission_file_url)
+                }
                 target="_blank"
                 rel="noreferrer"
                 className="mt-3 block rounded bg-muted/30 p-2 text-xs text-navy hover:bg-muted/50 truncate flex items-center gap-2"

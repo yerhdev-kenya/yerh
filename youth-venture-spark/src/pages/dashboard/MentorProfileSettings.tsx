@@ -16,7 +16,9 @@ export function MentorProfileSettings() {
   const { data: profile, isLoading } = useMyMentorProfile();
 
   if (isLoading) {
-    return <div className="text-sm text-muted-foreground animate-pulse">Loading mentor profile...</div>;
+    return (
+      <div className="text-sm text-muted-foreground animate-pulse">Loading mentor profile...</div>
+    );
   }
 
   if (!profile) {
@@ -44,21 +46,17 @@ function MentorProfileCard({ profile }: { profile: MentorProfile }) {
             )}
           </h3>
           {profile.approval_status !== "approved" && (
-            <Pill
-              tone={
-                profile.approval_status === "rejected"
-                  ? "danger"
-                  : "warning"
-              }
-            >
+            <Pill tone={profile.approval_status === "rejected" ? "danger" : "warning"}>
               {profile.approval_status}
             </Pill>
           )}
         </div>
-        
+
         <div className="space-y-4">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Industry Sectors</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+              Industry Sectors
+            </div>
             <div className="flex flex-wrap gap-2">
               {profile.industry_sectors.map((s) => (
                 <Pill key={s} tone="navy" className="rounded-sm">
@@ -67,12 +65,16 @@ function MentorProfileCard({ profile }: { profile: MentorProfile }) {
               ))}
             </div>
           </div>
-          
+
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Expertise</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+              Expertise
+            </div>
             <div className="flex flex-wrap gap-2">
               {profile.expertise.map((s) => (
-                <Pill key={s} className="rounded-sm bg-accent/20 border-accent/30 text-navy">{s}</Pill>
+                <Pill key={s} className="rounded-sm bg-accent/20 border-accent/30 text-navy">
+                  {s}
+                </Pill>
               ))}
             </div>
           </div>
@@ -80,18 +82,27 @@ function MentorProfileCard({ profile }: { profile: MentorProfile }) {
           <div className="flex gap-6 mt-4 pt-4 border-t border-border/50">
             <div>
               <div className="text-2xl font-bold text-navy">{profile.years_experience}</div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Years Exp.</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Years Exp.
+              </div>
             </div>
             <div>
               <div className="text-2xl font-bold text-navy">{profile.mentorship_capacity}</div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Mentees Cap.</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Mentees Cap.
+              </div>
             </div>
           </div>
         </div>
       </div>
-      
+
       <div className="shrink-0">
-        <Button size="sm" variant="outline" className="rounded-none shadow-sm" onClick={() => setEditing(true)}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-none shadow-sm"
+          onClick={() => setEditing(true)}
+        >
           Edit Mentor Profile
         </Button>
       </div>
@@ -186,7 +197,9 @@ export function CreateMentorProfileForm({
       />
       <div className="grid gap-6 md:grid-cols-2 mt-4">
         <div className="md:col-span-2 space-y-2">
-          <Label htmlFor="expertise" className="text-navy font-semibold">Expertise (comma-separated)</Label>
+          <Label htmlFor="expertise" className="text-navy font-semibold">
+            Expertise (comma-separated)
+          </Label>
           <Input
             id="expertise"
             value={expertise}
@@ -196,7 +209,9 @@ export function CreateMentorProfileForm({
           />
         </div>
         <div className="md:col-span-2 space-y-2">
-          <Label htmlFor="sectors" className="text-navy font-semibold">Industry sectors (comma-separated)</Label>
+          <Label htmlFor="sectors" className="text-navy font-semibold">
+            Industry sectors (comma-separated)
+          </Label>
           <Input
             id="sectors"
             value={industrySectors}
@@ -206,7 +221,9 @@ export function CreateMentorProfileForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="years" className="text-navy font-semibold">Years of experience</Label>
+          <Label htmlFor="years" className="text-navy font-semibold">
+            Years of experience
+          </Label>
           <Input
             id="years"
             type="number"
@@ -217,7 +234,9 @@ export function CreateMentorProfileForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="capacity" className="text-navy font-semibold">Mentorship capacity</Label>
+          <Label htmlFor="capacity" className="text-navy font-semibold">
+            Mentorship capacity
+          </Label>
           <Input
             id="capacity"
             type="number"
