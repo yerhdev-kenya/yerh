@@ -15,7 +15,11 @@ import {
   ExternalLink,
   List,
   Lock,
+  Wrench,
+  ClipboardList,
 } from "lucide-react";
+import { LessonActivityPanel } from "@/components/learning/LessonActivityPanel";
+import { isGatedLesson } from "@/lib/types/learning";
 
 type ModuleWithLessons = CourseModule & { course_lessons: CourseLesson[] };
 
@@ -23,12 +27,16 @@ const TYPE_ICON: Record<CourseLesson["content_type"], typeof PlayCircle> = {
   video: PlayCircle,
   reading: BookOpen,
   file: FileText,
+  practical: Wrench,
+  assessment: ClipboardList,
 };
 
 const TYPE_LABEL: Record<CourseLesson["content_type"], string> = {
   video: "Video lesson",
   reading: "Reading",
   file: "Downloadable file",
+  practical: "Practical execution",
+  assessment: "Module assessment",
 };
 
 function toEmbedUrl(url: string) {
@@ -64,6 +72,7 @@ function findLocation(modules: ModuleWithLessons[], lessonId: string) {
 export function LearningPlayerModal({
   open,
   onOpenChange,
+  courseId,
   courseTitle,
   modules,
   activeLessonId,
@@ -75,6 +84,7 @@ export function LearningPlayerModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  courseId: string;
   courseTitle: string;
   modules: ModuleWithLessons[];
   activeLessonId: string;
@@ -102,6 +112,9 @@ export function LearningPlayerModal({
   const { moduleIndex, lesson } = location;
   const module = modules[moduleIndex];
   const isDone = completedLessonIds.has(lesson.id);
+  // Practical / assessment lessons are completed by doing the work, never by
+  // ticking a box — the server writes lesson_completions for them.
+  const isGated = isGatedLesson(lesson.content_type);
   const Icon = TYPE_ICON[lesson.content_type];
   const hasPrev = activeIndex > 0;
   const hasNext = activeIndex < total - 1;
@@ -339,6 +352,8 @@ export function LearningPlayerModal({
                     )}
                   </div>
                 )}
+
+                {isGated && <LessonActivityPanel lesson={lesson} courseId={courseId} />}
               </div>
             </div>
           </div>
@@ -362,6 +377,12 @@ export function LearningPlayerModal({
               >
                 Next <ChevronRight className="size-4" />
               </Button>
+            ) : isGated ? (
+              <span className="text-xs font-medium text-muted-foreground">
+                {lesson.content_type === "practical"
+                  ? "Submit your work to complete this lesson"
+                  : "Pass the assessment to complete this lesson"}
+              </span>
             ) : (
               <Button
                 className="bg-navy text-navy-foreground hover:bg-navy/90"
