@@ -158,7 +158,7 @@ function EditVentureDialog({ venture }: { venture: Venture }) {
             </div>
           </div>
           <div className="space-y-1">
-            <ImageUploadField label="Logo" scope="ventures" value={form.logo_url} onChange={(url) => update({ logo_url: url })} />
+            <ImageUploadField label="Logo" scope="own" value={form.logo_url} onChange={(url) => update({ logo_url: url })} />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-sm">Cancel</Button>
