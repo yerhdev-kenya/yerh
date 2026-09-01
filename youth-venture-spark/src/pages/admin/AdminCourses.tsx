@@ -336,10 +336,10 @@ export default function AdminCourses() {
     return courses.filter((c) => {
       const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase());
       if (!matchesSearch) return false;
-      if (filter === "pending") return c.approval_status === "pending";
-      if (filter === "drafts") return c.approval_status === "approved" && !c.is_published;
+      
+      if (filter === "drafts") return !c.is_published;
       if (filter === "published") return c.is_published;
-      if (filter === "rejected") return c.approval_status === "rejected";
+      
       return true;
     });
   }, [courses, search, filter]);
@@ -414,17 +414,15 @@ export default function AdminCourses() {
                 <div className="flex-1">
                   <h3 className="font-semibold text-lg text-navy">{c.title}</h3>
                   <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
-                    <span>{c.level || "Beginner"}</span>
+                    <span>Beginner</span>
                     <span>·</span>
                     <CoursePriceTag course={c} />
                   </div>
                 </div>
                 <div className="flex flex-col md:items-end gap-2 shrink-0">
                   <div className="flex gap-2">
-                    <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
-                      {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending Verification"}
-                    </Pill>
-                    <Pill tone={c.is_published ? "navy" : "neutral"}>
+                    
+                    <Pill tone={c.is_published ? "navy" : "default"}>
                       {c.is_published ? "Published" : "Draft"}
                     </Pill>
                   </div>
@@ -497,7 +495,7 @@ export default function AdminCourses() {
               </div>
             ) : (
               Object.entries(groupedByMentor).map(([mentorId, mentorCourses]) => {
-                const pendingCount = mentorCourses.filter(c => c.approval_status === "pending").length;
+                const pendingCount = 0;
                 return (
                   <button
                     key={mentorId}
@@ -821,7 +819,7 @@ function AdminCreateCourseDialog({
         price_amount: pricingType === "free" ? null : list,
         discount_percent: pricingType === "discounted" ? pct : null,
         // Admin-authored courses are approved on creation; mentors go to review.
-        approval_status: "approved",
+        
       });
       toast.success("Course created");
       setTitle("");
@@ -1610,7 +1608,7 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 function PublishTab({ course }: { course: CourseDetail }) {
   const updateCourse = useUpdateCourse();
   const [isPublished, setIsPublished] = useState(course.is_published);
-  const [approvalStatus, setApprovalStatus] = useState(course.approval_status ?? "proposed");
+  
   const [passMark, setPassMark] = useState(course.pass_mark_percentage);
   const [recommendedStage, setRecommendedStage] = useState<string[]>(
     course.recommended_stage ?? [],
@@ -1643,7 +1641,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
         is_published: isPublished,
         pass_mark_percentage: passMark,
         recommended_stage: recommendedStage,
-        approval_status: approvalStatus,
+        
       } as any);
       toast.success(isPublished ? "Course published" : "Course saved as draft");
     } catch (err) {
@@ -1656,19 +1654,7 @@ function PublishTab({ course }: { course: CourseDetail }) {
 
       <div className="rounded-md border border-border p-4 bg-muted/30">
         <div className="text-xs font-semibold uppercase tracking-widest text-gold mb-3">Admin Approval</div>
-        <p className="text-xs text-muted-foreground mb-3">
-          For courses proposed by mentors, you must approve them before the mentor can build out the content.
-        </p>
-        <Select value={approvalStatus} onValueChange={setApprovalStatus}>
-          <SelectTrigger className="w-full sm:w-64">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="proposed">Proposed (Pending)</SelectItem>
-            <SelectItem value="approved">Approved</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
-          </SelectContent>
-        </Select>
+        
       </div>
 
       <div className="rounded-md border border-border p-4">
