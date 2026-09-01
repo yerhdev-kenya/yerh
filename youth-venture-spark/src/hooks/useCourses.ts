@@ -429,7 +429,9 @@ export function useCreateLesson() {
       media_url?: string;
       order_index: number;
     }) => {
-      const { data, error } = await supabase
+      // dbUntyped: `submission_type` / `submission_guidance` (module practical
+      // lessons) are not in database.types.ts yet.
+      const { data, error } = await dbUntyped
         .from("course_lessons")
         .insert(input)
         .select("*")
@@ -445,7 +447,7 @@ export function useUpdateLesson() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...patch }: Partial<CourseLesson> & { id: string }) => {
-      const { error } = await supabase.from("course_lessons").update(patch).eq("id", id);
+      const { error } = await dbUntyped.from("course_lessons").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["courses"] }),

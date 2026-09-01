@@ -79,6 +79,9 @@ import {
   BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
+import { LESSON_SUBMISSION_TYPES } from "@/lib/types/learning";
+import type { LessonSubmissionType } from "@/lib/rows";
+import { LessonAssessmentEditor } from "@/components/learning/LessonAssessmentEditor";
 
 /** Mirrors ventures.stage so the Education Hub can match courses to a founder's stage. */
 const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
@@ -1094,6 +1097,10 @@ function LessonRow({
   const [contentType, setContentType] = useState<CourseLesson["content_type"]>(lesson.content_type);
   const [contentBody, setContentBody] = useState(lesson.content_body ?? "");
   const [mediaUrl, setMediaUrl] = useState(lesson.media_url ?? "");
+  const [submissionType, setSubmissionType] = useState<LessonSubmissionType>(
+    lesson.submission_type ?? "any",
+  );
+  const [submissionGuidance, setSubmissionGuidance] = useState(lesson.submission_guidance ?? "");
 
   // Resync when the row changes underneath us (refetch after a sibling edit).
   // Previously this state was seeded once and silently went stale.
@@ -1102,6 +1109,8 @@ function LessonRow({
     setContentType(lesson.content_type);
     setContentBody(lesson.content_body ?? "");
     setMediaUrl(lesson.media_url ?? "");
+    setSubmissionType(lesson.submission_type ?? "any");
+    setSubmissionGuidance(lesson.submission_guidance ?? "");
   }, [lesson.id, lesson.title, lesson.content_type, lesson.content_body, lesson.media_url]);
 
   const save = () => {
@@ -1112,6 +1121,9 @@ function LessonRow({
         content_type: contentType,
         content_body: contentBody,
         media_url: mediaUrl,
+        // Only meaningful for practicals; harmless nulls otherwise.
+        submission_type: contentType === "practical" ? submissionType : null,
+        submission_guidance: contentType === "practical" ? submissionGuidance || null : null,
       },
       { onSuccess: () => toast.success("Lesson saved") },
     );
@@ -1136,6 +1148,8 @@ function LessonRow({
             <SelectItem value="reading">Reading</SelectItem>
             <SelectItem value="video">Video</SelectItem>
             <SelectItem value="file">File</SelectItem>
+            <SelectItem value="practical">Practical execution</SelectItem>
+            <SelectItem value="assessment">Assessment</SelectItem>
           </SelectContent>
         </Select>
         <Button size="sm" variant="ghost" aria-label={`Delete lesson ${title}`} onClick={onDelete}>
@@ -1145,10 +1159,44 @@ function LessonRow({
       <Textarea
         value={contentBody}
         onChange={(e) => setContentBody(e.target.value)}
-        placeholder="Lesson content / notes"
+        placeholder={
+          contentType === "practical"
+            ? "Brief the learner: what to build/do, and what to submit as evidence."
+            : contentType === "assessment"
+              ? "Optional intro shown above the assessment questions."
+              : "Lesson content / notes"
+        }
         rows={2}
         className="mt-2 text-sm"
       />
+      {contentType === "practical" && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <Select
+            value={submissionType}
+            onValueChange={(v) => setSubmissionType(v as LessonSubmissionType)}
+          >
+            <SelectTrigger className="h-8 text-xs">
+              <SelectValue placeholder="Required evidence" />
+            </SelectTrigger>
+            <SelectContent>
+              {LESSON_SUBMISSION_TYPES.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            value={submissionGuidance}
+            onChange={(e) => setSubmissionGuidance(e.target.value)}
+            placeholder="Submission guidance (e.g. 300 words + a link)"
+            className="h-8 text-sm"
+          />
+        </div>
+      )}
+
+      {contentType === "assessment" && <LessonAssessmentEditor lessonId={lesson.id} />}
+
       {contentType === "file" ? (
         <DocumentUploadField
           label=""
