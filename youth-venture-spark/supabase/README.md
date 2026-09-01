@@ -41,3 +41,20 @@ supabase secrets set SMTP_HOST=cs1.hpcnoc.com SMTP_PORT=465 SMTP_USER=info@yerh.
 
 Then invoke it on a schedule (pg_cron + pg_net, or any external cron) every
 minute. Rows retry up to 5 attempts before being marked `failed`.
+
+## Draining queued notification emails automatically
+
+Migration `20260901070000_email_outbox_cron.sql` schedules `public.drain_email_outbox()`
+via pg_cron every minute; it calls the `send-emails` Edge Function only when rows are due,
+and requeues sends stuck in `sending` for more than 10 minutes.
+
+One-time setup in the SQL editor of the hosted project:
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+select vault.create_secret('<service-role-key>', 'service_role_key');
+```
+
+Rotate later with `vault.update_secret`. Check the schedule with
+`select * from cron.job where jobname = 'drain-email-outbox';` and recent runs with
+`select * from cron.job_run_details order by start_time desc limit 10;`.
