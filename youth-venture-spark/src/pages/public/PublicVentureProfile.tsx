@@ -27,7 +27,10 @@ export default function PublicVentureProfile() {
     return (
       <PublicPageShell>
         <div className="container mx-auto px-4 lg:px-8 py-24">
-          <Link to="/marketplace" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-navy transition-colors mb-6">
+          <Link
+            to="/marketplace"
+            className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-navy transition-colors mb-6"
+          >
             <ArrowLeft className="mr-1.5 size-4" /> Back to Marketplace
           </Link>
           <EmptyHint>We couldn't find this venture, or it has been removed.</EmptyHint>
@@ -43,19 +46,26 @@ export default function PublicVentureProfile() {
       {/* Venture Hero */}
       <section className="bg-surface border-b border-border py-16 lg:py-24">
         <div className="container mx-auto px-4 lg:px-8">
-          <Link to="/marketplace" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-navy transition-colors mb-8">
+          <Link
+            to="/marketplace"
+            className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-navy transition-colors mb-8"
+          >
             <ArrowLeft className="mr-1.5 size-4" /> Back to Marketplace
           </Link>
-          
+
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {venture.logo_url ? (
-              <img src={venture.logo_url} alt={venture.business_name} className="size-32 md:size-48 rounded-sm object-cover shadow-md border border-border shrink-0" />
+              <img
+                src={venture.logo_url}
+                alt={venture.business_name}
+                className="size-32 md:size-48 rounded-sm object-cover shadow-md border border-border shrink-0"
+              />
             ) : (
               <div className="grid size-32 md:size-48 place-items-center rounded-sm bg-navy text-6xl font-bold text-white shadow-md shrink-0">
                 {venture.business_name.charAt(0).toUpperCase()}
               </div>
             )}
-            
+
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-4 mb-4 text-xs font-bold uppercase tracking-widest text-navy/50">
                 <span>{venture.sector}</span>
@@ -68,7 +78,7 @@ export default function PublicVentureProfile() {
               <p className="text-lg text-muted-foreground max-w-3xl leading-relaxed whitespace-pre-wrap">
                 {venture.description || "No description provided."}
               </p>
-              
+
               <div className="flex flex-wrap items-center gap-x-8 gap-y-3 mt-8">
                 {venture.location && (
                   <div className="flex items-center gap-2 text-sm font-semibold text-navy">
@@ -76,7 +86,12 @@ export default function PublicVentureProfile() {
                   </div>
                 )}
                 {venture.website_url && (
-                  <a href={venture.website_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-navy hover:text-gold transition-colors flex items-center gap-2">
+                  <a
+                    href={venture.website_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-semibold text-navy hover:text-gold transition-colors flex items-center gap-2"
+                  >
                     <Building2 className="size-5 text-gold" /> Visit Website
                   </a>
                 )}
@@ -93,7 +108,9 @@ export default function PublicVentureProfile() {
             <h2 className="font-display text-2xl font-bold text-navy uppercase tracking-wider text-sm">
               Products by {venture.business_name}
             </h2>
-            <Pill tone="gold" className="rounded-sm font-bold">{approvedListings.length} Listings</Pill>
+            <Pill tone="gold" className="rounded-sm font-bold">
+              {approvedListings.length} Listings
+            </Pill>
           </div>
 
           {listingsLoading ? (
@@ -105,30 +122,52 @@ export default function PublicVentureProfile() {
           ) : approvedListings.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {approvedListings.map((listing) => (
-                                <div key={listing.id} className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group">
-                  <Link to={`/marketplace/product/${listing.id}`} className="absolute inset-0 z-0" />
+                <div
+                  key={listing.id}
+                  className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
+                >
+                  <Link
+                    to={`/marketplace/product/${listing.id}`}
+                    className="absolute inset-0 z-0"
+                  />
                   <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
                     {listing.image_urls && listing.image_urls.length > 0 ? (
-                      <img src={listing.image_urls[0]} alt={listing.title} className="w-full h-full object-cover absolute inset-0 group-hover:scale-105 transition-transform duration-500 rounded-sm" />
+                      <img
+                        src={listing.image_urls[0]}
+                        alt={listing.title}
+                        className="w-full h-full object-cover absolute inset-0 group-hover:scale-105 transition-transform duration-500 rounded-sm"
+                      />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-navy/5 text-navy/20 rounded-sm">
                         <Tag className="size-12" />
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="flex flex-col mb-4">
                     <h3 className="font-display text-lg font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
                       <Link to={`/marketplace/product/${listing.id}`}>{listing.title}</Link>
                     </h3>
-                    {listing.price_indicator && <div className="text-xs font-semibold text-gold mt-1">{listing.price_indicator}</div>}
+                    {listing.price_indicator && (
+                      <div className="text-xs font-semibold text-gold mt-1">
+                        {listing.price_indicator}
+                      </div>
+                    )}
                   </div>
 
-                  <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">{listing.description}</p>
-                  
+                  <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">
+                    {listing.description}
+                  </p>
+
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
-                    <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">{listing.category.replace(/_/g, " ")}</span>
-                    <Button asChild variant="ghost" className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs">
+                    <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
+                      {listing.category.replace(/_/g, " ")}
+                    </span>
+                    <Button
+                      asChild
+                      variant="ghost"
+                      className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs"
+                    >
                       <Link to={`/marketplace/product/${listing.id}`}>
                         Details <ArrowRight className="ml-1 size-3" />
                       </Link>
@@ -151,4 +190,3 @@ export default function PublicVentureProfile() {
     </PublicPageShell>
   );
 }
-

@@ -54,9 +54,7 @@ export function AppSidebar({
       } ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
     >
       {/* Header */}
-      <div
-        className="shrink-0 flex h-20 items-center border-b border-sidebar-border px-4 transition-all duration-300 justify-between"
-      >
+      <div className="shrink-0 flex h-20 items-center border-b border-sidebar-border px-4 transition-all duration-300 justify-between">
         <Link to="/" className="flex items-center gap-3 group overflow-hidden">
           <div className="shrink-0 flex items-center justify-center pl-1">
             <Logo size={40} withWordmark={false} />
@@ -173,7 +171,9 @@ export function AppSidebar({
           />
           <span
             className={`transition-all duration-300 font-bold block text-sm ${
-              isCollapsed ? "lg:text-[9px] lg:leading-tight lg:text-center lg:font-medium" : "lg:font-bold lg:block lg:text-sm"
+              isCollapsed
+                ? "lg:text-[9px] lg:leading-tight lg:text-center lg:font-medium"
+                : "lg:font-bold lg:block lg:text-sm"
             }`}
           >
             Sign Out

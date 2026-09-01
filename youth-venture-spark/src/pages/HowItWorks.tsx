@@ -6,7 +6,8 @@ import { Users, GraduationCap, Building2, Rocket, Briefcase, Code } from "lucide
 
 const HOW_IT_WORKS_DATA = {
   heading: "How YERH Works",
-  intro: "A seamless platform connecting ambitious student entrepreneurs with experienced mentors, resources, and institutional backing to turn ideas into thriving businesses.",
+  intro:
+    "A seamless platform connecting ambitious student entrepreneurs with experienced mentors, resources, and institutional backing to turn ideas into thriving businesses.",
   tiers: [
     {
       label: "For Entrepreneurs",
@@ -16,21 +17,25 @@ const HOW_IT_WORKS_DATA = {
       steps: [
         {
           title: "Join & Create Profile",
-          description: "Sign up as an entrepreneur and detail your business idea or existing venture. The platform caters to all stages of development."
+          description:
+            "Sign up as an entrepreneur and detail your business idea or existing venture. The platform caters to all stages of development.",
         },
         {
           title: "Access Incubation",
-          description: "Engage with virtual incubation modules and courses designed to refine your business model and market readiness."
+          description:
+            "Engage with virtual incubation modules and courses designed to refine your business model and market readiness.",
         },
         {
           title: "Match with Mentors",
-          description: "Connect with seasoned professionals who provide personalized advice, review milestones, and guide your venture's growth."
+          description:
+            "Connect with seasoned professionals who provide personalized advice, review milestones, and guide your venture's growth.",
         },
         {
           title: "Launch & Scale",
-          description: "Pitch to partners and leverage the hub’s resources to scale your business into the real-world market."
-        }
-      ]
+          description:
+            "Pitch to partners and leverage the hub’s resources to scale your business into the real-world market.",
+        },
+      ],
     },
     {
       label: "For Mentors",
@@ -40,23 +45,27 @@ const HOW_IT_WORKS_DATA = {
       steps: [
         {
           title: "Build Mentor Profile",
-          description: "Highlight your industry experience, set your capacity, and get approved by the hub administrators."
+          description:
+            "Highlight your industry experience, set your capacity, and get approved by the hub administrators.",
         },
         {
           title: "Accept Mentees",
-          description: "Review incoming requests from student founders and accept matches that align with your expertise."
+          description:
+            "Review incoming requests from student founders and accept matches that align with your expertise.",
         },
         {
           title: "Review Milestones",
-          description: "Sign off on crucial incubation milestones submitted by your mentees to unlock their progress."
+          description:
+            "Sign off on crucial incubation milestones submitted by your mentees to unlock their progress.",
         },
         {
           title: "Log Sessions",
-          description: "Conduct 1-on-1 sessions, log meeting notes, and track the growth of the founders you support."
-        }
-      ]
-    }
-  ]
+          description:
+            "Conduct 1-on-1 sessions, log meeting notes, and track the growth of the founders you support.",
+        },
+      ],
+    },
+  ],
 };
 
 const ICONS = {
@@ -72,7 +81,7 @@ export default function HowItWorks() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       <main className="py-24 md:py-32 overflow-hidden">
         <div className="mx-auto max-w-7xl px-4 lg:px-8 relative">
           <ScrollReveal>
@@ -115,7 +124,9 @@ export default function HowItWorks() {
                             {tier.label}
                           </h3>
                           {tier.subtitle && (
-                            <span className="text-gold font-medium block mt-1">{tier.subtitle}</span>
+                            <span className="text-gold font-medium block mt-1">
+                              {tier.subtitle}
+                            </span>
                           )}
                           {tier.description && (
                             <p className="text-muted-foreground text-sm max-w-md mt-4 leading-relaxed">

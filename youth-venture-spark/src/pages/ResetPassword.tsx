@@ -107,7 +107,8 @@ export default function ResetPassword() {
                 This link is no longer valid
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {error ?? "Password reset links expire after a short while or can only be used once."}
+                {error ??
+                  "Password reset links expire after a short while or can only be used once."}
               </p>
               <Link to="/forgot-password">
                 <Button className="mt-6 w-full bg-navy text-navy-foreground hover:bg-navy/90">

@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ShieldCheck, Banknote, CheckCircle2, ArrowRight } from "lucide-react";
 
 export function PaymentModal({
@@ -100,8 +95,12 @@ export function PaymentModal({
               <div className="rounded-full bg-emerald-100 p-3">
                 <CheckCircle2 className="h-10 w-10 text-emerald-600" />
               </div>
-              <div className="font-display font-bold text-2xl text-emerald-600">Payment Successful!</div>
-              <p className="text-sm text-emerald-600/80 font-medium">Your transaction has been verified.</p>
+              <div className="font-display font-bold text-2xl text-emerald-600">
+                Payment Successful!
+              </div>
+              <p className="text-sm text-emerald-600/80 font-medium">
+                Your transaction has been verified.
+              </p>
             </div>
           )}
         </div>

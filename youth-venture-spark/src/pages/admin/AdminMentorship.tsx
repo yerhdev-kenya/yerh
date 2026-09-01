@@ -4,6 +4,7 @@ import { Pill, EmptyHint, SectionTitle } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -211,7 +212,7 @@ export default function AdminMentorship() {
 
       <IncubationRollupSection programId={program?.id} />
 
-      <IncubationCohortSection cohort={cohort} cohortLoading={cohortLoading} />
+      <IncubationCohortSection cohort={cohort} cohortLoading={cohortLoading} mentors={mentors} />
 
       <Dialog open={programDialogOpen} onOpenChange={setProgramDialogOpen}>
         <DialogContent>
@@ -431,9 +432,11 @@ function IncubationRollupSection({ programId }: { programId: string | undefined 
 function IncubationCohortSection({
   cohort,
   cohortLoading,
+  mentors,
 }: {
   cohort: IncubationCohortRow[];
   cohortLoading: boolean;
+  mentors: any[];
 }) {
   const [reviewing, setReviewing] = useState<IncubationCohortRow | null>(null);
   const setDemoDay = useSetDemoDaySelection();
@@ -525,7 +528,11 @@ function IncubationCohortSection({
         </div>
       )}
 
-      <AdmissionDecisionDialog match={reviewing} mentors={mentors} onClose={() => setReviewing(null)} />
+      <AdmissionDecisionDialog
+        match={reviewing}
+        mentors={mentors}
+        onClose={() => setReviewing(null)}
+      />
     </section>
   );
 }
@@ -542,9 +549,11 @@ const DECISION_OPTIONS: {
 
 function AdmissionDecisionDialog({
   match,
+  mentors,
   onClose,
 }: {
   match: IncubationCohortRow | null;
+  mentors: any[];
   onClose: () => void;
 }) {
   const decide = useDecideIncubationAdmission();
@@ -552,12 +561,14 @@ function AdmissionDecisionDialog({
     "active",
   );
   const [notes, setNotes] = useState("");
+  const [selectedMentor, setSelectedMentor] = useState<string>("");
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       onClose();
       setStatus("active");
       setNotes("");
+      setSelectedMentor("");
     } else if (match) {
       setStatus(
         match.status === "waitlisted" ||
@@ -573,7 +584,12 @@ function AdmissionDecisionDialog({
   const handleSubmit = () => {
     if (!match) return;
     decide.mutate(
-      { matchId: match.id, status, adminNotes: notes.trim() || undefined },
+      {
+        matchId: match.id,
+        status,
+        adminNotes: notes.trim() || undefined,
+        mentorId: selectedMentor || undefined,
+      },
       {
         onSuccess: () => {
           toast.success("Decision recorded and the applicant notified.");
@@ -609,7 +625,7 @@ function AdmissionDecisionDialog({
               </SelectContent>
             </Select>
           </div>
-          
+
           {status === "active" && (
             <div className="space-y-2">
               <Label>Assign Mentor</Label>

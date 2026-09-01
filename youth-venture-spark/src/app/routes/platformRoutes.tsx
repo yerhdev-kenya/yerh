@@ -68,7 +68,7 @@ import AdminSiteContent from "@/pages/admin/AdminSiteContent";
 import AdminNavigation from "@/pages/admin/AdminNavigation";
 
 export const platformRoutes: RouteObject[] = [
-    {
+  {
     path: "/dashboard",
     element: (
       <ProtectedRoute roles={[...DASHBOARD_ROLES]}>
@@ -84,14 +84,14 @@ export const platformRoutes: RouteObject[] = [
       </ProtectedRoute>
     ),
   },
-    {
-      path: "/incubation",
-      element: (
-        <ProtectedRoute roles={["youth_entrepreneur"]}>
-          <EntrepreneurIncubation />
-        </ProtectedRoute>
-      ),
-    },
+  {
+    path: "/incubation",
+    element: (
+      <ProtectedRoute roles={["youth_entrepreneur"]}>
+        <EntrepreneurIncubation />
+      </ProtectedRoute>
+    ),
+  },
   {
     path: "/mentor",
     element: (

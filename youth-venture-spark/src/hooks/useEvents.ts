@@ -322,7 +322,7 @@ export function useEventRoster(eventId: string | undefined) {
         .eq("event_id", eventId!)
         .order("registered_at", { ascending: true });
       if (error) throw error;
-      return data;
+      return (data ?? []) as (EventRegistration & { profiles: { full_name: string } | null })[];
     },
     enabled: !!eventId,
   });

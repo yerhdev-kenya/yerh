@@ -70,12 +70,13 @@ export default function PublicMarketplace() {
           </div>
           <div className="flex-1">
             <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
-              Explore innovative, market-ready solutions built by the next generation of African entrepreneurs. From agritech to consumer goods, find exactly what you need.
+              Explore innovative, market-ready solutions built by the next generation of African
+              entrepreneurs. From agritech to consumer goods, find exactly what you need.
             </p>
           </div>
         </div>
       </div>
-      
+
       <PartnersMarquee />
 
       <main className="container mx-auto px-4 lg:px-8 py-12 flex-grow">
@@ -174,15 +175,23 @@ export default function PublicMarketplace() {
                         </p>
                         <div className="flex items-center gap-3 mb-6">
                           {featured.ventures?.logo_url ? (
-                            <img src={featured.ventures.logo_url} alt="" className="size-10 rounded-sm object-cover" />
+                            <img
+                              src={featured.ventures.logo_url}
+                              alt=""
+                              className="size-10 rounded-sm object-cover"
+                            />
                           ) : (
                             <div className="size-10 rounded-sm bg-navy flex items-center justify-center text-white font-bold">
                               {featured.ventures?.business_name.charAt(0)}
                             </div>
                           )}
                           <div>
-                            <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Built by</p>
-                            <p className="text-sm text-navy font-bold">{featured.ventures?.business_name}</p>
+                            <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+                              Built by
+                            </p>
+                            <p className="text-sm text-navy font-bold">
+                              {featured.ventures?.business_name}
+                            </p>
                           </div>
                         </div>
                         <Button
@@ -207,8 +216,14 @@ export default function PublicMarketplace() {
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                       {gridListings.map((listing) => (
-                                                <div key={listing.id} className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group">
-                          <Link to={`/marketplace/product/${listing.id}`} className="absolute inset-0 z-0" />
+                        <div
+                          key={listing.id}
+                          className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
+                        >
+                          <Link
+                            to={`/marketplace/product/${listing.id}`}
+                            className="absolute inset-0 z-0"
+                          />
                           <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
                             {listing.image_urls && listing.image_urls.length > 0 ? (
                               <img
@@ -222,34 +237,36 @@ export default function PublicMarketplace() {
                               </div>
                             )}
                           </div>
-                          
+
                           <div className="flex flex-col mb-4">
                             <h3 className="font-display text-lg font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
                               <Link to={`/marketplace/product/${listing.id}`}>{listing.title}</Link>
                             </h3>
                             {listing.price_indicator && (
-                              <div className="text-xs font-semibold text-gold mt-1">{listing.price_indicator}</div>
+                              <div className="text-xs font-semibold text-gold mt-1">
+                                {listing.price_indicator}
+                              </div>
                             )}
                           </div>
-                          
+
                           <div className="text-xs text-navy/70 font-medium mb-3 flex items-center gap-1.5 border-l-2 border-gold pl-2 relative z-10">
-                             <span className="opacity-60">By</span> 
-                             <span className="text-navy font-bold hover:text-gold transition-colors">
-  <Link to={`/marketplace/venture/${listing.venture_id}`}>
-    {listing.ventures?.business_name}
-  </Link>
-</span>
+                            <span className="opacity-60">By</span>
+                            <span className="text-navy font-bold hover:text-gold transition-colors">
+                              <Link to={`/marketplace/venture/${listing.venture_id}`}>
+                                {listing.ventures?.business_name}
+                              </Link>
+                            </span>
                           </div>
 
                           <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">
                             {listing.description}
                           </p>
-                          
+
                           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
                             <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
-                               {listing.category.replace(/_/g, " ")}
+                              {listing.category.replace(/_/g, " ")}
                             </span>
-                            
+
                             <Button
                               asChild
                               variant="ghost"
@@ -273,6 +290,3 @@ export default function PublicMarketplace() {
     </PublicPageShell>
   );
 }
-
-
-

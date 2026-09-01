@@ -2,7 +2,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Megaphone, RefreshCw, Trash, X } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateAnnouncement, useDeleteAnnouncement, useAdminCms } from "@/hooks/useCms";
@@ -24,9 +31,9 @@ export function AnnouncementsModal() {
     if (!title.trim() || !body.trim()) return toast.error("Title and message are required.");
     const dateObj = scheduledAt ? new Date(scheduledAt) : undefined;
     const expiresObj = expiresAt ? new Date(expiresAt) : undefined;
-    
+
     if (dateObj && expiresObj && expiresObj <= dateObj) {
-        return toast.error("Expiration time must be after the start time.");
+      return toast.error("Expiration time must be after the start time.");
     }
 
     createAnnouncement.mutate(
@@ -40,7 +47,7 @@ export function AnnouncementsModal() {
           setExpiresAt("");
         },
         onError: (err) => toast.error("Could not post", { description: err.message }),
-      }
+      },
     );
   }
 
@@ -54,17 +61,11 @@ export function AnnouncementsModal() {
       <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Announcements</DialogTitle>
-          <DialogDescription>
-            Post a new announcement or manage existing ones.
-          </DialogDescription>
+          <DialogDescription>Post a new announcement or manage existing ones.</DialogDescription>
         </DialogHeader>
-        
+
         <div className="card-soft mb-4 space-y-3 p-4">
-          <Input
-            placeholder="Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+          <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
           <Textarea
             placeholder="Message"
             value={body}
@@ -72,28 +73,28 @@ export function AnnouncementsModal() {
             rows={2}
           />
           <div className="flex gap-4">
-             <div className="flex-1">
-               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
-                 Start time (optional)
-               </label>
-               <Input 
-                  type="datetime-local" 
-                  value={scheduledAt} 
-                  onChange={e => setScheduledAt(e.target.value)} 
-               />
-             </div>
-             <div className="flex-1">
-               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
-                 End time (optional)
-               </label>
-               <Input 
-                  type="datetime-local" 
-                  value={expiresAt} 
-                  onChange={e => setExpiresAt(e.target.value)} 
-               />
-             </div>
+            <div className="flex-1">
+              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
+                Start time (optional)
+              </label>
+              <Input
+                type="datetime-local"
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+              />
+            </div>
+            <div className="flex-1">
+              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
+                End time (optional)
+              </label>
+              <Input
+                type="datetime-local"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+              />
+            </div>
           </div>
-          
+
           <LivePreview
             description="the dashboard announcement bar"
             devices={["desktop"]}
@@ -120,8 +121,10 @@ export function AnnouncementsModal() {
                 <p className="text-xs text-muted-foreground">{a.body}</p>
                 <div className="flex gap-2 items-center mt-1">
                   <p className="text-[10px] text-muted-foreground uppercase">
-                    {new Date(a.expires_at || "").getTime() > Date.now() 
-                      ? (new Date(a.created_at).getTime() > Date.now() ? "Scheduled" : "Active") 
+                    {new Date(a.expires_at || "").getTime() > Date.now()
+                      ? new Date(a.created_at).getTime() > Date.now()
+                        ? "Scheduled"
+                        : "Active"
                       : "Expired"}
                   </p>
                   {a.created_at && (
@@ -157,7 +160,8 @@ export function AnnouncementsModal() {
                     if (confirm("Delete this announcement?")) {
                       deleteAnnouncement.mutate(a.id, {
                         onSuccess: () => toast.success("Announcement deleted"),
-                        onError: (err) => toast.error("Error deleting", { description: err.message }),
+                        onError: (err) =>
+                          toast.error("Error deleting", { description: err.message }),
                       });
                     }
                   }}
@@ -167,7 +171,9 @@ export function AnnouncementsModal() {
               </div>
             </div>
           ))}
-          {(cms?.announcements ?? []).length === 0 && <div className="text-sm text-muted-foreground">No announcements yet.</div>}
+          {(cms?.announcements ?? []).length === 0 && (
+            <div className="text-sm text-muted-foreground">No announcements yet.</div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -187,9 +193,11 @@ function AnnouncementPreview({ title, body }: { title: string; body: string }) {
           </div>
           <div className="flex items-center gap-2 truncate">
             <span className="font-bold text-sm shrink-0">Announcement:</span>
-            <span className="text-sm font-medium truncate">{title.trim() || "Announcement title"}</span>
+            <span className="text-sm font-medium truncate">
+              {title.trim() || "Announcement title"}
+            </span>
             <span className="text-navy/70 text-sm truncate hidden sm:inline-block">
-              — {body.trim() || "Your message appears here."}
+              ï¿½ {body.trim() || "Your message appears here."}
             </span>
             <span className="text-xs font-bold underline shrink-0 hover:text-white transition-colors ml-2 cursor-pointer">
               Read more

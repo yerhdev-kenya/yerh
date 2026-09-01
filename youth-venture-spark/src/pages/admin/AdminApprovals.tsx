@@ -17,7 +17,13 @@ import {
   Eye,
   User,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { toast } from "sonner";
@@ -87,7 +93,12 @@ export default function AdminApprovals() {
   const setApproval = useSetApproval();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("pending");
   const [typeFilter, setTypeFilter] = useState<"All" | ApprovalEntityType>("All");
-  const [previewItem, setPreviewItem] = useState<{ id: string; type: ApprovalEntityType; title: string; status: string } | null>(null);
+  const [previewItem, setPreviewItem] = useState<{
+    id: string;
+    type: ApprovalEntityType;
+    title: string;
+    status: string;
+  } | null>(null);
 
   const filtered = useMemo(
     () =>
@@ -133,7 +144,7 @@ export default function AdminApprovals() {
             </button>
           ))}
         </div>
-                <div className="w-full flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
+        <div className="w-full flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
           {[
             { id: "All", label: "All" },
             { id: "venture", label: "Ventures" },
@@ -142,7 +153,7 @@ export default function AdminApprovals() {
             { id: "complementor_profile", label: "Partners" },
             { id: "opportunity", label: "Opportunities" },
             { id: "course", label: "Courses" },
-            { id: "event", label: "Events" }
+            { id: "event", label: "Events" },
           ].map((t) => (
             <button
               key={t.id}
@@ -189,7 +200,10 @@ export default function AdminApprovals() {
               </thead>
               <tbody className="divide-y divide-border">
                 {filtered.map((item) => (
-                  <tr key={item.id + item.entityType} className="transition-colors hover:bg-muted/10">
+                  <tr
+                    key={item.id + item.entityType}
+                    className="transition-colors hover:bg-muted/10"
+                  >
                     <td className="px-4 py-3">
                       <div className="font-medium text-navy">{item.title}</div>
                       {item.ownerName && (
@@ -223,7 +237,14 @@ export default function AdminApprovals() {
                           size="sm"
                           variant="outline"
                           className="border-navy/20 hover:border-navy text-navy font-medium gap-2"
-                          onClick={() => setPreviewItem({ id: item.id, type: item.entityType, title: item.title, status: item.status })}
+                          onClick={() =>
+                            setPreviewItem({
+                              id: item.id,
+                              type: item.entityType,
+                              title: item.title,
+                              status: item.status,
+                            })
+                          }
                           title="Review details"
                         >
                           <Eye className="size-4" /> Review Details
@@ -238,7 +259,12 @@ export default function AdminApprovals() {
         </div>
       )}
 
-      <PreviewDialog item={previewItem} onClose={() => setPreviewItem(null)} onDecide={decide} isPending={setApproval.isPending} />
+      <PreviewDialog
+        item={previewItem}
+        onClose={() => setPreviewItem(null)}
+        onDecide={decide}
+        isPending={setApproval.isPending}
+      />
     </AppShell>
   );
 }
@@ -259,7 +285,7 @@ function RoleApplicationsSection() {
       toast.success(
         decision === "approved"
           ? "Approved - their dashboard is now unlocked"
-          : `Application rejected${notes ? ' (feedback recorded)' : ''}`,
+          : `Application rejected${notes ? " (feedback recorded)" : ""}`,
       );
     } catch (err) {
       toast.error("Couldn't record the decision", { description: (err as Error).message });
@@ -307,7 +333,10 @@ function RoleApplicationsSection() {
             const answers = (app.answers ?? {}) as Record<string, string>;
             const isOpen = expanded === app.id;
             return (
-              <div key={app.id} className={`card-soft overflow-hidden transition-all ${app.status === 'pending' ? 'border-l-4 border-l-gold' : ''}`}>
+              <div
+                key={app.id}
+                className={`card-soft overflow-hidden transition-all ${app.status === "pending" ? "border-l-4 border-l-gold" : ""}`}
+              >
                 <button
                   className="w-full flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-muted/30 text-left"
                   onClick={() => setExpanded(isOpen ? null : app.id)}
@@ -385,7 +414,7 @@ function RoleApplicationsSection() {
                         </div>
                       ))}
                     </dl>
-                    
+
                     {app.status === "pending" && (
                       <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-border pt-4">
                         <Button
@@ -437,7 +466,7 @@ function PreviewDialog({
   onDecide: (
     entityType: ApprovalEntityType,
     id: string,
-    status: "approved" | "rejected" | "revision_requested" | "pending"
+    status: "approved" | "rejected" | "revision_requested" | "pending",
   ) => Promise<void>;
   isPending: boolean;
 }) {
@@ -446,23 +475,32 @@ function PreviewDialog({
     queryFn: async () => {
       if (!item) return null;
       const table = ENTITY_TABLE[item.type];
-      const { data, error } = await supabase.from(table as any).select("*").eq("id", item.id).single();
+      const { data, error } = await supabase
+        .from(table as any)
+        .select("*")
+        .eq("id", item.id)
+        .single();
       if (error) throw error;
       return data;
     },
     enabled: !!item,
   });
 
-  const [feedback, setFeedback] = useState<{ action: "rejected" | "revision_requested" } | null>(null);
+  const [feedback, setFeedback] = useState<{ action: "rejected" | "revision_requested" } | null>(
+    null,
+  );
 
-  const handleDecide = async (status: "approved" | "rejected" | "revision_requested", notes?: string) => {
+  const handleDecide = async (
+    status: "approved" | "rejected" | "revision_requested",
+    notes?: string,
+  ) => {
     if (!item) return;
     try {
       await onDecide(item.type, item.id, status);
       if (notes) console.log("Admin feedback:", notes);
-      toast.success(`Marked as ${status}${notes ? ' (feedback recorded)' : ''}`);
+      toast.success(`Marked as ${status}${notes ? " (feedback recorded)" : ""}`);
       onClose();
-    } catch(err) {
+    } catch (err) {
       // toast is handled in decide mutation
     }
   };
@@ -475,7 +513,15 @@ function PreviewDialog({
             <div className="flex items-center justify-between gap-4">
               <DialogTitle className="text-xl">Preview: {item?.title}</DialogTitle>
               {item && (
-                <Pill tone={item.status === "approved" ? "success" : item.status === "rejected" ? "danger" : "warning"}>
+                <Pill
+                  tone={
+                    item.status === "approved"
+                      ? "success"
+                      : item.status === "rejected"
+                        ? "danger"
+                        : "warning"
+                  }
+                >
                   {item.status}
                 </Pill>
               )}
@@ -484,30 +530,56 @@ function PreviewDialog({
 
           <div className="flex-1 overflow-y-auto min-h-[200px]">
             {isLoading ? (
-              <div className="py-12 text-center text-muted-foreground animate-pulse">Loading full details...</div>
+              <div className="py-12 text-center text-muted-foreground animate-pulse">
+                Loading full details...
+              </div>
             ) : data ? (
               <dl className="mt-2 grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
                 {Object.entries(data)
-                  .filter(([k]) => !["id", "owner_id", "created_at", "updated_at", "approval_status", "complementor_id"].includes(k))
+                  .filter(
+                    ([k]) =>
+                      ![
+                        "id",
+                        "owner_id",
+                        "created_at",
+                        "updated_at",
+                        "approval_status",
+                        "complementor_id",
+                      ].includes(k),
+                  )
                   .map(([key, value]) => {
                     if (value === null || value === "") return null;
-                    
-                    if (typeof value === "string" && (key.includes("logo") || key.includes("image")) && value.startsWith("http")) {
+
+                    if (
+                      typeof value === "string" &&
+                      (key.includes("logo") || key.includes("image")) &&
+                      value.startsWith("http")
+                    ) {
                       return (
                         <div key={key} className="sm:col-span-2">
                           <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
                             {key.replace(/_/g, " ")}
                           </dt>
                           <dd>
-                            <img src={value} alt={key} className="h-24 w-auto object-contain rounded-md border border-border" />
+                            <img
+                              src={value}
+                              alt={key}
+                              className="h-24 w-auto object-contain rounded-md border border-border"
+                            />
                           </dd>
                         </div>
                       );
                     }
 
-                    const strVal = typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+                    const strVal =
+                      typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
                     return (
-                      <div key={key} className={strVal.length > 100 || typeof value === "object" ? "sm:col-span-2" : ""}>
+                      <div
+                        key={key}
+                        className={
+                          strVal.length > 100 || typeof value === "object" ? "sm:col-span-2" : ""
+                        }
+                      >
                         <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                           {key.replace(/_/g, " ")}
                         </dt>
@@ -581,7 +653,7 @@ function FeedbackDialog({
   action,
   onClose,
   onConfirm,
-  isPending
+  isPending,
 }: {
   action: "rejected" | "revision_requested";
   onClose: () => void;
@@ -598,9 +670,7 @@ function FeedbackDialog({
           </DialogTitle>
         </DialogHeader>
         <div className="py-4">
-          <label className="text-sm font-medium text-navy">
-            Provide feedback (optional)
-          </label>
+          <label className="text-sm font-medium text-navy">Provide feedback (optional)</label>
           <p className="text-xs text-muted-foreground mb-3">
             This will be included in the notification sent to the user.
           </p>

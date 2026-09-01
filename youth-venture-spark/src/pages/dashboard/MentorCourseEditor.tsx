@@ -1,13 +1,29 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { CourseEditor } from "@/pages/admin/AdminCourses";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useDeleteCourse } from "@/hooks/useCourses";
 import { toast } from "sonner";
 import { useState } from "react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { CourseDetail } from "@/hooks/useCourses";
 
 export default function MentorCourseEditor() {
@@ -64,8 +80,8 @@ export default function MentorCourseEditor() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete <strong>{deleteTarget?.title}</strong> and remove all
-              its modules and lessons. This cannot be undone.
+              This will permanently delete <strong>{deleteTarget?.title}</strong> and remove all its
+              modules and lessons. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

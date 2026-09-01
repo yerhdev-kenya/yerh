@@ -44,7 +44,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
   function selectMention(memberId: string, fullName: string) {
     setText((t) => t.replace(MENTION_TAIL, `@${fullName} `));
     setMentioned((prev) =>
-      prev.some((m) => m.id === memberId) ? prev : [...prev, { id: memberId, full_name: fullName }]
+      prev.some((m) => m.id === memberId) ? prev : [...prev, { id: memberId, full_name: fullName }],
     );
     composerRef.current?.focus();
   }
@@ -81,7 +81,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
         },
         onError: (err) =>
           toast.error(err instanceof Error ? err.message : "Could not publish your post."),
-      }
+      },
     );
   }
 
@@ -119,7 +119,12 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
                   ref={composerRef}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={placeholder || (replyTo ? "Write your reply..." : "What's on your mind? Share an update, ask a question...")}
+                  placeholder={
+                    placeholder ||
+                    (replyTo
+                      ? "Write your reply..."
+                      : "What's on your mind? Share an update, ask a question...")
+                  }
                   rows={Math.max(2, text.split("\n").length)}
                   className="w-full resize-none rounded-none border-none bg-surface/50 p-4 text-sm text-navy focus:ring-0 focus:bg-surface placeholder:text-muted-foreground transition-colors custom-scrollbar"
                 />
@@ -179,7 +184,8 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
                   disabled={!text.trim() || createPost.isPending}
                   className="bg-navy text-white hover:bg-navy/90 rounded-none px-6 font-bold uppercase tracking-wider text-xs shadow-md shadow-navy/10 transition-all disabled:opacity-50 disabled:shadow-none"
                 >
-                  {createPost.isPending ? "Posting..." : replyTo ? "Reply" : "Post"} <Send className="w-3 h-3 ml-2" />
+                  {createPost.isPending ? "Posting..." : replyTo ? "Reply" : "Post"}{" "}
+                  <Send className="w-3 h-3 ml-2" />
                 </Button>
               </div>
             </div>
@@ -222,11 +228,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
         )}
         {posts?.map((p) => (
           <div key={p.id} className="relative group/post">
-            <PostCard
-              post={p}
-              viewerId={user?.id}
-              onReply={user ? handleReply : undefined}
-            />
+            <PostCard post={p} viewerId={user?.id} onReply={user ? handleReply : undefined} />
             {!user && (
               <Link
                 to="/login"

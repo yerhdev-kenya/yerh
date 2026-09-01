@@ -34,7 +34,8 @@ export default function ApplyInfo() {
 
   let blockReason: string | undefined = undefined;
   if (user && user.role !== "guest_public") {
-    blockReason = "You already have a role. Contact the admin to bring down your role first is when you can apply as this role.";
+    blockReason =
+      "You already have a role. Contact the admin to bring down your role first is when you can apply as this role.";
   }
 
   return (
@@ -184,11 +185,7 @@ function ApplyCta({
     : "bg-navy text-navy-foreground hover:bg-navy/90";
 
   if (blockReason) {
-    return (
-      <div className="max-w-md text-sm text-rose-500 font-medium">
-        {blockReason}
-      </div>
-    );
+    return <div className="max-w-md text-sm text-rose-500 font-medium">{blockReason}</div>;
   }
 
   if (isPending) {
@@ -203,7 +200,8 @@ function ApplyCta({
           Application received
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          We are reviewing your application{appliedOn && ` (submitted ${new Date(appliedOn).toLocaleDateString()})`}.
+          We are reviewing your application
+          {appliedOn && ` (submitted ${new Date(appliedOn).toLocaleDateString()})`}.
         </p>
       </div>
     );

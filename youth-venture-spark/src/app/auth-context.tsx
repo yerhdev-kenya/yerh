@@ -83,7 +83,6 @@ async function rejectNewGoogleLogin(session: Session): Promise<boolean> {
   return true;
 }
 
-
 class SuspendedAccountError extends Error {
   constructor() {
     super("This account has been suspended. Contact a YERH administrator for help.");

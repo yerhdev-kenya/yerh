@@ -73,10 +73,9 @@ export default function PublicProductDetail() {
 
     try {
       await sendInquiry.mutateAsync({
-        recipient_id: listing!.ventures.owner_id,
-        venture_id: listing!.venture_id,
         listing_id: listing!.id,
-        contact_details: `${name.trim()} (${email.trim()})`,
+        sender_name: name.trim(),
+        sender_email: email.trim(),
         message: message.trim(),
       });
       toast.success("Message sent successfully!");
@@ -133,7 +132,11 @@ export default function PublicProductDetail() {
     <PublicPageShell>
       <div className="container mx-auto px-4 lg:px-8 py-12">
         <Link to="/marketplace">
-          <Button size="sm" variant="ghost" className="mb-6 text-muted-foreground hover:text-navy rounded-sm">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="mb-6 text-muted-foreground hover:text-navy rounded-sm"
+          >
             <ArrowLeft className="mr-2 size-4" /> Back to Marketplace
           </Button>
         </Link>
@@ -184,7 +187,9 @@ export default function PublicProductDetail() {
 
             {/* Description */}
             <div className="prose prose-navy max-w-none">
-              <h3 className="font-display text-xl font-bold text-navy border-b border-border pb-2 uppercase tracking-wider text-sm">About this Product</h3>
+              <h3 className="font-display text-xl font-bold text-navy border-b border-border pb-2 uppercase tracking-wider text-sm">
+                About this Product
+              </h3>
               <p className="whitespace-pre-wrap text-muted-foreground leading-relaxed mt-4">
                 {listing.description || "No description provided."}
               </p>
@@ -195,7 +200,9 @@ export default function PublicProductDetail() {
           <div className="lg:sticky lg:top-24 space-y-6">
             {/* Actions Card */}
             <div className="bg-surface border border-border p-6 shadow-sm rounded-sm">
-              <h3 className="font-display text-sm uppercase tracking-wider font-bold text-navy mb-4 border-b border-border pb-2">Interested?</h3>
+              <h3 className="font-display text-sm uppercase tracking-wider font-bold text-navy mb-4 border-b border-border pb-2">
+                Interested?
+              </h3>
               <div className="space-y-3 pt-2">
                 <Button
                   className="w-full bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm"
@@ -224,9 +231,7 @@ export default function PublicProductDetail() {
               <div className="mt-6 pt-6 border-t border-border space-y-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <Clock className="size-4" />
-                  <span>
-                    Listed {formatDistanceToNow(new Date(listing.created_at))} ago
-                  </span>
+                  <span>Listed {formatDistanceToNow(new Date(listing.created_at))} ago</span>
                 </div>
               </div>
             </div>
@@ -314,7 +319,11 @@ export default function PublicProductDetail() {
               <Button type="button" variant="outline" onClick={() => setInquiryOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-navy text-navy-foreground" disabled={sendInquiry.isPending}>
+              <Button
+                type="submit"
+                className="bg-navy text-navy-foreground"
+                disabled={sendInquiry.isPending}
+              >
                 {sendInquiry.isPending ? "Sending..." : "Send Message"}
               </Button>
             </DialogFooter>
@@ -324,4 +333,3 @@ export default function PublicProductDetail() {
     </PublicPageShell>
   );
 }
-

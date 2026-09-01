@@ -15,7 +15,8 @@ export default function AuthScreen() {
   const redirect = new URLSearchParams(location.search).get("redirect");
   const safeRedirect = redirect?.startsWith("/") ? redirect : null;
   const [isLogin, setIsLogin] = useState(location.pathname === "/login");
-  const { user, signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } = useAuth();
+  const { user, signInWithPassword, signUpWithPassword, signInWithGoogle, updateProfile } =
+    useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<MappedAuthError | null>(null);
