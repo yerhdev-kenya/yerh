@@ -288,7 +288,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [body, setBody] = useState(post?.body ?? "");
   const [coverUrl, setCoverUrl] = useState<string | null>(post?.cover_image_url ?? null);
-  const [isPublished, setIsPublished] = useState(post?.is_published ?? false);
+  const [isPublished, setIsPublished] = useState(post?.is_published ?? true);
 
   /** Which editor field has focus, so the preview can highlight what it drives. */
   const [activeField, setActiveField] = useState<PreviewField | null>(null);
@@ -353,7 +353,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
           is_published: isPublished,
           author_id: user?.id ?? null,
         });
-        toast.success(isPublished ? "Article published" : "Draft created", {
+        toast.success(isPublished ? "Article published — now live on /blog" : "Draft created — toggle 'Published' to make it live", {
           description: title.trim(),
         });
       }
