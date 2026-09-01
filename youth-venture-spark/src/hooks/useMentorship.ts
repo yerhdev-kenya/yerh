@@ -536,7 +536,7 @@ export function useMarkDemoDayComplete() {
     mutationFn: async (id: string) => {
       const { data, error } = await supabase
         .from("demo_days")
-        .update({ completed: true })
+        .update({ status: "completed" })
         .eq("id", id)
         .select("*")
         .single();

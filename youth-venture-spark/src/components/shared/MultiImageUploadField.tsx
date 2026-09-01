@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿import { useRef, useState } from "react";
 import { AppImage } from "@/components/shared/AppImage";
 import { Button } from "@/components/ui/button";

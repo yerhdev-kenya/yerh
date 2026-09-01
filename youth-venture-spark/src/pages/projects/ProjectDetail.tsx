@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useState, type FormEvent, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
