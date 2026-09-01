@@ -4,15 +4,34 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Pill, SectionTitle, EmptyHint, AppImage, ImageUploadField } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { LivePreview } from "@/components/admin/LivePreview";
 import { previewHighlight } from "@/components/admin/preview-highlight";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSiteSetting, useUpsertSiteSetting } from "@/hooks/useCms";
 import { Star, GripVertical, Check, RefreshCw, Move } from "lucide-react";
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,9 +109,7 @@ export default function AdminBlogCms() {
     }
   };
 
-
   const confirmDelete = async () => {
-
     if (!deleteTarget) return;
     try {
       await deletePost.mutateAsync(deleteTarget.id);
@@ -127,17 +144,34 @@ export default function AdminBlogCms() {
     >
       <Tabs defaultValue="blog" className="w-full">
         <TabsList className="mb-6 w-full justify-start border-b border-border bg-transparent p-0 rounded-none h-auto">
-          <TabsTrigger value="blog" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base">Blog & News</TabsTrigger>
-          <TabsTrigger value="site" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base">Front Site</TabsTrigger>
-          <TabsTrigger value="pages" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base">Pages & Heroes</TabsTrigger>
+          <TabsTrigger
+            value="blog"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base"
+          >
+            Blog & News
+          </TabsTrigger>
+          <TabsTrigger
+            value="site"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base"
+          >
+            Front Site
+          </TabsTrigger>
+          <TabsTrigger
+            value="pages"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base"
+          >
+            Pages & Heroes
+          </TabsTrigger>
         </TabsList>
-                <TabsContent value="blog" className="mt-0 space-y-12">
+        <TabsContent value="blog" className="mt-0 space-y-12">
           {/* POPULAR ARTICLES EDITOR */}
           <section>
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h3 className="text-xl font-bold font-display text-navy">Featured & Popular</h3>
-                <p className="text-sm text-muted-foreground mt-1">Select the top articles to showcase on the Blog hero section.</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Select the top articles to showcase on the Blog hero section.
+                </p>
               </div>
             </div>
             <PopularArticlesEditor posts={posts} />
@@ -177,7 +211,9 @@ export default function AdminBlogCms() {
                               className="size-14 shrink-0 rounded-lg shadow-sm object-cover"
                             />
                             <div className="min-w-0">
-                              <div className="truncate font-bold text-navy text-base">{p.title}</div>
+                              <div className="truncate font-bold text-navy text-base">
+                                {p.title}
+                              </div>
                               <div className="truncate text-xs text-muted-foreground mt-1 font-medium">
                                 /blog/{p.slug} · {p.profiles?.full_name ?? "YERH Team"}
                               </div>
@@ -244,7 +280,10 @@ export default function AdminBlogCms() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -276,7 +315,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
   };
 
   const removeCategory = async (catToRemove: string) => {
-    const updated = availableCategories.filter(c => c !== catToRemove);
+    const updated = availableCategories.filter((c) => c !== catToRemove);
     await saveSetting.mutateAsync({ key: "blog_categories", value: updated });
   };
 
@@ -288,7 +327,7 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [body, setBody] = useState(post?.body ?? "");
   const [coverUrl, setCoverUrl] = useState<string | null>(post?.cover_image_url ?? null);
-  const [isPublished, setIsPublished] = useState(post?.is_published ?? false);
+  const [isPublished, setIsPublished] = useState(post?.is_published ?? true);
 
   /** Which editor field has focus, so the preview can highlight what it drives. */
   const [activeField, setActiveField] = useState<PreviewField | null>(null);
@@ -353,9 +392,14 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
           is_published: isPublished,
           author_id: user?.id ?? null,
         });
-        toast.success(isPublished ? "Article published" : "Draft created", {
-          description: title.trim(),
-        });
+        toast.success(
+          isPublished
+            ? "Article published — now live on /blog"
+            : "Draft created — toggle 'Published' to make it live",
+          {
+            description: title.trim(),
+          },
+        );
       }
       onClose();
     } catch (err) {
@@ -407,34 +451,50 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
             <div className="relative flex flex-col min-w-0 overflow-hidden">
               <div className="flex items-center justify-between mb-1 w-full">
                 <Label htmlFor="blog-category">Category</Label>
-                <Button 
-                  type="button" 
-                  variant="link" 
-                  size="sm" 
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
                   className="h-auto p-0 text-xs"
                   onClick={() => setIsManagingCategories(!isManagingCategories)}
                 >
                   {isManagingCategories ? "Done" : "Manage Categories"}
                 </Button>
               </div>
-              
+
               {isManagingCategories ? (
                 <div className="border border-border rounded-md p-3 bg-muted/30 space-y-3 w-full">
                   <div className="flex gap-2 w-full">
-                    <Input 
+                    <Input
                       className="min-w-0"
-                      placeholder="New category..." 
-                      value={newCategory} 
-                      onChange={(e) => setNewCategory(e.target.value)} 
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } }}
+                      placeholder="New category..."
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addCategory();
+                        }
+                      }}
                     />
-                    <Button type="button" size="sm" onClick={addCategory} className="shrink-0">Add</Button>
+                    <Button type="button" size="sm" onClick={addCategory} className="shrink-0">
+                      Add
+                    </Button>
                   </div>
                   <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto w-full">
-                    {availableCategories.map(cat => (
-                      <div key={cat} className="flex items-center gap-1 bg-white border border-border rounded-full px-2 py-1 text-xs whitespace-nowrap">
+                    {availableCategories.map((cat) => (
+                      <div
+                        key={cat}
+                        className="flex items-center gap-1 bg-white border border-border rounded-full px-2 py-1 text-xs whitespace-nowrap"
+                      >
                         {cat}
-                        <button type="button" onClick={() => removeCategory(cat)} className="text-muted-foreground hover:text-destructive p-0.5"><X className="size-3" /></button>
+                        <button
+                          type="button"
+                          onClick={() => removeCategory(cat)}
+                          className="text-muted-foreground hover:text-destructive p-0.5"
+                        >
+                          <X className="size-3" />
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -442,12 +502,17 @@ function PostEditorDialog({ post, onClose }: { post: BlogPost | null; onClose: (
               ) : (
                 <div className="w-full min-w-0 relative">
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger id="blog-category" className={`w-full bg-background ${activeField === "category" ? "ring-2 ring-gold" : ""}`}>
+                    <SelectTrigger
+                      id="blog-category"
+                      className={`w-full bg-background ${activeField === "category" ? "ring-2 ring-gold" : ""}`}
+                    >
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
-                      {availableCategories.map(cat => (
-                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      {availableCategories.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -747,18 +812,23 @@ function CardPreview({
   );
 }
 
-
-
-
-function SortableArticleCard({ slug, post, i, isEditing, onRemove }: { slug: string, post: BlogPost, i: number, isEditing: boolean, onRemove: () => void }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: slug, disabled: !isEditing });
+function SortableArticleCard({
+  slug,
+  post,
+  i,
+  isEditing,
+  onRemove,
+}: {
+  slug: string;
+  post: BlogPost;
+  i: number;
+  isEditing: boolean;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: slug,
+    disabled: !isEditing,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -768,17 +838,21 @@ function SortableArticleCard({ slug, post, i, isEditing, onRemove }: { slug: str
   };
 
   return (
-    <div 
-      ref={setNodeRef} 
-      style={style} 
-      className={`relative rounded-xl overflow-hidden border bg-white transition-all duration-300 ${isDragging ? 'shadow-2xl scale-105 border-gold ring-2 ring-gold/50' : i === 0 ? 'border-gold shadow-md scale-[1.02]' : 'border-border/50 shadow-sm hover:border-gold/50'} group`}
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`relative rounded-xl overflow-hidden border bg-white transition-all duration-300 ${isDragging ? "shadow-2xl scale-105 border-gold ring-2 ring-gold/50" : i === 0 ? "border-gold shadow-md scale-[1.02]" : "border-border/50 shadow-sm hover:border-gold/50"} group`}
     >
-      {i === 0 && <div className="absolute top-0 left-0 bg-gold text-white text-[10px] font-bold uppercase tracking-wider px-2 py-1 z-10 rounded-br-lg shadow-sm">Hero Feature</div>}
-      
+      {i === 0 && (
+        <div className="absolute top-0 left-0 bg-gold text-white text-[10px] font-bold uppercase tracking-wider px-2 py-1 z-10 rounded-br-lg shadow-sm">
+          Hero Feature
+        </div>
+      )}
+
       {isEditing && (
-        <div 
-          {...attributes} 
-          {...listeners} 
+        <div
+          {...attributes}
+          {...listeners}
           className="absolute top-2 right-2 z-20 bg-black/50 text-white p-1.5 rounded cursor-grab active:cursor-grabbing hover:bg-black/80 backdrop-blur-sm"
         >
           <GripVertical className="size-4" />
@@ -786,18 +860,34 @@ function SortableArticleCard({ slug, post, i, isEditing, onRemove }: { slug: str
       )}
 
       <div className="aspect-[4/3] bg-muted relative">
-        <img src={post.cover_image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img
+          src={post.cover_image_url ?? undefined}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+        />
         {isEditing && (
           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm z-10 pointer-events-none">
-            <Button size="sm" variant="destructive" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="shadow-lg pointer-events-auto">
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+              className="shadow-lg pointer-events-auto"
+            >
               <Trash2 className="size-4 mr-2" /> Remove
             </Button>
           </div>
         )}
       </div>
       <div className="p-3 bg-white h-full relative z-0">
-        <div className="text-[10px] font-bold text-navy/60 uppercase tracking-wider mb-1 truncate">{post.category}</div>
-        <div className="text-sm font-bold text-navy leading-tight line-clamp-2" title={post.title}>{post.title}</div>
+        <div className="text-[10px] font-bold text-navy/60 uppercase tracking-wider mb-1 truncate">
+          {post.category}
+        </div>
+        <div className="text-sm font-bold text-navy leading-tight line-clamp-2" title={post.title}>
+          {post.title}
+        </div>
       </div>
     </div>
   );
@@ -806,29 +896,36 @@ function SortableArticleCard({ slug, post, i, isEditing, onRemove }: { slug: str
 function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
   const setting = useSiteSetting<any>("blog_page");
   const save = useUpsertSiteSetting();
-  
+
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   useEffect(() => {
-    if (setting.data?.popular_slugs) {
-      setSelectedSlugs(setting.data.popular_slugs);
+    if (!isEditing && setting.data?.popular_slugs) {
+      // Filter out any slugs that no longer exist or aren't published
+      const validSlugs = setting.data.popular_slugs.filter((slug: string) =>
+        posts.some((p) => p.slug === slug),
+      );
+      setSelectedSlugs(validSlugs);
     }
-  }, [setting.data]);
+  }, [setting.data, isEditing, posts]);
 
-  const originalSlugs = setting.data?.popular_slugs || [];
-  const isDirty = selectedSlugs.length !== originalSlugs.length || 
-                  selectedSlugs.some((slug, i) => slug !== originalSlugs[i]);
+  const originalSlugs = (setting.data?.popular_slugs || []).filter((slug: string) =>
+    posts.some((p) => p.slug === slug),
+  );
+  const isDirty =
+    selectedSlugs.length !== originalSlugs.length ||
+    selectedSlugs.some((slug, i) => slug !== originalSlugs[i]);
 
   const toggleSlug = (slug: string) => {
     if (selectedSlugs.includes(slug)) {
-      setSelectedSlugs(selectedSlugs.filter(s => s !== slug));
+      setSelectedSlugs(selectedSlugs.filter((s) => s !== slug));
     } else {
       if (selectedSlugs.length >= 4) return;
       setSelectedSlugs([...selectedSlugs, slug]);
@@ -842,14 +939,14 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
       const newIndex = selectedSlugs.indexOf(over.id);
       const newOrder = arrayMove(selectedSlugs, oldIndex, newIndex);
       setSelectedSlugs(newOrder);
-      
+
       // Auto-save on drag
       await save.mutateAsync({
         key: "blog_page",
         value: {
           ...(setting.data || {}),
-          popular_slugs: newOrder
-        }
+          popular_slugs: newOrder,
+        },
       });
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2000);
@@ -861,28 +958,28 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
       setIsEditing(false);
       return;
     }
-    
+
     await save.mutateAsync({
       key: "blog_page",
       value: {
         ...(setting.data || {}),
-        popular_slugs: selectedSlugs
-      }
+        popular_slugs: selectedSlugs,
+      },
     });
-    
+
     setJustSaved(true);
     setTimeout(() => {
       setJustSaved(false);
       setIsEditing(false);
     }, 2000);
   };
-  
+
   const handleCancel = () => {
     setSelectedSlugs(originalSlugs);
     setIsEditing(false);
   };
 
-  const availablePosts = posts.filter(p => p.is_published && !selectedSlugs.includes(p.slug));
+  const availablePosts = posts.filter((p) => p.is_published && !selectedSlugs.includes(p.slug));
 
   return (
     <div className="card-soft border border-border/50 shadow-sm p-6 space-y-6">
@@ -893,26 +990,34 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
             Featured Queue
           </h4>
           <p className="text-sm text-muted-foreground mt-1">
-            Choose up to 4 published articles. Drag and drop to reorder. The first card becomes the Hero Feature.
+            Choose up to 4 published articles. Drag and drop to reorder. The first card becomes the
+            Hero Feature.
           </p>
         </div>
         {!isEditing ? (
-          <Button onClick={() => setIsEditing(true)} variant="outline" size="sm" className="transition-all hover:border-gold hover:text-gold">
+          <Button
+            onClick={() => setIsEditing(true)}
+            variant="outline"
+            size="sm"
+            className="transition-all hover:border-gold hover:text-gold"
+          >
             <Pencil className="size-4 mr-2" />
             Edit Queue
           </Button>
         ) : (
           <div className="flex items-center gap-2">
             {!justSaved && (
-              <Button onClick={handleCancel} variant="ghost" size="sm">Cancel</Button>
+              <Button onClick={handleCancel} variant="ghost" size="sm">
+                Cancel
+              </Button>
             )}
-            <Button 
-              onClick={handleSave} 
-              disabled={save.isPending || justSaved || !isDirty} 
-              size="sm" 
+            <Button
+              onClick={handleSave}
+              disabled={save.isPending || justSaved || !isDirty}
+              size="sm"
               className={`transition-all duration-300 ${
-                justSaved 
-                  ? "bg-green-600 text-white hover:bg-green-600" 
+                justSaved
+                  ? "bg-green-600 text-white hover:bg-green-600"
                   : isDirty
                     ? "bg-navy text-white hover:bg-navy/90"
                     : "bg-muted text-muted-foreground"
@@ -939,22 +1044,22 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
                 No articles selected. The blog will automatically show the latest articles.
               </div>
             )}
-            
+
             {selectedSlugs.map((slug, i) => {
-              const post = posts.find(p => p.slug === slug);
+              const post = posts.find((p) => p.slug === slug);
               if (!post) return null;
               return (
-                <SortableArticleCard 
-                  key={slug} 
-                  slug={slug} 
-                  post={post} 
-                  i={i} 
-                  isEditing={isEditing} 
-                  onRemove={() => toggleSlug(slug)} 
+                <SortableArticleCard
+                  key={slug}
+                  slug={slug}
+                  post={post}
+                  i={i}
+                  isEditing={isEditing}
+                  onRemove={() => toggleSlug(slug)}
                 />
               );
             })}
-            
+
             {isEditing && selectedSlugs.length < 4 && (
               <div className="aspect-[4/3] rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground bg-muted/10 transition-colors hover:bg-muted/20 hover:border-gold/50 cursor-default">
                 <Star className="size-6 mb-2 opacity-30" />
@@ -972,12 +1077,24 @@ function PopularArticlesEditor({ posts }: { posts: BlogPost[] }) {
             Available Published Articles
           </h4>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-            {availablePosts.map(post => (
-              <div key={post.slug} className="flex gap-3 items-center p-2 rounded-lg hover:bg-muted/30 border border-transparent hover:border-gold/30 cursor-pointer transition-all duration-200 group" onClick={() => toggleSlug(post.slug)}>
-                <img src={post.cover_image_url} alt="" className="size-14 rounded object-cover shadow-sm group-hover:scale-105 transition-transform" />
+            {availablePosts.map((post) => (
+              <div
+                key={post.slug}
+                className="flex gap-3 items-center p-2 rounded-lg hover:bg-muted/30 border border-transparent hover:border-gold/30 cursor-pointer transition-all duration-200 group"
+                onClick={() => toggleSlug(post.slug)}
+              >
+                <img
+                  src={post.cover_image_url ?? undefined}
+                  alt=""
+                  className="size-14 rounded object-cover shadow-sm group-hover:scale-105 transition-transform"
+                />
                 <div className="min-w-0 flex-grow">
-                  <div className="text-[10px] font-bold text-gold uppercase tracking-wider">{post.category}</div>
-                  <div className="text-sm font-medium text-navy truncate group-hover:text-gold transition-colors">{post.title}</div>
+                  <div className="text-[10px] font-bold text-gold uppercase tracking-wider">
+                    {post.category}
+                  </div>
+                  <div className="text-sm font-medium text-navy truncate group-hover:text-gold transition-colors">
+                    {post.title}
+                  </div>
                 </div>
                 <div className="shrink-0 text-muted-foreground opacity-30 group-hover:opacity-100 group-hover:text-gold transition-all bg-white rounded-full p-1 shadow-sm border border-transparent group-hover:border-gold/30">
                   <Plus className="size-4" />

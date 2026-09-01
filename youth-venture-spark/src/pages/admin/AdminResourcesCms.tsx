@@ -19,7 +19,14 @@ const BANNER_PLACEMENTS: { value: BannerPlacement; label: string }[] = [
   { value: "about_hero", label: "About page hero" },
   { value: "dashboard", label: "Dashboard" },
 ];
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { AnnouncementsModal } from "@/components/admin/AnnouncementsModal";
 import { FaqsModal } from "@/components/admin/FaqsModal";
 import { Button } from "@/components/ui/button";
@@ -40,8 +47,17 @@ import {
   useUpsertSiteSetting,
 } from "@/hooks/useCms";
 
-
-import { Plus, FileText, Image, Megaphone, HelpCircle, Save, Trash2, Users, RefreshCw } from "lucide-react";
+import {
+  Plus,
+  FileText,
+  Image,
+  Megaphone,
+  HelpCircle,
+  Save,
+  Trash2,
+  Users,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
 
 export default function AdminResourcesCms() {
@@ -58,8 +74,6 @@ export default function AdminResourcesCms() {
   const [resourceTitle, setResourceTitle] = useState("");
   const [resourceCategory, setResourceCategory] = useState("template");
   const [resourceUrl, setResourceUrl] = useState("");
-
-  
 
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementBody, setAnnouncementBody] = useState("");
@@ -185,9 +199,6 @@ export default function AdminResourcesCms() {
         )}
       </section>
 
-      
-
-      
       <section className="mt-10 flex gap-4">
         <AnnouncementsModal />
         <FaqsModal />
@@ -195,10 +206,6 @@ export default function AdminResourcesCms() {
     </AppShell>
   );
 }
-
-
-
-
 
 /** Mirrors the dashboard announcement bar. */
 function AnnouncementPreview({ title, body }: { title: string; body: string }) {
@@ -214,4 +221,3 @@ function AnnouncementPreview({ title, body }: { title: string; body: string }) {
     </div>
   );
 }
-

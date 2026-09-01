@@ -108,7 +108,9 @@ export default function CourseDetail() {
   const flatLessons = useMemo(() => modules.flatMap((m) => m.course_lessons), [modules]);
   const completedIds = useMemo(() => new Set(completions.map((c) => c.lesson_id)), [completions]);
   const isEnrolled = !!enrollment;
-  const hasMentorMatch = myMatches?.some(m => m.mentor_id === course?.created_by && ["active", "completed"].includes(m.status));
+  const hasMentorMatch = myMatches?.some(
+    (m) => m.mentor_id === course?.created_by && ["active", "completed"].includes(m.status),
+  );
   const isCompleted = enrollment?.status === "completed";
   const allLessonsDone = flatLessons.length > 0 && flatLessons.every((l) => completedIds.has(l.id));
   const certificate = certificates.find(
@@ -148,9 +150,11 @@ export default function CourseDetail() {
   const doEnroll = async () => {
     if (!id) return;
     if (!hasMentorMatch && course?.created_by) {
-       toast.info("Mentor Required", { description: "You need to request this mentor first before enrolling." });
-       navigate(`/mentorship?mentor=${course.created_by}`);
-       return;
+      toast.info("Mentor Required", {
+        description: "You need to request this mentor first before enrolling.",
+      });
+      navigate(`/mentorship?mentor=${course.created_by}`);
+      return;
     }
     if (courseEffectivePrice(course) > 0) {
       setPaymentNoticeOpen(true);
@@ -166,7 +170,7 @@ export default function CourseDetail() {
       toast.error("Couldn't enroll", { description: (err as Error).message });
     }
   };
-  
+
   const handlePaymentSuccess = async () => {
     try {
       await enroll.mutateAsync(id!);
@@ -323,7 +327,7 @@ export default function CourseDetail() {
         courseTitle={course.title}
         quiz={quiz}
       />
-            <PaymentModal
+      <PaymentModal
         isOpen={paymentNoticeOpen}
         onCancel={() => setPaymentNoticeOpen(false)}
         amount={courseEffectivePrice(course)}

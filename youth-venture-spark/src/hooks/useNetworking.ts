@@ -75,7 +75,7 @@ export interface ForumPostMentionWithProfile {
 }
 
 export type ForumPostWithAuthor = ForumPost & {
-  profiles: Profile;
+  profiles: Profile & { user_roles?: { roles: { name: string } | null }[] };
   /** Present (non-null) only when this post is a reply to another post. */
   parent: ForumPostParent | null;
   /** Every reaction on this post — NET-002. */
@@ -93,7 +93,7 @@ export function useForumPosts(forumId: string | undefined) {
       const { data, error } = await (supabase as unknown as SupabaseClient)
         .from("forum_posts")
         .select(
-          "*, profiles(*), forum_post_reactions(user_id), forum_post_mentions(mentioned_user_id, profiles(full_name))",
+          "*, profiles(*, user_roles(roles(name))), forum_post_reactions(user_id), forum_post_mentions(mentioned_user_id, profiles(full_name))",
         )
         .eq("forum_id", forumId!)
         .order("created_at", { ascending: false });
@@ -364,7 +364,11 @@ export function useCreateForum() {
       category: string;
       is_private: boolean;
     }) => {
-      const { data, error } = await supabase.from("forums").insert(input).select("*").single();
+      const { data, error } = await supabase
+        .from("forums")
+        .insert(input as any)
+        .select("*")
+        .single();
       if (error) throw error;
       return data;
     },
@@ -376,7 +380,7 @@ export function useAddForumMember() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: { forum_id: string; user_id: string }) => {
-      const { error } = await supabase.from("forum_members").insert(input);
+      const { error } = await supabase.from("forum_members").insert(input as any);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forum_members"] }),

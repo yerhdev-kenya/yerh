@@ -105,7 +105,8 @@ export default function Help() {
           <div className="flex-1">
             <ScrollReveal delay={0.1}>
               <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
-                Browse the answers to the questions we get most, or send the team a direct message if you can't find what you're looking for.
+                Browse the answers to the questions we get most, or send the team a direct message
+                if you can't find what you're looking for.
               </p>
             </ScrollReveal>
           </div>
@@ -246,4 +247,3 @@ export default function Help() {
     </div>
   );
 }
-

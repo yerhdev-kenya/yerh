@@ -1,8 +1,16 @@
 import { cn } from "@/lib/utils";
 
-export function ProgressBar({ value, tone = "navy" }: { value: number; tone?: "navy" | "gold" }) {
+export function ProgressBar({
+  value,
+  tone = "navy",
+  className,
+}: {
+  value: number;
+  tone?: "navy" | "gold";
+  className?: string;
+}) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)}>
       <div
         className={cn(
           "h-full rounded-full transition-all",

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, useLocation, useRoutes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useAutoClearNotifications } from "@/hooks/useNotifications";
 import { AuthProvider } from "@/app/auth-context";
 import { AccessibilityProvider } from "@/app/AccessibilityContext";
 import { AccessibilityWidget } from "@/components/layout/AccessibilityWidget";
@@ -36,6 +37,7 @@ function ScrollToTop() {
 }
 
 function AppRoutes() {
+  useAutoClearNotifications();
   const element = useRoutes(allRoutes);
   return (
     <>
@@ -62,7 +64,7 @@ export function YerhApp() {
       <AccessibilityProvider>
         <AuthProvider>
           <TooltipProvider>
-            <Toaster richColors position="top-right" />
+            <Toaster richColors position="bottom-right" />
             <BrowserRouter>
               <ScrollRevealProvider />
               <AppRoutes />

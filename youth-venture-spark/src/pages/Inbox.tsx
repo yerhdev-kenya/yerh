@@ -78,15 +78,13 @@ function NotificationRow({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate font-medium text-navy text-sm">
-              {notification.title}
-            </span>
-            {unread && (
-              <span className="size-1.5 shrink-0 rounded-full bg-gold" />
-            )}
+            <span className="truncate font-medium text-navy text-sm">{notification.title}</span>
+            {unread && <span className="size-1.5 shrink-0 rounded-full bg-gold" />}
           </div>
           {notification.body && (
-            <span className="block truncate text-xs text-muted-foreground">{notification.body}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {notification.body}
+            </span>
           )}
         </div>
       </div>
@@ -119,12 +117,8 @@ function AnnouncementRow({ announcement, isNew }: { announcement: Announcement; 
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-navy text-sm truncate">
-            {announcement.title}
-          </span>
-          {isNew && (
-            <span className="size-1.5 shrink-0 rounded-full bg-gold" />
-          )}
+          <span className="font-medium text-navy text-sm truncate">{announcement.title}</span>
+          {isNew && <span className="size-1.5 shrink-0 rounded-full bg-gold" />}
         </div>
         <span className="block truncate text-xs text-muted-foreground">{announcement.body}</span>
       </div>
@@ -212,9 +206,15 @@ export default function Inbox() {
 
       {(!announcementsLoading || !isLoading) && !nothingAtAll && (
         <div className="mx-auto max-w-3xl">
-          <Accordion type="multiple" defaultValue={["unread", "announcements"]} className="w-full space-y-4">
-            
-            <AccordionItem value="unread" className="border rounded-lg bg-white overflow-hidden shadow-sm px-2">
+          <Accordion
+            type="multiple"
+            defaultValue={["unread", "announcements"]}
+            className="w-full space-y-4"
+          >
+            <AccordionItem
+              value="unread"
+              className="border rounded-lg bg-white overflow-hidden shadow-sm px-2"
+            >
               <AccordionTrigger className="hover:no-underline py-4 px-2">
                 <div className="flex items-center gap-3">
                   <h2 className="font-display text-lg font-semibold text-navy flex items-center gap-2">
@@ -229,7 +229,9 @@ export default function Inbox() {
               </AccordionTrigger>
               <AccordionContent className="px-2 pb-4">
                 {unread.length === 0 ? (
-                  <p className="text-sm text-muted-foreground p-4 text-center">No unread notifications.</p>
+                  <p className="text-sm text-muted-foreground p-4 text-center">
+                    No unread notifications.
+                  </p>
                 ) : (
                   <div className="flex flex-col">
                     {unread.map((n) => (
@@ -240,7 +242,10 @@ export default function Inbox() {
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="announcements" className="border rounded-lg bg-white overflow-hidden shadow-sm px-2">
+            <AccordionItem
+              value="announcements"
+              className="border rounded-lg bg-white overflow-hidden shadow-sm px-2"
+            >
               <AccordionTrigger className="hover:no-underline py-4 px-2">
                 <div className="flex items-center gap-3">
                   <h2 className="font-display text-lg font-semibold text-navy flex items-center gap-2">
@@ -255,7 +260,9 @@ export default function Inbox() {
               </AccordionTrigger>
               <AccordionContent className="px-2 pb-4">
                 {announcements.length === 0 ? (
-                  <p className="text-sm text-muted-foreground p-4 text-center">No active announcements.</p>
+                  <p className="text-sm text-muted-foreground p-4 text-center">
+                    No active announcements.
+                  </p>
                 ) : (
                   <div className="flex flex-col">
                     {announcements.map((a) => (
@@ -271,7 +278,10 @@ export default function Inbox() {
             </AccordionItem>
 
             {read.length > 0 && (
-              <AccordionItem value="all" className="border rounded-lg bg-white overflow-hidden shadow-sm px-2">
+              <AccordionItem
+                value="all"
+                className="border rounded-lg bg-white overflow-hidden shadow-sm px-2"
+              >
                 <AccordionTrigger className="hover:no-underline py-4 px-2">
                   <h2 className="font-display text-lg font-semibold text-navy">Earlier</h2>
                 </AccordionTrigger>
@@ -284,7 +294,6 @@ export default function Inbox() {
                 </AccordionContent>
               </AccordionItem>
             )}
-
           </Accordion>
         </div>
       )}

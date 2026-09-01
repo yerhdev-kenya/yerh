@@ -79,6 +79,10 @@ export default function ApplyForm() {
     return <Navigate to="/login" state={{ from: `/apply/${type}/form` }} replace />;
   }
 
+  if (user.role !== "guest_public") {
+    return <Navigate to={`/apply/${type}`} replace />;
+  }
+
   const applicationType = type as ApplicationType;
   const config = APPLICATION_CONFIG[applicationType];
   const content = APPLY_CONTENT[applicationType];
@@ -93,19 +97,18 @@ export default function ApplyForm() {
     if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
   };
 
-  
-    const doSubmit = async () => {
-      try {
-        await submit.mutateAsync({ type: applicationType, answers });
-        localStorage.removeItem(draftKey(applicationType, user.id));
-        toast.success("Application submitted", {
-          description: "A YERH administrator will review it and you'll be notified of the decision.",
-        });
-        navigate("/apply");
-      } catch (err) {
-        toast.error("Couldn't submit your application", { description: (err as Error).message });
-      }
-    };
+  const doSubmit = async () => {
+    try {
+      await submit.mutateAsync({ type: applicationType, answers });
+      localStorage.removeItem(draftKey(applicationType, user.id));
+      toast.success("Application submitted", {
+        description: "A YERH administrator will review it and you'll be notified of the decision.",
+      });
+      navigate("/apply");
+    } catch (err) {
+      toast.error("Couldn't submit your application", { description: (err as Error).message });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -241,7 +244,6 @@ export default function ApplyForm() {
             doSubmit();
           }}
         />
-
       </main>
 
       <PublicFooter />

@@ -35,10 +35,7 @@ export function BackgroundSection() {
         <ScrollReveal>
           <div className="mb-16 rounded-2xl overflow-hidden aspect-video bg-navy/5">
             {content.media_url.match(/\.(mp4|webm|ogg)$/i) ? (
-              <video
-                controls
-                className="w-full h-full object-cover"
-              >
+              <video controls className="w-full h-full object-cover">
                 <source src={content.media_url} />
               </video>
             ) : (

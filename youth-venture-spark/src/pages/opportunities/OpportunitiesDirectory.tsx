@@ -136,7 +136,7 @@ export default function OpportunitiesDirectory() {
     type: typeFilter || undefined,
     search: search || undefined,
   });
-  
+
   const { data: myApps = [] } = useMyApplications();
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export default function OpportunitiesDirectory() {
   const selectedOpp: OpportunityWithComplementor | undefined = opportunities?.find(
     (o) => o.id === selectedOppId,
   );
-  
+
   const hasApplied = myApps.some((a) => a.opportunity_id === selectedOppId);
 
   return (
@@ -272,16 +272,21 @@ export default function OpportunitiesDirectory() {
                   <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-white shadow-sm border border-border">
                     <Briefcase className="size-8 text-navy" />
                   </div>
-                  {user?.role !== "complementor" && selectedOpp.complementor_profiles?.user_id !== user?.id && (
-                    <DynamicActionButton 
-                      onClick={() => setIsApplyOpen(true)}
-                      disabled={hasApplied}
-                      className={hasApplied ? "opacity-50 cursor-not-allowed bg-muted text-muted-foreground hover:bg-muted" : ""}
-                    >
-                      {hasApplied ? "Applied" : "Apply Now"}
-                      {!hasApplied && <ArrowRight className="ml-1.5 size-4" />}
-                    </DynamicActionButton>
-                  )}
+                  {user?.role !== "complementor" &&
+                    selectedOpp.complementor_profiles?.user_id !== user?.id && (
+                      <DynamicActionButton
+                        onClick={() => setIsApplyOpen(true)}
+                        disabled={hasApplied}
+                        className={
+                          hasApplied
+                            ? "opacity-50 cursor-not-allowed bg-muted text-muted-foreground hover:bg-muted"
+                            : ""
+                        }
+                      >
+                        {hasApplied ? "Applied" : "Apply Now"}
+                        {!hasApplied && <ArrowRight className="ml-1.5 size-4" />}
+                      </DynamicActionButton>
+                    )}
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -349,7 +354,7 @@ export default function OpportunitiesDirectory() {
                     </div>
                   </div>
                 </section>
-                
+
                 {selectedOpp.complementor_profiles?.user_id === user?.id && (
                   <section className="mt-8 pt-8 border-t border-border">
                     <h3 className="font-display text-lg font-semibold text-navy mb-4">

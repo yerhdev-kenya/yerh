@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { HeroMedia } from "@/components/shared/HeroMedia";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
@@ -34,14 +34,16 @@ export default function Showcase() {
           <div className="flex-1">
             <ScrollReveal>
               <h1 className="font-display text-4xl lg:text-6xl font-bold text-white leading-tight">
-                Ventures building <br /><span className="text-gold">Kenya's next economy.</span>
+                Ventures building <br />
+                <span className="text-gold">Kenya's next economy.</span>
               </h1>
             </ScrollReveal>
           </div>
           <div className="flex-1">
             <ScrollReveal delay={0.1}>
               <p className="text-white/80 text-lg lg:text-xl border-l-4 border-gold pl-6 py-2 leading-relaxed">
-                Founders who came through the YERH incubation pathway â€” validated, mentored, and selected to present at demo day.
+                Founders who came through the YERH incubation pathway â€” validated, mentored, and
+                selected to present at demo day.
               </p>
             </ScrollReveal>
           </div>
@@ -92,7 +94,7 @@ export default function Showcase() {
                       )}
                       {s.venture_id && (
                         <Link
-                          to={`/dashboard/marketplace/venture/${s.venture_id}`}
+                          to={`/marketplace/venture/${s.venture_id}`}
                           className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-navy hover:text-gold"
                         >
                           View venture profile <ArrowRight className="size-4" />
@@ -119,7 +121,7 @@ export default function Showcase() {
             </p>
             <Link to="/apply/founder" className="mt-8 inline-block">
               <DynamicActionButton className="px-8 py-6 text-base font-semibold">
-                Apply as a founder
+                Register as a founder
               </DynamicActionButton>
             </Link>
           </ScrollReveal>
@@ -130,4 +132,3 @@ export default function Showcase() {
     </div>
   );
 }
-

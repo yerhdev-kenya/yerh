@@ -37,6 +37,7 @@ import {
   useUpdateMatchStatus,
   type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
+import { CreateMentorProfileForm } from "./MentorProfileSettings";
 import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { useAuth } from "@/app/auth-context";
 import type { MentorProfile } from "@/lib/rows";
@@ -91,14 +92,18 @@ export default function MentorDashboard() {
       icon: <ClipboardCheck className="size-5" />,
       title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
       description: "Signing off the final milestone releases their incubation certificate.",
-      onClick: () => document.getElementById("milestones-section")?.scrollIntoView({ behavior: "smooth" }),
+      onClick: () =>
+        document.getElementById("milestones-section")?.scrollIntoView({ behavior: "smooth" }),
     },
     active.length > 0 && {
       key: "session",
       icon: <Calendar className="size-5" />,
       title: "Log a mentorship session",
       description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
-      onClick: () => { if (active.length === 1) setWorkspaceMatch(active[0]); else document.getElementById("active-mentees")?.scrollIntoView({ behavior: "smooth" }); },
+      onClick: () => {
+        if (active.length === 1) setWorkspaceMatch(active[0]);
+        else document.getElementById("active-mentees")?.scrollIntoView({ behavior: "smooth" });
+      },
     },
   ].filter(Boolean) as NextAction[];
 
@@ -113,8 +118,8 @@ export default function MentorDashboard() {
       {!profileLoading && profile && (
         <Tabs defaultValue="requests" className="mt-6">
           <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14">
-            <TabsTrigger 
-              value="requests" 
+            <TabsTrigger
+              value="requests"
               className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
@@ -122,9 +127,9 @@ export default function MentorDashboard() {
                 Requests {pending.length > 0 && `(${pending.length})`}
               </span>
             </TabsTrigger>
-            
-            <TabsTrigger 
-              value="founders" 
+
+            <TabsTrigger
+              value="founders"
               className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
@@ -132,9 +137,9 @@ export default function MentorDashboard() {
                 Founders
               </span>
             </TabsTrigger>
-            
-            <TabsTrigger 
-              value="courses" 
+
+            <TabsTrigger
+              value="courses"
               className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
@@ -145,9 +150,14 @@ export default function MentorDashboard() {
           </TabsList>
 
           <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
-            <NextActionsCard actions={nextActions.filter(a => a.key === 'requests')} />
+            <NextActionsCard actions={nextActions.filter((a) => a.key === "requests")} />
             <div>
-              <div id="incoming-requests"><SectionTitle title="Incoming requests" subtitle="Founders requesting your mentorship" /></div>
+              <div id="incoming-requests">
+                <SectionTitle
+                  title="Incoming requests"
+                  subtitle="Founders requesting your mentorship"
+                />
+              </div>
               {pending.length === 0 ? (
                 <EmptyHint>No pending requests right now.</EmptyHint>
               ) : (
@@ -166,8 +176,10 @@ export default function MentorDashboard() {
           </TabsContent>
 
           <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
-            <NextActionsCard actions={nextActions.filter(a => a.key === 'session' || a.key === 'milestones')} />
-            
+            <NextActionsCard
+              actions={nextActions.filter((a) => a.key === "session" || a.key === "milestones")}
+            />
+
             <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:max-w-2xl">
               <StatCard
                 label="Active founders"
@@ -182,7 +194,10 @@ export default function MentorDashboard() {
             </div>
 
             <div id="active-mentees">
-              <SectionTitle title="Founders you support" subtitle="Access workspaces and track progress" />
+              <SectionTitle
+                title="Founders you support"
+                subtitle="Access workspaces and track progress"
+              />
               {active.length === 0 ? (
                 <EmptyHint>No active founders yet.</EmptyHint>
               ) : (
@@ -204,7 +219,12 @@ export default function MentorDashboard() {
                           </div>
                         </div>
                       </div>
-                      <Button size="sm" variant="outline" className="rounded-none" onClick={() => setWorkspaceMatch(m)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="rounded-none"
+                        onClick={() => setWorkspaceMatch(m)}
+                      >
                         <MessageSquare className="size-4 mr-2" /> Workspace
                       </Button>
                     </div>
@@ -243,11 +263,11 @@ export default function MentorDashboard() {
             {profile.approval_status === "approved" ? (
               <MentorContentSection />
             ) : (
-              <EmptyHint>Your profile needs to be approved before you can propose courses or bootcamps.</EmptyHint>
+              <EmptyHint>
+                Your profile needs to be approved before you can propose courses or bootcamps.
+              </EmptyHint>
             )}
           </TabsContent>
-
-          
         </Tabs>
       )}
 
@@ -275,13 +295,20 @@ export default function MentorDashboard() {
             ))}
           </div>
           <DialogFooter className="flex items-center justify-between">
-            <Button variant="ghost" onClick={() => {
-              setShowPendingModal(false);
-              document.getElementById("incoming-requests")?.scrollIntoView({ behavior: "smooth" });
-            }}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShowPendingModal(false);
+                document
+                  .getElementById("incoming-requests")
+                  ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
               See all incoming requests
             </Button>
-            <Button variant="outline" onClick={() => setShowPendingModal(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setShowPendingModal(false)}>
+              Close
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -336,7 +363,9 @@ function RequestRow({
         <div className="text-xs text-muted-foreground">
           {match.pathway === "virtual_incubation" ? "Virtual incubation" : "Career growth"}
         </div>
-        <div className={`mt-0.5 text-xs ${wouldExceed ? "font-medium text-amber-700" : "text-muted-foreground"}`}>
+        <div
+          className={`mt-0.5 text-xs ${wouldExceed ? "font-medium text-amber-700" : "text-muted-foreground"}`}
+        >
           You're at {activeCount} of {capacity} stated capacity
         </div>
       </div>
@@ -387,8 +416,8 @@ function MilestoneReviewSection() {
 
   return (
     <section id="milestones-section" className="mt-8">
-        <SectionTitle
-          title="Milestones to validate"
+      <SectionTitle
+        title="Milestones to validate"
         subtitle="Work submitted by the founders you support. Signing off the final milestone releases their incubation certificate."
       />
 
@@ -656,9 +685,8 @@ function MentorContentSection() {
                     onChange={(e) => setPrice(e.target.value)}
                   />
                   <p className="mt-1 text-xs text-muted-foreground">
-                    YERH takes a share of each payment to support the platform — the split is
-                    shown on your earnings before anything is paid out, never a surprise
-                    deduction.
+                    YERH takes a share of each payment to support the platform — the split is shown
+                    on your earnings before anything is paid out, never a surprise deduction.
                   </p>
                 </div>
               )}
@@ -687,7 +715,9 @@ function MentorContentSection() {
                   {Number(price) > 0 && Number(discountPercent) > 0 && (
                     <p className="col-span-2 text-xs text-muted-foreground">
                       Learners pay KES{" "}
-                      {(Math.round(Number(price) * (100 - Number(discountPercent))) / 100).toLocaleString()}{" "}
+                      {(
+                        Math.round(Number(price) * (100 - Number(discountPercent))) / 100
+                      ).toLocaleString()}{" "}
                       instead of KES {Number(price).toLocaleString()}.
                     </p>
                   )}
@@ -717,9 +747,7 @@ function MentorContentSection() {
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Your earnings so far</div>
-            <div className="font-semibold text-navy">
-              KES {totalEarned.toLocaleString()}
-            </div>
+            <div className="font-semibold text-navy">KES {totalEarned.toLocaleString()}</div>
           </div>
         </div>
       )}
@@ -735,7 +763,10 @@ function MentorContentSection() {
       {myCourses.length > 0 && (
         <div className="mt-4 grid gap-2 md:grid-cols-2">
           {myCourses.map((c) => (
-<div key={c.id} className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              key={c.id}
+              className="card-soft flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-navy">{c.title}</div>
                 <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
@@ -757,15 +788,12 @@ function MentorContentSection() {
                   })()}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <Pill tone={c.approval_status === "approved" ? "success" : c.approval_status === "rejected" ? "error" : "warning"}>
-                    {c.approval_status === "approved" ? "Approved" : c.approval_status === "rejected" ? "Rejected" : "Pending admin review"}
-                  </Pill>
-                  <Pill tone={c.is_published ? "navy" : "neutral"}>
+                  <Pill tone={c.is_published ? "navy" : "default"}>
                     {c.is_published ? "Published" : "Draft"}
                   </Pill>
                 </div>
               </div>
-              
+
               <div className="shrink-0 flex items-center">
                 {!c.is_published && (
                   <Button asChild size="sm" variant="outline" className="h-8">
@@ -780,7 +808,3 @@ function MentorContentSection() {
     </section>
   );
 }
-
-
-
-

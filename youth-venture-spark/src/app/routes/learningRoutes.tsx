@@ -22,16 +22,23 @@ import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import AdminResourcesCms from "@/pages/admin/AdminResourcesCms";
 
+import { useAuth } from "@/app/auth-context";
+
+function SmartEvents() {
+  const { user } = useAuth();
+  return user ? <Events /> : <PublicEvents />;
+}
+
 export const learningRoutes: RouteObject[] = [
   { path: "/education", element: <EducationHub /> },
   { path: "/resources", element: <Resources /> },
+  { path: "/resources/:id", element: <Resources /> },
 
   { path: "/courses", element: <Courses /> },
   { path: "/courses/:id", element: <CourseDetail /> },
   { path: "/courses/:id/quiz", element: <CourseQuiz /> },
 
-  { path: "/dashboard/events", element: <Events /> },
-  { path: "/events", element: <PublicEvents /> },
+  { path: "/events", element: <SmartEvents /> },
   { path: "/events/mine", element: <MyEvents /> },
 
   { path: "/certificates", element: <MyCertificates /> },

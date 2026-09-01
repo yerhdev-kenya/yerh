@@ -51,7 +51,9 @@ export function BlogSection() {
               <p className="py-10 text-white/60">No news published yet — check back soon.</p>
             )}
 
-            <div className={`relative group flex-1 max-w-full overflow-hidden ${posts.length === 0 ? "hidden" : ""}`}>
+            <div
+              className={`relative group flex-1 max-w-full overflow-hidden ${posts.length === 0 ? "hidden" : ""}`}
+            >
               <div className="overflow-hidden max-w-full" ref={emblaRef}>
                 <div className="flex -ml-4 max-w-full">
                   {posts.map((post) => (

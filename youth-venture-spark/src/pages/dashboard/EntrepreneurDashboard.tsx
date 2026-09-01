@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/client";
 import { PaymentModal } from "@/components/shared";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
 import {
   StatCard,
   SectionTitle,
@@ -31,10 +36,20 @@ import {
   UserCircle,
   Target,
   AlertCircle,
+  Rocket,
+  Clock,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user?.role === "youth_entrepreneur" && !user.profile.onboarded) {
+      navigate("/onboarding");
+    }
+  }, [user, navigate]);
+
   const { data: ventures = [] } = useMyVentures();
   const { data: enrollments = [] } = useMyEnrollments();
   const { data: courses = [] } = useCourses();
@@ -44,27 +59,37 @@ export default function EntrepreneurDashboard() {
   const { data: mentors = [] } = useMentors();
   const { data: activeCohorts = [] } = useActiveCohorts();
 
-  
-
   const [showPayment, setShowPayment] = useState(false);
-  const [hasPaid, setHasPaid] = useState(user?.profile.has_paid_admission ?? false);
+  const [hasPaid, setHasPaid] = useState(
+    () => localStorage.getItem("has_paid_admission") === "true",
+  );
+  const [showVentureAlert, setShowVentureAlert] = useState(
+    () => localStorage.getItem("dismissed_venture_alert") !== "true",
+  );
 
   useEffect(() => {
-    if (user && !user.profile.has_paid_admission && !hasPaid) {
+    if (user && !hasPaid) {
       setShowPayment(true);
     }
   }, [user, hasPaid]);
 
   const handlePaymentSuccess = async () => {
     if (!user) return;
-    await supabase.from("profiles").update({ has_paid_admission: true }).eq("id", user.id);
+    localStorage.setItem("has_paid_admission", "true");
     setHasPaid(true);
     setShowPayment(false);
   };
 
+  const dismissVentureAlert = () => {
+    localStorage.setItem("dismissed_venture_alert", "true");
+    setShowVentureAlert(false);
+  };
+
   const hasVenture = ventures.length > 0;
 
-  const availableCohort = activeCohorts.find((c: any) => !enrollments.some(e => e.course_id === c.course_id));
+  const availableCohort = activeCohorts.find(
+    (c: any) => !enrollments.some((e) => e.course_id === c.course_id),
+  );
 
   const completedCourses = enrollments.filter((e) => e.status === "completed").length;
   const inProgressCourses = enrollments.filter((e) => e.status !== "completed");
@@ -78,6 +103,7 @@ export default function EntrepreneurDashboard() {
   const profileCompleteness = Math.round(
     ((profileFields.filter(Boolean).length + 1) / (profileFields.length + 1)) * 100,
   );
+  const incubationMatch = matches.find((m) => m.pathway === "virtual_incubation");
   const activeIncubationMatch = matches.find(
     (m) => m.pathway === "virtual_incubation" && m.status === "active",
   );
@@ -159,7 +185,7 @@ export default function EntrepreneurDashboard() {
         </Link>
       }
     >
-      <PaymentModal 
+      <PaymentModal
         isOpen={showPayment}
         title="Founder Admission Fee"
         description="To unlock the entrepreneur features of the platform, a one-time admission fee is required."
@@ -177,18 +203,105 @@ export default function EntrepreneurDashboard() {
         </Breadcrumb>
       </div>
 
-      {!hasVenture && hasPaid && (
-        <div className="mb-8 border border-rose-200 bg-rose-50 p-6 shadow-sm">
+      {/* 8-Stage Incubation Tracker */}
+      <div className="mb-8">
+        <SectionTitle
+          title="Incubation Progress"
+          action={
+            incubationMatch ? (
+              <Link to="/incubation" className="text-sm text-navy hover:underline">
+                Go to Hub +'
+              </Link>
+            ) : undefined
+          }
+        />
+        {!incubationMatch ? (
+          <div className="card-soft p-8 text-center bg-navy/5 border border-navy/10 flex flex-col items-center">
+            <Rocket className="size-10 text-gold mb-4" />
+            <h3 className="font-display text-xl font-bold text-navy">The 8-Stage Pathway</h3>
+            <p className="mt-2 text-sm text-muted-foreground max-w-md mb-6">
+              You haven't initiated the core incubation pathway yet. Start the structured
+              accelerator program to validate and scale your venture.
+            </p>
+            <Button asChild className="bg-navy hover:bg-navy/90 text-white">
+              <Link to="/incubation">Start Your Journey</Link>
+            </Button>
+          </div>
+        ) : incubationMatch.status === "pending" || incubationMatch.mentor_id === user?.id ? (
+          <div className="card-soft p-6 bg-navy/5 border border-navy/10 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Clock className="size-8 text-navy animate-pulse" />
+              <div>
+                <h3 className="font-bold text-navy">Pathway Initiated</h3>
+                <p className="text-sm text-muted-foreground">
+                  We are matching you with an expert mentor to guide your journey.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline">
+              <Link to="/incubation">View Status</Link>
+            </Button>
+          </div>
+        ) : (
+          <div className="card-soft p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Target className="size-5 text-gold" />
+                <span className="font-bold text-navy">Active Stage: Problem Validation</span>
+              </div>
+              <Pill tone="gold">15% Complete</Pill>
+            </div>
+            <Progress value={15} tone="gold" className="h-2 mb-4" />
+            <div className="flex justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <span>Stage 1</span>
+              <span>Stage 2</span>
+              <span>Stage 3</span>
+              <span>Stage 4</span>
+              <span>Stage 5</span>
+              <span>Stage 6</span>
+              <span>Stage 7</span>
+              <span>Stage 8</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!hasVenture && hasPaid && showVentureAlert && (
+        <div className="mb-8 border border-sky-200 bg-sky-50 p-6 shadow-sm relative">
+          <button
+            onClick={dismissVentureAlert}
+            className="absolute top-4 right-4 text-sky-400 hover:text-sky-600 transition-colors"
+            aria-label="Dismiss"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
           <div className="flex items-start gap-4">
-            <AlertCircle className="size-8 text-rose-600 mt-1 shrink-0" />
+            <AlertCircle className="size-8 text-sky-600 mt-1 shrink-0" />
             <div>
-              <h2 className="font-display text-xl font-bold text-rose-900">Create a Venture to Unlock Mentorship</h2>
-              <p className="mt-2 text-sm text-rose-800/90 leading-relaxed max-w-3xl">
-                Before you can connect with mentors and access their exclusive courses, you must create your venture profile. This allows mentors to understand your business and provide relevant guidance.
+              <h2 className="font-display text-xl font-bold text-sky-900">
+                Create a Venture to Unlock Exclusive Courses & Mentors
+              </h2>
+              <p className="mt-2 text-sm text-sky-800/90 leading-relaxed max-w-3xl">
+                While you will receive a dedicated mentor when you start your Incubation Pathway,
+                creating your venture profile unlocks the ability to browse and access additional,
+                exclusive courses created by our wider mentor network.
               </p>
               <div className="mt-5">
                 <Link to="/projects">
-                  <Button className="bg-rose-600 text-white hover:bg-rose-700 font-bold uppercase tracking-wider rounded-none">
+                  <Button className="bg-sky-600 text-white hover:bg-sky-700 font-bold uppercase tracking-wider rounded-none">
                     Create Venture Profile <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                 </Link>
@@ -440,4 +553,3 @@ function Feed({
   );
   return to ? <Link to={to}>{inner}</Link> : inner;
 }
-

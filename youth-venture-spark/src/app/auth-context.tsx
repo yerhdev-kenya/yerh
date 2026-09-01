@@ -83,7 +83,6 @@ async function rejectNewGoogleLogin(session: Session): Promise<boolean> {
   return true;
 }
 
-
 class SuspendedAccountError extends Error {
   constructor() {
     super("This account has been suspended. Contact a YERH administrator for help.");
@@ -104,6 +103,13 @@ async function loadAppUser(session: Session): Promise<AppUser> {
   if (!profile.is_active) {
     await supabase.auth.signOut();
     throw new SuspendedAccountError();
+  }
+
+  // Sync Google avatar if missing in profile
+  if (!profile.profile_photo_url && session.user.user_metadata?.avatar_url) {
+    const avatar_url = session.user.user_metadata.avatar_url;
+    profile.profile_photo_url = avatar_url;
+    supabase.from("profiles").update({ profile_photo_url: avatar_url }).eq("id", uid).then();
   }
 
   const roleId = roleRows?.[0]?.role_id ?? null;

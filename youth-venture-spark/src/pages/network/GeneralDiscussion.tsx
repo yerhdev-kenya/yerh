@@ -8,8 +8,10 @@ export function GeneralDiscussion() {
   const [generalForumId, setGeneralForumId] = useState<string | null>(null);
 
   useEffect(() => {
-    const general = forums?.find(f => f.category === "general" || f.title.toLowerCase().includes("general"));
-    
+    const general = forums?.find(
+      (f) => f.category === "general" || f.title.toLowerCase().includes("general"),
+    );
+
     if (general) {
       setGeneralForumId(general.id);
     } else {
@@ -17,13 +19,16 @@ export function GeneralDiscussion() {
       setGeneralForumId(deterministicForumId);
 
       const init = async () => {
-        await supabase.from("forums").upsert({
-          id: deterministicForumId,
-          title: "General Discussion",
-          category: "general",
-          description: "A place for open discussion.",
-          is_private: false
-        }, { onConflict: "id" });
+        await supabase.from("forums").upsert(
+          {
+            id: deterministicForumId,
+            title: "General Discussion",
+            category: "general",
+            description: "A place for open discussion.",
+            is_private: false,
+          } as any,
+          { onConflict: "id" },
+        );
       };
       init();
     }
@@ -41,8 +46,8 @@ export function GeneralDiscussion() {
           Share your thoughts, ask questions, and connect with other founders.
         </p>
       </div>
-      <ForumFeed 
-        forumId={generalForumId} 
+      <ForumFeed
+        forumId={generalForumId}
         placeholder="What's on your mind? Share an update or ask a question to the community..."
       />
     </div>

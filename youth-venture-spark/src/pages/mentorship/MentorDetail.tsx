@@ -32,19 +32,20 @@ export default function MentorDetail() {
 
   const mentor = mentors?.find((m) => m.user_id === id);
   const mentorCourses = courses?.filter((c) => c.created_by === id && c.is_published) || [];
-  
+
   const isMatchedWithMentor = myMatches?.some(
-    (m) => m.mentor_id === id && m.mentee_id === user?.id && ["active", "completed"].includes(m.status)
+    (m) =>
+      m.mentor_id === id && m.mentee_id === user?.id && ["active", "completed"].includes(m.status),
   );
-  
+
   // Courses enrolled in from this mentor
-  const myEnrolledCourses = mentorCourses.filter((c) => 
-    enrollments?.some((e) => e.course_id === c.id)
+  const myEnrolledCourses = mentorCourses.filter((c) =>
+    enrollments?.some((e) => e.course_id === c.id),
   );
 
   // Courses not yet enrolled in
-  const availableCourses = mentorCourses.filter((c) => 
-    !enrollments?.some((e) => e.course_id === c.id)
+  const availableCourses = mentorCourses.filter(
+    (c) => !enrollments?.some((e) => e.course_id === c.id),
   );
 
   const handleEnroll = async (course: any) => {
@@ -93,12 +94,17 @@ export default function MentorDetail() {
   }
 
   return (
-    <AppShell title={mentor.profiles?.full_name || "Mentor Profile"} subtitle="View your mentor's expertise and programs.">
+    <AppShell
+      title={mentor.profiles?.full_name || "Mentor Profile"}
+      subtitle="View your mentor's expertise and programs."
+    >
       <div className="mb-6">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href={user ? ROLE_HOME[user.role] : "/"}>{user?.role === "mentor" ? "Mentor Hub" : "Dashboard"}</BreadcrumbLink>
+              <BreadcrumbLink href={user ? ROLE_HOME[user.role] : "/"}>
+                {user?.role === "mentor" ? "Mentor Hub" : "Dashboard"}
+              </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
@@ -119,12 +125,18 @@ export default function MentorDetail() {
             <div className="mx-auto grid size-20 place-items-center rounded-full bg-navy font-display text-2xl font-bold text-navy-foreground mb-4">
               {(mentor.profiles?.full_name ?? "?").charAt(0)}
             </div>
-            <h2 className="font-display text-xl font-bold text-navy">{mentor.profiles?.full_name}</h2>
-            <p className="text-muted-foreground text-sm mt-1">{mentor.years_experience} years experience</p>
-            
+            <h2 className="font-display text-xl font-bold text-navy">
+              {mentor.profiles?.full_name}
+            </h2>
+            <p className="text-muted-foreground text-sm mt-1">
+              {mentor.years_experience} years experience
+            </p>
+
             <div className="mt-4 flex flex-wrap justify-center gap-1.5">
               {mentor.industry_sectors.map((s) => (
-                <Pill key={s} tone="navy">{s}</Pill>
+                <Pill key={s} tone="navy">
+                  {s}
+                </Pill>
               ))}
               {mentor.expertise.map((s) => (
                 <Pill key={s}>{s}</Pill>
@@ -135,7 +147,6 @@ export default function MentorDetail() {
 
         {/* Courses Section */}
         <div className="md:col-span-2 space-y-8">
-          
           {/* Enrolled/Taken Courses */}
           <section>
             <h3 className="font-display text-lg font-bold text-navy mb-4 flex items-center gap-2">
@@ -147,20 +158,22 @@ export default function MentorDetail() {
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 {myEnrolledCourses.map((course) => {
-                  const enrollment = enrollments?.find(e => e.course_id === course.id);
+                  const enrollment = enrollments?.find((e) => e.course_id === course.id);
                   return (
                     <div key={course.id} className="card-soft p-4 flex flex-col">
                       <h4 className="font-semibold text-navy">{course.title}</h4>
-                      <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{course.summary || course.description}</p>
-                      
+                      <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                        {course.summary || course.description}
+                      </p>
+
                       <div className="mt-4 pt-4 border-t border-border mt-auto">
                         <div className="flex justify-between text-xs mb-1">
                           <span>Progress</span>
                           <span>{enrollment?.progress_percentage ?? 0}%</span>
                         </div>
                         <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                          <div 
-                            className="h-full bg-gold transition-all" 
+                          <div
+                            className="h-full bg-gold transition-all"
                             style={{ width: `${enrollment?.progress_percentage ?? 0}%` }}
                           />
                         </div>
@@ -182,30 +195,49 @@ export default function MentorDetail() {
               Available Programs
             </h3>
             {availableCourses.length === 0 ? (
-              <EmptyHint>No additional programs are currently available from this mentor.</EmptyHint>
+              <EmptyHint>
+                No additional programs are currently available from this mentor.
+              </EmptyHint>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 {availableCourses.map((course) => (
                   <div key={course.id} className="card-soft p-4 flex flex-col">
                     <h4 className="font-semibold text-navy">{course.title}</h4>
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{course.summary || course.description}</p>
-                    
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                      {course.summary || course.description}
+                    </p>
+
                     <div className="mt-4 pt-4 border-t border-border mt-auto">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
-                        <Pill tone="neutral" className="text-xs py-0.5 px-2">{course.level}</Pill>
-{(() => {
+                        <Pill tone="default" className="text-xs py-0.5 px-2">
+                          {course.level}
+                        </Pill>
+                        {(() => {
                           const p = formatCoursePrice(course);
-                          if (p.isFree) return <Pill tone="neutral" className="text-xs py-0.5 px-2">Free</Pill>;
+                          if (p.isFree)
+                            return (
+                              <Pill tone="default" className="text-xs py-0.5 px-2">
+                                Free
+                              </Pill>
+                            );
                           return (
                             <span className="flex items-center gap-1.5">
-                              <Pill tone="gold" className="text-xs py-0.5 px-2">{p.now}</Pill>
+                              <Pill tone="gold" className="text-xs py-0.5 px-2">
+                                {p.now}
+                              </Pill>
                               {p.was && <span className="line-through opacity-60">{p.was}</span>}
-                              {p.discountLabel && <span className="font-semibold text-navy">{p.discountLabel}</span>}
+                              {p.discountLabel && (
+                                <span className="font-semibold text-navy">{p.discountLabel}</span>
+                              )}
                             </span>
                           );
                         })()}
                       </div>
-                      <Button size="sm" className="w-full bg-navy text-navy-foreground hover:bg-navy/90" onClick={() => handleEnroll(course)}>
+                      <Button
+                        size="sm"
+                        className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
+                        onClick={() => handleEnroll(course)}
+                      >
                         Enroll
                       </Button>
                     </div>
@@ -214,7 +246,6 @@ export default function MentorDetail() {
               </div>
             )}
           </section>
-
         </div>
       </div>
 

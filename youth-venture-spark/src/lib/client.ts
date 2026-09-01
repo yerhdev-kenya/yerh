@@ -11,6 +11,6 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient<Database>(
-  supabaseUrl || "https://dummy-project.supabase.co",
+  supabaseUrl || "https://bxkeegvzuzbkykluaxzp.supabase.co",
   supabaseAnonKey || "dummy-anon-key",
 );

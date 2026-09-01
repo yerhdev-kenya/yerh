@@ -76,7 +76,9 @@ export function ImageUploadField({
       try {
         const duration = await getVideoDuration(file);
         if (duration > MAX_VIDEO_DURATION) {
-          toast.error(`Video is ${Math.round(duration)}s long — maximum allowed is ${MAX_VIDEO_DURATION}s.`);
+          toast.error(
+            `Video is ${Math.round(duration)}s long — maximum allowed is ${MAX_VIDEO_DURATION}s.`,
+          );
           return;
         }
       } catch {
@@ -118,7 +120,11 @@ export function ImageUploadField({
             playsInline
             className="size-16 shrink-0 rounded-md object-cover"
             onMouseEnter={(e) => (e.currentTarget as HTMLVideoElement).play()}
-            onMouseLeave={(e) => { const v = e.currentTarget as HTMLVideoElement; v.pause(); v.currentTime = 0; }}
+            onMouseLeave={(e) => {
+              const v = e.currentTarget as HTMLVideoElement;
+              v.pause();
+              v.currentTime = 0;
+            }}
           />
         ) : (
           <AppImage src={value} alt="" className="size-16 shrink-0 rounded-md" />
@@ -166,7 +172,8 @@ export function ImageUploadField({
             )}
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {hint ?? "Drag an image or video here. PNG, JPG, MP4 or WebP, up to 10 MB. Videos max 30 seconds."}
+            {hint ??
+              "Drag an image or video here. PNG, JPG, MP4 or WebP, up to 10 MB. Videos max 30 seconds."}
           </p>
           {error && <p className="mt-1 text-xs font-medium text-rose-600">{error}</p>}
         </div>

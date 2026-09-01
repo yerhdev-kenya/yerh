@@ -1,51 +1,38 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15";
+    PostgrestVersion: "14.5";
+  };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
   public: {
     Tables: {
-      inquiries: {
-        Row: {
-          contact_details: string | null;
-          created_at: string;
-          id: string;
-          listing_id: string | null;
-          message: string;
-          recipient_id: string;
-          sender_id: string;
-          status: string | null;
-          updated_at: string;
-          venture_id: string | null;
-        };
-        Insert: {
-          contact_details?: string | null;
-          created_at?: string;
-          id?: string;
-          listing_id?: string | null;
-          message: string;
-          recipient_id: string;
-          sender_id: string;
-          status?: string | null;
-          updated_at?: string;
-          venture_id?: string | null;
-        };
-        Update: {
-          contact_details?: string | null;
-          created_at?: string;
-          id?: string;
-          listing_id?: string | null;
-          message?: string;
-          recipient_id?: string;
-          sender_id?: string;
-          status?: string | null;
-          updated_at?: string;
-          venture_id?: string | null;
-        };
-      };
       announcements: {
         Row: {
           audience: string;
@@ -284,6 +271,54 @@ export type Database = {
           },
         ];
       };
+      cohorts: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          created_by: string;
+          end_date: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          start_date: string;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          created_by: string;
+          end_date: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          start_date: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          created_by?: string;
+          end_date?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          start_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cohorts_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cohorts_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       complementor_profiles: {
         Row: {
           approval_status: string;
@@ -497,43 +532,170 @@ export type Database = {
           },
         ];
       };
+      course_payments: {
+        Row: {
+          admin_notes: string | null;
+          amount: number;
+          course_id: string;
+          id: string;
+          method: string;
+          reference: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          submitted_at: string;
+          user_id: string;
+        };
+        Insert: {
+          admin_notes?: string | null;
+          amount: number;
+          course_id: string;
+          id?: string;
+          method: string;
+          reference: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          submitted_at?: string;
+          user_id: string;
+        };
+        Update: {
+          admin_notes?: string | null;
+          amount?: number;
+          course_id?: string;
+          id?: string;
+          method?: string;
+          reference?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          submitted_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_payments_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_payments_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_payments_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       courses: {
         Row: {
+          access_type: string | null;
+          approval_status: string;
+          bank_instructions: string | null;
+          category: string | null;
           cohort_tag: string | null;
           cover_image_url: string | null;
           created_at: string;
           created_by: string | null;
           description: string | null;
+          discount_ends_at: string | null;
+          discount_percent: number | null;
+          effective_price: number | null;
+          estimated_minutes: number | null;
+          free_for_institution_status: string[];
           id: string;
+          instructor_name: string | null;
+          instructor_title: string | null;
           is_published: boolean;
+          learning_outcomes: string[];
+          level: string | null;
+          max_quiz_attempts: number | null;
+          mpesa_instructions: string | null;
           pass_mark_percentage: number;
+          payment_methods: string[];
+          prerequisites: string | null;
+          price_amount: number | null;
+          pricing_type: string;
           recommended_stage: string[];
+          sector: string | null;
+          summary: string | null;
           title: string;
           updated_at: string;
         };
         Insert: {
+          access_type?: string | null;
+          approval_status?: string;
+          bank_instructions?: string | null;
+          category?: string | null;
           cohort_tag?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
+          discount_ends_at?: string | null;
+          discount_percent?: number | null;
+          effective_price?: number | null;
+          estimated_minutes?: number | null;
+          free_for_institution_status?: string[];
           id?: string;
+          instructor_name?: string | null;
+          instructor_title?: string | null;
           is_published?: boolean;
+          learning_outcomes?: string[];
+          level?: string | null;
+          max_quiz_attempts?: number | null;
+          mpesa_instructions?: string | null;
           pass_mark_percentage?: number;
+          payment_methods?: string[];
+          prerequisites?: string | null;
+          price_amount?: number | null;
+          pricing_type?: string;
           recommended_stage?: string[];
+          sector?: string | null;
+          summary?: string | null;
           title: string;
           updated_at?: string;
         };
         Update: {
+          access_type?: string | null;
+          approval_status?: string;
+          bank_instructions?: string | null;
+          category?: string | null;
           cohort_tag?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
+          discount_ends_at?: string | null;
+          discount_percent?: number | null;
+          effective_price?: number | null;
+          estimated_minutes?: number | null;
+          free_for_institution_status?: string[];
           id?: string;
+          instructor_name?: string | null;
+          instructor_title?: string | null;
           is_published?: boolean;
+          learning_outcomes?: string[];
+          level?: string | null;
+          max_quiz_attempts?: number | null;
+          mpesa_instructions?: string | null;
           pass_mark_percentage?: number;
+          payment_methods?: string[];
+          prerequisites?: string | null;
+          price_amount?: number | null;
+          pricing_type?: string;
           recommended_stage?: string[];
+          sector?: string | null;
+          summary?: string | null;
           title?: string;
           updated_at?: string;
         };
@@ -543,6 +705,192 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      demo_days: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          event_id: string | null;
+          id: string;
+          mentee_id: string;
+          mentor_id: string;
+          status: string;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          event_id?: string | null;
+          id?: string;
+          mentee_id: string;
+          mentor_id: string;
+          status?: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          event_id?: string | null;
+          id?: string;
+          mentee_id?: string;
+          mentor_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "demo_days_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "demo_days_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "demo_days_mentee_id_fkey";
+            columns: ["mentee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "demo_days_mentor_id_fkey";
+            columns: ["mentor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      email_change_requests: {
+        Row: {
+          admin_reason: string | null;
+          created_at: string;
+          id: string;
+          requested_email: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          admin_reason?: string | null;
+          created_at?: string;
+          id?: string;
+          requested_email: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          admin_reason?: string | null;
+          created_at?: string;
+          id?: string;
+          requested_email?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_change_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      email_outbox: {
+        Row: {
+          attempts: number;
+          body_text: string;
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          link_path: string | null;
+          notification_id: string | null;
+          recipient_email: string;
+          scheduled_for: string;
+          sent_at: string | null;
+          status: string;
+          subject: string;
+          user_id: string;
+        };
+        Insert: {
+          attempts?: number;
+          body_text: string;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          link_path?: string | null;
+          notification_id?: string | null;
+          recipient_email: string;
+          scheduled_for?: string;
+          sent_at?: string | null;
+          status?: string;
+          subject: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          body_text?: string;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          link_path?: string | null;
+          notification_id?: string | null;
+          recipient_email?: string;
+          scheduled_for?: string;
+          sent_at?: string | null;
+          status?: string;
+          subject?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_notification_id_fkey";
+            columns: ["notification_id"];
+            isOneToOne: false;
+            referencedRelation: "notifications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "email_outbox_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_checkin_secrets: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          secret: string;
+        };
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          secret?: string;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          secret?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_checkin_secrets_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
         ];
@@ -675,6 +1023,7 @@ export type Database = {
       };
       events: {
         Row: {
+          bank_instructions: string | null;
           capacity: number | null;
           certificate_eligible: boolean;
           cohort_name: string | null;
@@ -684,13 +1033,26 @@ export type Database = {
           delivery_mode: string;
           description: string | null;
           end_time: string;
+          event_type: string | null;
+          facilitator_name: string | null;
+          facilitator_title: string | null;
+          free_for_institution_status: string[];
           id: string;
           is_published: boolean;
           meeting_link: string | null;
+          mpesa_instructions: string | null;
+          payment_methods: string[];
+          price_amount: number | null;
+          pricing_type: string;
+          registration_deadline: string | null;
           start_time: string;
+          summary: string | null;
           title: string;
+          venue_address: string | null;
+          venue_name: string | null;
         };
         Insert: {
+          bank_instructions?: string | null;
           capacity?: number | null;
           certificate_eligible?: boolean;
           cohort_name?: string | null;
@@ -700,13 +1062,26 @@ export type Database = {
           delivery_mode: string;
           description?: string | null;
           end_time: string;
+          event_type?: string | null;
+          facilitator_name?: string | null;
+          facilitator_title?: string | null;
+          free_for_institution_status?: string[];
           id?: string;
           is_published?: boolean;
           meeting_link?: string | null;
+          mpesa_instructions?: string | null;
+          payment_methods?: string[];
+          price_amount?: number | null;
+          pricing_type?: string;
+          registration_deadline?: string | null;
           start_time: string;
+          summary?: string | null;
           title: string;
+          venue_address?: string | null;
+          venue_name?: string | null;
         };
         Update: {
+          bank_instructions?: string | null;
           capacity?: number | null;
           certificate_eligible?: boolean;
           cohort_name?: string | null;
@@ -716,11 +1091,23 @@ export type Database = {
           delivery_mode?: string;
           description?: string | null;
           end_time?: string;
+          event_type?: string | null;
+          facilitator_name?: string | null;
+          facilitator_title?: string | null;
+          free_for_institution_status?: string[];
           id?: string;
           is_published?: boolean;
           meeting_link?: string | null;
+          mpesa_instructions?: string | null;
+          payment_methods?: string[];
+          price_amount?: number | null;
+          pricing_type?: string;
+          registration_deadline?: string | null;
           start_time?: string;
+          summary?: string | null;
           title?: string;
+          venue_address?: string | null;
+          venue_name?: string | null;
         };
         Relationships: [
           {
@@ -794,6 +1181,78 @@ export type Database = {
           },
           {
             foreignKeyName: "forum_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      forum_post_mentions: {
+        Row: {
+          created_at: string;
+          id: string;
+          mentioned_user_id: string;
+          post_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          mentioned_user_id: string;
+          post_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          mentioned_user_id?: string;
+          post_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "forum_post_mentions_mentioned_user_id_fkey";
+            columns: ["mentioned_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "forum_post_mentions_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "forum_posts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      forum_post_reactions: {
+        Row: {
+          created_at: string;
+          id: string;
+          post_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          post_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          post_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "forum_post_reactions_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "forum_posts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "forum_post_reactions_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -1206,31 +1665,140 @@ export type Database = {
           },
         ];
       };
-      mentorship_matches: {
+      mentorship_documents: {
         Row: {
           created_at: string;
+          file_name: string;
+          file_path: string;
+          id: string;
+          match_id: string;
+          uploaded_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          file_name: string;
+          file_path: string;
+          id?: string;
+          match_id: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          file_name?: string;
+          file_path?: string;
+          id?: string;
+          match_id?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mentorship_documents_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: false;
+            referencedRelation: "mentorship_matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mentorship_documents_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mentorship_escalations: {
+        Row: {
+          admin_notes: string | null;
+          created_at: string;
+          id: string;
+          match_id: string;
+          raised_by: string;
+          reason: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: string;
+        };
+        Insert: {
+          admin_notes?: string | null;
+          created_at?: string;
+          id?: string;
+          match_id: string;
+          raised_by: string;
+          reason: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+        };
+        Update: {
+          admin_notes?: string | null;
+          created_at?: string;
+          id?: string;
+          match_id?: string;
+          raised_by?: string;
+          reason?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mentorship_escalations_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: false;
+            referencedRelation: "mentorship_matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mentorship_escalations_raised_by_fkey";
+            columns: ["raised_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mentorship_escalations_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mentorship_matches: {
+        Row: {
+          admin_notes: string | null;
+          created_at: string;
+          goals: string | null;
           id: string;
           mentee_id: string;
-          mentor_id: string;
+          mentor_id: string | null;
           pathway: string;
+          selected_for_demo_day: boolean;
           status: string;
           venture_id: string | null;
         };
         Insert: {
+          admin_notes?: string | null;
           created_at?: string;
+          goals?: string | null;
           id?: string;
           mentee_id: string;
-          mentor_id: string;
+          mentor_id?: string | null;
           pathway: string;
+          selected_for_demo_day?: boolean;
           status?: string;
           venture_id?: string | null;
         };
         Update: {
+          admin_notes?: string | null;
           created_at?: string;
+          goals?: string | null;
           id?: string;
           mentee_id?: string;
-          mentor_id?: string;
+          mentor_id?: string | null;
           pathway?: string;
+          selected_for_demo_day?: boolean;
           status?: string;
           venture_id?: string | null;
         };
@@ -1264,6 +1832,7 @@ export type Database = {
           created_at: string;
           id: string;
           match_id: string;
+          meeting_link: string | null;
           mentee_feedback: string | null;
           mentor_feedback: string | null;
           notes: string | null;
@@ -1275,6 +1844,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           match_id: string;
+          meeting_link?: string | null;
           mentee_feedback?: string | null;
           mentor_feedback?: string | null;
           notes?: string | null;
@@ -1286,6 +1856,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           match_id?: string;
+          meeting_link?: string | null;
           mentee_feedback?: string | null;
           mentor_feedback?: string | null;
           notes?: string | null;
@@ -1335,6 +1906,82 @@ export type Database = {
             foreignKeyName: "moderation_reports_reported_by_fkey";
             columns: ["reported_by"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      nav_items: {
+        Row: {
+          created_at: string;
+          icon: string;
+          id: string;
+          is_active: boolean;
+          label: string;
+          nav_group: string;
+          order_index: number;
+          path: string;
+          permission: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          icon: string;
+          id?: string;
+          is_active?: boolean;
+          label: string;
+          nav_group: string;
+          order_index?: number;
+          path: string;
+          permission?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          icon?: string;
+          id?: string;
+          is_active?: boolean;
+          label?: string;
+          nav_group?: string;
+          order_index?: number;
+          path?: string;
+          permission?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "nav_items_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          email_enabled: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          email_enabled?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          email_enabled?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -1432,6 +2079,7 @@ export type Database = {
         Row: {
           applicant_id: string;
           applied_at: string;
+          contact_shared_at: string | null;
           id: string;
           opportunity_id: string;
           status: string;
@@ -1440,6 +2088,7 @@ export type Database = {
         Insert: {
           applicant_id: string;
           applied_at?: string;
+          contact_shared_at?: string | null;
           id?: string;
           opportunity_id: string;
           status?: string;
@@ -1448,6 +2097,7 @@ export type Database = {
         Update: {
           applicant_id?: string;
           applied_at?: string;
+          contact_shared_at?: string | null;
           id?: string;
           opportunity_id?: string;
           status?: string;
@@ -1500,8 +2150,10 @@ export type Database = {
           data_consent: boolean;
           data_consent_at: string | null;
           disability_support_need: string | null;
+          founder_admission_paid: boolean | null;
           full_name: string;
           gender: string | null;
+          has_paid_admission: boolean;
           id: string;
           institution_status: string | null;
           is_active: boolean;
@@ -1519,8 +2171,10 @@ export type Database = {
           data_consent?: boolean;
           data_consent_at?: string | null;
           disability_support_need?: string | null;
+          founder_admission_paid?: boolean | null;
           full_name: string;
           gender?: string | null;
+          has_paid_admission?: boolean;
           id: string;
           institution_status?: string | null;
           is_active?: boolean;
@@ -1538,8 +2192,10 @@ export type Database = {
           data_consent?: boolean;
           data_consent_at?: string | null;
           disability_support_need?: string | null;
+          founder_admission_paid?: boolean | null;
           full_name?: string;
           gender?: string | null;
+          has_paid_admission?: boolean;
           id?: string;
           institution_status?: string | null;
           is_active?: boolean;
@@ -1551,6 +2207,71 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      quiz_attempts: {
+        Row: {
+          answers: Json;
+          attempt_no: number;
+          course_id: string;
+          id: string;
+          passed: boolean;
+          quiz_id: string;
+          score_percentage: number;
+          submitted_at: string;
+          user_id: string;
+        };
+        Insert: {
+          answers: Json;
+          attempt_no: number;
+          course_id: string;
+          id?: string;
+          passed: boolean;
+          quiz_id: string;
+          score_percentage: number;
+          submitted_at?: string;
+          user_id: string;
+        };
+        Update: {
+          answers?: Json;
+          attempt_no?: number;
+          course_id?: string;
+          id?: string;
+          passed?: boolean;
+          quiz_id?: string;
+          score_percentage?: number;
+          submitted_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quiz_attempts_quiz_id_fkey";
+            columns: ["quiz_id"];
+            isOneToOne: false;
+            referencedRelation: "course_quiz_summary";
+            referencedColumns: ["quiz_id"];
+          },
+          {
+            foreignKeyName: "quiz_attempts_quiz_id_fkey";
+            columns: ["quiz_id"];
+            isOneToOne: false;
+            referencedRelation: "quizzes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "quiz_attempts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       quizzes: {
         Row: {
@@ -1979,11 +2700,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      course_quiz_summary: {
+        Row: {
+          course_id: string | null;
+          max_quiz_attempts: number | null;
+          pass_mark: number | null;
+          question_count: number | null;
+          quiz_id: string | null;
+          title: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quizzes_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
+      admin_approve_email_change: {
+        Args: { p_reason: string; req_id: string };
+        Returns: undefined;
+      };
       admin_decide_role_application: {
         Args: { p_application_id: string; p_decision: string };
         Returns: undefined;
+      };
+      admin_delete_event: {
+        Args: { p_event_id: string };
+        Returns: {
+          notified: number;
+        }[];
       };
       admin_list_users: {
         Args: never;
@@ -2001,6 +2751,10 @@ export type Database = {
           story_consent_at: string;
         }[];
       };
+      admin_reject_email_change: {
+        Args: { p_reason: string; req_id: string };
+        Returns: undefined;
+      };
       admin_set_approval: {
         Args: {
           p_entity_id: string;
@@ -2017,6 +2771,31 @@ export type Database = {
         Args: { p_active: boolean; target_user_id: string };
         Returns: undefined;
       };
+      check_in_with_token: {
+        Args: { p_code: string; p_event_id: string };
+        Returns: {
+          checked_in_at: string;
+          event_title: string;
+        }[];
+      };
+      course_effective_price: { Args: { p_course_id: string }; Returns: number };
+      drain_email_outbox: { Args: never; Returns: number };
+      event_checkin_code: {
+        Args: { p_event_id: string };
+        Returns: {
+          code: string;
+          expires_in_seconds: number;
+        }[];
+      };
+      event_checkin_code_for_window: {
+        Args: { p_event_id: string; p_window: number };
+        Returns: string;
+      };
+      get_applicant_contact: {
+        Args: { p_application_id: string };
+        Returns: string;
+      };
+      get_quiz_for_attempt: { Args: { p_course_id: string }; Returns: Json };
       has_permission: { Args: { perm_name: string }; Returns: boolean };
       has_role: { Args: { role_name: string }; Returns: boolean };
       is_active_user: { Args: never; Returns: boolean };
@@ -2099,6 +2878,20 @@ export type Database = {
           p_user_id: string;
         };
         Returns: string;
+      };
+      requeue_stalled_emails: { Args: never; Returns: number };
+      share_application_contact: {
+        Args: { p_application_id: string };
+        Returns: undefined;
+      };
+      submit_quiz_attempt: {
+        Args: { p_answers: Json; p_course_id: string };
+        Returns: {
+          attempt_no: number;
+          attempts_remaining: number;
+          passed: boolean;
+          score_percentage: number;
+        }[];
       };
     };
     Enums: {
@@ -2226,6 +3019,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

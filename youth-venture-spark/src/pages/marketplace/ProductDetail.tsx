@@ -20,8 +20,8 @@ import {
   useMarketplaceListing,
   useTrackListingView,
   useTrackListingClick,
+  useSendInquiry,
 } from "@/hooks/useMarketplace";
-import { useSendInquiry } from "@/hooks/useInquiries";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import {
   ArrowLeft,
@@ -66,7 +66,7 @@ export default function ProductDetail() {
 
   const handleSubmitInquiry = async (e: FormEvent) => {
     e.preventDefault();
-    if (!requireAuth(`/marketplace/listings/${listingId}`)) return;
+    if (!requireAuth(`/marketplace/listings/${id}`)) return;
     if (!name.trim() || !email.trim() || !message.trim()) {
       toast.error("All fields are required.");
       return;
@@ -74,7 +74,6 @@ export default function ProductDetail() {
 
     try {
       await sendInquiry.mutateAsync({
-        venture_id: listing!.venture_id,
         listing_id: listing!.id,
         sender_name: name.trim(),
         sender_email: email.trim(),
@@ -92,7 +91,14 @@ export default function ProductDetail() {
     return (
       <AppShell>
         <div className="container mx-auto px-4 lg:px-8 py-12">
-          <Button size="sm" variant="outline" className="mb-6 rounded-sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 size-4" /> Go Back</Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mb-6 rounded-sm"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft className="mr-2 size-4" /> Go Back
+          </Button>
           <div className="grid lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
               <Skeleton className="h-96 w-full rounded-sm" />
@@ -112,8 +118,16 @@ export default function ProductDetail() {
     return (
       <AppShell>
         <div className="container mx-auto px-4 lg:px-8 py-12">
-          <Button size="sm" variant="outline" className="mb-6 rounded-sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 size-4" /> Go Back</Button>
-          <EmptyHint title="Product Not Found">
+          <Button
+            size="sm"
+            variant="outline"
+            className="mb-6 rounded-sm"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft className="mr-2 size-4" /> Go Back
+          </Button>
+          <EmptyHint>
+            <div className="font-bold text-lg mb-2">Product Not Found</div>
             The product you're looking for doesn't exist or has been removed.
           </EmptyHint>
         </div>
@@ -122,12 +136,16 @@ export default function ProductDetail() {
   }
 
   return (
-    <AppShell
-      title="Product Details"
-      subtitle={`View comprehensive details for ${listing.title}`}
-    >
+    <AppShell title="Product Details" subtitle={`View comprehensive details for ${listing.title}`}>
       <div className="lg:px-4">
-        <Button size="sm" variant="ghost" className="mb-6 text-muted-foreground hover:text-navy rounded-sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 size-4" /> Go Back</Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mb-6 text-muted-foreground hover:text-navy rounded-sm"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft className="mr-2 size-4" /> Go Back
+        </Button>
 
         <div className="grid lg:grid-cols-3 gap-8 items-start">
           {/* Main Content */}
@@ -175,7 +193,9 @@ export default function ProductDetail() {
 
             {/* Description */}
             <div className="prose prose-navy max-w-none">
-              <h3 className="font-display text-xl font-bold text-navy border-b border-border pb-2 uppercase tracking-wider text-sm">About this Product</h3>
+              <h3 className="font-display text-xl font-bold text-navy border-b border-border pb-2 uppercase tracking-wider text-sm">
+                About this Product
+              </h3>
               <p className="whitespace-pre-wrap text-muted-foreground leading-relaxed mt-4">
                 {listing.description || "No description provided."}
               </p>
@@ -186,13 +206,15 @@ export default function ProductDetail() {
           <div className="lg:sticky lg:top-24 space-y-6">
             {/* Actions Card */}
             <div className="bg-surface border border-border p-6 shadow-sm rounded-sm">
-              <h3 className="font-display text-sm uppercase tracking-wider font-bold text-navy mb-4 border-b border-border pb-2">Interested?</h3>
+              <h3 className="font-display text-sm uppercase tracking-wider font-bold text-navy mb-4 border-b border-border pb-2">
+                Interested?
+              </h3>
               <div className="space-y-3 pt-2">
                 <Button
                   className="w-full bg-navy text-navy-foreground hover:bg-navy/90 rounded-sm"
                   size="lg"
                   onClick={() => {
-                    if (requireAuth(`/dashboard/marketplace/${listing.id}`)) {
+                    if (requireAuth(`/marketplace/product/`)) {
                       setInquiryOpen(true);
                     }
                   }}
@@ -215,9 +237,7 @@ export default function ProductDetail() {
               <div className="mt-6 pt-6 border-t border-border space-y-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <Clock className="size-4" />
-                  <span>
-                    Listed {formatDistanceToNow(new Date(listing.created_at))} ago
-                  </span>
+                  <span>Listed {formatDistanceToNow(new Date(listing.created_at))} ago</span>
                 </div>
               </div>
             </div>
@@ -305,7 +325,11 @@ export default function ProductDetail() {
               <Button type="button" variant="outline" onClick={() => setInquiryOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-navy text-navy-foreground" disabled={sendInquiry.isPending}>
+              <Button
+                type="submit"
+                className="bg-navy text-navy-foreground"
+                disabled={sendInquiry.isPending}
+              >
                 {sendInquiry.isPending ? "Sending..." : "Send Message"}
               </Button>
             </DialogFooter>
@@ -315,7 +339,3 @@ export default function ProductDetail() {
     </AppShell>
   );
 }
-
-
-
-
