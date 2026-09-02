@@ -41,8 +41,9 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
     <header className="sticky top-0 z-[40] border-b border-border bg-background/85 backdrop-blur">
       <div className="flex h-16 items-center gap-4 px-4 lg:px-8">
         <button
+          type="button"
           onClick={onMenuOpen}
-          className="lg:hidden p-1.5 rounded-lg text-navy hover:bg-muted transition-colors cursor-pointer"
+          className="lg:hidden inline-flex shrink-0 items-center justify-center size-10 rounded-full border border-border/70 bg-white/90 text-navy shadow-sm transition-colors hover:bg-muted cursor-pointer"
           aria-label="Open sidebar"
         >
           <Menu className="size-5" />
