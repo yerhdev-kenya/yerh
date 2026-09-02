@@ -404,8 +404,10 @@ export function Navbar() {
 
           {/* Mobile Menu Toggle */}
           <button
-            className="lg:hidden text-navy p-2 rounded-md"
+            type="button"
+            className="lg:hidden inline-flex shrink-0 items-center justify-center size-11 rounded-full border border-border/70 bg-white/90 text-navy shadow-sm transition-colors hover:bg-white"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
