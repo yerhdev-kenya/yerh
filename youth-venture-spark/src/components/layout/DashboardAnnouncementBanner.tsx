@@ -19,9 +19,11 @@ export function DashboardAnnouncementBanner() {
     let seenIds: string[] = [];
     try {
       seenIds = JSON.parse(localStorage.getItem(seenKey) || "[]");
-    } catch {}
+    } catch (e) {
+      console.warn(e);
+    }
 
-    const unseen = announcements.filter(a => !seenIds.includes(a.id));
+    const unseen = announcements.filter((a) => !seenIds.includes(a.id));
     setUnseenAnnouncements(unseen);
   }, [announcements, isLoading, user]);
 
@@ -30,9 +32,11 @@ export function DashboardAnnouncementBanner() {
     const seenKey = `yerh_seen_ann_${user.id}`;
     try {
       const existing = JSON.parse(localStorage.getItem(seenKey) || "[]");
-      const newIds = unseenAnnouncements.map(a => a.id);
+      const newIds = unseenAnnouncements.map((a) => a.id);
       localStorage.setItem(seenKey, JSON.stringify([...new Set([...existing, ...newIds])]));
-    } catch {}
+    } catch (e) {
+      console.warn(e);
+    }
     setIsVisible(false);
   };
 

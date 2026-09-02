@@ -22,16 +22,7 @@ interface HeroMediaProps {
 
 export function HeroMedia({ src, alt = "", className = "" }: HeroMediaProps) {
   if (isVideoUrl(src)) {
-    return (
-      <video
-        src={src}
-        autoPlay
-        muted
-        loop
-        playsInline
-        className={className}
-      />
-    );
+    return <video src={src} autoPlay muted loop playsInline className={className} />;
   }
 
   return <img src={src} alt={alt} className={className} />;

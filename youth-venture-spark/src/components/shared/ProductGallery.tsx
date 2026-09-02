@@ -25,7 +25,7 @@ export function ProductGallery({ images, title }: { images?: string[] | null; ti
           className="w-full h-full object-cover transition-opacity duration-300"
         />
       </div>
-      
+
       {images.length > 1 && (
         <div className="flex gap-3 overflow-x-auto pb-2">
           {images.map((img, idx) => (
@@ -34,10 +34,16 @@ export function ProductGallery({ images, title }: { images?: string[] | null; ti
               onClick={() => setActiveIdx(idx)}
               className={cn(
                 "relative shrink-0 w-24 h-24 rounded-sm border-2 overflow-hidden transition-all",
-                activeIdx === idx ? "border-gold scale-[1.02]" : "border-transparent hover:border-gold/50 opacity-70 hover:opacity-100"
+                activeIdx === idx
+                  ? "border-gold scale-[1.02]"
+                  : "border-transparent hover:border-gold/50 opacity-70 hover:opacity-100",
               )}
             >
-              <img src={img} alt={`${title} thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+              <img
+                src={img}
+                alt={`${title} thumbnail ${idx + 1}`}
+                className="w-full h-full object-cover"
+              />
             </button>
           ))}
         </div>

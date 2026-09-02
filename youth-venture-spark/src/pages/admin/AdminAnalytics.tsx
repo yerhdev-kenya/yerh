@@ -35,7 +35,7 @@ function useVenturesByStage() {
       const { data, error } = await supabase.from("ventures").select("stage");
       if (error) throw error;
       const counts = new Map<string, number>();
-      for (const v of data ?? []) counts.set(v.stage, (counts.get(v.stage) ?? 0) + 1);
+      for (const v of (data as any[]) ?? []) counts.set(v.stage, (counts.get(v.stage) ?? 0) + 1);
       return Array.from(counts.entries()).map(([stage, value]) => ({
         name: STAGE_LABELS[stage] ?? stage,
         value,
@@ -54,7 +54,7 @@ function useSignupsByMonth() {
         .order("created_at");
       if (error) throw error;
       const counts = new Map<string, number>();
-      for (const p of data ?? []) {
+      for (const p of (data as any[]) ?? []) {
         const key = new Date(p.created_at).toLocaleDateString("en-US", {
           month: "short",
           year: "2-digit",

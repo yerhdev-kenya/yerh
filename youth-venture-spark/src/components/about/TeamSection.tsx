@@ -18,7 +18,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Director, Innovation, Incubation & Linkages",
     positioning: "Strategic Director & Ecosystem Visionary",
     bio: "Dr. Rotich spearheads the overarching vision for youth empowerment at KCA University. He bridges the critical gap between academic innovation and external industry linkages, ensuring the YERH platform aligns with national economic goals and global partnership standards.",
-    photo_url: "https://ui-avatars.com/api/?name=Abraham+Rotich&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Abraham+Rotich&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -26,7 +27,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "YERH Project Manager & Hub Supervisor",
     positioning: "Lead Project Manager & Student Engagement Director",
     bio: "Alexander is the operational engine driving YERH. He oversees the strategic milestones, ensures grant compliance, and directly supervises the integration of the Student Engagement Program within the university’s incubation center.",
-    photo_url: "https://ui-avatars.com/api/?name=Alexander+Kamau&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Alexander+Kamau&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -34,7 +36,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Hub Administrator / Student Worker",
     positioning: "Ecosystem Coordinator & Operations Lead",
     bio: "Patience keeps the administrative gears of the incubation center turning. From managing hub activity records to coordinating with the student development teams, she ensures the physical and digital operations of the ecosystem remain seamlessly aligned.",
-    photo_url: "https://ui-avatars.com/api/?name=Patience+Githinji&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Patience+Githinji&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -42,7 +45,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Community Manager",
     positioning: "Community & Partnerships Strategist",
     bio: "Anthony plays a vital role in connecting the dots within the YERH network, ensuring that the needs of the youth entrepreneurs are effectively communicated and integrated into the broader platform initiatives.",
-    photo_url: "https://ui-avatars.com/api/?name=Anthony+Ochieng&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Anthony+Ochieng&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -50,7 +54,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Code Reviewer & Dev Team Lead",
     positioning: "Lead Systems Architect & QA Head",
     bio: "Sam is the gatekeeper of the YERH codebase. He orchestrates the technical sprint cycles, oversees branch merges, and conducts rigorous code reviews to ensure the platform’s architecture remains secure, scalable, and enterprise-ready.",
-    photo_url: "https://ui-avatars.com/api/?name=Sam+Moturi&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Sam+Moturi&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -58,7 +63,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Developer & Incubation Club Chairperson",
     positioning: "Front-End Lead Engineer & Product Lead Manager",
     bio: "Feiswal bridges the gap between technical execution and student needs. Utilizing modern web frameworks like Vue, React, and Laravel, he drives the core UI experience, marketplace storefronts, and front-page architecture.",
-    photo_url: "https://ui-avatars.com/api/?name=Feiswal+Dindi&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Feiswal+Dindi&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -66,7 +72,8 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Developer",
     positioning: "E-Learning & Interactive Systems Engineer",
     bio: "Stephen is the technical force behind YERH’s educational core. He architects the virtual incubation modules, course layouts, and the automated verification systems that deliver real value to learning entrepreneurs.",
-    photo_url: "https://ui-avatars.com/api/?name=Stephen+Macharia&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Stephen+Macharia&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
   {
@@ -74,13 +81,15 @@ export const DEFAULT_TEAM_MEMBERS: AboutTeamMember[] = [
     role: "Developer",
     positioning: "Security & Infrastructure Engineer",
     bio: "Andrew manages the underlying repository infrastructure and complex authentication pathways, ensuring user data and role-based access controls remain locked down and efficient.",
-    photo_url: "https://ui-avatars.com/api/?name=Andrew&background=02112C&color=D4AF37&size=200&font-size=0.33",
+    photo_url:
+      "https://ui-avatars.com/api/?name=Andrew&background=02112C&color=D4AF37&size=200&font-size=0.33",
     linkedin: "#",
   },
 ];
 
 export function TeamSection() {
-  const teamMembers = useSiteSetting<AboutTeamMember[]>("team_members").data ?? DEFAULT_TEAM_MEMBERS;
+  const teamMembers =
+    useSiteSetting<AboutTeamMember[]>("team_members").data ?? DEFAULT_TEAM_MEMBERS;
   const teamMedia = useSiteSetting<{ media_url?: string }>("team_media").data;
 
   return (
@@ -98,10 +107,7 @@ export function TeamSection() {
             {teamMedia?.media_url && (
               <div className="mb-16 rounded-2xl overflow-hidden aspect-video bg-navy/5 mx-auto">
                 {teamMedia.media_url.match(/\.(mp4|webm|ogg)$/i) ? (
-                  <video
-                    controls
-                    className="w-full h-full object-cover"
-                  >
+                  <video controls className="w-full h-full object-cover">
                     <source src={teamMedia.media_url} />
                   </video>
                 ) : (
@@ -123,7 +129,7 @@ export function TeamSection() {
                 <div className="flex-shrink-0 flex items-center justify-center size-12 rounded-full border-2 border-gold text-gold font-display text-xl font-bold">
                   {idx + 1}
                 </div>
-                
+
                 <div className="flex-shrink-0 size-24 sm:size-32 rounded-sm overflow-hidden bg-gray-900 border border-gray-800">
                   <AppImage
                     src={member.photo_url || ""}
@@ -142,10 +148,8 @@ export function TeamSection() {
                       {member.positioning}
                     </div>
                   )}
-                  <p className="text-gray-400 text-sm leading-relaxed">
-                    {member.bio}
-                  </p>
-                  
+                  <p className="text-gray-400 text-sm leading-relaxed">{member.bio}</p>
+
                   {member.linkedin && member.linkedin !== "#" && (
                     <a
                       href={member.linkedin}

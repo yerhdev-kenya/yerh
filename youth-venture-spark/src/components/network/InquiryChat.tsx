@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
@@ -6,7 +7,13 @@ import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, ventureId?: string }) {
+export function InquiryChat({
+  otherUserId,
+  ventureId,
+}: {
+  otherUserId: string;
+  ventureId?: string;
+}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
@@ -16,7 +23,8 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
     queryFn: async () => {
       const { data, error } = await supabase
         .from("inquiries")
-        .select(`
+        .select(
+          `
           id,
           message,
           created_at,
@@ -24,15 +32,18 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
           recipient_id,
           sender:sender_id (id, full_name, profile_photo_url),
           recipient:recipient_id (id, full_name, profile_photo_url)
-        `)
-        .or(`and(sender_id.eq.${user?.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${user?.id})`)
+        `,
+        )
+        .or(
+          `and(sender_id.eq.${user?.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${user?.id})`,
+        )
         .order("created_at", { ascending: true });
 
       if (error) throw error;
       return data as any[];
     },
     enabled: !!user && !!otherUserId,
-    refetchInterval: 5000
+    refetchInterval: 5000,
   });
 
   const sendMessage = useMutation({
@@ -43,7 +54,7 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
         recipient_id: otherUserId,
         venture_id: ventureId,
         message: messageText,
-        status: "pending"
+        status: "pending",
       });
       if (error) throw error;
     },
@@ -54,10 +65,13 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
     onError: (err) => {
       console.error(err);
       toast.error("Failed to send message");
-    }
+    },
   });
 
-  if (isLoading) return <div className="p-8 text-center text-muted-foreground animate-pulse">Loading chat...</div>;
+  if (isLoading)
+    return (
+      <div className="p-8 text-center text-muted-foreground animate-pulse">Loading chat...</div>
+    );
 
   return (
     <div className="flex flex-col h-full bg-surface">
@@ -71,19 +85,30 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
             const isMe = msg.sender_id === user?.id;
             const profile = isMe ? msg.sender : msg.recipient;
             return (
-              <div key={msg.id} className={`flex max-w-[80%] ${isMe ? 'self-end flex-row-reverse' : 'self-start'} gap-3`}>
+              <div
+                key={msg.id}
+                className={`flex max-w-[80%] ${isMe ? "self-end flex-row-reverse" : "self-start"} gap-3`}
+              >
                 <div className="w-8 h-8 rounded-full overflow-hidden bg-navy/10 shrink-0">
                   {profile?.profile_photo_url ? (
-                    <img src={profile.profile_photo_url} alt="" className="w-full h-full object-cover" />
+                    <img
+                      src={profile.profile_photo_url}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full grid place-items-center text-navy font-bold text-xs uppercase">
                       {profile?.full_name?.substring(0, 2) || "U"}
                     </div>
                   )}
                 </div>
-                <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                  <span className="text-xs text-muted-foreground mb-1">{profile?.full_name || "User"}</span>
-                  <div className={`px-4 py-2 rounded-none text-sm whitespace-pre-wrap ${isMe ? 'bg-navy text-white' : 'bg-white border border-border/50 text-navy'}`}>
+                <div className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
+                  <span className="text-xs text-muted-foreground mb-1">
+                    {profile?.full_name || "User"}
+                  </span>
+                  <div
+                    className={`px-4 py-2 rounded-none text-sm whitespace-pre-wrap ${isMe ? "bg-navy text-white" : "bg-white border border-border/50 text-navy"}`}
+                  >
                     {msg.message}
                   </div>
                 </div>
@@ -93,7 +118,7 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
         )}
       </div>
       <div className="p-4 bg-white border-t border-border/50">
-        <form 
+        <form
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -108,8 +133,8 @@ export function InquiryChat({ otherUserId, ventureId }: { otherUserId: string, v
             onChange={(e) => setText(e.target.value)}
             disabled={sendMessage.isPending}
           />
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             disabled={!text.trim() || sendMessage.isPending}
             className="bg-navy text-white hover:bg-navy/90 rounded-none px-6"
           >

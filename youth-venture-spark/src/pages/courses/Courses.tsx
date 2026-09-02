@@ -1,6 +1,15 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, GraduationCap, Compass, ArrowRight, Clock, BookOpen, Award, Info } from "lucide-react";
+import {
+  Search,
+  GraduationCap,
+  Compass,
+  ArrowRight,
+  Clock,
+  BookOpen,
+  Award,
+  Info,
+} from "lucide-react";
 import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
 import { useIncubationPrograms, useIncubationMilestones } from "@/hooks/useIncubation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -8,7 +17,13 @@ import { Input } from "@/components/ui/input";
 import { EmptyHint, Pill, Progress, SectionTitle } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/lib/types/learning";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const LEVEL_LABEL: Record<string, string> = {
   beginner: "Beginner",
@@ -23,7 +38,8 @@ export default function Courses() {
 
   const { data: programs = [] } = useIncubationPrograms();
   const programId = programs[0]?.id;
-  const { data: milestones = [], isLoading: milestonesLoading } = useIncubationMilestones(programId);
+  const { data: milestones = [], isLoading: milestonesLoading } =
+    useIncubationMilestones(programId);
 
   const inProgress = enrollments.filter((e) => e.status !== "completed");
 
@@ -38,12 +54,15 @@ export default function Courses() {
     [courses, q],
   );
 
-  const mentorPrograms = filtered.filter(c => !!c.instructor_name);
+  const mentorPrograms = filtered.filter((c) => !!c.instructor_name);
 
   const filteredMilestones = useMemo(() => {
     const query = q.trim().toLowerCase();
     return milestones.filter((m) => {
-      const matchesSearch = !query || m.stage_name.toLowerCase().includes(query) || (m.required_output_description ?? "").toLowerCase().includes(query);
+      const matchesSearch =
+        !query ||
+        m.stage_name.toLowerCase().includes(query) ||
+        (m.required_output_description ?? "").toLowerCase().includes(query);
       return matchesSearch;
     });
   }, [milestones, q]);
@@ -122,23 +141,32 @@ export default function Courses() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-md rounded-none">
             <DialogHeader>
-              <DialogTitle className="font-display text-xl">Your Incubation Stage Guide</DialogTitle>
+              <DialogTitle className="font-display text-xl">
+                Your Incubation Stage Guide
+              </DialogTitle>
             </DialogHeader>
             <div className="py-4">
               <div className="bg-navy/5 p-4 border border-navy/10 rounded-none mb-4">
                 <h4 className="font-bold text-navy mb-1 text-sm">Recommended for You</h4>
                 <p className="text-sm text-muted-foreground">
-                  Based on your current progress, we recommend focusing on the <strong>Idea Validation</strong> and <strong>Customer Discovery</strong> stages. Begin with the core Incubation Pathway programs.
+                  Based on your current progress, we recommend focusing on the{" "}
+                  <strong>Idea Validation</strong> and <strong>Customer Discovery</strong> stages.
+                  Begin with the core Incubation Pathway programs.
                 </p>
               </div>
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2">
                   <Info className="size-4 text-gold shrink-0 mt-0.5" />
-                  <span>Start with <strong>Core Incubation Programs</strong> to build your foundation.</span>
+                  <span>
+                    Start with <strong>Core Incubation Programs</strong> to build your foundation.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Info className="size-4 text-gold shrink-0 mt-0.5" />
-                  <span>Once your idea is validated, explore <strong>Mentor Masterclasses</strong> for advanced niche skills.</span>
+                  <span>
+                    Once your idea is validated, explore <strong>Mentor Masterclasses</strong> for
+                    advanced niche skills.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -177,39 +205,43 @@ export default function Courses() {
         <div className="mb-8">
           <SectionTitle title="Core Incubation Pathway" />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 mt-4">
-            {filteredMilestones.sort((a,b) => a.stage_number - b.stage_number).map((m) => {
-              const parts = (m.required_output_description || "").split('|||');
-              const hasImage = parts.length > 1;
-              const imageUrl = hasImage ? parts[0] : "";
-              const textDesc = hasImage ? parts[1] : (m.required_output_description || "");
-              
-              return (
-                <Link
-                  key={m.id}
-                  to="/dashboard/incubation"
-                  className="group flex flex-col overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-elevated"
-                >
-                  {hasImage && imageUrl ? (
-                    <img src={imageUrl} alt={m.stage_name} className="h-40 w-full object-cover" />
-                  ) : (
-                    <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
-                      <h4 className="font-display text-2xl font-bold text-white">Stage {m.stage_number}</h4>
+            {filteredMilestones
+              .sort((a, b) => a.stage_number - b.stage_number)
+              .map((m) => {
+                const parts = (m.required_output_description || "").split("|||");
+                const hasImage = parts.length > 1;
+                const imageUrl = hasImage ? parts[0] : "";
+                const textDesc = hasImage ? parts[1] : m.required_output_description || "";
+
+                return (
+                  <Link
+                    key={m.id}
+                    to="/dashboard/incubation"
+                    className="group flex flex-col overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-elevated"
+                  >
+                    {hasImage && imageUrl ? (
+                      <img src={imageUrl} alt={m.stage_name} className="h-40 w-full object-cover" />
+                    ) : (
+                      <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
+                        <h4 className="font-display text-2xl font-bold text-white">
+                          Stage {m.stage_number}
+                        </h4>
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
+                        <GraduationCap className="size-3.5" /> Core Stage {m.stage_number}
+                      </div>
+                      <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
+                        {m.stage_name}
+                      </h3>
+                      <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+                        {textDesc}
+                      </p>
                     </div>
-                  )}
-                  <div className="flex flex-1 flex-col p-6">
-                    <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                      <GraduationCap className="size-3.5" /> Core Stage {m.stage_number}
-                    </div>
-                    <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
-                      {m.stage_name}
-                    </h3>
-                    <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-                      {textDesc}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
+                  </Link>
+                );
+              })}
           </div>
         </div>
       )}
@@ -267,13 +299,15 @@ function CourseCard({ course: c }: { course: any }) {
         <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
           {c.summary || c.description}
         </p>
-        
+
         {c.instructor_name && c.learning_outcomes && c.learning_outcomes.length > 0 && (
           <div className="mt-3 bg-muted/30 p-2 border-l-2 border-gold text-xs text-muted-foreground">
             <span className="font-semibold text-navy">What this covers:</span>
             <ul className="list-disc pl-4 mt-1 space-y-0.5">
               {c.learning_outcomes.slice(0, 2).map((outcome: string, idx: number) => (
-                <li key={idx} className="line-clamp-1">{outcome}</li>
+                <li key={idx} className="line-clamp-1">
+                  {outcome}
+                </li>
               ))}
             </ul>
           </div>

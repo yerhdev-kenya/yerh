@@ -97,19 +97,18 @@ export default function ApplyForm() {
     if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
   };
 
-  
-    const doSubmit = async () => {
-      try {
-        await submit.mutateAsync({ type: applicationType, answers });
-        localStorage.removeItem(draftKey(applicationType, user.id));
-        toast.success("Application submitted", {
-          description: "A YERH administrator will review it and you'll be notified of the decision.",
-        });
-        navigate("/apply");
-      } catch (err) {
-        toast.error("Couldn't submit your application", { description: (err as Error).message });
-      }
-    };
+  const doSubmit = async () => {
+    try {
+      await submit.mutateAsync({ type: applicationType, answers });
+      localStorage.removeItem(draftKey(applicationType, user.id));
+      toast.success("Application submitted", {
+        description: "A YERH administrator will review it and you'll be notified of the decision.",
+      });
+      navigate("/apply");
+    } catch (err) {
+      toast.error("Couldn't submit your application", { description: (err as Error).message });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,7 +225,12 @@ export default function ApplyForm() {
               disabled={submit.isPending}
               className="w-full bg-navy text-navy-foreground hover:bg-navy/90"
             >
-              <Send className="size-4" /> {submit.isPending ? "Submitting…" : "Submit application"}
+              <Send className="size-4" />{" "}
+              {submit.isPending
+                ? "Submitting..."
+                : applicationType === "founder"
+                  ? "Register"
+                  : "Submit application"}
             </Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">
               You'll be notified once a YERH administrator reviews your application.
@@ -245,7 +249,6 @@ export default function ApplyForm() {
             doSubmit();
           }}
         />
-
       </main>
 
       <PublicFooter />

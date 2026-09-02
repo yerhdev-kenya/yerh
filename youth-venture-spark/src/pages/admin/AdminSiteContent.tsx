@@ -1,5 +1,10 @@
 import { AppImage, ImageUploadField } from "@/components/shared";
-import { useAdminCms, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from "@/hooks/useCms";
+import {
+  useAdminCms,
+  useCreateAnnouncement,
+  useUpdateAnnouncement,
+  useDeleteAnnouncement,
+} from "@/hooks/useCms";
 import { Switch } from "@/components/ui/switch";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -65,13 +70,38 @@ export function SiteContentInner() {
   return (
     <Tabs defaultValue="stories" className="w-full">
       <TabsList className="mb-6 w-full justify-start border-b border-border bg-transparent p-0 rounded-none h-auto overflow-x-auto overflow-y-hidden">
-        <TabsTrigger value="stories" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap">Success Stories</TabsTrigger>
-        <TabsTrigger value="testimonials" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap">Testimonials</TabsTrigger>
-        <TabsTrigger value="announcements" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap">Announcements</TabsTrigger>
-        <TabsTrigger value="contact" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap">Contact & Socials</TabsTrigger>
-        <TabsTrigger value="faqs" className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap">FAQs</TabsTrigger>
+        <TabsTrigger
+          value="stories"
+          className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap"
+        >
+          Success Stories
+        </TabsTrigger>
+        <TabsTrigger
+          value="testimonials"
+          className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap"
+        >
+          Testimonials
+        </TabsTrigger>
+        <TabsTrigger
+          value="announcements"
+          className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap"
+        >
+          Announcements
+        </TabsTrigger>
+        <TabsTrigger
+          value="contact"
+          className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap"
+        >
+          Contact & Socials
+        </TabsTrigger>
+        <TabsTrigger
+          value="faqs"
+          className="rounded-none border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2 text-base whitespace-nowrap"
+        >
+          FAQs
+        </TabsTrigger>
       </TabsList>
-      
+
       <TabsContent value="stories" className="mt-0 space-y-12 outline-none">
         <SuccessStoriesSection />
       </TabsContent>
@@ -104,7 +134,6 @@ export default function AdminSiteContent() {
 
 /* -------------------------------------------------------------------------- */
 
-
 /* -------------------------------------------------------------------------- */
 /* Announcements                                                              */
 /* -------------------------------------------------------------------------- */
@@ -116,7 +145,11 @@ function AnnouncementsSection() {
   const update = useUpdateAnnouncement();
   const remove = useDeleteAnnouncement();
 
-  const EMPTY_FORM = { title: "", body: "", audience: "all" as "all" | "founder" | "mentor" | "investor" | "partner" };
+  const EMPTY_FORM = {
+    title: "",
+    body: "",
+    audience: "all" as "all" | "founder" | "mentor" | "investor" | "partner",
+  };
   const [form, setForm] = useState(EMPTY_FORM);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -151,7 +184,7 @@ function AnnouncementsSection() {
             title: form.title.trim(),
             body: form.body.trim(),
             audience: form.audience,
-          }
+          },
         });
         toast.success("Announcement updated.");
       } else {
@@ -197,7 +230,14 @@ function AnnouncementsSection() {
         action={
           <Button
             size="sm"
-            onClick={showForm ? () => { setShowForm(false); setEditingId(null); } : openCreate}
+            onClick={
+              showForm
+                ? () => {
+                    setShowForm(false);
+                    setEditingId(null);
+                  }
+                : openCreate
+            }
             className="bg-navy text-white hover:bg-navy/90"
           >
             <Plus className="size-4 mr-2" /> {showForm ? "Cancel" : "New announcement"}
@@ -206,7 +246,10 @@ function AnnouncementsSection() {
       />
 
       {showForm && (
-        <form onSubmit={submit} className="card-soft mb-4 space-y-4 p-5 animate-in fade-in slide-in-from-top-2 border-gold/30">
+        <form
+          onSubmit={submit}
+          className="card-soft mb-4 space-y-4 p-5 animate-in fade-in slide-in-from-top-2 border-gold/30"
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="ann_title">Title</Label>
@@ -269,15 +312,14 @@ function AnnouncementsSection() {
                 <tr key={a.id} className="hover:bg-muted/20 transition-colors group">
                   <td className="px-6 py-4">
                     <div className="font-bold text-navy">{a.title}</div>
-                    <div className="text-xs text-muted-foreground truncate max-w-sm mt-1">{a.body}</div>
+                    <div className="text-xs text-muted-foreground truncate max-w-sm mt-1">
+                      {a.body}
+                    </div>
                   </td>
                   <td className="px-6 py-4 capitalize">{a.audience}</td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <Switch
-                        checked={a.is_active}
-                        onCheckedChange={() => toggleActive(a)}
-                      />
+                      <Switch checked={a.is_active} onCheckedChange={() => toggleActive(a)} />
                       <span className="text-xs font-medium text-muted-foreground">
                         {a.is_active ? "Active" : "Inactive"}
                       </span>
@@ -302,7 +344,6 @@ function AnnouncementsSection() {
     </section>
   );
 }
-
 
 function TestimonialsSection() {
   const { data: testimonials = [], isLoading } = useAllTestimonials();
@@ -347,7 +388,7 @@ function TestimonialsSection() {
             author_role: form.author_role.trim(),
             quote: form.quote.trim(),
             image_url: form.image_url.trim() || null,
-          }
+          },
         });
         toast.success("Testimonial updated.");
       } else {
@@ -394,7 +435,14 @@ function TestimonialsSection() {
         action={
           <Button
             size="sm"
-            onClick={showForm ? () => { setShowForm(false); setEditingId(null); } : openCreate}
+            onClick={
+              showForm
+                ? () => {
+                    setShowForm(false);
+                    setEditingId(null);
+                  }
+                : openCreate
+            }
             className="bg-navy text-white hover:bg-navy/90"
           >
             <Plus className="size-4 mr-2" /> {showForm ? "Cancel" : "Add testimonial"}
@@ -403,7 +451,10 @@ function TestimonialsSection() {
       />
 
       {showForm && (
-        <form onSubmit={submit} className="card-soft mb-4 space-y-4 p-5 animate-in fade-in slide-in-from-top-2">
+        <form
+          onSubmit={submit}
+          className="card-soft mb-4 space-y-4 p-5 animate-in fade-in slide-in-from-top-2"
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="author_name">Name</Label>
@@ -444,13 +495,15 @@ function TestimonialsSection() {
                 scope="cms"
                 hint="Upload a professional headshot from your device."
               />
-              
+
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t border-border" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground font-semibold">Or paste a link</span>
+                  <span className="bg-background px-2 text-muted-foreground font-semibold">
+                    Or paste a link
+                  </span>
                 </div>
               </div>
 
@@ -472,7 +525,10 @@ function TestimonialsSection() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {testimonials.map((t) => (
-          <div key={t.id} className="card-soft flex flex-col justify-between p-5 text-sm shadow-sm group">
+          <div
+            key={t.id}
+            className="card-soft flex flex-col justify-between p-5 text-sm shadow-sm group"
+          >
             <div>
               <p className="font-medium italic text-muted-foreground">"{t.quote}"</p>
               <div className="mt-4 flex items-center gap-3">
@@ -548,8 +604,9 @@ function SuccessStoriesSection() {
           .map((t) => t.trim())
           .filter(Boolean),
         venture_id: form.venture_id || null,
+        is_published: true,
       });
-      toast.success("Success story added.");
+      toast.success("Success story added — now live on the Showcase page.");
       setForm(SUCCESS_STORY_EMPTY_FORM);
       setShowForm(false);
     } catch (err) {
@@ -626,7 +683,9 @@ function SuccessStoriesSection() {
                     <span className="w-full border-t border-border" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground font-semibold">Or paste a link</span>
+                    <span className="bg-background px-2 text-muted-foreground font-semibold">
+                      Or paste a link
+                    </span>
                   </div>
                 </div>
                 <Input
@@ -915,7 +974,6 @@ function ContactPreview({ contact, socials }: { contact: ContactChannels; social
   );
 }
 
-
 /* -------------------------------------------------------------------------- */
 /* FAQs                                                                       */
 /* -------------------------------------------------------------------------- */
@@ -959,14 +1017,14 @@ function FaqsSection() {
           patch: {
             question: form.question.trim(),
             answer: form.answer.trim(),
-          }
+          },
         });
         toast.success("FAQ updated.");
       } else {
         await createFaq.mutateAsync({
           question: form.question.trim(),
           answer: form.answer.trim(),
-          category: "general"
+          category: "general",
         });
         toast.success("FAQ created.");
       }
@@ -998,7 +1056,14 @@ function FaqsSection() {
         action={
           <Button
             size="sm"
-            onClick={showForm ? () => { setShowForm(false); setEditingId(null); } : openCreate}
+            onClick={
+              showForm
+                ? () => {
+                    setShowForm(false);
+                    setEditingId(null);
+                  }
+                : openCreate
+            }
             className="bg-navy text-white hover:bg-navy/90"
           >
             <Plus className="size-4 mr-2" /> {showForm ? "Cancel" : "Add FAQ"}
@@ -1007,7 +1072,10 @@ function FaqsSection() {
       />
 
       {showForm && (
-        <form onSubmit={submit} className="card-soft mb-4 space-y-4 p-5 animate-in fade-in slide-in-from-top-2">
+        <form
+          onSubmit={submit}
+          className="card-soft mb-4 space-y-4 p-5 animate-in fade-in slide-in-from-top-2"
+        >
           <div className="grid gap-2">
             <Label htmlFor="faq_question">Question</Label>
             <Input
@@ -1028,7 +1096,11 @@ function FaqsSection() {
             />
           </div>
           <div className="flex justify-end pt-2">
-            <Button type="submit" disabled={createFaq.isPending || updateFaq.isPending} className="bg-navy text-white hover:bg-navy/90">
+            <Button
+              type="submit"
+              disabled={createFaq.isPending || updateFaq.isPending}
+              className="bg-navy text-white hover:bg-navy/90"
+            >
               {editingId ? "Save Changes" : "Create FAQ"}
             </Button>
           </div>
@@ -1040,14 +1112,22 @@ function FaqsSection() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {faqs.map((f: any) => (
-            <div key={f.id} className="card-soft flex flex-col justify-between p-5 text-sm shadow-sm group">
+            <div
+              key={f.id}
+              className="card-soft flex flex-col justify-between p-5 text-sm shadow-sm group"
+            >
               <div>
                 <div className="font-bold text-navy text-base">{f.question}</div>
                 <p className="mt-2 text-muted-foreground">{f.answer}</p>
               </div>
               <div className="mt-6 flex items-center justify-end border-t border-border/50 pt-4">
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(f)} className="size-8">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => openEdit(f)}
+                    className="size-8"
+                  >
                     <Pencil className="size-4 text-muted-foreground group-hover:text-navy" />
                   </Button>
                   <Button variant="ghost" size="icon" onClick={() => del(f)} className="size-8">

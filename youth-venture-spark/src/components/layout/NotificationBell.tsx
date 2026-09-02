@@ -26,11 +26,13 @@ export function NotificationBell() {
   const navigate = useNavigate();
 
   return (
-    <DropdownMenu onOpenChange={(open) => {
-      if (open && unreadCount > 0) {
-        markAllRead.mutate();
-      }
-    }}>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open && unreadCount > 0) {
+          markAllRead.mutate();
+        }
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"

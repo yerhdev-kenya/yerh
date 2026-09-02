@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useEmailRequests, useDecideEmailChange, type EmailChangeRequest } from "@/hooks/useAdmin";
 import { formatDistanceToNow } from "date-fns";
@@ -25,12 +32,12 @@ export function EmailRequestsView() {
       toast.error("Please provide a reason for this decision.");
       return;
     }
-    
+
     try {
       await decide.mutateAsync({
         id: selectedReq.id,
         approved: decision === "approve",
-        reason: reason.trim()
+        reason: reason.trim(),
       });
       toast.success(`Request ${decision === "approve" ? "approved" : "rejected"} successfully.`);
       setSelectedReq(null);
@@ -42,7 +49,12 @@ export function EmailRequestsView() {
   };
 
   if (isLoading) {
-    return <div className="p-4 space-y-4"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>;
+    return (
+      <div className="p-4 space-y-4">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
   }
 
   return (
@@ -50,11 +62,16 @@ export function EmailRequestsView() {
       <div>
         <h3 className="font-display font-semibold text-navy text-lg mb-4">Pending Requests</h3>
         {pending.length === 0 ? (
-          <div className="text-muted-foreground text-sm py-4">No pending email change requests.</div>
+          <div className="text-muted-foreground text-sm py-4">
+            No pending email change requests.
+          </div>
         ) : (
           <div className="grid gap-3">
-            {pending.map(r => (
-              <div key={r.id} className="card-soft p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between border-l-4 border-gold">
+            {pending.map((r) => (
+              <div
+                key={r.id}
+                className="card-soft p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between border-l-4 border-gold"
+              >
                 <div>
                   <div className="font-semibold text-navy">{r.user.full_name}</div>
                   <div className="text-sm text-muted-foreground mt-1">
@@ -68,10 +85,25 @@ export function EmailRequestsView() {
                   </div>
                 </div>
                 <div className="flex gap-2 w-full md:w-auto">
-                  <Button size="sm" variant="outline" className="flex-1 md:flex-none border-red-200 text-red-600 hover:bg-red-50" onClick={() => { setSelectedReq(r); setDecision("reject"); }}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="flex-1 md:flex-none border-red-200 text-red-600 hover:bg-red-50"
+                    onClick={() => {
+                      setSelectedReq(r);
+                      setDecision("reject");
+                    }}
+                  >
                     <XCircle className="w-4 h-4 mr-2" /> Reject
                   </Button>
-                  <Button size="sm" className="flex-1 md:flex-none bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => { setSelectedReq(r); setDecision("approve"); }}>
+                  <Button
+                    size="sm"
+                    className="flex-1 md:flex-none bg-emerald-600 text-white hover:bg-emerald-700"
+                    onClick={() => {
+                      setSelectedReq(r);
+                      setDecision("approve");
+                    }}
+                  >
                     <CheckCircle2 className="w-4 h-4 mr-2" /> Approve
                   </Button>
                 </div>
@@ -87,8 +119,11 @@ export function EmailRequestsView() {
           <div className="text-muted-foreground text-sm py-4">No processed requests yet.</div>
         ) : (
           <div className="grid gap-3 opacity-70">
-            {processed.map(r => (
-              <div key={r.id} className="card-soft p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+            {processed.map((r) => (
+              <div
+                key={r.id}
+                className="card-soft p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between"
+              >
                 <div>
                   <div className="font-semibold text-navy">{r.user.full_name}</div>
                   <div className="text-sm mt-1">
@@ -130,12 +165,17 @@ export function EmailRequestsView() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-none" onClick={() => setSelectedReq(null)} disabled={decide.isPending}>
+            <Button
+              variant="outline"
+              className="rounded-none"
+              onClick={() => setSelectedReq(null)}
+              disabled={decide.isPending}
+            >
               Cancel
             </Button>
-            <Button 
+            <Button
               className={`rounded-none font-bold uppercase tracking-wide ${decision === "approve" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-red-600 hover:bg-red-700"} text-white`}
-              onClick={submitDecision} 
+              onClick={submitDecision}
               disabled={decide.isPending}
             >
               {decide.isPending ? "Processing..." : `Confirm ${decision}`}

@@ -4,7 +4,15 @@ import { AppImage, Pill, ShareButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBlogPost, useBlogPosts } from "@/hooks/useBlog";
-import { ArrowLeft, Calendar, FileQuestion, User, Home, ChevronRight, TrendingUp } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  FileQuestion,
+  User,
+  Home,
+  ChevronRight,
+  TrendingUp,
+} from "lucide-react";
 
 export default function BlogPostDetail() {
   const { slug } = useParams();
@@ -47,7 +55,6 @@ export default function BlogPostDetail() {
       </div>
 
       <main className="mx-auto max-w-7xl px-4 py-8 lg:py-14 lg:px-8">
-        
         {/* MOBILE BACK BUTTON */}
         <div className="mb-6 md:hidden">
           <Link
@@ -68,7 +75,7 @@ export default function BlogPostDetail() {
             </div>
             <div className="space-y-6">
               <Skeleton className="h-8 w-1/2 rounded" />
-              {[1, 2, 3].map(i => (
+              {[1, 2, 3].map((i) => (
                 <div key={i} className="flex gap-4">
                   <Skeleton className="size-24 rounded-lg shrink-0" />
                   <div className="space-y-2 flex-grow">
@@ -112,7 +119,9 @@ export default function BlogPostDetail() {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Pill tone="gold" className="uppercase tracking-wider text-[10px]">{post.category}</Pill>
+                <Pill tone="gold" className="uppercase tracking-wider text-[10px]">
+                  {post.category}
+                </Pill>
                 <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground border-l border-border/60 pl-4">
                   <span className="flex items-center gap-1.5">
                     <Calendar className="size-3.5" /> {publishedDate}
@@ -153,29 +162,30 @@ export default function BlogPostDetail() {
 
             {/* SIDEBAR WIDGETS (1/3 width) */}
             <aside className="space-y-10">
-              
               {/* LATEST NEWS WIDGET */}
               <div className="card-soft border border-border/50 p-6 shadow-sm sticky top-24">
                 <h3 className="font-display text-lg font-bold text-navy flex items-center gap-2 mb-6 border-b border-border/50 pb-4">
                   <TrendingUp className="size-5 text-gold" /> Keep Reading
                 </h3>
-                
+
                 {isLoadingAll ? (
                   <div className="space-y-4">
-                    {[1, 2, 3].map(i => <Skeleton key={i} className="h-20 w-full rounded-lg" />)}
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} className="h-20 w-full rounded-lg" />
+                    ))}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-6">
                     {otherPosts.map((p) => (
-                      <Link 
-                        key={p.id} 
+                      <Link
+                        key={p.id}
                         to={`/blog/${p.slug}`}
                         className="group flex gap-4 items-start"
                       >
                         <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted shadow-sm">
-                          <AppImage 
-                            src={p.cover_image_url} 
-                            alt={p.title} 
+                          <AppImage
+                            src={p.cover_image_url}
+                            alt={p.title}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                           />
                         </div>
@@ -192,16 +202,21 @@ export default function BlogPostDetail() {
                         </div>
                       </Link>
                     ))}
-                    
+
                     {otherPosts.length === 0 && (
-                      <p className="text-sm text-muted-foreground italic">No other articles available.</p>
+                      <p className="text-sm text-muted-foreground italic">
+                        No other articles available.
+                      </p>
                     )}
                   </div>
                 )}
-                
+
                 <div className="mt-8 pt-4 border-t border-border/50">
                   <Link to="/blog">
-                    <Button variant="outline" className="w-full font-bold text-navy hover:text-gold hover:border-gold transition-all">
+                    <Button
+                      variant="outline"
+                      className="w-full font-bold text-navy hover:text-gold hover:border-gold transition-all"
+                    >
                       View all articles <ArrowLeft className="size-4 ml-2 rotate-180" />
                     </Button>
                   </Link>
@@ -216,7 +231,8 @@ export default function BlogPostDetail() {
                 <div className="relative z-10">
                   <h3 className="font-display text-xl font-bold mb-2">Join the Hub</h3>
                   <p className="text-sm text-white/70 mb-6 leading-relaxed">
-                    Ready to take your entrepreneurial journey to the next level? Return to the homepage to explore programs, resources, and networking opportunities.
+                    Ready to take your entrepreneurial journey to the next level? Return to the
+                    homepage to explore programs, resources, and networking opportunities.
                   </p>
                   <Link to="/">
                     <Button className="bg-gold text-navy hover:bg-gold/90 w-full font-bold">
@@ -225,7 +241,6 @@ export default function BlogPostDetail() {
                   </Link>
                 </div>
               </div>
-
             </aside>
           </div>
         )}

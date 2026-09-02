@@ -77,8 +77,16 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
                 aria-label="User profile menu"
                 aria-expanded={dropdownOpen}
               >
-                <div className="flex items-center justify-center size-8 rounded-full bg-navy text-gold font-display font-bold text-xs shadow-sm">
-                  {initial.toUpperCase()}
+                <div className="flex items-center justify-center size-8 rounded-full bg-navy text-gold font-display font-bold text-xs shadow-sm overflow-hidden">
+                  {user.profile.profile_photo_url ? (
+                    <img
+                      src={user.profile.profile_photo_url}
+                      alt="Profile"
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    initial.toUpperCase()
+                  )}
                 </div>
                 <ChevronDown className="size-3.5 text-muted-foreground hidden sm:block mr-1" />
               </button>
@@ -86,10 +94,18 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-gold/30 bg-navy p-5 text-white shadow-2xl z-[110] overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
                   <div className="flex items-center gap-3">
-                    <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md">
-                      <span className="font-display text-lg font-bold uppercase text-white">
-                        {initial.toUpperCase()}
-                      </span>
+                    <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md overflow-hidden">
+                      {user.profile.profile_photo_url ? (
+                        <img
+                          src={user.profile.profile_photo_url}
+                          alt="Profile"
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        <span className="font-display text-lg font-bold uppercase text-white">
+                          {initial.toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display font-bold text-white text-base">

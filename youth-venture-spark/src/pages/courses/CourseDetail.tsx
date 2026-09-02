@@ -46,14 +46,25 @@ import {
   GraduationCap,
   BookOpen,
   Clock,
+  Wrench,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isGatedLesson } from "@/lib/types/learning";
 
-const TYPE_ICON = { video: PlayCircle, reading: BookOpen, file: FileText } as const;
+const TYPE_ICON = {
+  video: PlayCircle,
+  reading: BookOpen,
+  file: FileText,
+  practical: Wrench,
+  assessment: ClipboardList,
+} as const;
 const TYPE_LABEL = {
   video: "Video lesson",
   reading: "Reading",
   file: "Downloadable file",
+  practical: "Practical execution",
+  assessment: "Module assessment",
 } as const;
 
 const LEVEL_LABEL: Record<string, string> = {
@@ -97,7 +108,9 @@ export default function CourseDetail() {
   const flatLessons = useMemo(() => modules.flatMap((m) => m.course_lessons), [modules]);
   const completedIds = useMemo(() => new Set(completions.map((c) => c.lesson_id)), [completions]);
   const isEnrolled = !!enrollment;
-  const hasMentorMatch = myMatches?.some(m => m.mentor_id === course?.created_by && ["active", "completed"].includes(m.status));
+  const hasMentorMatch = myMatches?.some(
+    (m) => m.mentor_id === course?.created_by && ["active", "completed"].includes(m.status),
+  );
   const isCompleted = enrollment?.status === "completed";
   const allLessonsDone = flatLessons.length > 0 && flatLessons.every((l) => completedIds.has(l.id));
   const certificate = certificates.find(
@@ -137,9 +150,11 @@ export default function CourseDetail() {
   const doEnroll = async () => {
     if (!id) return;
     if (!hasMentorMatch && course?.created_by) {
-       toast.info("Mentor Required", { description: "You need to request this mentor first before enrolling." });
-       navigate(`/mentorship?mentor=${course.created_by}`);
-       return;
+      toast.info("Mentor Required", {
+        description: "You need to request this mentor first before enrolling.",
+      });
+      navigate(`/mentorship?mentor=${course.created_by}`);
+      return;
     }
     if (courseEffectivePrice(course) > 0) {
       setPaymentNoticeOpen(true);
@@ -155,7 +170,7 @@ export default function CourseDetail() {
       toast.error("Couldn't enroll", { description: (err as Error).message });
     }
   };
-  
+
   const handlePaymentSuccess = async () => {
     try {
       await enroll.mutateAsync(id!);
@@ -312,7 +327,7 @@ export default function CourseDetail() {
         courseTitle={course.title}
         quiz={quiz}
       />
-            <PaymentModal
+      <PaymentModal
         isOpen={paymentNoticeOpen}
         onCancel={() => setPaymentNoticeOpen(false)}
         amount={courseEffectivePrice(course)}
@@ -324,6 +339,7 @@ export default function CourseDetail() {
         <LearningPlayerModal
           open={!!playerLessonId}
           onOpenChange={(o) => !o && setPlayerLessonId(null)}
+          courseId={course.id}
           courseTitle={course.title}
           modules={modules}
           activeLessonId={playerLessonId}
@@ -462,7 +478,13 @@ export default function CourseDetail() {
                             size="sm"
                             variant="outline"
                             disabled={!isEnrolled || completeLesson.isPending}
-                            onClick={() => markModuleComplete(mod.course_lessons.map((l) => l.id))}
+                            onClick={() =>
+                              markModuleComplete(
+                                mod.course_lessons
+                                  .filter((l) => !isGatedLesson(l.content_type))
+                                  .map((l) => l.id),
+                              )
+                            }
                           >
                             <CheckCircle2 className="size-3.5" />
                             {completeLesson.isPending ? "Updating…" : "Mark module complete"}
@@ -511,7 +533,15 @@ export default function CourseDetail() {
                                       : TYPE_LABEL[l.content_type]}
                                   </span>
                                   <span>
-                                    {done ? "Completed" : locked ? "Locked" : "Open lesson"}
+                                    {done
+                                      ? "Completed"
+                                      : locked
+                                        ? "Locked"
+                                        : l.content_type === "practical"
+                                          ? "Submission required"
+                                          : l.content_type === "assessment"
+                                            ? "Assessment required"
+                                            : "Open lesson"}
                                   </span>
                                 </div>
                               </button>
