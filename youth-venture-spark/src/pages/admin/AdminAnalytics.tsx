@@ -33,7 +33,10 @@ function useVenturesByStage() {
     queryKey: ["admin", "ventures_by_stage"],
     queryFn: async () => {
       const { data, error } = await supabase.from("ventures").select("stage");
-      if (error) throw error;
+      if (error) {
+        console.warn("Failed to fetch ventures by stage:", error);
+        return [];
+      }
       const counts = new Map<string, number>();
       for (const v of (data as any[]) ?? []) counts.set(v.stage, (counts.get(v.stage) ?? 0) + 1);
       return Array.from(counts.entries()).map(([stage, value]) => ({
@@ -52,7 +55,10 @@ function useSignupsByMonth() {
         .from("profiles")
         .select("created_at")
         .order("created_at");
-      if (error) throw error;
+      if (error) {
+        console.warn("Failed to fetch signups by month:", error);
+        return [];
+      }
       const counts = new Map<string, number>();
       for (const p of (data as any[]) ?? []) {
         const key = new Date(p.created_at).toLocaleDateString("en-US", {
@@ -67,14 +73,51 @@ function useSignupsByMonth() {
 }
 
 export default function AdminAnalytics() {
-  const { data: dash, isLoading } = useMeDashboard();
+  const { data: dash, isLoading, error } = useMeDashboard();
   const { data: byStage = [] } = useVenturesByStage();
   const { data: byMonth = [] } = useSignupsByMonth();
 
-  if (isLoading || !dash) {
+  if (isLoading) {
     return (
       <AppShell title="Admin · Analytics" subtitle="Platform-wide performance and growth.">
-        <Skeleton className="h-96 rounded-xl" />
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Skeleton className="h-80 rounded-xl" />
+            <Skeleton className="h-80 rounded-xl" />
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (error && !dash) {
+    return (
+      <AppShell title="Admin · Analytics" subtitle="Platform-wide performance and growth.">
+        <div className="card-soft p-8 text-center">
+          <p className="text-red-500 font-medium">Failed to load analytics data.</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {(error as Error)?.message || "Please check your connection and try again."}
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!dash) {
+    return (
+      <AppShell title="Admin · Analytics" subtitle="Platform-wide performance and growth.">
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
+          </div>
+        </div>
       </AppShell>
     );
   }
@@ -118,13 +161,13 @@ export default function AdminAnalytics() {
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <div className="card-soft p-5">
+        <div className="card-soft p-5 min-w-0">
           <SectionTitle title="Signups over time" />
           {byMonth.length === 0 ? (
             <EmptyHint>No signups recorded yet.</EmptyHint>
           ) : (
             <div className="h-72">
-              <ResponsiveContainer>
+              <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={byMonth}>
                   <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
                   <XAxis dataKey="month" stroke="#6b6b80" fontSize={12} />
@@ -137,13 +180,13 @@ export default function AdminAnalytics() {
           )}
         </div>
 
-        <div className="card-soft p-5">
+        <div className="card-soft p-5 min-w-0">
           <SectionTitle title="Gender-disaggregated participation" />
           {dash.genderBreakdown.length === 0 ? (
             <EmptyHint>No gender data recorded yet.</EmptyHint>
           ) : (
             <div className="h-72">
-              <ResponsiveContainer>
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={dash.genderBreakdown}
@@ -164,13 +207,13 @@ export default function AdminAnalytics() {
           )}
         </div>
 
-        <div className="card-soft p-5 lg:col-span-2">
+        <div className="card-soft p-5 min-w-0 lg:col-span-2">
           <SectionTitle title="Ventures by stage" />
           {byStage.length === 0 ? (
             <EmptyHint>No ventures listed yet.</EmptyHint>
           ) : (
             <div className="h-72">
-              <ResponsiveContainer>
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={byStage} dataKey="value" nameKey="name" outerRadius={100} label>
                     {byStage.map((_, i) => (

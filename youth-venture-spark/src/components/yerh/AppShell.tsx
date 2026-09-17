@@ -79,7 +79,9 @@ export function AppShell({
   }
 
   const nav =
-    user.role === "admin" ? adminNav : user.role === "mentor" ? mentorNav : entrepreneurNav;
+    user.isPlatformAdmin ? adminNav : user.role === "mentor" ? mentorNav : entrepreneurNav;
+
+  const displayName = user.profile?.full_name || user.email || "User";
 
   return (
     <div className="min-h-screen bg-surface">
@@ -123,7 +125,7 @@ export function AppShell({
               {label}
             </NavLink>
           ))}
-          {user.role !== "admin" && (
+          {!user.isPlatformAdmin && (
             <NavLink
               to="/admin/analytics"
               className="mt-6 flex items-center gap-3 rounded-md px-3 py-2.5 text-xs text-sidebar-foreground/50 hover:text-gold"
@@ -136,10 +138,10 @@ export function AppShell({
         <div className="absolute inset-x-0 bottom-0 border-t border-sidebar-border p-4">
           <div className="flex items-center gap-3">
             <div className="grid size-9 place-items-center rounded-full bg-gold/20 text-gold font-semibold">
-              {user.name.charAt(0)}
+              {displayName.charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{user.name}</div>
+              <div className="truncate text-sm font-medium">{displayName}</div>
               <div className="truncate text-xs text-sidebar-foreground/60">{user.email}</div>
             </div>
             <button

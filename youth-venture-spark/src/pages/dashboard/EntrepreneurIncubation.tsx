@@ -296,7 +296,7 @@ export default function EntrepreneurIncubation() {
                           {isCurrent && <Pill tone="gold">In Progress</Pill>}
                           {isPending && <Pill tone="navy">Pending Review</Pill>}
                           {isApproved && <Pill tone="default">Completed</Pill>}
-                          {status === "rejected" && <Pill tone="rose">Needs Revision</Pill>}
+                          {status === "rejected" && <Pill tone="danger">Needs Revision</Pill>}
 
                           {isCurrent && (
                             <Button
