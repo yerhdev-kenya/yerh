@@ -20,7 +20,11 @@ import {
 } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/app/auth-context";
-import { useMyVentures } from "@/hooks/useMarketplace";
+import { useMyVentures, useCreateVenture } from "@/hooks/useMarketplace";
+import { useMyRoleApplications } from "@/hooks/useRoleApplications";
+import { ImageUploadField } from "@/components/shared/ImageUploadField";
+import { parseFounderApplication } from "@/lib/application-to-venture";
+import { toast } from "sonner";
 import { useCourses, useMyEnrollments, useActiveCohorts } from "@/hooks/useCourses";
 import { useMyEventRegistrations } from "@/hooks/useEvents";
 import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
@@ -38,6 +42,8 @@ import {
   AlertCircle,
   Rocket,
   Clock,
+  Sparkles,
+  Edit3,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
@@ -51,6 +57,64 @@ export default function EntrepreneurDashboard() {
   }, [user, navigate]);
 
   const { data: ventures = [] } = useMyVentures();
+  const createVenture = useCreateVenture();
+  const { data: roleApps = [] } = useMyRoleApplications();
+  const founderApp = roleApps.find(
+    (a) => a.applied_role === "youth_entrepreneur" || (a.answers as any)?.venture_name,
+  );
+  const parsedApp = parseFounderApplication(founderApp, user?.profile);
+
+  const [activationForm, setActivationForm] = useState({
+    business_name: "",
+    sector: "Technology",
+    stage: "idea" as VentureStage,
+    description: "",
+    location: "",
+    logo_url: "",
+  });
+  const [isEditingActivation, setIsEditingActivation] = useState(false);
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  useEffect(() => {
+    if (parsedApp && !hasInitialized) {
+      setActivationForm({
+        business_name: parsedApp.businessName || "",
+        sector: parsedApp.sector || "Technology",
+        stage: parsedApp.stage || "idea",
+        description: parsedApp.description || "",
+        location: parsedApp.location || "",
+        logo_url: "",
+      });
+      setHasInitialized(true);
+    }
+  }, [parsedApp, hasInitialized]);
+
+  const handleActivateVenture = async () => {
+    const name = activationForm.business_name.trim();
+    if (!name) {
+      toast.error("Venture name is required.");
+      return;
+    }
+    try {
+      await createVenture.mutateAsync({
+        business_name: name,
+        sector: activationForm.sector,
+        stage: activationForm.stage,
+        description: activationForm.description.trim() || null,
+        location: activationForm.location.trim() || null,
+        logo_url: activationForm.logo_url || null,
+        approval_status: "pending",
+      });
+      toast.success("Venture activated successfully!", {
+        description: "Your venture profile is now set up and ready.",
+      });
+    } catch (err) {
+      toast.error("Could not activate venture", {
+        description: (err as Error).message,
+      });
+    }
+  };
+
   const { data: enrollments = [] } = useMyEnrollments();
   const { data: courses = [] } = useCourses();
   const { data: eventRegs = [] } = useMyEventRegistrations();
@@ -266,46 +330,141 @@ export default function EntrepreneurDashboard() {
         )}
       </div>
 
-      {!hasVenture && hasPaid && showVentureAlert && (
-        <div className="mb-8 border border-sky-200 bg-sky-50 p-6 shadow-sm relative">
-          <button
-            onClick={dismissVentureAlert}
-            className="absolute top-4 right-4 text-sky-400 hover:text-sky-600 transition-colors"
-            aria-label="Dismiss"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-          <div className="flex items-start gap-4">
-            <AlertCircle className="size-8 text-sky-600 mt-1 shrink-0" />
-            <div>
-              <h2 className="font-display text-xl font-bold text-sky-900">
-                Create a Venture to Unlock Exclusive Courses & Mentors
-              </h2>
-              <p className="mt-2 text-sm text-sky-800/90 leading-relaxed max-w-3xl">
-                While you will receive a dedicated mentor when you start your Incubation Pathway,
-                creating your venture profile unlocks the ability to browse and access additional,
-                exclusive courses created by our wider mentor network.
-              </p>
-              <div className="mt-5">
-                <Link to="/projects">
-                  <Button className="bg-sky-600 text-white hover:bg-sky-700 font-bold uppercase tracking-wider rounded-none">
-                    Create Venture Profile <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </Link>
+      {!hasVenture && (
+        <div className="mb-8 rounded-xl border-2 border-gold/40 bg-gradient-to-br from-white via-gold/5 to-navy/5 p-6 sm:p-8 shadow-sm">
+          <div className="flex flex-col lg:flex-row gap-8 items-start justify-between">
+            <div className="flex-1 space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-navy">
+                <Sparkles className="size-3.5 text-gold" /> Step 1: Confirm Your Venture Profile
               </div>
+              <div>
+                <h2 className="font-display text-2xl font-bold text-navy">
+                  Activate Your Venture Profile
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
+                  We've gathered the information from your entrepreneur application. Review your details below, upload a logo or image, and accept to complete your venture setup.
+                </p>
+              </div>
+
+              {!isEditingActivation ? (
+                <div className="rounded-lg border border-border bg-white/80 p-5 space-y-4 shadow-sm">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Venture Name</span>
+                      <p className="text-lg font-bold text-navy">{activationForm.business_name || "Untitled Venture"}</p>
+                    </div>
+                    <div>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Sector & Stage</span>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Pill tone="navy">{activationForm.sector}</Pill>
+                        <Pill tone="gold" className="capitalize">{activationForm.stage.replace("_", " ")}</Pill>
+                      </div>
+                    </div>
+                  </div>
+
+                  {activationForm.location && (
+                    <div>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Location</span>
+                      <p className="text-sm font-medium text-navy">{activationForm.location}</p>
+                    </div>
+                  )}
+
+                  {activationForm.description && (
+                    <div>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Description & Problem Statement</span>
+                      <p className="text-sm text-navy/90 whitespace-pre-line mt-1 max-h-36 overflow-y-auto pr-2">
+                        {activationForm.description}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="pt-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setIsEditingActivation(true)}
+                      className="text-xs text-navy hover:text-gold gap-1.5 px-0 h-auto font-medium"
+                    >
+                      <Edit3 className="size-3.5" /> Edit details before confirming
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border bg-white p-5 space-y-4 shadow-sm">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-navy">Business Name</label>
+                    <input
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={activationForm.business_name}
+                      onChange={(e) => setActivationForm((f) => ({ ...f, business_name: e.target.value }))}
+                      placeholder="Your venture name"
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-navy">Sector</label>
+                      <input
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={activationForm.sector}
+                        onChange={(e) => setActivationForm((f) => ({ ...f, sector: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-navy">Location</label>
+                      <input
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={activationForm.location}
+                        onChange={(e) => setActivationForm((f) => ({ ...f, location: e.target.value }))}
+                        placeholder="County or city"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-navy">Description</label>
+                    <textarea
+                      rows={3}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={activationForm.description}
+                      onChange={(e) => setActivationForm((f) => ({ ...f, description: e.target.value }))}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditingActivation(false)}
+                    className="text-xs"
+                  >
+                    Done editing
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="w-full lg:w-80 shrink-0 space-y-4 bg-white p-5 rounded-xl border border-border shadow-sm">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-navy">
+                  Venture Logo / Cover Image
+                </label>
+                <ImageUploadField
+                  label="Venture Logo"
+                  value={activationForm.logo_url}
+                  onChange={(url) => setActivationForm((f) => ({ ...f, logo_url: url || "" }))}
+                  hint="Upload a square logo or image (PNG, JPG)"
+                />
+              </div>
+
+              <Button
+                onClick={handleActivateVenture}
+                disabled={createVenture.isPending}
+                className="w-full bg-navy text-white hover:bg-navy/90 font-semibold py-2.5 shadow"
+              >
+                {createVenture.isPending ? "Activating..." : "Accept & Activate Venture"}
+              </Button>
+              <p className="text-[11px] text-center text-muted-foreground">
+                Once activated, you can start building your plan, request mentorship, and list products.
+              </p>
             </div>
           </div>
         </div>

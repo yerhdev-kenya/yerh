@@ -38,14 +38,24 @@ import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import { useIncubationPrograms, useIncubationMilestones } from "@/hooks/useIncubation";
 import { supabase } from "@/lib/client";
 import type { IncubationSubmission } from "@/lib/rows";
-import { Plus, Search, FolderKanban, Rocket } from "lucide-react";
+import { Plus, Search, FolderKanban, Rocket, Sparkles } from "lucide-react";
+import { useMyRoleApplications } from "@/hooks/useRoleApplications";
+import { parseFounderApplication } from "@/lib/application-to-venture";
 
 const SECTOR_OPTIONS = [
-  "Technology",
-  "Agriculture",
-  "Creative Industry",
+  "Technology & Digital",
+  "Agriculture & Agribusiness",
+  "Creative & Media",
   "Manufacturing",
+  "Retail & Commerce",
+  "Health",
+  "Education",
+  "Energy & Environment",
+  "Financial Services",
+  "Transport & Logistics",
+  "Tourism & Hospitality",
   "Services",
+  "Other",
 ];
 const STAGE_OPTIONS = [
   { value: "idea", label: "Idea" },
@@ -200,14 +210,23 @@ export default function Projects() {
 }
 
 function CreateVentureDialog() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const [hasPaid, setHasPaid] = useState(
     () => localStorage.getItem("has_paid_marketplace_fast_track") === "true",
   );
 
+  const { data: roleApps = [] } = useMyRoleApplications();
+  const { data: myVentures = [] } = useMyVentures();
+  const founderApp = roleApps.find(
+    (a) => a.applied_role === "youth_entrepreneur" || (a.answers as any)?.venture_name,
+  );
+  const parsedApp = parseFounderApplication(founderApp, user?.profile);
+
   const handleOpenAttempt = (isOpen: boolean) => {
-    if (isOpen && !hasPaid) {
+    // Approved youth entrepreneurs don't get blocked by payment to create their initial venture
+    if (isOpen && user?.role !== "youth_entrepreneur" && !hasPaid) {
       setShowPayment(true);
       return;
     }
@@ -239,6 +258,23 @@ function CreateVentureDialog() {
     product_description: "",
     product_price: "",
     product_images: [] as string[],
+  });
+
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  // Pre-fill from application answers on first venture
+  useState(() => {
+    if (parsedApp && myVentures.length === 0 && !hasInitialized) {
+      setForm((f) => ({
+        ...f,
+        business_name: parsedApp.businessName || f.business_name,
+        sector: parsedApp.sector || f.sector,
+        stage: parsedApp.stage || f.stage,
+        description: parsedApp.description || f.description,
+        location: parsedApp.location || f.location,
+      }));
+      setHasInitialized(true);
+    }
   });
 
   const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -315,12 +351,38 @@ function CreateVentureDialog() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+            {parsedApp && myVentures.length === 0 && (
+              <div className="rounded-md bg-gold/10 border border-gold/30 p-3 text-xs text-navy flex items-center gap-2">
+                <Sparkles className="size-4 text-gold shrink-0" />
+                <span>Pre-filled from your entrepreneur application. Upload a logo and confirm to create your venture!</span>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <Label>Venture Logo / Image</Label>
+              <ImageUploadField
+                label="Venture Logo"
+                value={form.logo_url}
+                onChange={(url) => update({ logo_url: url || "" })}
+                hint="Upload a square logo or image (PNG, JPG)"
+              />
+            </div>
+
             <div className="space-y-1">
               <Label>Business Name</Label>
               <Input
                 required
                 value={form.business_name}
                 onChange={(e) => update({ business_name: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label>Location / County</Label>
+              <Input
+                value={form.location}
+                onChange={(e) => update({ location: e.target.value })}
+                placeholder="e.g. Nairobi, Kiambu, Mombasa..."
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
