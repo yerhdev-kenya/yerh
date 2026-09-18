@@ -58,8 +58,45 @@ export function useNavItems(navGroup: NavGroup | null) {
         .eq("nav_group", navGroup as NavGroup)
         .eq("is_active", true)
         .order("order_index");
-      if (error) throw error;
-      return ((data ?? []) as NavItemRow[])
+      let rows = (data ?? []) as NavItemRow[];
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/dashboard/inquiries")) {
+        rows = [
+          ...rows,
+          {
+            id: "inquiries-fallback",
+            nav_group: "entrepreneur",
+            path: "/dashboard/inquiries",
+            label: "Inquiries",
+            icon: "MailOpen",
+            permission: null,
+            order_index: 15,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+      if (navGroup === "admin" && !rows.some((r) => r.path === "/network")) {
+        rows = [
+          ...rows,
+          {
+            id: "admin-network-fallback",
+            nav_group: "admin",
+            path: "/network",
+            label: "Network & Chats",
+            icon: "messages-square",
+            permission: null,
+            order_index: 25,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      return rows
         .filter((row) => {
           if (
             row.nav_group === "entrepreneur" &&

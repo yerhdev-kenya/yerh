@@ -10,7 +10,12 @@ import {
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useQuizForAttempt, useSubmitQuizAttempt, useMyQuizAttempts } from "@/hooks/useCourses";
+import {
+  useQuizForAttempt,
+  useSubmitQuizAttempt,
+  useMyQuizAttempts,
+  useRedoCourse,
+} from "@/hooks/useCourses";
 import { useIssueCourseCertificate } from "@/hooks/useCertificates";
 import type { CourseQuizSummary, QuizAttemptResult } from "@/lib/types/learning";
 import { CheckCircle2, XCircle, Award, RotateCcw, Download } from "lucide-react";
@@ -85,12 +90,23 @@ export function QuizDialog({
     }
   };
 
+  const redoCourse = useRedoCourse();
+
+  const handleRedoCourse = async () => {
+    try {
+      await redoCourse.mutateAsync(courseId);
+      onOpenChange(false);
+    } catch {
+      // Handled by onError
+    }
+  };
+
   const retake = () => {
     setAnswers({});
     setResult(null);
   };
 
-  const busy = submitAttempt.isPending || issueCertificate.isPending;
+  const busy = submitAttempt.isPending || issueCertificate.isPending || redoCourse.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -143,7 +159,7 @@ export function QuizDialog({
                     ? "Review the lessons and try again."
                     : result.attempts_remaining > 0
                       ? `You have ${result.attempts_remaining} attempt${result.attempts_remaining === 1 ? "" : "s"} left.`
-                      : "You have no attempts left — contact your facilitator."}
+                      : "You have used all attempts for this quiz. You must redo the whole course from the beginning to unlock fresh attempts."}
                 </p>
                 <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
                   <Button
@@ -153,12 +169,21 @@ export function QuizDialog({
                   >
                     Review lessons
                   </Button>
-                  {result.attempts_remaining !== 0 && (
+                  {result.attempts_remaining !== 0 ? (
                     <Button
                       onClick={retake}
                       className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
                     >
                       <RotateCcw className="size-4" /> Retake quiz
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={handleRedoCourse}
+                      disabled={redoCourse.isPending}
+                      className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
+                    >
+                      <RotateCcw className={`size-4 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+                      {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
                     </Button>
                   )}
                 </div>
@@ -166,12 +191,31 @@ export function QuizDialog({
             )}
           </div>
         ) : outOfAttempts ? (
-          <div className="py-8 text-center">
-            <XCircle className="mx-auto size-10 text-rose-500" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              You've used all {maxAttempts} attempts for this quiz. Contact your facilitator if you
-              need it reset.
+          <div className="py-8 text-center space-y-4">
+            <XCircle className="mx-auto size-12 text-rose-500" />
+            <h2 className="font-display text-xl font-bold text-navy">
+              No Quiz Attempts Left
+            </h2>
+            <p className="max-w-md mx-auto text-sm text-muted-foreground">
+              You've used all {maxAttempts} attempts for this quiz. Redo the entire course from the beginning to refresh your knowledge and unlock new attempts.
             </p>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => onOpenChange(false)}
+              >
+                Close
+              </Button>
+              <Button
+                onClick={handleRedoCourse}
+                disabled={redoCourse.isPending}
+                className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
+              >
+                <RotateCcw className={`size-4 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+                {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
+              </Button>
+            </div>
           </div>
         ) : isLoading ? (
           <div className="space-y-3 py-2">

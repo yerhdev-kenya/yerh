@@ -22,6 +22,8 @@ import {
   useLessonCompletions,
   useCompleteLesson,
   useCourseQuizSummary,
+  useMyQuizAttempts,
+  useRedoCourse,
 } from "@/hooks/useCourses";
 import { formatDuration } from "@/lib/types/learning";
 import { useMyCertificates } from "@/hooks/useCertificates";
@@ -48,6 +50,8 @@ import {
   Clock,
   Wrench,
   ClipboardList,
+  XCircle,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { isGatedLesson } from "@/lib/types/learning";
@@ -105,6 +109,10 @@ export default function CourseDetail() {
   // Not `course.quizzes[0]` — RLS keeps the raw quiz row (and its answer key)
   // away from learners. This is the answer-free summary view.
   const { data: quiz } = useCourseQuizSummary(id);
+  const { data: attempts = [] } = useMyQuizAttempts(id);
+  const redoCourse = useRedoCourse();
+  const maxAttempts = quiz?.max_quiz_attempts ?? null;
+  const attemptsUsed = attempts.length;
   const flatLessons = useMemo(() => modules.flatMap((m) => m.course_lessons), [modules]);
   const completedIds = useMemo(() => new Set(completions.map((c) => c.lesson_id)), [completions]);
   const isEnrolled = !!enrollment;
@@ -112,6 +120,7 @@ export default function CourseDetail() {
     (m) => m.mentor_id === course?.created_by && ["active", "completed"].includes(m.status),
   );
   const isCompleted = enrollment?.status === "completed";
+  const outOfQuizAttempts = maxAttempts !== null && attemptsUsed >= maxAttempts && !isCompleted;
   const allLessonsDone = flatLessons.length > 0 && flatLessons.every((l) => completedIds.has(l.id));
   const certificate = certificates.find(
     (c) => c.certificate_type === "course" && c.reference_id === id,
@@ -195,6 +204,10 @@ export default function CourseDetail() {
   const handlePrimaryCta = () => {
     if (!isEnrolled) {
       beginEnrollment();
+      return;
+    }
+    if (outOfQuizAttempts) {
+      if (course?.id) redoCourse.mutate(course.id);
       return;
     }
     if (allLessonsDone) {
@@ -286,18 +299,20 @@ export default function CourseDetail() {
 
   const primaryLabel = !isEnrolled
     ? "Enroll now"
-    : allLessonsDone
-      ? isCompleted
-        ? "Course complete"
-        : "Take final quiz"
-      : "Continue learning";
+    : isCompleted
+      ? "Course complete"
+      : outOfQuizAttempts
+        ? "Redo Whole Course"
+        : allLessonsDone
+          ? "Take final quiz"
+          : "Continue learning";
 
   return (
     <AppShell
       title={course.title}
       subtitle="Entrepreneurship course"
       actions={
-        <Link to="/education">
+        <Link to="/courses">
           <Button size="sm" variant="outline">
             <ArrowLeft className="size-4" /> Catalog
           </Button>
@@ -575,6 +590,21 @@ export default function CourseDetail() {
                       </Link>
                     )}
                   </div>
+                ) : outOfQuizAttempts ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-sm font-medium text-destructive">
+                      <XCircle className="size-4" /> All {maxAttempts} attempts for the final quiz have been used.
+                    </div>
+                    <Button
+                      size="sm"
+                      className="bg-navy text-navy-foreground hover:bg-navy/90"
+                      onClick={() => course?.id && redoCourse.mutate(course.id)}
+                      disabled={redoCourse.isPending}
+                    >
+                      <RotateCcw className={`size-3.5 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+                      {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
+                    </Button>
+                  </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm font-medium text-navy">
@@ -629,9 +659,17 @@ export default function CourseDetail() {
             <Button
               className="mt-4 w-full bg-navy text-navy-foreground hover:bg-navy/90"
               onClick={handlePrimaryCta}
-              disabled={primaryLabel === "Course complete" || enroll.isPending}
+              disabled={
+                primaryLabel === "Course complete" ||
+                enroll.isPending ||
+                redoCourse.isPending
+              }
             >
-              {enroll.isPending ? "Enrolling…" : primaryLabel}
+              {enroll.isPending
+                ? "Enrolling…"
+                : redoCourse.isPending
+                  ? "Resetting Course..."
+                  : primaryLabel}
             </Button>
             {certificate && (
               <Link to={`/certificates/${certificate.id}`}>

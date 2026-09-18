@@ -39,9 +39,17 @@ export function VentureProfileCard({ venture }: { venture: Venture }) {
   const isOwner = user?.id === venture.owner_id;
 
   const handleMessageClick = () => {
+    if (!user) {
+      toast.error("Please sign in to message this venture.");
+      return;
+    }
     if (isOwner) {
       setMessagesModalOpen(true);
     } else {
+      if (!venture.owner_id) {
+        toast.error("This venture does not have an active founder account.");
+        return;
+      }
       setActiveMessageUserId(venture.owner_id);
     }
   };

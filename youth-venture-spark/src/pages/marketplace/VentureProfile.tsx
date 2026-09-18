@@ -21,6 +21,7 @@ import {
   ArrowLeft,
   Globe,
 } from "lucide-react";
+import { getEffectiveWebsiteUrl, normalizeExternalUrl } from "@/lib/marketplace-url";
 
 /* ------------------------------------------------------------------ */
 /*  Venture Profile (LinkedIn Company Page Template)                  */
@@ -186,7 +187,11 @@ export default function VentureProfile() {
                   </a>
                 )}
                 {venture.website_url && (
-                  <a href={venture.website_url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={normalizeExternalUrl(venture.website_url)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     <DynamicActionButton>
                       <ExternalLink className="mr-2 size-4" />
                       Visit Website
@@ -312,7 +317,9 @@ export default function VentureProfile() {
             <div>
               {approvedListings.length > 0 ? (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {approvedListings.map((p) => (
+                  {approvedListings.map((p) => {
+                    const websiteUrl = getEffectiveWebsiteUrl({ ...p, ventures: venture });
+                    return (
                     <PremiumCard key={p.id} className="p-0 flex flex-col h-full">
                       {p.image_urls?.[0] ? (
                         <img
@@ -335,19 +342,32 @@ export default function VentureProfile() {
                             {p.description}
                           </p>
                         )}
-                        <div className="mt-auto pt-4 flex items-center justify-between">
-                          <span className="font-bold text-gold-foreground">
-                            {p.price_indicator || "Price on request"}
-                          </span>
-                          <Link to={`/marketplace/product/${p.id}`}>
-                            <DynamicActionButton size="sm" variant="outline">
-                              Details
-                            </DynamicActionButton>
-                          </Link>
+                        <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border mt-4">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-gold-foreground text-sm">
+                              {p.price_indicator || "Price on request"}
+                            </span>
+                            <LikeButton id={p.id} type="product" />
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {websiteUrl && (
+                              <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                                <DynamicActionButton size="sm" variant="outline" className="text-xs">
+                                  <ExternalLink className="mr-1 size-3" /> Website
+                                </DynamicActionButton>
+                              </a>
+                            )}
+                            <Link to={`/marketplace/product/${p.id}`}>
+                              <DynamicActionButton size="sm" variant="outline" className="text-xs">
+                                Details
+                              </DynamicActionButton>
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     </PremiumCard>
-                  ))}
+                  );
+                  })}
                 </div>
               ) : (
                 <div className="card-soft p-12 text-center">

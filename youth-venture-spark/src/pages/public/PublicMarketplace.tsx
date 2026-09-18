@@ -1,6 +1,6 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PublicPageShell } from "@/components/layout";
-import { Search, Tag, ArrowRight } from "lucide-react";
+import { Search, Tag, ArrowRight, ExternalLink } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import type { MarketplaceListing, Venture } from "@/lib/rows.platform";
@@ -9,6 +9,8 @@ import { Link } from "react-router-dom";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { HeroMedia } from "@/components/shared/HeroMedia";
 import { PartnersMarquee } from "@/components/landing/PartnersMarquee";
+import { LikeButton } from "@/components/shared";
+import { getEffectiveWebsiteUrl } from "@/lib/marketplace-url";
 
 export default function PublicMarketplace() {
   const heroes = usePageHeroImages();
@@ -194,15 +196,33 @@ export default function PublicMarketplace() {
                             </p>
                           </div>
                         </div>
-                        <Button
-                          asChild
-                          className="bg-navy rounded-sm text-white hover:bg-navy/90 self-start group"
-                        >
-                          <Link to={`/marketplace/product/${featured.id}`}>
-                            View Details
-                            <ArrowRight className="ml-2 size-4 group-hover:translate-x-1 transition-transform" />
-                          </Link>
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Button
+                            asChild
+                            className="bg-navy rounded-sm text-white hover:bg-navy/90 group"
+                          >
+                            <Link to={`/marketplace/product/${featured.id}`}>
+                              View Details
+                              <ArrowRight className="ml-2 size-4 group-hover:translate-x-1 transition-transform" />
+                            </Link>
+                          </Button>
+                          {getEffectiveWebsiteUrl(featured) && (
+                            <Button
+                              asChild
+                              variant="outline"
+                              className="rounded-sm border-gold/60 text-navy hover:bg-gold/10"
+                            >
+                              <a
+                                href={getEffectiveWebsiteUrl(featured)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <ExternalLink className="mr-2 size-4" /> Visit Website
+                              </a>
+                            </Button>
+                          )}
+                          <LikeButton id={featured.id} type="product" />
+                        </div>
                       </div>
                     </div>
                   </section>
@@ -215,7 +235,9 @@ export default function PublicMarketplace() {
                       Discover More
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                      {gridListings.map((listing) => (
+                      {gridListings.map((listing) => {
+                        const websiteUrl = getEffectiveWebsiteUrl(listing);
+                        return (
                         <div
                           key={listing.id}
                           className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
@@ -262,23 +284,42 @@ export default function PublicMarketplace() {
                             {listing.description}
                           </p>
 
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
-                            <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
-                              {listing.category.replace(/_/g, " ")}
-                            </span>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-border mt-auto">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
+                                {listing.category.replace(/_/g, " ")}
+                              </span>
+                              <LikeButton id={listing.id} type="product" />
+                            </div>
 
-                            <Button
-                              asChild
-                              variant="ghost"
-                              className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs"
-                            >
-                              <Link to={`/marketplace/product/${listing.id}`}>
-                                Details <ArrowRight className="ml-1 size-3" />
-                              </Link>
-                            </Button>
+                            <div className="flex items-center gap-1.5 relative z-10">
+                              {websiteUrl && (
+                                <Button
+                                  asChild
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 rounded-sm text-xs border-border hover:border-gold hover:text-gold px-2.5"
+                                >
+                                  <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                                    <ExternalLink className="mr-1 size-3" /> Website
+                                  </a>
+                                </Button>
+                              )}
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-2.5 text-xs"
+                              >
+                                <Link to={`/marketplace/product/${listing.id}`}>
+                                  Details <ArrowRight className="ml-1 size-3" />
+                                </Link>
+                              </Button>
+                            </div>
                           </div>
                         </div>
-                      ))}
+                      );
+                      })}
                     </div>
                   </section>
                 )}

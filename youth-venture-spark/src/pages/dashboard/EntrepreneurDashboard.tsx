@@ -9,6 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
+import { useQuery } from "@tanstack/react-query";
 import {
   StatCard,
   SectionTitle,
@@ -16,6 +17,7 @@ import {
   Progress,
   EmptyHint,
   NextActionsCard,
+  ReloadButton,
   type NextAction,
 } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,7 @@ import {
   Clock,
   Sparkles,
   Edit3,
+  Plus,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
@@ -89,12 +92,37 @@ export default function EntrepreneurDashboard() {
     }
   }, [parsedApp, hasInitialized]);
 
-  const handleActivateVenture = async () => {
+  const alreadyPaidVentureFastTrack =
+    localStorage.getItem("has_paid_incubation_fast_track") === "true" ||
+    (user?.id ? localStorage.getItem(`has_paid_incubation_fast_track_${user.id}`) === "true" : false);
+
+  const [showVentureFastTrackPayment, setShowVentureFastTrackPayment] = useState(false);
+  const [hasPaidVentureFastTrack, setHasPaidVentureFastTrack] = useState(
+    () => alreadyPaidVentureFastTrack,
+  );
+
+  // Check if founder has completed all 8 incubation milestones
+  const { data: userCompletedMilestones = [] } = useQuery({
+    queryKey: ["completed_incubation_milestones", user?.id],
+    queryFn: async () => {
+      if (!user?.id || ventures.length === 0) return [];
+      const vIds = ventures.map((v) => v.id);
+      const { data, error } = await supabase
+        .from("incubation_submissions")
+        .select("id, milestone_id, status")
+        .in("venture_id", vIds)
+        .in("status", ["complete", "approved"]);
+      if (error) return [];
+      return data ?? [];
+    },
+    enabled: !!user?.id && ventures.length > 0,
+  });
+
+  const hasCompleted8Steps = userCompletedMilestones.length >= 8;
+
+  const doActivateVenture = async () => {
     const name = activationForm.business_name.trim();
-    if (!name) {
-      toast.error("Venture name is required.");
-      return;
-    }
+    if (!name) return;
     try {
       await createVenture.mutateAsync({
         business_name: name,
@@ -115,6 +143,29 @@ export default function EntrepreneurDashboard() {
     }
   };
 
+  const handleActivateVenture = async () => {
+    const name = activationForm.business_name.trim();
+    if (!name) {
+      toast.error("Venture name is required.");
+      return;
+    }
+
+    if (!hasCompleted8Steps && !hasPaidVentureFastTrack) {
+      setShowVentureFastTrackPayment(true);
+      return;
+    }
+
+    await doActivateVenture();
+  };
+
+  const handleVenturePaymentSuccess = async () => {
+    localStorage.setItem("has_paid_incubation_fast_track", "true");
+    if (user?.id) localStorage.setItem(`has_paid_incubation_fast_track_${user.id}`, "true");
+    setHasPaidVentureFastTrack(true);
+    setShowVentureFastTrackPayment(false);
+    await doActivateVenture();
+  };
+
   const { data: enrollments = [] } = useMyEnrollments();
   const { data: courses = [] } = useCourses();
   const { data: eventRegs = [] } = useMyEventRegistrations();
@@ -123,23 +174,33 @@ export default function EntrepreneurDashboard() {
   const { data: mentors = [] } = useMentors();
   const { data: activeCohorts = [] } = useActiveCohorts();
 
+  const alreadyPaidAdmission =
+    localStorage.getItem("has_paid_admission") === "true" ||
+    (user?.id ? localStorage.getItem(`has_paid_admission_${user.id}`) === "true" : false) ||
+    !!founderApp ||
+    user?.role === "youth_entrepreneur";
+
   const [showPayment, setShowPayment] = useState(false);
-  const [hasPaid, setHasPaid] = useState(
-    () => localStorage.getItem("has_paid_admission") === "true",
-  );
+  const [hasPaid, setHasPaid] = useState(() => alreadyPaidAdmission);
   const [showVentureAlert, setShowVentureAlert] = useState(
     () => localStorage.getItem("dismissed_venture_alert") !== "true",
   );
 
   useEffect(() => {
-    if (user && !hasPaid) {
+    if (user && (alreadyPaidAdmission || !!founderApp || user.role === "youth_entrepreneur")) {
+      if (!hasPaid) setHasPaid(true);
+      localStorage.setItem("has_paid_admission", "true");
+      localStorage.setItem(`has_paid_admission_${user.id}`, "true");
+      setShowPayment(false);
+    } else if (user && !hasPaid) {
       setShowPayment(true);
     }
-  }, [user, hasPaid]);
+  }, [user, alreadyPaidAdmission, founderApp, hasPaid]);
 
   const handlePaymentSuccess = async () => {
     if (!user) return;
     localStorage.setItem("has_paid_admission", "true");
+    localStorage.setItem(`has_paid_admission_${user.id}`, "true");
     setHasPaid(true);
     setShowPayment(false);
   };
@@ -242,11 +303,17 @@ export default function EntrepreneurDashboard() {
       title={`Welcome back, ${firstName}.`}
       subtitle="Here's what's happening in your hub today."
       actions={
-        <Link to="/projects">
-          <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
-            List a venture
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <ReloadButton
+            queryKeys={[["my_ventures"], ["mentorship_matches"], ["enrollments"], ["completed_incubation_milestones"]]}
+            showLabel
+          />
+          <Link to="/projects">
+            <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
+              List a venture
+            </Button>
+          </Link>
+        </div>
       }
     >
       <PaymentModal
@@ -255,6 +322,15 @@ export default function EntrepreneurDashboard() {
         description="To unlock the entrepreneur features of the platform, a one-time admission fee is required."
         amount={100}
         onSuccess={handlePaymentSuccess}
+      />
+
+      <PaymentModal
+        isOpen={showVentureFastTrackPayment}
+        title="Venture Registration Fee (Fast-Track)"
+        description="Entrepreneurs who have completed the 8-Stage Incubation Pathway register ventures for free. Otherwise, a 1,000 KES fast-track fee is required to list your venture directly."
+        amount={1000}
+        onSuccess={handleVenturePaymentSuccess}
+        onCancel={() => setShowVentureFastTrackPayment(false)}
       />
 
       <div className="mb-6">
@@ -331,7 +407,7 @@ export default function EntrepreneurDashboard() {
       </div>
 
       {!hasVenture && (
-        <div className="mb-8 rounded-xl border-2 border-gold/40 bg-gradient-to-br from-white via-gold/5 to-navy/5 p-6 sm:p-8 shadow-sm">
+        <div id="activate-venture-card" className="mb-8 rounded-xl border-2 border-gold/40 bg-gradient-to-br from-white via-gold/5 to-navy/5 p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col lg:flex-row gap-8 items-start justify-between">
             <div className="flex-1 space-y-4">
               <div className="inline-flex items-center gap-2 rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-navy">
@@ -571,13 +647,36 @@ export default function EntrepreneurDashboard() {
             }
           />
           {ventures.length === 0 ? (
-            <EmptyHint>
-              You haven't listed a venture yet.{" "}
-              <Link to="/projects" className="text-gold underline">
-                Create one
-              </Link>{" "}
-              to unlock mentorship and the incubation pathway.
-            </EmptyHint>
+            <div className="card-soft p-8 sm:p-10 border-2 border-dashed border-gold/40 bg-gradient-to-br from-gold/5 via-white to-navy/5 text-center flex flex-col items-center justify-center rounded-xl shadow-sm">
+              <div className="grid size-14 place-items-center rounded-2xl bg-gold/20 text-navy mb-4 ring-8 ring-gold/5">
+                <Rocket className="size-7 text-gold" />
+              </div>
+              <h3 className="font-display text-xl font-bold text-navy">
+                Create Your First Venture
+              </h3>
+              <p className="mt-2 text-sm text-muted-foreground max-w-md">
+                Every founder starts by registering their venture. Listing your venture unlocks the 8-Stage Incubation Pathway, 1-on-1 mentor matching, and the ability to post products on the marketplace.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  onClick={() => {
+                    const el = document.getElementById("activate-venture-card");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth" });
+                    } else {
+                      navigate("/projects");
+                    }
+                  }}
+                  className="bg-navy text-white hover:bg-navy/90 font-semibold px-6 shadow"
+                >
+                  <Plus className="size-4 mr-1.5" />
+                  {parsedApp ? "Activate Profile Above" : "Register New Venture"}
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/projects">Explore Projects</Link>
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="space-y-3">
               {ventures.map((v) => (

@@ -97,10 +97,15 @@ export default function ApplyForm() {
     if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
   };
 
-  const doSubmit = async () => {
+  const doSubmit = async (extraAnswers?: Record<string, unknown>) => {
     try {
-      await submit.mutateAsync({ type: applicationType, answers });
+      const finalAnswers = extraAnswers ? { ...answers, ...extraAnswers } : answers;
+      await submit.mutateAsync({ type: applicationType, answers: finalAnswers });
       localStorage.removeItem(draftKey(applicationType, user.id));
+      if (applicationType === "founder") {
+        localStorage.setItem("has_paid_admission", "true");
+        localStorage.setItem(`has_paid_admission_${user.id}`, "true");
+      }
       toast.success("Application submitted", {
         description: "A YERH administrator will review it and you'll be notified of the decision.",
       });
@@ -245,8 +250,12 @@ export default function ApplyForm() {
           currency="KES"
           itemName="Founder Admission Fee"
           onSuccess={() => {
+            if (user) {
+              localStorage.setItem("has_paid_admission", "true");
+              localStorage.setItem(`has_paid_admission_${user.id}`, "true");
+            }
             setShowPayment(false);
-            doSubmit();
+            doSubmit({ admission_fee_paid: true, admission_fee_amount: 100 });
           }}
         />
       </main>

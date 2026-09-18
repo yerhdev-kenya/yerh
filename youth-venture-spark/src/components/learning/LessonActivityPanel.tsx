@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pill } from "@/components/shared";
 import { toast } from "sonner";
-import { CheckCircle2, ClipboardList, Wrench, ExternalLink } from "lucide-react";
+import { CheckCircle2, ClipboardList, Wrench, ExternalLink, RotateCcw } from "lucide-react";
 import type { CourseLesson } from "@/lib/rows";
 import {
   useLessonAssessmentForAttempt,
@@ -24,6 +24,7 @@ import {
   useSubmitLessonAssessment,
   useSubmitLessonPractical,
 } from "@/hooks/useLessonActivities";
+import { useRedoCourse } from "@/hooks/useCourses";
 
 export function LessonActivityPanel({
   lesson,
@@ -155,6 +156,7 @@ function AssessmentPanel({ lesson, courseId }: { lesson: CourseLesson; courseId:
   const passed = attempts.some((a) => a.passed);
   const assessmentQuery = useLessonAssessmentForAttempt(lesson.id, !passed);
   const submit = useSubmitLessonAssessment();
+  const redoCourse = useRedoCourse();
 
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const questions = assessmentQuery.data?.questions ?? [];
@@ -247,9 +249,23 @@ function AssessmentPanel({ lesson, courseId }: { lesson: CourseLesson; courseId:
       )}
 
       {outOfAttempts ? (
-        <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          You have used every attempt on this assessment. Contact your facilitator to continue.
-        </p>
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-center space-y-3">
+          <p className="text-sm font-semibold text-destructive">
+            You have used every attempt on this assessment ({maxAttempts} of {maxAttempts}).
+          </p>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">
+            You can redo the entire course from the beginning to reset your progress and retake the lessons and assessments.
+          </p>
+          <Button
+            size="sm"
+            onClick={() => redoCourse.mutate(courseId)}
+            disabled={redoCourse.isPending}
+            className="bg-navy text-white hover:bg-navy/90 mt-2"
+          >
+            <RotateCcw className={`size-3.5 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+            {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
+          </Button>
+        </div>
       ) : (
         questions.length > 0 && (
           <div className="space-y-5">

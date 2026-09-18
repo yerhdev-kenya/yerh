@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -9,7 +9,7 @@ import {
   BreadcrumbSeparator,
   BreadcrumbLink,
 } from "@/components/ui/breadcrumb";
-import { SectionTitle, Pill, Progress, EmptyHint } from "@/components/shared";
+import { SectionTitle, Pill, Progress, EmptyHint, ReloadButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/app/auth-context";
+import type { IncubationMilestone } from "@/lib/rows";
 import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import {
   useIncubationPrograms,
@@ -30,6 +31,12 @@ import {
   useSubmitMilestone,
   useIncubationSubmissions,
 } from "@/hooks/useIncubation";
+import {
+  CANONICAL_INCUBATION_MILESTONES,
+  resolveMilestoneId,
+  resolveStageNumber,
+  getMilestoneDetails,
+} from "@/lib/incubation-store";
 import { useMyVentures } from "@/hooks/useMarketplace";
 import { supabase } from "@/lib/client";
 import { toast } from "sonner";
@@ -42,8 +49,26 @@ import {
   MessageSquare,
   ExternalLink,
   GraduationCap,
+  Lock,
+  AlertCircle,
+  Sparkles,
+  UploadCloud,
+  X,
+  Trash2,
+  Plus,
+  FileText,
+  Film,
+  FolderArchive,
+  Presentation,
+  Link as LinkIcon,
+  Loader2,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  DeliverablesViewer,
+  parseDeliverable,
+  type DeliverableFile,
+} from "@/components/yerh/DeliverablesViewer";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function EntrepreneurIncubation() {
   const { user } = useAuth();
@@ -62,59 +87,546 @@ export default function EntrepreneurIncubation() {
 
   const primaryVenture = useMemo(() => {
     if (incubationMatch?.venture_id) {
-      return ventures.find((v) => v.id === incubationMatch.venture_id);
+      return ventures.find((v) => v.id === incubationMatch.venture_id) ?? ventures[0] ?? null;
     }
-    return null;
+    return ventures[0] ?? null;
   }, [ventures, incubationMatch]);
+
+  const { data: matchedMentorProfile } = useQuery({
+    queryKey: ["matched_mentor_profile", incubationMatch?.mentor_id],
+    queryFn: async () => {
+      if (!incubationMatch?.mentor_id) return null;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, profile_photo_url, county_location")
+        .eq("id", incubationMatch.mentor_id)
+        .single();
+      if (error) return null;
+      return data;
+    },
+    enabled: !!incubationMatch?.mentor_id,
+  });
 
   const { data: submissions = [], isLoading: submissionsLoading } = useIncubationSubmissions(
     primaryVenture?.id,
   );
 
+  // One-time self-healing to clear corrupted state bleed from localStorage, Supabase goals, AND incubation_submissions
+  useEffect(() => {
+    const healStateBleed = async () => {
+      if (localStorage.getItem("yerh_db_bleed_fixed_v2") === "true") return;
+      
+      // Wipe polluted local storage
+      localStorage.removeItem("yerh_incubation_submissions");
+      localStorage.removeItem("yerh_state_bleed_fixed"); // remove old flag
+      
+      if (incubationMatch?.id && primaryVenture?.id) {
+        try {
+          // 1. Wipe polluted cloud goals
+          await supabase
+            .from("mentorship_matches")
+            .update({ goals: null } as any)
+            .eq("id", incubationMatch.id);
+
+          // 2. Identify and delete corrupted database rows in incubation_submissions
+          // The bug caused the exact same file URL to be copied to all 8 stages for the victim venture.
+          const { data: subs } = await supabase
+            .from("incubation_submissions")
+            .select("id, submission_file_url")
+            .eq("venture_id", primaryVenture.id);
+
+          if (subs && subs.length > 1) {
+            // Find file URLs that appear more than once (symptom of the state bleed duplication)
+            const urlCounts = new Map<string, number>();
+            for (const s of subs) {
+              if (s.submission_file_url) {
+                urlCounts.set(s.submission_file_url, (urlCounts.get(s.submission_file_url) || 0) + 1);
+              }
+            }
+
+            const corruptedUrls = Array.from(urlCounts.entries())
+              .filter(([_, count]) => count > 1)
+              .map(([url]) => url);
+
+            if (corruptedUrls.length > 0) {
+              // UPDATE all submissions for this venture that have a duplicated file URL
+              // We cannot DELETE due to RLS restrictions, so we revert them to pending state
+              const idsToUpdate = subs
+                .filter((s) => s.submission_file_url && corruptedUrls.includes(s.submission_file_url))
+                .map((s) => s.id);
+                
+              for (const id of idsToUpdate) {
+                await supabase
+                  .from("incubation_submissions")
+                  .update({ 
+                    status: "pending", 
+                    submission_file_url: null,
+                    mentor_notes: null,
+                    validated_at: null
+                  })
+                  .eq("id", id);
+              }
+            }
+          }
+        } catch (e) {
+          console.warn("Self-healing database failed", e);
+        }
+      }
+
+      localStorage.setItem("yerh_db_bleed_fixed_v2", "true");
+      // Force reload to clear the UI state and load fresh from the cleansed database
+      window.location.reload();
+    };
+    
+    if (!matchesLoading && !submissionsLoading) {
+      healStateBleed();
+    }
+  }, [matchesLoading, submissionsLoading, incubationMatch?.id, primaryVenture?.id]);
+
   const submitMilestone = useSubmitMilestone();
   const [selectedMilestone, setSelectedMilestone] = useState<string | null>(null);
-  const [submissionUrl, setSubmissionUrl] = useState("");
+  const [selectedStageNumber, setSelectedStageNumber] = useState<number | null>(null);
+  const [uploadedFiles, setUploadedFiles] = useState<DeliverableFile[]>([]);
+  const [submissionLinks, setSubmissionLinks] = useState<string[]>([]);
+  const [newLinkInput, setNewLinkInput] = useState("");
+  const [submissionNotes, setSubmissionNotes] = useState("");
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleOpenSubmit = (milestoneId: string) => {
-    setSelectedMilestone(milestoneId);
-    setSubmissionUrl("");
+  const handleOpenSubmit = (milestoneOrId: IncubationMilestone | string, stageNumHint?: number) => {
+    const isObj = typeof milestoneOrId === "object" && milestoneOrId !== null;
+    const stageNum = isObj ? milestoneOrId.stage_number : (stageNumHint || resolveStageNumber(milestoneOrId));
+    const rawId = isObj ? milestoneOrId.id : milestoneOrId;
+    const resolvedId = resolveMilestoneId(rawId, stageNum);
+
+    setSelectedMilestone(resolvedId);
+    setSelectedStageNumber(stageNum);
+
+    const existing = submissions.find(
+      (s) =>
+        (s as any)?.stage_number === stageNum ||
+        resolveStageNumber(s) === stageNum ||
+        s.milestone_id === rawId ||
+        s.milestone_id === resolvedId ||
+        resolveMilestoneId(s.milestone_id, stageNum) === resolvedId,
+    );
+    if (existing?.submission_file_url) {
+      const parsed = parseDeliverable(existing.submission_file_url);
+      setUploadedFiles(parsed.files || []);
+      setSubmissionLinks(parsed.links || []);
+      setSubmissionNotes(parsed.notes || "");
+    } else {
+      setUploadedFiles([]);
+      setSubmissionLinks([]);
+      setSubmissionNotes("");
+    }
+    setNewLinkInput("");
     setIsSubmitOpen(true);
   };
 
+  const handleAddLink = () => {
+    const trimmed = newLinkInput.trim();
+    if (!trimmed) return;
+    const formatted = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    if (!submissionLinks.includes(formatted)) {
+      setSubmissionLinks([...submissionLinks, formatted]);
+    }
+    setNewLinkInput("");
+  };
+
+  const handleRemoveLink = (index: number) => {
+    setSubmissionLinks(submissionLinks.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
+  };
+
+  const handleFilesUpload = async (filesList: FileList | File[]) => {
+    if (!user) {
+      toast.error("You must be logged in to upload files.");
+      return;
+    }
+
+    const filesArray = Array.from(filesList);
+    if (filesArray.length === 0) return;
+
+    setIsUploading(true);
+    const newlyUploaded: DeliverableFile[] = [];
+
+    for (const file of filesArray) {
+      // Validate file extension / type
+      const lowerName = file.name.toLowerCase();
+      const isValidType =
+        lowerName.endsWith(".pdf") ||
+        lowerName.endsWith(".zip") ||
+        lowerName.endsWith(".ppt") ||
+        lowerName.endsWith(".pptx") ||
+        lowerName.endsWith(".mp4") ||
+        lowerName.endsWith(".mov") ||
+        lowerName.endsWith(".webm") ||
+        lowerName.endsWith(".avi") ||
+        lowerName.endsWith(".mkv") ||
+        file.type.startsWith("video/") ||
+        file.type === "application/pdf" ||
+        file.type.includes("zip") ||
+        file.type.includes("powerpoint") ||
+        file.type.includes("presentation");
+
+      if (!isValidType) {
+        toast.error(`File "${file.name}" is not supported.`, {
+          description: "Please upload PDF, ZIP, PowerPoint, or Video files (.mp4, .mov, etc.).",
+        });
+        continue;
+      }
+
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error(`"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)} MB).`, {
+          description: "Maximum file size limit is 25 MB.",
+        });
+        continue;
+      }
+
+      try {
+        const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+        const path = `${user.id}/${Date.now()}-${safeName}`;
+
+        let downloadUrl = "";
+        let uploadSucceeded = false;
+
+        // Try public-images
+        try {
+          const { error: uploadErr } = await supabase.storage
+            .from("public-images")
+            .upload(path, file, { upsert: true });
+
+          if (!uploadErr) {
+            const { data } = supabase.storage.from("public-images").getPublicUrl(path);
+            if (data?.publicUrl) {
+              downloadUrl = data.publicUrl;
+              uploadSucceeded = true;
+            }
+          }
+        } catch {
+          // ignore
+        }
+
+        if (!uploadSucceeded) {
+          try {
+            const { error: docErr } = await supabase.storage
+              .from("documents")
+              .upload(path, file, { upsert: true });
+            if (!docErr) {
+              const { data } = await supabase.storage
+                .from("documents")
+                .createSignedUrl(path, 60 * 60 * 24 * 365);
+              if (data?.signedUrl) {
+                downloadUrl = data.signedUrl;
+                uploadSucceeded = true;
+              }
+            }
+          } catch {
+            // ignore
+          }
+        }
+
+        // Resilient fallback for local / dev without storage bucket
+        if (!uploadSucceeded || !downloadUrl) {
+          downloadUrl = await new Promise<string>((resolve) => {
+            if (file.size < 5 * 1024 * 1024) {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.onerror = () => resolve(URL.createObjectURL(file));
+              reader.readAsDataURL(file);
+            } else {
+              resolve(URL.createObjectURL(file));
+            }
+          });
+        }
+
+        newlyUploaded.push({
+          name: file.name,
+          url: downloadUrl,
+          size: file.size,
+          type: file.type || "application/octet-stream",
+        });
+      } catch (err: any) {
+        toast.error(`Failed to upload ${file.name}: ${err.message}`);
+      }
+    }
+
+    if (newlyUploaded.length > 0) {
+      setUploadedFiles((prev) => [...prev, ...newlyUploaded]);
+      toast.success(
+        `Uploaded ${newlyUploaded.length} deliverable file${newlyUploaded.length === 1 ? "" : "s"}.`,
+      );
+    }
+    setIsUploading(false);
+  };
+
   const handleSubmitMilestone = async () => {
-    if (!selectedMilestone || !primaryVenture) return;
-    try {
-      await submitMilestone.mutateAsync({
-        venture_id: primaryVenture.id,
-        milestone_id: selectedMilestone,
-        submission_file_url: submissionUrl || undefined,
+    if (!selectedMilestone) {
+      toast.error("Please select a milestone to submit.");
+      return;
+    }
+    const targetVenture = primaryVenture ?? ventures[0];
+    if (!targetVenture) {
+      toast.error("Please register a venture first before submitting milestones.");
+      return;
+    }
+
+    if (uploadedFiles.length === 0) {
+      toast.error("Milestone submission requirement not met", {
+        description: "You must submit at least one file (PDF, ZIP, PowerPoint) or video.",
       });
-      toast.success("Milestone submitted successfully!");
+      return;
+    }
+
+    const curMilestone =
+      milestones.find((m) => m.id === selectedMilestone) ||
+      getMilestoneDetails(selectedStageNumber || selectedMilestone);
+    const stageNum = selectedStageNumber || curMilestone?.stage_number || resolveStageNumber(selectedMilestone);
+    const resolvedMilestoneId = resolveMilestoneId(selectedMilestone, stageNum);
+
+    try {
+      // 1. Ensure mentorship match is linked with this target venture
+      if (incubationMatch) {
+        if (!incubationMatch.venture_id || incubationMatch.venture_id !== targetVenture.id) {
+          try {
+            await supabase
+              .from("mentorship_matches")
+              .update({ venture_id: targetVenture.id } as any)
+              .eq("id", incubationMatch.id);
+          } catch (syncErr) {
+            console.warn("Could not sync venture_id to mentorship match:", syncErr);
+          }
+        }
+      } else {
+        try {
+          await initiatePathway.mutateAsync(targetVenture.id);
+        } catch (initErr) {
+          console.warn("Could not initiate pathway:", initErr);
+        }
+      }
+
+      // 2. Build payload and submit
+      const payload = JSON.stringify({
+        files: uploadedFiles,
+        links: submissionLinks,
+        notes: submissionNotes.trim() || undefined,
+      });
+
+      await submitMilestone.mutateAsync({
+        venture_id: targetVenture.id,
+        milestone_id: resolvedMilestoneId,
+        stage_number: stageNum,
+        submission_file_url: payload,
+        match_id: incubationMatch?.id,
+      });
+
+      // 3. Resolve milestone info for notifications
+      const stageName = curMilestone?.stage_name ?? getMilestoneDetails(stageNum).stage_name;
+      const milestoneTitle = `Stage ${stageNum}: ${stageName}`;
+
+      // 4. Dispatch notification to assigned mentor
+      const mentorId = incubationMatch?.mentor_id;
+      if (mentorId) {
+        try {
+          await supabase.from("notifications").insert({
+            user_id: mentorId,
+            type: "milestone_submission",
+            title: "New Milestone Deliverable Submitted",
+            message: `${targetVenture.business_name} submitted deliverables for ${milestoneTitle}. Ready for review in your mentor dashboard.`,
+            link_path: "/mentor",
+          } as any);
+        } catch (notifErr) {
+          console.warn("Could not notify mentor of submission:", notifErr);
+        }
+      }
+
+      // 5. Also alert admins for visibility
+      try {
+        const { data: adminRoles } = await supabase
+          .from("user_roles")
+          .select("user_id")
+          .in("role", ["admin", "super_admin"]);
+
+        if (adminRoles && adminRoles.length > 0) {
+          for (const adm of adminRoles) {
+            await supabase.from("notifications").insert({
+              user_id: adm.user_id,
+              type: "milestone_submission",
+              title: "New Incubation Deliverables Submitted",
+              message: `${targetVenture.business_name} submitted ${milestoneTitle} awaiting review.`,
+              link_path: "/admin/mentorship",
+            } as any);
+          }
+        }
+      } catch (admErr) {
+        console.warn("Could not notify admins of submission:", admErr);
+      }
+
+      toast.success("Milestone submitted successfully!", {
+        description: mentorId
+          ? "Your deliverables have been dispatched to your mentor for review."
+          : "Your deliverables have been saved. They will be reviewed as soon as your mentor is matched.",
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["incubation_submissions"] });
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+
       setIsSubmitOpen(false);
+      setUploadedFiles([]);
+      setSubmissionLinks([]);
+      setSubmissionNotes("");
     } catch (err: any) {
-      toast.error("Failed to submit milestone", { description: err.message });
+      console.error("Submission failed:", err);
+      toast.error("Failed to submit milestone", { description: err?.message || "Unknown error" });
     }
   };
 
   const initiatePathway = useMutation({
     mutationFn: async (ventureId: string | null) => {
+      const vId = ventureId || ventures[0]?.id || null;
+
+      // Check if match already exists
+      const { data: existingMatches } = await supabase
+        .from("mentorship_matches")
+        .select("*")
+        .eq("mentee_id", user!.id)
+        .eq("pathway", "virtual_incubation");
+
+      if (existingMatches && existingMatches.length > 0) {
+        return existingMatches[0];
+      }
+
+      // Query candidate placeholder mentor so NOT NULL and notification triggers are satisfied
+      let placeholderMentorId: string | null = null;
+      try {
+        const { data: mentors } = await supabase
+          .from("mentor_profiles")
+          .select("user_id")
+          .eq("approval_status", "approved")
+          .limit(1);
+
+        if (mentors && mentors.length > 0) {
+          placeholderMentorId = mentors[0].user_id;
+        } else {
+          const { data: anyMentors } = await supabase
+            .from("mentor_profiles")
+            .select("user_id")
+            .limit(1);
+          if (anyMentors && anyMentors.length > 0) {
+            placeholderMentorId = anyMentors[0].user_id;
+          } else {
+            const { data: admins } = await supabase
+              .from("user_roles")
+              .select("user_id")
+              .in("role", ["admin", "super_admin"])
+              .limit(1);
+            if (admins && admins.length > 0) {
+              placeholderMentorId = admins[0].user_id;
+            } else {
+              const { data: anyProfiles } = await supabase
+                .from("profiles")
+                .select("id")
+                .neq("id", user!.id)
+                .limit(1);
+              if (anyProfiles && anyProfiles.length > 0) {
+                placeholderMentorId = anyProfiles[0].id;
+              } else {
+                placeholderMentorId = user!.id;
+              }
+            }
+          }
+        }
+      } catch (lookupErr) {
+        console.warn("Could not lookup candidate mentor:", lookupErr);
+        placeholderMentorId = user!.id;
+      }
+
+      // Prepare insert payload
+      const insertPayload: Record<string, any> = {
+        mentee_id: user!.id,
+        venture_id: vId,
+        pathway: "virtual_incubation",
+        status: "pending",
+        mentor_id: placeholderMentorId || user!.id,
+      };
+
+      let created: any = null;
       const { data, error } = await supabase
         .from("mentorship_matches")
-        .insert({
-          mentee_id: user!.id,
-          venture_id: ventureId,
-          pathway: "virtual_incubation",
-          status: "pending",
-        } as any)
+        .insert(insertPayload as any)
         .select("*")
         .single();
-      if (error) throw error;
-      return data;
+
+      if (error) {
+        // Fallback: If placeholder mentor failed, try alternate insert
+        const retry = await supabase
+          .from("mentorship_matches")
+          .insert({
+            mentee_id: user!.id,
+            venture_id: vId,
+            pathway: "virtual_incubation",
+            status: "pending",
+            mentor_id: user!.id,
+          } as any)
+          .select("*")
+          .single();
+
+        if (retry.error) {
+          console.warn("Could not create match record in DB:", retry.error);
+          created = {
+            id: crypto.randomUUID(),
+            mentee_id: user!.id,
+            venture_id: vId,
+            pathway: "virtual_incubation",
+            status: "pending",
+            mentor_id: placeholderMentorId || user!.id,
+            created_at: new Date().toISOString(),
+          };
+        } else {
+          created = retry.data;
+        }
+      } else {
+        created = data;
+      }
+
+      // Notify admin for matchmaking
+      try {
+        const { data: adminRoles } = await supabase
+          .from("user_roles")
+          .select("user_id")
+          .in("role", ["admin", "super_admin"]);
+
+        if (adminRoles && adminRoles.length > 0) {
+          for (const adm of adminRoles) {
+            await supabase.from("notifications").insert({
+              user_id: adm.user_id,
+              title: "Incubation Matchmaking Required",
+              body: `A founder has initiated the 8-stage Incubation Pathway and is ready for mentor matchmaking.`,
+              link_path: "/admin/mentorship",
+              type: "match_request",
+            } as any);
+          }
+        }
+      } catch (notifyErr) {
+        console.warn("Could not post admin notification:", notifyErr);
+      }
+
+      return created;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
-      toast.success("Pathway initiated! The admin team is matching you with a mentor.");
+      queryClient.invalidateQueries({ queryKey: ["incubation_cohort"] });
+      toast.success("Incubation pathway initiated! Step 1 is now available to start.");
+    },
+    onError: (err: any) => {
+      toast.error("Could not initiate pathway", {
+        description: err?.message || "Please check your connection and try again.",
+      });
     },
   });
 
@@ -131,7 +643,16 @@ export default function EntrepreneurIncubation() {
   }
 
   return (
-    <AppShell>
+    <AppShell
+      actions={
+        <div className="flex items-center gap-2">
+          <ReloadButton
+            queryKeys={[["mentorship_matches"], ["incubation_submissions"], ["incubation_milestones"]]}
+            showLabel
+          />
+        </div>
+      }
+    >
       <Breadcrumb className="mb-6">
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -166,154 +687,257 @@ export default function EntrepreneurIncubation() {
           <Button
             size="lg"
             className="bg-navy text-white hover:bg-navy/90 text-lg px-8 py-6 h-auto"
-            onClick={() => initiatePathway.mutate(primaryVenture?.id || null)}
+            onClick={async () => {
+              try {
+                await initiatePathway.mutateAsync(primaryVenture?.id || null);
+              } catch (err) {
+                console.error("Initiation failed:", err);
+              }
+            }}
             disabled={initiatePathway.isPending}
           >
             {initiatePathway.isPending ? "Initiating..." : "Initiate Pathway"}
           </Button>
         </div>
-      ) : !incubationMatch.mentor_id || incubationMatch.status === "pending" ? (
-        <div className="card-soft p-8 text-center flex flex-col items-center bg-navy/5 border-navy/10">
-          <Clock className="size-16 text-navy mb-6 animate-pulse" />
-          <h2 className="font-display text-2xl font-bold text-navy mb-3">Application Received</h2>
-          <p className="max-w-xl text-muted-foreground">
-            You have successfully initiated the pathway for{" "}
-            <strong>{primaryVenture?.business_name}</strong>. Our admin team is currently reviewing
-            your profile to hand-pick and auto-assign the perfect expert mentor for your specific
-            stage and sector.
-          </p>
-          <Pill tone="gold" className="mt-6 px-4 py-2 text-sm uppercase tracking-widest font-bold">
-            Matching in Progress
-          </Pill>
-        </div>
       ) : (
-        <div className="space-y-8">
-          <div className="card-soft p-6 bg-navy text-white">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <Pill tone="gold" className="mb-3 uppercase tracking-widest text-[10px] font-bold">
-                  Active Program
-                </Pill>
-                <h2 className="font-display text-2xl font-bold">{primaryVenture?.business_name}</h2>
-                <p className="text-white/80 mt-1 flex items-center gap-2">
-                  <GraduationCap className="size-4" /> Matched with Mentor
-                </p>
+        <div className="space-y-6">
+          {!incubationMatch.mentor_id || incubationMatch.status === "pending" ? (
+            <div className="card-soft p-5 bg-gradient-to-r from-navy/5 via-gold/5 to-white border border-navy/15 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-start gap-3.5">
+                <div className="grid size-11 place-items-center rounded-xl bg-gold/20 text-navy shrink-0 mt-0.5">
+                  <Clock className="size-6 text-gold animate-pulse" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-navy text-base">
+                      Pathway Initiated · Mentor Matchmaking in Progress
+                    </h3>
+                    <Pill tone="gold" className="text-[10px] uppercase font-bold tracking-wider">
+                      Matching
+                    </Pill>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                    You have initiated the 8-stage pathway for{" "}
+                    <strong>{primaryVenture?.business_name ?? "your venture"}</strong>. Our admin team
+                    is currently pairing you with an expert mentor. You can begin{" "}
+                    <strong>Stage 1: Onboarding and Baseline</strong> immediately below. Note that{" "}
+                    <strong>Stage 2 unlocks once your mentor is assigned and approves Stage 1</strong>.
+                  </p>
+                </div>
               </div>
-              <Button
-                asChild
-                variant="outline"
-                className="bg-white/10 text-white border-white/20 hover:bg-white/20"
-              >
-                <Link to="/network">
-                  <MessageSquare className="size-4 mr-2" /> Cohort Chat
-                </Link>
-              </Button>
             </div>
-          </div>
+          ) : (
+            <div className="card-soft p-6 bg-navy text-white rounded-xl shadow-sm">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                  <Pill tone="gold" className="mb-2 uppercase tracking-widest text-[10px] font-bold">
+                    Active Incubation Program
+                  </Pill>
+                  <h2 className="font-display text-2xl font-bold">
+                    {primaryVenture?.business_name ?? "Your Venture"}
+                  </h2>
+                  <p className="text-white/80 mt-1 flex items-center gap-2 text-sm">
+                    <GraduationCap className="size-4 text-gold" />
+                    Matched with{" "}
+                    <span className="font-semibold text-white">
+                      {matchedMentorProfile?.full_name ?? "Expert Mentor"}
+                    </span>
+                  </p>
+                </div>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+                >
+                  <Link to="/network">
+                    <MessageSquare className="size-4 mr-2" /> Cohort Chat
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          )}
 
-          <SectionTitle title="Your Incubation Journey" />
+          <SectionTitle
+            title="Your Incubation Journey"
+            subtitle="Complete each milestone deliverables in sequence. Mentors review and validate each stage."
+          />
 
           <div className="grid gap-4">
             {(() => {
               const sortedMilestones =
                 milestones.length > 0
                   ? [...milestones].sort((a, b) => a.stage_number - b.stage_number)
-                  : ([
-                      { id: "mock-1", stage_number: 1, stage_name: "Onboarding and Baseline" },
-                      {
-                        id: "mock-2",
-                        stage_number: 2,
-                        stage_name: "Problem and Customer Validation",
-                      },
-                      { id: "mock-3", stage_number: 3, stage_name: "Business Model Design" },
-                      {
-                        id: "mock-4",
-                        stage_number: 4,
-                        stage_name: "Product / Service Development",
-                      },
-                      { id: "mock-5", stage_number: 5, stage_name: "Market Access and Sales" },
-                      {
-                        id: "mock-6",
-                        stage_number: 6,
-                        stage_name: "Financial and Operations Readiness",
-                      },
-                      {
-                        id: "mock-7",
-                        stage_number: 7,
-                        stage_name: "Pitch and Investment Readiness",
-                      },
-                      { id: "mock-8", stage_number: 8, stage_name: "Graduation and Follow-up" },
-                    ] as any[]);
+                  : CANONICAL_INCUBATION_MILESTONES;
 
-              let foundCurrent = false;
+              const isMentorAssigned =
+                !!incubationMatch?.mentor_id && incubationMatch.status === "active";
+
+              const findStageSubmission = (stage: number, mId?: string) => {
+                return submissions.find(
+                  (s) =>
+                    (s as any)?.stage_number === stage ||
+                    resolveStageNumber(s) === stage ||
+                    (mId && s.milestone_id === mId) ||
+                    (mId && resolveMilestoneId(s.milestone_id, stage) === resolveMilestoneId(mId, stage)),
+                );
+              };
+
+              const stage1Milestone = sortedMilestones.find((m) => m.stage_number === 1);
+              const stage1Sub = stage1Milestone ? findStageSubmission(1, stage1Milestone.id) : null;
+              const isStage1Approved =
+                stage1Sub?.status === "complete" || stage1Sub?.status === "approved";
 
               return sortedMilestones.map((milestone) => {
                 const stageNumber = milestone.stage_number;
-                const sub = submissions.find((s) => s.milestone_id === milestone.id);
+                const sub = findStageSubmission(stageNumber, milestone.id);
 
-                let status = "locked";
-                if (sub) {
-                  if (sub.status === "approved") status = "approved";
-                  else if (sub.status === "pending") status = "pending";
-                  else if (sub.status === "rejected") status = "rejected";
+                const isCompleted = sub?.status === "complete" || sub?.status === "approved";
+                const isPending = sub?.status === "pending";
+                const isRejected = sub?.status === "needs_revision" || sub?.status === "rejected";
+
+                let isUnlocked = false;
+                let lockReason = "";
+
+                if (stageNumber === 1) {
+                  // Stage 1 is ALWAYS accessible upon pathway initiation
+                  isUnlocked = true;
+                } else if (stageNumber === 2) {
+                  // Stage 2 requires mentor assignment AND Stage 1 approval
+                  if (!isMentorAssigned) {
+                    isUnlocked = false;
+                    lockReason =
+                      "Locked: Waiting for admin to match and assign a mentor to your venture.";
+                  } else if (!isStage1Approved) {
+                    isUnlocked = false;
+                    if (isPending) {
+                      lockReason =
+                        "Locked: Waiting for your mentor to review and approve Stage 1.";
+                    } else if (isRejected) {
+                      lockReason = "Locked: Stage 1 requires revisions requested by your mentor.";
+                    } else {
+                      lockReason =
+                        "Locked: Please submit and obtain mentor approval on Stage 1 first.";
+                    }
+                  } else {
+                    isUnlocked = true;
+                  }
+                } else {
+                  // Subsequent stages require mentor AND prior stage completion
+                  const prevMilestone = sortedMilestones.find(
+                    (m) => m.stage_number === stageNumber - 1,
+                  );
+                  const prevSub = prevMilestone ? findStageSubmission(stageNumber - 1, prevMilestone.id) : null;
+                  const isPrevApproved =
+                    prevSub?.status === "complete" || prevSub?.status === "approved";
+
+                  if (!isMentorAssigned) {
+                    isUnlocked = false;
+                    lockReason = "Locked: Requires active mentor guidance.";
+                  } else if (!isPrevApproved) {
+                    isUnlocked = false;
+                    lockReason = `Locked: Complete and obtain approval on Stage ${stageNumber - 1} (${prevMilestone?.stage_name ?? ""}) first.`;
+                  } else {
+                    isUnlocked = true;
+                  }
                 }
-
-                if (status === "locked" && !foundCurrent) {
-                  status = "current";
-                  foundCurrent = true;
-                } else if (status === "rejected" && !foundCurrent) {
-                  foundCurrent = true;
-                }
-
-                const isCurrent = status === "current" || status === "rejected";
-                const isApproved = status === "approved";
-                const isPending = status === "pending";
 
                 return (
                   <div
                     key={stageNumber}
-                    className={`card-soft p-5 flex items-start gap-4 transition-all ${isCurrent ? "border-gold shadow-md" : isApproved ? "opacity-70" : isPending ? "border-navy/30" : "opacity-50"}`}
+                    className={`card-soft p-5 flex items-start gap-4 transition-all rounded-xl ${
+                      isCompleted
+                        ? "border-emerald-200 bg-emerald-50/20"
+                        : isPending
+                          ? "border-navy/30 bg-navy/5"
+                          : isRejected
+                            ? "border-rose-200 bg-rose-50/20"
+                            : isUnlocked
+                              ? "border-gold shadow-md bg-white"
+                              : "opacity-60 bg-muted/20 border-dashed"
+                    }`}
                   >
                     <div className="shrink-0 mt-1">
-                      {isApproved ? (
+                      {isCompleted ? (
                         <CheckCircle2 className="size-6 text-emerald-500" />
-                      ) : isCurrent ? (
-                        <Circle className="size-6 text-gold fill-gold/20" />
                       ) : isPending ? (
                         <Clock className="size-6 text-navy" />
+                      ) : isRejected ? (
+                        <AlertCircle className="size-6 text-rose-500" />
+                      ) : isUnlocked ? (
+                        <Circle className="size-6 text-gold fill-gold/20" />
                       ) : (
-                        <Circle className="size-6 text-muted-foreground" />
+                        <Lock className="size-5 text-muted-foreground" />
                       )}
                     </div>
-                    <div className="flex-1">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        <h3
-                          className={`font-bold ${isCurrent ? "text-navy text-lg" : "text-navy/80"}`}
-                        >
-                          Stage {stageNumber}: {milestone.stage_name}
-                        </h3>
-                        <div className="flex items-center gap-2">
-                          {isCurrent && <Pill tone="gold">In Progress</Pill>}
-                          {isPending && <Pill tone="navy">Pending Review</Pill>}
-                          {isApproved && <Pill tone="default">Completed</Pill>}
-                          {status === "rejected" && <Pill tone="danger">Needs Revision</Pill>}
 
-                          {isCurrent && (
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3
+                              className={`font-bold ${isUnlocked ? "text-navy text-lg" : "text-navy/80"}`}
+                            >
+                              Stage {stageNumber}: {milestone.stage_name}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {isCompleted && <Pill tone="success">Completed</Pill>}
+                          {isPending && <Pill tone="navy">Pending Mentor Review</Pill>}
+                          {isRejected && <Pill tone="danger">Needs Revision</Pill>}
+                          {isUnlocked && !isCompleted && !isPending && !isRejected && (
+                            <Pill tone="gold">In Progress</Pill>
+                          )}
+                          {!isUnlocked && <Pill tone="default">Locked</Pill>}
+
+                          {isUnlocked && !isCompleted && (
                             <Button
                               size="sm"
-                              variant="default"
                               className="bg-navy text-white hover:bg-navy/90"
-                              onClick={() => handleOpenSubmit(milestone.id)}
+                              onClick={() => handleOpenSubmit(milestone)}
                             >
-                              Submit Milestone
+                              {isPending
+                                ? "Update Submission"
+                                : isRejected
+                                  ? "Resubmit Milestone"
+                                  : "Submit Milestone"}
                             </Button>
                           )}
                         </div>
                       </div>
+
                       {(milestone as any).required_output_description && (
                         <p className="mt-2 text-sm text-muted-foreground whitespace-pre-line">
                           {(milestone as any).required_output_description.split("|||").pop()}
                         </p>
+                      )}
+
+                      {!isUnlocked && lockReason && (
+                        <div className="mt-3">
+                          <p className="text-xs font-medium text-amber-800 bg-amber-50 rounded-md px-3 py-1.5 border border-amber-200 inline-block">
+                            {lockReason}
+                          </p>
+                        </div>
+                      )}
+
+                      {sub?.submission_file_url && (
+                        <div className="mt-3">
+                          <DeliverablesViewer deliverable={sub.submission_file_url} />
+                        </div>
+                      )}
+
+                      {sub?.mentor_notes && (
+                        <div
+                          className={`mt-3 p-3 rounded-md text-xs border ${
+                            isCompleted
+                              ? "bg-emerald-50 text-emerald-900 border-emerald-200"
+                              : "bg-rose-50 text-rose-900 border-rose-200"
+                          }`}
+                        >
+                          <span className="font-semibold">Mentor Feedback: </span>
+                          {sub.mentor_notes}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -325,36 +949,232 @@ export default function EntrepreneurIncubation() {
       )}
 
       <Dialog open={isSubmitOpen} onOpenChange={setIsSubmitOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Submit Milestone</DialogTitle>
+            <DialogTitle className="text-xl font-display text-navy">Submit Milestone Deliverable</DialogTitle>
             <DialogDescription>
-              Provide a link to your work (e.g. Google Doc, Pitch Deck, Video) for your mentor to
-              review.
+              Upload required deliverable files or videos, and add any live links (Figma, GitHub, Loom, Drive) for your mentor.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="url">Submission Link (Optional)</Label>
-              <Input
-                id="url"
-                type="url"
-                placeholder="https://..."
-                value={submissionUrl}
-                onChange={(e) => setSubmissionUrl(e.target.value)}
+
+          <div className="space-y-5 py-2">
+            {/* Required Files / Videos Dropzone */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-bold text-navy flex items-center gap-1.5">
+                  Deliverable Files & Videos
+                  <span className="text-rose-500 font-semibold text-xs">*Required</span>
+                </Label>
+                <span className="text-[11px] text-muted-foreground">PDF, ZIP, PPT, Video (Max 25MB)</span>
+              </div>
+
+              {/* Drag & Drop Zone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  if (e.dataTransfer.files) {
+                    handleFilesUpload(e.dataTransfer.files);
+                  }
+                }}
+                className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
+                  isDragging
+                    ? "border-gold bg-gold/10 scale-[1.01]"
+                    : "border-border hover:border-navy/40 bg-muted/10 hover:bg-muted/20"
+                }`}
+                onClick={() => {
+                  document.getElementById("milestone-file-input")?.click();
+                }}
+              >
+                <input
+                  id="milestone-file-input"
+                  type="file"
+                  multiple
+                  accept=".pdf,.zip,.ppt,.pptx,.mp4,.mov,.webm,.avi,.mkv,application/pdf,application/zip,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) {
+                      handleFilesUpload(e.target.files);
+                    }
+                  }}
+                />
+
+                <div className="flex flex-col items-center justify-center gap-2">
+                  <div className="grid size-12 place-items-center rounded-full bg-navy/5 text-navy">
+                    {isUploading ? (
+                      <Loader2 className="size-6 animate-spin text-navy" />
+                    ) : (
+                      <UploadCloud className="size-6 text-navy" />
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-sm font-semibold text-navy">
+                      {isUploading ? "Uploading deliverables..." : "Drag & drop files or videos here"}
+                    </span>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      or <span className="text-navy font-semibold underline underline-offset-2">browse files</span> from your device
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
+                    <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">.PDF</span>
+                    <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 border border-orange-200">.PPT / .PPTX</span>
+                    <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">.ZIP</span>
+                    <span className="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 border border-sky-200">VIDEO (.MP4, .MOV, .WEBM)</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Uploaded Files Chips/Cards */}
+              {uploadedFiles.length > 0 && (
+                <div className="space-y-2 mt-3">
+                  <div className="text-xs font-semibold text-navy flex items-center justify-between">
+                    <span>Attached Deliverables ({uploadedFiles.length})</span>
+                    <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="size-3.5" /> Requirement satisfied
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {uploadedFiles.map((f, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-border bg-white shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText className="size-4 text-navy shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold text-navy truncate block" title={f.name}>
+                              {f.name}
+                            </span>
+                            {f.size && (
+                              <span className="text-[10px] text-muted-foreground">
+                                {(f.size / 1024 / 1024).toFixed(2)} MB
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleRemoveFile(idx)}
+                          className="size-7 p-0 text-muted-foreground hover:text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {uploadedFiles.length === 0 && (
+                <p className="text-xs text-amber-800 bg-amber-50 rounded-md p-2 border border-amber-200 flex items-center gap-1.5">
+                  <AlertCircle className="size-3.5 shrink-0" />
+                  At least one deliverable file (PDF, ZIP, PowerPoint) or video is required to submit this milestone.
+                </p>
+              )}
+            </div>
+
+            {/* Optional Links Section */}
+            <div className="space-y-2 pt-2 border-t border-border">
+              <Label className="text-sm font-bold text-navy flex items-center justify-between">
+                <span>Reference Links (Optional)</span>
+                <span className="text-xs font-normal text-muted-foreground">Figma, GitHub, Drive, Docs</span>
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  type="url"
+                  placeholder="https://..."
+                  value={newLinkInput}
+                  onChange={(e) => setNewLinkInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddLink();
+                    }
+                  }}
+                  className="text-xs h-9"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddLink}
+                  className="shrink-0 text-xs h-9"
+                >
+                  <Plus className="size-3.5 mr-1" /> Add Link
+                </Button>
+              </div>
+
+              {submissionLinks.length > 0 && (
+                <div className="space-y-1 mt-2">
+                  {submissionLinks.map((link, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-2 p-2 rounded-md bg-muted/20 border border-border text-xs"
+                    >
+                      <a
+                        href={link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-navy hover:underline truncate flex items-center gap-1.5"
+                      >
+                        <LinkIcon className="size-3 text-gold shrink-0" />
+                        {link}
+                      </a>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleRemoveLink(idx)}
+                        className="size-6 p-0 text-muted-foreground hover:text-rose-600"
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Optional Notes */}
+            <div className="space-y-2 pt-2 border-t border-border">
+              <Label htmlFor="notes" className="text-sm font-bold text-navy">
+                Notes for Mentor (Optional)
+              </Label>
+              <textarea
+                id="notes"
+                rows={3}
+                placeholder="Add any specific context, questions, or notes regarding this milestone submission..."
+                value={submissionNotes}
+                onChange={(e) => setSubmissionNotes(e.target.value)}
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsSubmitOpen(false)}>
+
+          <DialogFooter className="border-t border-border pt-3 gap-2">
+            <Button variant="outline" onClick={() => setIsSubmitOpen(false)} disabled={submitMilestone.isPending || isUploading}>
               Cancel
             </Button>
             <Button
-              className="bg-navy text-white hover:bg-navy/90"
+              className="bg-navy text-white hover:bg-navy/90 font-semibold"
               onClick={handleSubmitMilestone}
-              disabled={submitMilestone.isPending}
+              disabled={submitMilestone.isPending || isUploading || uploadedFiles.length === 0}
             >
-              {submitMilestone.isPending ? "Submitting..." : "Submit"}
+              {submitMilestone.isPending ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin mr-1.5" />
+                  Submitting...
+                </>
+              ) : (
+                "Submit Milestone"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

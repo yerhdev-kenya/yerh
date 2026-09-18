@@ -230,6 +230,24 @@ export function useDecideIncubationAdmission() {
       const updateData: any = { status, admin_notes: adminNotes ?? null };
       if (mentorId) {
         updateData.mentor_id = mentorId;
+        try {
+          const { data: matchRow } = await (supabase as unknown as SupabaseClient)
+            .from("mentorship_matches")
+            .select("mentee_id, venture_id")
+            .eq("id", matchId)
+            .maybeSingle();
+          if (matchRow && !matchRow.venture_id && matchRow.mentee_id) {
+            const { data: vRow } = await (supabase as unknown as SupabaseClient)
+              .from("ventures")
+              .select("id")
+              .eq("owner_id", matchRow.mentee_id)
+              .limit(1)
+              .maybeSingle();
+            if (vRow) updateData.venture_id = vRow.id;
+          }
+        } catch (vErr) {
+          console.warn("Could not lookup venture for match:", vErr);
+        }
       }
 
       const { error } = await (supabase as unknown as SupabaseClient)
@@ -241,6 +259,7 @@ export function useDecideIncubationAdmission() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
       queryClient.invalidateQueries({ queryKey: ["incubation_cohort"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_submissions"] });
     },
   });
 }

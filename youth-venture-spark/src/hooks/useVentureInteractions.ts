@@ -91,41 +91,56 @@ export function useVentureMessages(ventureId: string) {
   return useQuery({
     queryKey: ["venture_messages", ventureId, user?.id],
     queryFn: async () => {
-      // Fetch all inquiries involving this user for this venture
-      const { data, error } = await supabase
-        .from("inquiries")
-        .select(
-          `
-          id,
-          message,
-          created_at,
-          sender_id,
-          recipient_id,
-          sender:sender_id (id, full_name, profile_photo_url),
-          recipient:recipient_id (id, full_name, profile_photo_url)
-        `,
-        )
-        .or(
-          `and(sender_id.eq.${user?.id},venture_id.eq.${ventureId}),and(recipient_id.eq.${user?.id},venture_id.eq.${ventureId})`,
-        )
+      if (!user || !ventureId) return [];
+
+      // Find forums matching this venture's direct messages
+      const { data: forums, error: fErr } = await supabase
+        .from("forums")
+        .select("id, category, title")
+        .like("category", `mentorship:v_${ventureId}_%`);
+
+      if (fErr || !forums || forums.length === 0) return [];
+
+      const forumIds = forums.map((f) => f.id);
+      // Fetch latest posts in these forums
+      const { data: posts, error: pErr } = await supabase
+        .from("forum_posts")
+        .select("id, forum_id, content, created_at, author_id, profiles(id, full_name, profile_photo_url)")
+        .in("forum_id", forumIds)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (pErr || !posts) return [];
 
-      // Group by the *other* user
       const conversations = new Map<string, any>();
-      for (const msg of (data as any[]) || []) {
-        const otherUserId = msg.sender_id === user?.id ? msg.recipient_id : msg.sender_id;
-        if (!conversations.has(otherUserId)) {
-          const otherProfile = msg.sender_id === user?.id ? msg.recipient : msg.sender;
-          conversations.set(otherUserId, {
+      for (const p of (posts as any[])) {
+        const forum = forums.find((f) => f.id === p.forum_id);
+        if (!forum) continue;
+
+        const parts = forum.category.replace(`mentorship:v_${ventureId}_`, "").split("_");
+        const otherUserId = parts.find((id) => id !== user.id) || p.author_id;
+
+        if (!conversations.has(forum.id)) {
+          const authorProfile = p.profiles;
+          conversations.set(forum.id, {
             otherUserId,
-            otherProfile,
-            lastMessage: msg.message,
-            updatedAt: msg.created_at,
+            otherProfile: authorProfile?.id !== user.id ? authorProfile : null,
+            lastMessage: p.content,
+            updatedAt: p.created_at,
           });
         }
       }
+
+      for (const conv of conversations.values()) {
+        if (!conv.otherProfile && conv.otherUserId) {
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("id, full_name, profile_photo_url")
+            .eq("id", conv.otherUserId)
+            .maybeSingle();
+          if (prof) conv.otherProfile = prof;
+        }
+      }
+
       return Array.from(conversations.values());
     },
     enabled: !!ventureId && !!user,

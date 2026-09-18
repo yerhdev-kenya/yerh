@@ -8,6 +8,7 @@ import {
   ImageUploadField,
   MultiImageUploadField,
   PaymentModal,
+  ReloadButton,
 } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,9 +37,10 @@ import {
   useCreateListing,
   useMyVentures,
 } from "@/hooks/useMarketplace";
-import { Search, ArrowRight, Plus, PackageCheck, Tag } from "lucide-react";
+import { Search, ArrowRight, Plus, PackageCheck, Tag, ExternalLink, FolderKanban } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { getEffectiveWebsiteUrl } from "@/lib/marketplace-url";
 
 /* ------------------------------------------------------------------ */
 /*  Product Marketplace Directory (Dashboard Version)                 */
@@ -71,14 +73,25 @@ function errorMessage(err: unknown) {
 function SubmitListingDialog() {
   const [open, setOpen] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
+  const [showNoVentureModal, setShowNoVentureModal] = useState(false);
   const [hasPaid, setHasPaid] = useState(
     () => localStorage.getItem("has_paid_marketplace_fast_track") === "true",
   );
 
+  const { data: ventures } = useMyVentures();
+  const createListing = useCreateListing();
+  const navigate = useNavigate();
+
   const handleOpenAttempt = (isOpen: boolean) => {
-    if (isOpen && !hasPaid) {
-      setShowPayment(true);
-      return;
+    if (isOpen) {
+      if (!ventures || ventures.length === 0) {
+        setShowNoVentureModal(true);
+        return;
+      }
+      if (!hasPaid) {
+        setShowPayment(true);
+        return;
+      }
     }
     setOpen(isOpen);
   };
@@ -90,16 +103,13 @@ function SubmitListingDialog() {
     setOpen(true);
   };
 
-  const { data: ventures } = useMyVentures();
-  const createListing = useCreateListing();
-  const navigate = useNavigate();
-
   const [form, setForm] = useState({
     venture_id: "",
     title: "",
     category: "Technology",
     description: "",
     price_indicator: "",
+    external_redirect_url: "",
     image_urls: [] as string[],
   });
 
@@ -117,6 +127,7 @@ function SubmitListingDialog() {
         category: form.category,
         description: form.description.trim() || null,
         price_indicator: form.price_indicator.trim() || null,
+        external_redirect_url: form.external_redirect_url.trim() || null,
         image_urls: form.image_urls.length > 0 ? form.image_urls : null,
       });
       toast.success("Product listed successfully! Pending approval.");
@@ -127,6 +138,7 @@ function SubmitListingDialog() {
         category: "Technology",
         description: "",
         price_indicator: "",
+        external_redirect_url: "",
         image_urls: [] as string[],
       });
     } catch (err) {
@@ -144,6 +156,44 @@ function SubmitListingDialog() {
         onSuccess={handlePaymentSuccess}
         onCancel={() => setShowPayment(false)}
       />
+
+      <Dialog open={showNoVentureModal} onOpenChange={setShowNoVentureModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-navy">
+              <FolderKanban className="size-5 text-gold" />
+              Create a Venture First
+            </DialogTitle>
+            <DialogDescription className="pt-2 text-sm leading-relaxed text-muted-foreground">
+              To list a product or service on the Innovation Marketplace, you must first create your venture. All products and offerings are tied directly to an active venture profile.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <div className="rounded-lg bg-navy/5 p-4 border border-navy/10 text-xs text-navy space-y-1.5">
+              <div className="font-semibold text-sm text-navy">Why create a venture first?</div>
+              <ul className="list-disc pl-4 space-y-1 text-muted-foreground">
+                <li>Showcases your startup brand & logo alongside your products</li>
+                <li>Enables prospective buyers and partners to explore your venture profile</li>
+                <li>Connects you with the 8-Stage Incubation Pathway</li>
+              </ul>
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 sm:justify-end">
+            <Button variant="outline" onClick={() => setShowNoVentureModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-navy text-white hover:bg-navy/90"
+              onClick={() => {
+                setShowNoVentureModal(false);
+                navigate("/projects");
+              }}
+            >
+              Create a Venture
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={open} onOpenChange={handleOpenAttempt}>
         <DialogTrigger asChild>
           <Button className="bg-gold text-navy hover:bg-gold/90 rounded-sm">
@@ -228,6 +278,15 @@ function SubmitListingDialog() {
                 />
               </div>
               <div className="space-y-1">
+                <Label>Website or Store Link (Optional)</Label>
+                <Input
+                  type="url"
+                  value={form.external_redirect_url}
+                  onChange={(e) => update({ external_redirect_url: e.target.value })}
+                  placeholder="https://example.com/product (defaults to venture website)"
+                />
+              </div>
+              <div className="space-y-1">
                 <ImageUploadField
                   label="Product Image"
                   scope="own"
@@ -289,7 +348,14 @@ export default function Marketplace() {
     <AppShell
       title="Internal Marketplace"
       subtitle="Discover products and services offered by youth-led ventures."
-      actions={user ? <SubmitListingDialog /> : undefined}
+      actions={
+        user ? (
+          <div className="flex items-center gap-2">
+            <ReloadButton queryKeys={[["marketplace_listings"], ["my_ventures"]]} showLabel />
+            <SubmitListingDialog />
+          </div>
+        ) : undefined
+      }
     >
       <div className="flex flex-col lg:flex-row gap-8">
         {/* LEFT PANE: Filters */}
@@ -355,7 +421,9 @@ export default function Marketplace() {
 
             {!isLoading && (listings?.length ?? 0) > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {listings?.map((listing) => (
+                {listings?.map((listing) => {
+                  const websiteUrl = getEffectiveWebsiteUrl(listing);
+                  return (
                   <div
                     key={listing.id}
                     className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
@@ -399,26 +467,42 @@ export default function Marketplace() {
                       {listing.description}
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-border mt-auto">
+                      <div className="flex items-center gap-2">
                         <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
                           {listing.category.replace(/_/g, " ")}
                         </span>
                         <LikeButton id={listing.id} type="product" />
                       </div>
 
-                      <Button
-                        asChild
-                        variant="ghost"
-                        className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs"
-                      >
-                        <Link to={`/marketplace/product/${listing.id}`}>
-                          Details <ArrowRight className="ml-1 size-3" />
-                        </Link>
-                      </Button>
+                      <div className="flex items-center gap-1.5 relative z-10">
+                        {websiteUrl && (
+                          <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-8 rounded-sm text-xs border-border hover:border-gold hover:text-gold px-2.5"
+                          >
+                            <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink className="mr-1 size-3" /> Website
+                            </a>
+                          </Button>
+                        )}
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-2.5 text-xs"
+                        >
+                          <Link to={`/marketplace/product/${listing.id}`}>
+                            Details <ArrowRight className="ml-1 size-3" />
+                          </Link>
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                ))}
+                );
+                })}
               </div>
             )}
           </div>

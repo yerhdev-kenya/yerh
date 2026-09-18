@@ -141,5 +141,25 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
     }
   }
 
+  // Add pending incubation matchmaking count to the admin mentorship nav item
+  const { data: pendingMatches = [] } = useQuery({
+    queryKey: ["pending_mentorship_matches_count"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("mentorship_matches")
+        .select("id")
+        .eq("pathway", "virtual_incubation")
+        .eq("status", "pending");
+      if (error) return [];
+      return data ?? [];
+    },
+    enabled: isAdmin && navPaths.includes("/admin/mentorship"),
+    refetchInterval: 60_000,
+  });
+
+  if (isAdmin && navPaths.includes("/admin/mentorship") && pendingMatches.length > 0) {
+    counts["/admin/mentorship"] = (counts["/admin/mentorship"] ?? 0) + pendingMatches.length;
+  }
+
   return counts;
 }

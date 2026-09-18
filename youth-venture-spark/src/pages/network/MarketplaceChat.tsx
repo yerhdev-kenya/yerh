@@ -29,37 +29,13 @@ export function MarketplaceChat() {
     }
   }, [filteredVentures, selectedVentureId]);
 
-  // Synchronize the selected venture to a forum
-  const [activeForumId, setActiveForumId] = useState<string | null>(null);
+  // Find the valid public Marketplace forum
+  const marketplaceForum =
+    forums.find((f) => f.category === "marketplace") ||
+    forums.find((f) => f.title.toLowerCase().includes("marketplace")) ||
+    forums.find((f) => f.id === "2c97337d-fbf0-454b-b1c2-a2c352f9c922");
 
-  useEffect(() => {
-    if (!selectedVentureId) return;
-
-    const syncForum = async () => {
-      const venture = ventures.find((v) => v.id === selectedVentureId);
-      if (!venture) return;
-
-      const deterministicForumId = venture.id;
-      const categoryId = `venture:${venture.id}`;
-
-      // Upsert the forum using deterministic ID
-      // If RLS blocks this, it's fine, the activeForumId is still set and posts can be read
-      await supabase.from("forums").upsert(
-        {
-          id: deterministicForumId,
-          title: `${venture.business_name} Discussions`,
-          category: categoryId,
-          description: `Marketplace chat for ${venture.business_name}`,
-          is_private: false,
-        } as any,
-        { onConflict: "id" },
-      );
-
-      setActiveForumId(deterministicForumId);
-    };
-
-    syncForum();
-  }, [selectedVentureId, ventures]);
+  const activeForumId = marketplaceForum?.id || "2c97337d-fbf0-454b-b1c2-a2c352f9c922";
 
   const selectedVenture = ventures.find((v) => v.id === selectedVentureId);
 
@@ -158,7 +134,7 @@ export function MarketplaceChat() {
             <VentureProfileCard key={selectedVenture.id} venture={selectedVenture as any} />
             <ForumFeed
               forumId={activeForumId || selectedVenture.id}
-              placeholder={`Post a message in the ${selectedVenture.business_name} channel...`}
+              placeholder={`Send a message in the ${selectedVenture.business_name} channel...`}
             />
           </div>
         ) : (
