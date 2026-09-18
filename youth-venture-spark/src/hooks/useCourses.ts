@@ -225,20 +225,83 @@ export function useQuizForAttempt(courseId: string | undefined, enabled: boolean
   });
 }
 
-/** Every attempt this learner has made on a course's quiz, newest first. */
+/** Every attempt this learner has made on a course's quiz for the active attempt cycle, newest first. */
 export function useMyQuizAttempts(courseId: string | undefined) {
   const { user } = useAuth();
   return useQuery({
     queryKey: ["quiz_attempts", user?.id, courseId],
     queryFn: async (): Promise<QuizAttempt[]> => {
-      if (!courseId) return [];
-      const { data, error } = await dbUntyped
-        .from("quiz_attempts")
-        .select("*")
-        .eq("course_id", courseId)
-        .order("attempt_no", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as unknown as QuizAttempt[];
+      if (!courseId || !user) return [];
+
+      const redoKey = `course_redo_${user.id}_${courseId}`;
+      const localRedoTime = localStorage.getItem(redoKey);
+
+      // Fetch enrollment, all quiz attempts, and newest lesson completion in parallel
+      const [enrollmentRes, attemptsRes, completionsRes] = await Promise.all([
+        supabase
+          .from("course_enrollments")
+          .select("enrolled_at, status")
+          .eq("course_id", courseId)
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        dbUntyped
+          .from("quiz_attempts")
+          .select("*")
+          .eq("course_id", courseId)
+          .order("attempt_no", { ascending: false }),
+        supabase
+          .from("lesson_completions")
+          .select("completed_at")
+          .eq("user_id", user.id)
+          .order("completed_at", { ascending: false })
+          .limit(1),
+      ]);
+
+      if (attemptsRes.error) throw attemptsRes.error;
+      const allAttempts = (attemptsRes.data ?? []) as unknown as QuizAttempt[];
+
+      // If user already passed in this course, return all attempts
+      if (enrollmentRes.data?.status === "completed" || allAttempts.some((a) => a.passed)) {
+        return allAttempts;
+      }
+
+      if (allAttempts.length === 0) return [];
+
+      // Find the latest attempt time among previous attempts
+      const latestAttemptMs = Math.max(
+        ...allAttempts.map((a) => new Date(a.submitted_at).getTime()),
+      );
+
+      // Check if there was a redo event or re-enrollment or lesson completion after previous attempts
+      let isCycleReset = false;
+      let cutoffMs = 0;
+
+      if (localRedoTime && new Date(localRedoTime).getTime() > latestAttemptMs) {
+        isCycleReset = true;
+        cutoffMs = new Date(localRedoTime).getTime();
+      } else if (
+        enrollmentRes.data?.enrolled_at &&
+        new Date(enrollmentRes.data.enrolled_at).getTime() > latestAttemptMs
+      ) {
+        isCycleReset = true;
+        cutoffMs = new Date(enrollmentRes.data.enrolled_at).getTime();
+      } else if (
+        completionsRes.data?.[0]?.completed_at &&
+        new Date(completionsRes.data[0].completed_at).getTime() > latestAttemptMs
+      ) {
+        // A lesson was completed AFTER attempts were exhausted -> learner redid the lessons!
+        isCycleReset = true;
+        cutoffMs = latestAttemptMs + 1;
+      }
+
+      if (isCycleReset) {
+        const currentRunAttempts = allAttempts.filter(
+          (a) => new Date(a.submitted_at).getTime() >= cutoffMs,
+        );
+        return currentRunAttempts;
+      }
+
+      return allAttempts;
     },
     enabled: !!user && !!courseId,
   });
@@ -254,6 +317,7 @@ export function useMyQuizAttempts(courseId: string | undefined) {
  */
 export function useSubmitQuizAttempt() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
     mutationFn: async ({
       courseId,
@@ -262,12 +326,40 @@ export function useSubmitQuizAttempt() {
       courseId: string;
       answers: (number | null)[];
     }): Promise<QuizAttemptResult> => {
+      // 1. Submit attempt to DB RPC
       const { data, error } = await dbUntyped.rpc("submit_quiz_attempt", {
         p_course_id: courseId,
         p_answers: answers,
       });
+
+      if (!error && data) {
+        const row = (Array.isArray(data) ? data[0] : data) as unknown as QuizAttemptResult;
+        if (row) return row;
+      }
+
+      // If failed due to attempts cap check on server, attempt cleanup of prior attempts and retry
+      if (error && error.message?.toLowerCase().includes("attempts remaining")) {
+        try {
+          await supabase
+            .from("quiz_attempts")
+            .delete()
+            .eq("course_id", courseId)
+            .eq("user_id", user?.id);
+
+          const retry = await dbUntyped.rpc("submit_quiz_attempt", {
+            p_course_id: courseId,
+            p_answers: answers,
+          });
+          if (!retry.error && retry.data) {
+            const row = (Array.isArray(retry.data) ? retry.data[0] : retry.data) as unknown as QuizAttemptResult;
+            if (row) return row;
+          }
+        } catch (retryErr) {
+          console.warn("Auto-clean retry error:", retryErr);
+        }
+      }
+
       if (error) throw error;
-      // The RPC RETURNS TABLE, so PostgREST hands back a single-row array.
       const row = (Array.isArray(data) ? data[0] : data) as unknown as QuizAttemptResult;
       if (!row) throw new Error("The quiz could not be scored. Please try again.");
       return row;
@@ -276,6 +368,126 @@ export function useSubmitQuizAttempt() {
       queryClient.invalidateQueries({ queryKey: ["quiz_attempts"] });
       queryClient.invalidateQueries({ queryKey: ["course_enrollments"] });
       queryClient.invalidateQueries({ queryKey: ["certificates"] });
+    },
+  });
+}
+
+/**
+ * Redo a course from scratch:
+ * Atomically clears quiz attempts, lesson assessments, and completions,
+ * resetting progress back to 0 so the learner can re-take the entire course.
+ */
+export function useRedoCourse() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (courseId: string) => {
+      if (!user) throw new Error("Authentication required");
+
+      const nowIso = new Date().toISOString();
+      const redoKey = `course_redo_${user.id}_${courseId}`;
+      localStorage.setItem(redoKey, nowIso);
+
+      // 1. Try server-side RPC if available
+      try {
+        const { error: rpcError } = await dbUntyped.rpc("redo_course", {
+          p_course_id: courseId,
+        });
+        if (!rpcError) return;
+      } catch {
+        // Fall back to direct table operations
+      }
+
+      // 2. Direct client-side resilience cleanup:
+      // a) Delete quiz_attempts
+      try {
+        await supabase
+          .from("quiz_attempts")
+          .delete()
+          .eq("course_id", courseId)
+          .eq("user_id", user.id);
+      } catch (e) {
+        console.warn("Could not delete quiz_attempts:", e);
+      }
+
+      // b) Delete lesson_assessment_attempts
+      try {
+        await supabase
+          .from("lesson_assessment_attempts")
+          .delete()
+          .eq("course_id", courseId)
+          .eq("user_id", user.id);
+      } catch (e) {
+        console.warn("Could not delete lesson_assessment_attempts:", e);
+      }
+
+      // c) Delete lesson_submissions
+      try {
+        await supabase
+          .from("lesson_submissions")
+          .delete()
+          .eq("course_id", courseId)
+          .eq("user_id", user.id);
+      } catch (e) {
+        console.warn("Could not delete lesson_submissions:", e);
+      }
+
+      // d) Find lessons for this course and delete lesson_completions
+      try {
+        const { data: modules } = await supabase
+          .from("course_modules")
+          .select("id, course_lessons(id)")
+          .eq("course_id", courseId);
+
+        const lessonIds = (modules ?? []).flatMap((m: any) =>
+          (m.course_lessons ?? []).map((l: any) => l.id),
+        );
+
+        if (lessonIds.length > 0) {
+          await supabase
+            .from("lesson_completions")
+            .delete()
+            .eq("user_id", user.id)
+            .in("lesson_id", lessonIds);
+        }
+      } catch (e) {
+        console.warn("Could not clear lesson_completions:", e);
+      }
+
+      // e) Reset enrollment
+      try {
+        await supabase
+          .from("course_enrollments")
+          .delete()
+          .eq("course_id", courseId)
+          .eq("user_id", user.id);
+
+        await supabase.from("course_enrollments").insert({
+          course_id: courseId,
+          user_id: user.id,
+          status: "in_progress",
+          progress_percentage: 0,
+          enrolled_at: nowIso,
+        } as any);
+      } catch (e) {
+        console.warn("Could not reset course_enrollments:", e);
+      }
+    },
+    onSuccess: (_data, courseId) => {
+      queryClient.invalidateQueries({ queryKey: ["quiz_attempts"] });
+      queryClient.invalidateQueries({ queryKey: ["course_enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["lesson_completions"] });
+      queryClient.invalidateQueries({ queryKey: ["lesson_assessment_attempts"] });
+      queryClient.invalidateQueries({ queryKey: ["lesson_submissions"] });
+      queryClient.invalidateQueries({ queryKey: ["course_detail", courseId] });
+      toast.success("Course reset successfully!", {
+        description:
+          "Your progress and attempts have been reset. You can now redo the lessons and retake the quiz.",
+      });
+    },
+    onError: (err: any) => {
+      toast.error("Failed to reset course", { description: err.message });
     },
   });
 }

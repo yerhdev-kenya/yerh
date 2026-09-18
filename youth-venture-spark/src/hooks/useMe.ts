@@ -178,7 +178,7 @@ export function useMeDashboard() {
         ).length,
         ventureCount: ventures.data?.length ?? 0,
         marketplaceListingCount: listings.data?.length ?? 0,
-        certificatesIssued: certs.data?.length ?? 0,
+        certificatesIssued: certificates.data?.length ?? 0,
         jobsCreated: ((meRecords.data as any[]) ?? []).reduce(
           (acc, curr) => acc + (curr.jobs_created || 0),
           0,

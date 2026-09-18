@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PublicPageShell } from "@/components/layout";
-import { EmptyHint, ProductGallery } from "@/components/shared";
+import { EmptyHint, ProductGallery, LikeButton } from "@/components/shared";
+import { getEffectiveWebsiteUrl, normalizeExternalUrl } from "@/lib/marketplace-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,10 +58,12 @@ export default function PublicProductDetail() {
     }
   }, [listing?.id]);
 
+  const effectiveUrl = getEffectiveWebsiteUrl(listing);
+
   const handleVisit = () => {
-    if (!listing?.external_redirect_url) return;
-    trackClick.mutate(listing.id);
-    window.open(listing.external_redirect_url, "_blank", "noopener,noreferrer");
+    if (!effectiveUrl) return;
+    trackClick.mutate(listing!.id);
+    window.open(effectiveUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleSubmitInquiry = async (e: FormEvent) => {
@@ -77,6 +80,8 @@ export default function PublicProductDetail() {
         sender_name: name.trim(),
         sender_email: email.trim(),
         message: message.trim(),
+        venture_id: listing!.venture_id,
+        recipient_id: listing!.ventures?.owner_id,
       });
       toast.success("Message sent successfully!");
       setInquiryOpen(false);
@@ -179,7 +184,10 @@ export default function PublicProductDetail() {
                   </>
                 )}
               </div>
-              <h1 className="font-display text-4xl font-bold text-navy mb-4">{listing.title}</h1>
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <h1 className="font-display text-4xl font-bold text-navy">{listing.title}</h1>
+                <LikeButton id={listing.id} type="product" />
+              </div>
               {listing.price_indicator && (
                 <div className="text-2xl font-bold text-gold mb-6">{listing.price_indicator}</div>
               )}
@@ -216,10 +224,10 @@ export default function PublicProductDetail() {
                   <MessageCircle className="mr-2 size-4" /> Send Inquiry
                 </Button>
 
-                {listing.external_redirect_url && (
+                {effectiveUrl && (
                   <Button
                     variant="outline"
-                    className="w-full rounded-sm"
+                    className="w-full rounded-sm border-gold/60 text-navy hover:bg-gold/10"
                     size="lg"
                     onClick={handleVisit}
                   >
@@ -255,7 +263,12 @@ export default function PublicProductDetail() {
                 )}
                 <div>
                   <h4 className="font-display font-bold text-navy text-lg leading-tight">
-                    {listing.ventures?.business_name}
+                    <Link
+                      to={`/marketplace/venture/${listing.venture_id}`}
+                      className="hover:text-gold transition-colors"
+                    >
+                      {listing.ventures?.business_name}
+                    </Link>
                   </h4>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                     <MapPin className="size-3" />
@@ -266,6 +279,19 @@ export default function PublicProductDetail() {
               <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
                 {listing.ventures?.description}
               </p>
+              {listing.ventures?.website_url && (
+                <div className="pt-3 border-t border-border">
+                  <Button asChild variant="outline" size="sm" className="w-full text-xs rounded-sm">
+                    <a
+                      href={normalizeExternalUrl(listing.ventures.website_url)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="mr-1.5 size-3.5" /> Visit Venture Website
+                    </a>
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>

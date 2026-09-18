@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -61,6 +61,12 @@ import {
   ClipboardCheck,
   BookOpen,
   Wallet,
+  Building2,
+  User,
+  History,
+  ChevronDown,
+  ChevronUp,
+  AlertCircle
 } from "lucide-react";
 
 type MatchRow = MentorshipMatchWithProfiles;
@@ -135,6 +141,16 @@ export default function MentorDashboard() {
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
                 Founders
+              </span>
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="mentees"
+              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                Mentees
               </span>
             </TabsTrigger>
 
@@ -233,6 +249,16 @@ export default function MentorDashboard() {
               )}
             </div>
 
+
+          </TabsContent>
+
+          <TabsContent value="mentees" className="space-y-8 mt-0 focus:outline-none">
+            <div className="mb-6">
+              <SectionTitle
+                title="Mentees Progress & Validation"
+                subtitle="Review your mentees' incubation milestones and track their progress"
+              />
+            </div>
             <MilestoneReviewSection />
 
             {history.length > 0 && (
@@ -386,21 +412,55 @@ function RequestRow({
   );
 }
 
-/**
- * Milestone submissions from the founders this mentor supports.
- *
- * This is the platform's real assessment step: course quizzes score themselves
- * against a pass mark, so a mentor signing off a milestone is the only place a
- * human judges a learner's work. Course authoring — questions, answers and pass
- * marks — belongs to platform_admin.
- */
 function MilestoneReviewSection() {
-  const { data: submissions = [], isLoading } = useMentorSubmissionQueue();
+  const { data: submissions = [], isLoading: submissionsLoading } = useMentorSubmissionQueue();
+  const { data: matches = [], isLoading: matchesLoading } = useMyMentorshipMatches();
+  const { user } = useAuth();
   const validate = useValidateMilestone();
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
 
-  const pending = submissions.filter((s) => s.status === "pending");
-  const reviewed = submissions.filter((s) => s.status !== "pending");
+  const isLoading = submissionsLoading || matchesLoading;
+  const myMatches = matches.filter((m) => m.mentor_id === user?.id);
+
+  // Group submissions creatively by venture
+  const groups = useMemo(() => {
+    const map = new Map<string, {
+      ventureName: string;
+      menteeName: string;
+      pending: typeof submissions;
+      reviewed: typeof submissions;
+    }>();
+
+    for (const sub of submissions) {
+      // Find the specific mentorship match for this submission
+      const match = myMatches.find((m) => {
+        if (sub.venture_id && m.venture_id === sub.venture_id) return true;
+        if (sub.ventures?.owner_id && m.mentee_id === sub.ventures.owner_id) return true;
+        return false;
+      });
+
+      // Use a highly unique key to ensure orphaned/corrupted submissions don't pile into one area
+      const groupKey = match?.id || `unbound_${sub.venture_id || sub.id}`;
+
+      if (!map.has(groupKey)) {
+        map.set(groupKey, {
+          ventureName: sub.ventures?.business_name || "Unknown Venture",
+          menteeName: match?.mentee?.full_name || sub.mentee?.full_name || "Mentee",
+          pending: [],
+          reviewed: [],
+        });
+      }
+
+      if (sub.status === "pending") {
+        map.get(groupKey)!.pending.push(sub);
+      } else {
+        map.get(groupKey)!.reviewed.push(sub);
+      }
+    }
+
+    return Array.from(map.entries());
+  }, [submissions, myMatches]);
 
   const decide = async (id: string, status: "complete" | "needs_revision") => {
     try {
@@ -412,102 +472,148 @@ function MilestoneReviewSection() {
     }
   };
 
+  const toggleHistory = (groupId: string) => {
+    setHistoryOpen((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
   if (!isLoading && submissions.length === 0) return null;
 
   return (
     <section id="milestones-section" className="mt-8">
       <SectionTitle
-        title="Milestones to validate"
-        subtitle="Work submitted by the founders you support. Signing off the final milestone releases their incubation certificate."
+        title="Milestone Validation Queue"
+        subtitle="Review and sign off on deliverables submitted by the ventures you are incubating."
       />
 
       {isLoading && <Skeleton className="h-28 rounded-xl" />}
 
-      {!isLoading && pending.length === 0 && (
-        <EmptyHint>Nothing waiting on you — every submission has been reviewed.</EmptyHint>
+      {!isLoading && submissions.length === 0 && (
+        <EmptyHint>No submissions awaiting review.</EmptyHint>
       )}
 
-      <div className="space-y-3">
-        {pending.map((sub) => (
-          <div key={sub.id} className="card-soft p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="font-semibold text-navy">
-                  {sub.ventures?.business_name ?? "Venture"}
+      <div className="space-y-6">
+        {groups.map(([groupId, group]) => {
+          if (group.pending.length === 0 && group.reviewed.length === 0) return null;
+
+          return (
+            <div key={groupId} className="card-soft overflow-hidden">
+              <div className="bg-navy p-4 text-white">
+                <div className="flex items-center gap-2">
+                  <Building2 className="size-5 text-gold" />
+                  <h3 className="font-semibold text-lg">{group.ventureName}</h3>
                 </div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  Stage {sub.incubation_milestones?.stage_number ?? "?"} ·{" "}
-                  {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                <div className="text-sm text-white/70 mt-1 flex items-center gap-1.5">
+                  <User className="size-4" /> Founder: {group.menteeName}
                 </div>
               </div>
-              <Pill tone="warning">awaiting review</Pill>
+
+              <div className="p-4 bg-slate-50/50">
+                {group.pending.length > 0 ? (
+                  <div className="space-y-4">
+                    {group.pending.map((sub) => (
+                      <div key={sub.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="font-semibold text-navy">
+                              Stage {sub.incubation_milestones?.stage_number ?? "?"}: {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                            </div>
+                            <div className="mt-1">
+                              <Pill tone="warning">Awaiting Review</Pill>
+                            </div>
+                          </div>
+                          
+                          {sub.submission_file_url && (
+                            <a
+                              href={sub.submission_file_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-semibold text-navy bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5"
+                            >
+                              <ClipboardCheck className="size-4" />
+                              View Deliverable
+                            </a>
+                          )}
+                        </div>
+
+                        <Textarea
+                          rows={2}
+                          className="mt-4 border-slate-200 focus-visible:ring-gold"
+                          placeholder="Feedback for the founder (required if sending back for revision)"
+                          value={notes[sub.id] ?? ""}
+                          onChange={(e) => setNotes((n) => ({ ...n, [sub.id]: e.target.value }))}
+                        />
+
+                        <div className="mt-4 flex flex-wrap gap-2 pt-4 border-t border-slate-100">
+                          <Button
+                            size="sm"
+                            onClick={() => decide(sub.id, "complete")}
+                            disabled={validate.isPending}
+                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                          >
+                            <CheckCircle2 className="size-4 mr-1.5" />
+                            Sign off & Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => decide(sub.id, "needs_revision")}
+                            disabled={validate.isPending}
+                            className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                          >
+                            <AlertCircle className="size-4 mr-1.5" />
+                            Request Revision
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-sm text-slate-500 bg-white border border-slate-200 rounded-lg p-3 text-center">
+                    All caught up! No pending deliverables.
+                  </div>
+                )}
+
+                {group.reviewed.length > 0 && (
+                  <div className="mt-4">
+                    <button
+                      onClick={() => toggleHistory(groupId)}
+                      className="flex items-center justify-between w-full p-3 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-slate-700 text-sm">
+                        <History className="size-4" />
+                        Milestone History ({group.reviewed.length} Reviewed)
+                      </div>
+                      {historyOpen[groupId] ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                    </button>
+
+                    {historyOpen[groupId] && (
+                      <div className="mt-2 space-y-2 pl-4 border-l-2 border-slate-200 ml-2">
+                        {group.reviewed.map((sub) => (
+                          <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-medium text-navy">
+                                Stage {sub.incubation_milestones?.stage_number ?? "?"}: {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                              </span>
+                              <Pill tone={sub.status === "complete" ? "success" : "danger"}>
+                                {sub.status === "complete" ? "Signed Off" : "Needs Revision"}
+                              </Pill>
+                            </div>
+                            {sub.mentor_notes && (
+                              <div className="mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded-md">
+                                <strong>Your Feedback:</strong> {sub.mentor_notes}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-
-            {sub.submission_file_url && (
-              <a
-                href={sub.submission_file_url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-2 inline-block text-sm font-semibold text-navy underline underline-offset-2 hover:text-gold"
-              >
-                Open submitted file
-              </a>
-            )}
-
-            <Textarea
-              rows={2}
-              className="mt-3"
-              placeholder="Notes for the founder (optional for a sign-off, expected when sending back)"
-              value={notes[sub.id] ?? ""}
-              onChange={(e) => setNotes((n) => ({ ...n, [sub.id]: e.target.value }))}
-            />
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onClick={() => decide(sub.id, "complete")}
-                disabled={validate.isPending}
-                className="bg-navy text-navy-foreground hover:bg-navy/90"
-              >
-                Sign off
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => decide(sub.id, "needs_revision")}
-                disabled={validate.isPending}
-              >
-                Send back for revision
-              </Button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-
-      {reviewed.length > 0 && (
-        <div className="mt-4">
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Already reviewed
-          </h4>
-          <div className="grid gap-2 md:grid-cols-2">
-            {reviewed.map((sub) => (
-              <div key={sub.id} className="card-soft flex items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-medium text-navy">
-                    {sub.ventures?.business_name ?? "Venture"}
-                  </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {sub.incubation_milestones?.stage_name ?? "Milestone"}
-                  </div>
-                </div>
-                <Pill tone={sub.status === "complete" ? "success" : "warning"}>
-                  {sub.status === "complete" ? "signed off" : "needs revision"}
-                </Pill>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 }

@@ -24,3 +24,4 @@ export * from "./ProductGallery";
 export * from "./LikeButton";
 
 export { PaymentModal } from "./PaymentModal";
+export { ReloadButton } from "./ReloadButton";

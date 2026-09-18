@@ -209,15 +209,69 @@ export function useTrackListingClick() {
 }
 
 export function useSendInquiry() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
       listing_id: string;
       sender_name: string;
       sender_email: string;
       message: string;
+      venture_id?: string;
+      recipient_id?: string;
     }) => {
-      const { error } = await supabase.from("marketplace_inquiries").insert(input);
-      if (error) throw error;
+      // 1. Insert into marketplace_inquiries for backward-compatibility
+      const { error: mktError } = await supabase.from("marketplace_inquiries").insert({
+        listing_id: input.listing_id,
+        sender_name: input.sender_name,
+        sender_email: input.sender_email,
+        message: input.message,
+      });
+      if (mktError) console.warn("marketplace_inquiries insert error:", mktError);
+
+      // 2. Look up listing details if recipient/venture not supplied
+      let recipientId = input.recipient_id;
+      let ventureId = input.venture_id;
+
+      if (!recipientId || !ventureId) {
+        const { data: lst } = await supabase
+          .from("marketplace_listings")
+          .select("id, venture_id, ventures(id, owner_id)")
+          .eq("id", input.listing_id)
+          .maybeSingle();
+
+        if (lst) {
+          ventureId = ventureId || lst.venture_id;
+          recipientId = recipientId || (lst.ventures as any)?.owner_id;
+        }
+      }
+
+      // 3. Insert into core inquiries table to trigger notification and email outbox
+      const { data: authData } = await supabase.auth.getUser();
+      const currentUser = authData?.user;
+
+      if (currentUser && recipientId) {
+        const { error: inqError } = await supabase.from("inquiries").insert({
+          sender_id: currentUser.id,
+          recipient_id: recipientId,
+          venture_id: ventureId || null,
+          listing_id: input.listing_id,
+          message: input.message,
+          contact_details: `${input.sender_name.trim()} (${input.sender_email.trim()})`,
+          status: "pending",
+        });
+
+        if (inqError) {
+          console.error("Failed to insert into inquiries table:", inqError);
+          // If marketplace_inquiries failed too, throw so user knows
+          if (mktError) throw inqError;
+        } else {
+          // Immediately trigger send-emails edge function to drain outbox
+          supabase.functions.invoke("send-emails").catch(() => {});
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inquiries"] });
     },
   });
 }

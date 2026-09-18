@@ -23,6 +23,7 @@ import {
   ImageUploadField,
   MultiImageUploadField,
   PaymentModal,
+  ReloadButton,
 } from "@/components/shared";
 import { useCreateVenture, useCreateListing } from "@/hooks/useMarketplace";
 import { toast } from "sonner";
@@ -38,14 +39,24 @@ import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import { useIncubationPrograms, useIncubationMilestones } from "@/hooks/useIncubation";
 import { supabase } from "@/lib/client";
 import type { IncubationSubmission } from "@/lib/rows";
-import { Plus, Search, FolderKanban, Rocket } from "lucide-react";
+import { Plus, Search, FolderKanban, Rocket, Sparkles } from "lucide-react";
+import { useMyRoleApplications } from "@/hooks/useRoleApplications";
+import { parseFounderApplication } from "@/lib/application-to-venture";
 
 const SECTOR_OPTIONS = [
-  "Technology",
-  "Agriculture",
-  "Creative Industry",
+  "Technology & Digital",
+  "Agriculture & Agribusiness",
+  "Creative & Media",
   "Manufacturing",
+  "Retail & Commerce",
+  "Health",
+  "Education",
+  "Energy & Environment",
+  "Financial Services",
+  "Transport & Logistics",
+  "Tourism & Hospitality",
   "Services",
+  "Other",
 ];
 const STAGE_OPTIONS = [
   { value: "idea", label: "Idea" },
@@ -92,7 +103,15 @@ export default function Projects() {
     <AppShell
       title="Projects"
       subtitle="Your venture workspaces — from idea to incubation."
-      actions={<CreateVentureDialog />}
+      actions={
+        <div className="flex items-center gap-2">
+          <ReloadButton
+            queryKeys={[["my_ventures"], ["mentorship_matches"], ["incubation_submissions"]]}
+            showLabel
+          />
+          <CreateVentureDialog />
+        </div>
+      }
     >
       <div className="card-soft mb-6 flex flex-wrap items-center gap-3 p-3">
         <div className="relative flex-1 min-w-60">
@@ -124,19 +143,24 @@ export default function Projects() {
       {isLoading && <div className="text-sm text-muted-foreground">Loading your ventures…</div>}
 
       {!isLoading && filtered.length === 0 && (
-        <EmptyHint>
-          {ventures && ventures.length === 0 ? (
-            <>
-              You don't have a venture profile yet.{" "}
-              <Link to="/marketplace" className="font-medium text-navy underline">
-                Create one on the marketplace
-              </Link>{" "}
-              to get started.
-            </>
-          ) : (
-            "No ventures match your search."
-          )}
-        </EmptyHint>
+        ventures && ventures.length === 0 ? (
+          <div className="card-soft p-8 sm:p-12 border-2 border-dashed border-gold/40 bg-gradient-to-br from-gold/5 via-white to-navy/5 text-center flex flex-col items-center justify-center rounded-xl my-6">
+            <div className="grid size-16 place-items-center rounded-2xl bg-gold/20 text-navy mb-4 ring-8 ring-gold/5">
+              <FolderKanban className="size-8 text-gold" />
+            </div>
+            <h3 className="font-display text-2xl font-bold text-navy">
+              No Ventures Listed Yet
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground max-w-md">
+              Create your venture to start tracking incubation milestones, collaborate with mentors, and list products on the marketplace.
+            </p>
+            <div className="mt-6">
+              <CreateVentureDialog />
+            </div>
+          </div>
+        ) : (
+          <EmptyHint>No ventures match your search.</EmptyHint>
+        )
       )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -200,14 +224,47 @@ export default function Projects() {
 }
 
 function CreateVentureDialog() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
-  const [hasPaid, setHasPaid] = useState(
-    () => localStorage.getItem("has_paid_marketplace_fast_track") === "true",
+
+  const { data: roleApps = [] } = useMyRoleApplications();
+  const { data: myVentures = [] } = useMyVentures();
+  const founderApp = roleApps.find(
+    (a) => a.applied_role === "youth_entrepreneur" || (a.answers as any)?.venture_name,
   );
+  const parsedApp = parseFounderApplication(founderApp, user?.profile);
+
+  // Check completed incubation milestones across all ventures
+  const milestoneQueries = useQueries({
+    queries: (myVentures ?? []).map((v) => ({
+      queryKey: ["completed_milestones", v.id],
+      queryFn: async (): Promise<IncubationSubmission[]> => {
+        const { data, error } = await supabase
+          .from("incubation_submissions")
+          .select("*")
+          .eq("venture_id", v.id)
+          .in("status", ["complete", "approved"]);
+        if (error) return [];
+        return data ?? [];
+      },
+    })),
+  });
+
+  const totalCompletedMilestones = milestoneQueries.reduce(
+    (sum, q) => sum + (q.data?.length ?? 0),
+    0,
+  );
+  const hasCompleted8Steps = totalCompletedMilestones >= 8;
+
+  const hasPaidFastTrack =
+    localStorage.getItem("has_paid_incubation_fast_track") === "true" ||
+    (user?.id ? localStorage.getItem(`has_paid_incubation_fast_track_${user.id}`) === "true" : false);
+
+  const [hasPaid, setHasPaid] = useState(() => hasPaidFastTrack);
 
   const handleOpenAttempt = (isOpen: boolean) => {
-    if (isOpen && !hasPaid) {
+    if (isOpen && !hasCompleted8Steps && !hasPaid) {
       setShowPayment(true);
       return;
     }
@@ -215,7 +272,8 @@ function CreateVentureDialog() {
   };
 
   const handlePaymentSuccess = () => {
-    localStorage.setItem("has_paid_marketplace_fast_track", "true");
+    localStorage.setItem("has_paid_incubation_fast_track", "true");
+    if (user?.id) localStorage.setItem(`has_paid_incubation_fast_track_${user.id}`, "true");
     setHasPaid(true);
     setShowPayment(false);
     setOpen(true);
@@ -239,6 +297,23 @@ function CreateVentureDialog() {
     product_description: "",
     product_price: "",
     product_images: [] as string[],
+  });
+
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  // Pre-fill from application answers on first venture
+  useState(() => {
+    if (parsedApp && myVentures.length === 0 && !hasInitialized) {
+      setForm((f) => ({
+        ...f,
+        business_name: parsedApp.businessName || f.business_name,
+        sector: parsedApp.sector || f.sector,
+        stage: parsedApp.stage || f.stage,
+        description: parsedApp.description || f.description,
+        location: parsedApp.location || f.location,
+      }));
+      setHasInitialized(true);
+    }
   });
 
   const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -265,6 +340,7 @@ function CreateVentureDialog() {
           category: form.product_category,
           description: form.product_description.trim() || null,
           price_indicator: form.product_price.trim() || null,
+          external_redirect_url: form.website_url.trim() || null,
           image_urls: form.product_images.length > 0 ? form.product_images : null,
         });
       }
@@ -295,8 +371,8 @@ function CreateVentureDialog() {
     <>
       <PaymentModal
         isOpen={showPayment}
-        title="Marketplace Access Fee"
-        description="To create venture profiles and list products on the marketplace, a one-time fast-track fee of 1,000 KES is required if you haven't completed the virtual incubation pathway."
+        title="Venture Registration Fee (Incubation Fast-Track)"
+        description="Entrepreneurs who have completed the 8-Stage Virtual Incubation Pathway register ventures for free. Otherwise, a 1,000 KES fast-track fee is required to create and list your venture directly."
         amount={1000}
         onSuccess={handlePaymentSuccess}
         onCancel={() => setShowPayment(false)}
@@ -315,12 +391,38 @@ function CreateVentureDialog() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+            {parsedApp && myVentures.length === 0 && (
+              <div className="rounded-md bg-gold/10 border border-gold/30 p-3 text-xs text-navy flex items-center gap-2">
+                <Sparkles className="size-4 text-gold shrink-0" />
+                <span>Pre-filled from your entrepreneur application. Upload a logo and confirm to create your venture!</span>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <Label>Venture Logo / Image</Label>
+              <ImageUploadField
+                label="Venture Logo"
+                value={form.logo_url}
+                onChange={(url) => update({ logo_url: url || "" })}
+                hint="Upload a square logo or image (PNG, JPG)"
+              />
+            </div>
+
             <div className="space-y-1">
               <Label>Business Name</Label>
               <Input
                 required
                 value={form.business_name}
                 onChange={(e) => update({ business_name: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label>Location / County</Label>
+              <Input
+                value={form.location}
+                onChange={(e) => update({ location: e.target.value })}
+                placeholder="e.g. Nairobi, Kiambu, Mombasa..."
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

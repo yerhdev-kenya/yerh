@@ -1,10 +1,11 @@
 import { useParams, Link } from "react-router-dom";
 import { PublicPageShell } from "@/components/layout/PublicPageShell";
-import { Pill, EmptyHint } from "@/components/shared";
+import { Pill, EmptyHint, LikeButton } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVenture, useVentureListings } from "@/hooks/useMarketplace";
-import { Building2, MapPin, Tag, ArrowRight, ArrowLeft, PackageCheck } from "lucide-react";
+import { Building2, MapPin, Tag, ArrowRight, ArrowLeft, PackageCheck, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getEffectiveWebsiteUrl, normalizeExternalUrl } from "@/lib/marketplace-url";
 
 export default function PublicVentureProfile() {
   const { id } = useParams();
@@ -72,9 +73,12 @@ export default function PublicVentureProfile() {
                 <span>|</span>
                 <span className="text-gold">{venture.stage}</span>
               </div>
-              <h1 className="font-display text-4xl md:text-5xl font-bold text-navy mb-6 leading-tight">
-                {venture.business_name}
-              </h1>
+              <div className="flex flex-wrap items-center gap-4 mb-6">
+                <h1 className="font-display text-4xl md:text-5xl font-bold text-navy leading-tight">
+                  {venture.business_name}
+                </h1>
+                <LikeButton id={venture.id} type="venture" />
+              </div>
               <p className="text-lg text-muted-foreground max-w-3xl leading-relaxed whitespace-pre-wrap">
                 {venture.description || "No description provided."}
               </p>
@@ -87,7 +91,7 @@ export default function PublicVentureProfile() {
                 )}
                 {venture.website_url && (
                   <a
-                    href={venture.website_url}
+                    href={normalizeExternalUrl(venture.website_url)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-semibold text-navy hover:text-gold transition-colors flex items-center gap-2"
@@ -121,7 +125,12 @@ export default function PublicVentureProfile() {
             </div>
           ) : approvedListings.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {approvedListings.map((listing) => (
+              {approvedListings.map((listing) => {
+                const websiteUrl = getEffectiveWebsiteUrl({
+                  ...listing,
+                  ventures: venture,
+                });
+                return (
                 <div
                   key={listing.id}
                   className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
@@ -159,22 +168,42 @@ export default function PublicVentureProfile() {
                     {listing.description}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-auto">
-                    <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
-                      {listing.category.replace(/_/g, " ")}
-                    </span>
-                    <Button
-                      asChild
-                      variant="ghost"
-                      className="text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-3 text-xs"
-                    >
-                      <Link to={`/marketplace/product/${listing.id}`}>
-                        Details <ArrowRight className="ml-1 size-3" />
-                      </Link>
-                    </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-border mt-auto">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
+                        {listing.category.replace(/_/g, " ")}
+                      </span>
+                      <LikeButton id={listing.id} type="product" />
+                    </div>
+
+                    <div className="flex items-center gap-1.5 relative z-10">
+                      {websiteUrl && (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-sm text-xs border-border hover:border-gold hover:text-gold px-2.5"
+                        >
+                          <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="mr-1 size-3" /> Website
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-2.5 text-xs"
+                      >
+                        <Link to={`/marketplace/product/${listing.id}`}>
+                          Details <ArrowRight className="ml-1 size-3" />
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
           ) : (
             <div className="bg-surface border border-border p-16 text-center rounded-sm">

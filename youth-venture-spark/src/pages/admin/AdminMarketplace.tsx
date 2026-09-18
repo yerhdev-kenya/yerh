@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, EmptyHint } from "@/components/shared";
+import { Pill, EmptyHint, ReloadButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/lib/client";
@@ -158,14 +158,20 @@ export default function AdminMarketplace() {
       title="Admin · Marketplace"
       subtitle="Organize and review all ventures and listings directly."
       actions={
-        <Link to="/admin/approvals">
-          <Button
-            size="sm"
-            className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-none uppercase font-bold text-xs tracking-wide"
-          >
-            <ClipboardCheck className="size-4 mr-2" /> Go to Approvals
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <ReloadButton
+            queryKeys={[["admin", "ventures", "all"], ["admin", "marketplace_listings", "all"]]}
+            showLabel
+          />
+          <Link to="/admin/approvals">
+            <Button
+              size="sm"
+              className="bg-navy text-navy-foreground hover:bg-navy/90 rounded-none uppercase font-bold text-xs tracking-wide"
+            >
+              <ClipboardCheck className="size-4 mr-2" /> Go to Approvals
+            </Button>
+          </Link>
+        </div>
       }
     >
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

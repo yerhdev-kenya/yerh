@@ -58,9 +58,9 @@ export default function InquiriesInbox() {
                     <div className="text-sm text-muted-foreground mt-0.5">
                       Inquiring about{" "}
                       <span className="font-medium text-navy">
-                        {inquiry.ventures?.business_name ??
-                          inquiry.marketplace_listings?.title ??
-                          "your venture"}
+                        {inquiry.marketplace_listings?.title
+                          ? `${inquiry.marketplace_listings.title}${inquiry.ventures?.business_name ? ` (${inquiry.ventures.business_name})` : ""}`
+                          : inquiry.ventures?.business_name ?? "your venture"}
                       </span>{" "}
                       • {new Date(inquiry.created_at).toLocaleDateString()}
                     </div>

@@ -72,7 +72,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
       },
       {
         onSuccess: () => {
-          toast.success(isReply ? "Reply sent." : "Posted.");
+          toast.success(isReply ? "Reply sent." : "Message sent.");
           setText("");
           setAttachmentUrl("");
           setShowLinkField(false);
@@ -80,7 +80,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
           setMentioned([]);
         },
         onError: (err) =>
-          toast.error(err instanceof Error ? err.message : "Could not publish your post."),
+          toast.error(err instanceof Error ? err.message : "Could not send your message."),
       },
     );
   }
@@ -184,7 +184,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
                   disabled={!text.trim() || createPost.isPending}
                   className="bg-navy text-white hover:bg-navy/90 rounded-none px-6 font-bold uppercase tracking-wider text-xs shadow-md shadow-navy/10 transition-all disabled:opacity-50 disabled:shadow-none"
                 >
-                  {createPost.isPending ? "Posting..." : replyTo ? "Reply" : "Post"}{" "}
+                  {createPost.isPending ? "Sending..." : replyTo ? "Reply" : "Send"}{" "}
                   <Send className="w-3 h-3 ml-2" />
                 </Button>
               </div>
@@ -196,7 +196,7 @@ export function ForumFeed({ forumId, forumTitle, placeholder }: ForumFeedProps) 
           <div>
             <h3 className="font-display font-bold text-lg">Join the Conversation</h3>
             <p className="text-white/80 text-sm mt-1">
-              Sign in to post updates, like content, and connect with founders.
+              Sign in to send messages, like content, and connect with founders.
             </p>
           </div>
           <Link to="/register">

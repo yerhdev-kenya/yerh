@@ -739,7 +739,7 @@ function MilestoneRow({
   function handleSubmit() {
     if (!url.trim()) return toast.error("Add a link or upload a file first.");
     submitMilestone.mutate(
-      { venture_id: ventureId, milestone_id: milestone.id, submission_file_url: url.trim() },
+      { venture_id: ventureId, milestone_id: milestone.id, stage_number: milestone.stage_number, submission_file_url: url.trim() },
       {
         onSuccess: () => toast.success(`Submitted "${milestone.stage_name}" for review.`),
         onError: (err: Error) => {
