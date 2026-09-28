@@ -28,7 +28,8 @@ import { ImageUploadField } from "@/components/shared/ImageUploadField";
 import { parseFounderApplication } from "@/lib/application-to-venture";
 import { toast } from "sonner";
 import { useCourses, useMyEnrollments, useActiveCohorts } from "@/hooks/useCourses";
-import { useMyEventRegistrations } from "@/hooks/useEvents";
+import { useMyEventRegistrations, useEvents } from "@/hooks/useEvents";
+import { format } from "date-fns";
 import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
 import { useOpportunities } from "@/hooks/useComplementors";
 import { STAGE_GUIDANCE, type VentureStage } from "@/config/stage-guidance";
@@ -169,6 +170,11 @@ export default function EntrepreneurDashboard() {
   const { data: enrollments = [] } = useMyEnrollments();
   const { data: courses = [] } = useCourses();
   const { data: eventRegs = [] } = useMyEventRegistrations();
+  const { data: allEvents = [] } = useEvents();
+  const upcomingEvents = allEvents.filter(
+    (e) => Date.now() < new Date(e.end_time).getTime() && e.status !== "completed",
+  );
+  const nextEvent = upcomingEvents[0];
   const { data: matches = [] } = useMyMentorshipMatches();
   const { data: opportunities = [] } = useOpportunities({});
   const { data: mentors = [] } = useMentors();
@@ -708,6 +714,15 @@ export default function EntrepreneurDashboard() {
         <div>
           <SectionTitle title="Opportunity feed" />
           <div className="space-y-3">
+            {nextEvent && (
+              <Feed
+                icon={<CalendarDays className="size-4" />}
+                tag="Upcoming Event"
+                title={nextEvent.title}
+                body={format(new Date(nextEvent.start_time), "EEE, MMM d · h:mm a")}
+                to="/events"
+              />
+            )}
             {inProgressCourses[0] && (
               <Feed
                 icon={<GraduationCap className="size-4" />}
@@ -738,12 +753,59 @@ export default function EntrepreneurDashboard() {
                 to="/mentorship"
               />
             )}
-            {!inProgressCourses[0] && !opportunities[0] && mentors.length === 0 && (
+            {!nextEvent && !inProgressCourses[0] && !opportunities[0] && mentors.length === 0 && (
               <EmptyHint>Nothing new to show yet — check back soon.</EmptyHint>
             )}
           </div>
         </div>
       </div>
+
+      {upcomingEvents.length > 0 && (
+        <section className="mt-10">
+          <SectionTitle
+            title="Upcoming events & bootcamps"
+            action={
+              <Link to="/events" className="text-sm text-navy hover:underline flex items-center gap-1">
+                View all events <ArrowRight className="size-3.5" />
+              </Link>
+            }
+          />
+          <div className="grid gap-4 md:grid-cols-3">
+            {upcomingEvents.slice(0, 3).map((evt) => (
+              <Link
+                to="/events"
+                key={evt.id}
+                className="card-soft overflow-hidden block transition hover:shadow-elevated p-5"
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <Pill tone="gold" className="text-[10px] uppercase">
+                    {evt.event_type || "Event"}
+                  </Pill>
+                  <Pill tone="navy" className="text-[10px] capitalize">
+                    {evt.delivery_mode}
+                  </Pill>
+                </div>
+                <h4 className="font-display font-semibold text-navy text-base line-clamp-1">
+                  {evt.title}
+                </h4>
+                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                  <CalendarDays className="size-3.5 text-gold shrink-0" />
+                  {format(new Date(evt.start_time), "EEE, MMM d, yyyy · h:mm a")}
+                </p>
+                {evt.summary && (
+                  <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
+                    {evt.summary}
+                  </p>
+                )}
+                <div className="mt-4 flex items-center justify-between text-xs font-semibold text-navy">
+                  <span>View Details & Register</span>
+                  <ArrowRight className="size-3.5" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {inProgressCourses.length > 0 && (
         <section className="mt-10">

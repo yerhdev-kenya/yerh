@@ -5,9 +5,10 @@ import {
   eventLocationLabel,
   registrationClosed,
   registrationDeadlineLabel,
+  getEffectiveEventStatus,
   type EventWithMeta,
 } from "@/lib/types/events";
-import { Calendar as CalendarIcon, MapPin } from "lucide-react";
+import { Calendar as CalendarIcon, MapPin, AlertTriangle } from "lucide-react";
 
 /**
  * The one event card used by the entrepreneur listing, the public listing and
@@ -80,6 +81,7 @@ export function EventListingCard({
   statusPill,
   children,
   raised = false,
+  isPast = false,
   footer,
   className = "",
 }: {
@@ -91,6 +93,8 @@ export function EventListingCard({
   /** Action bar and anything else rendered under the meta grid. */
   children?: ReactNode;
   raised?: boolean;
+  /** When true, renders with grayed-out muted styling for past events. */
+  isPast?: boolean;
   /** Expandable detail region rendered below the card body. */
   footer?: ReactNode;
   className?: string;
@@ -98,13 +102,18 @@ export function EventListingCard({
   const deadlineLabel = event.start_time ? registrationDeadlineLabel(event as EventWithMeta) : null;
   const closed = event.start_time ? registrationClosed(event as EventWithMeta) : false;
   const blurb = eventBlurb(event);
+  const effectiveStatus = getEffectiveEventStatus(
+    event as { status?: any; end_time: string },
+  );
 
   return (
     <div
-      className={`bg-white rounded-3xl border transition-all duration-500 ease-in-out overflow-hidden ${
-        raised
-          ? "shadow-lg border-navy/20 ring-1 ring-navy/5 -translate-y-1"
-          : "border-border/60 shadow-sm hover:border-navy/30 hover:shadow-md"
+      className={`rounded-3xl border transition-all duration-500 ease-in-out overflow-hidden ${
+        isPast
+          ? "opacity-70 bg-slate-50/70 border-border/40 grayscale-[25%] shadow-none"
+          : raised
+            ? "bg-white shadow-lg border-navy/20 ring-1 ring-navy/5 -translate-y-1"
+            : "bg-white border-border/60 shadow-sm hover:border-navy/30 hover:shadow-md"
       } ${className}`}
     >
       <div className="flex flex-col md:flex-row">
@@ -119,6 +128,21 @@ export function EventListingCard({
         <div className="flex-1 p-6 md:p-8 flex flex-col">
           <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
             <div className="flex flex-wrap items-center gap-2">
+              {/* Event lifecycle status badge */}
+              {effectiveStatus === "postponed" ? (
+                <Pill tone="danger" className="text-[10px] uppercase tracking-wider font-bold">
+                  Postponed
+                </Pill>
+              ) : effectiveStatus === "completed" || isPast ? (
+                <Pill tone="default" className="text-[10px] uppercase tracking-wider">
+                  Completed
+                </Pill>
+              ) : (
+                <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
+                  Upcoming
+                </Pill>
+              )}
+
               {event.event_type && (
                 <Pill tone="navy" className="text-[10px] uppercase tracking-wider">
                   {EVENT_TYPE_LABEL[event.event_type] ?? event.event_type}
@@ -137,6 +161,18 @@ export function EventListingCard({
           <h3 className="font-display font-bold text-3xl text-navy mb-3 leading-tight">
             {event.title || "Untitled event"}
           </h3>
+
+          {effectiveStatus === "postponed" && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 flex items-center gap-2">
+              <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+              <span>
+                This event has been postponed.{" "}
+                {event.rescheduled_date
+                  ? `Rescheduled to ${new Date(event.rescheduled_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.`
+                  : "A new date will be announced soon."}
+              </span>
+            </div>
+          )}
 
           <p className="text-muted-foreground text-sm line-clamp-2 mb-6 font-medium">{blurb}</p>
 

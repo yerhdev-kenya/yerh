@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
   Select,
   SelectContent,
@@ -185,11 +186,11 @@ function SessionsSection({ match }: { match: MentorshipMatchWithProfiles }) {
           <Label htmlFor="sched" className="text-xs">
             Schedule a new session
           </Label>
-          <Input
+          <DateTimePicker
             id="sched"
-            type="datetime-local"
             value={when}
-            onChange={(e) => setWhen(e.target.value)}
+            onChange={setWhen}
+            placeholder="Select date, day & time..."
             className="mt-1"
           />
         </div>
@@ -674,11 +675,11 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
             <Label htmlFor="dd-sched" className="text-xs">
               When
             </Label>
-            <Input
+            <DateTimePicker
               id="dd-sched"
-              type="datetime-local"
               value={when}
-              onChange={(e) => setWhen(e.target.value)}
+              onChange={setWhen}
+              placeholder="Select date, day & time..."
               className="h-9"
             />
           </div>

@@ -16,7 +16,8 @@ import {
 import { useIssueEventCertificate } from "@/hooks/useCertificates";
 import type { EventRegistration, EventRow } from "@/lib/rows";
 import { eventLocationLabel, parseCheckinParam } from "@/lib/types/events";
-import { ArrowLeft, Calendar, MapPin, Award, Video, Star } from "lucide-react";
+import { EventCheckInModal } from "@/components/events/EventCheckInModal";
+import { ArrowLeft, Calendar, MapPin, Award, Video, Star, CheckCircle2 } from "lucide-react";
 
 /**
  * Redeems a `?checkin=<eventId>.<code>` parameter, which is what the QR on the
@@ -155,6 +156,9 @@ function MyEventCard({
     Date.now() >= new Date(event.start_time).getTime() &&
     Date.now() < new Date(event.end_time).getTime();
 
+  const [modalOpen, setModalOpen] = useState(false);
+  const isVirtual = event.delivery_mode === "virtual";
+
   return (
     <div className="card-soft p-5">
       <div className="flex items-center justify-between">
@@ -174,17 +178,50 @@ function MyEventCard({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
+        {variant === "upcoming" && (
+          <Button
+            size="sm"
+            className="bg-gold text-navy font-bold hover:bg-gold/90 shadow-2xs"
+            onClick={() => {
+              if (isVirtual && event.meeting_link) {
+                window.open(event.meeting_link, "_blank", "noopener,noreferrer");
+              } else {
+                setModalOpen(true);
+              }
+            }}
+          >
+            <CheckCircle2 className="size-3.5 mr-1" />
+            {registration.attended
+              ? "Checked In"
+              : isVirtual && event.meeting_link
+                ? "Check In & Join"
+                : "Check In"}
+          </Button>
+        )}
+
+        {variant === "upcoming" && !isVirtual && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-navy/30 text-navy hover:bg-navy/5 font-semibold"
+            onClick={() => setModalOpen(true)}
+          >
+            <MapPin className="size-3.5 mr-1 text-gold" /> Venue Info
+          </Button>
+        )}
+
         {variant === "upcoming" && event.meeting_link && (
           <a href={event.meeting_link} target="_blank" rel="noreferrer">
             <Button
               size="sm"
               variant="outline"
-              className="border-gold/60 text-navy hover:bg-gold/10"
+              className="border-navy/30 text-navy hover:bg-navy/5 font-semibold"
             >
-              <Video className="size-4 text-gold" /> Join
+              <Video className="size-3.5 mr-1 text-gold" /> Join Meet
             </Button>
           </a>
         )}
+
         {variant === "upcoming" && (
           <Link to="/events">
             <Button size="sm" variant="ghost">
@@ -205,6 +242,13 @@ function MyEventCard({
           </Button>
         )}
       </div>
+
+      <EventCheckInModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        event={event}
+        isAttended={!!registration.attended}
+      />
 
       {variant === "past" && !feedbackLoading && !feedback && <FeedbackForm eventId={event.id} />}
       {variant === "past" && feedback && (

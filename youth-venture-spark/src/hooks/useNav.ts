@@ -37,6 +37,9 @@ function toNavItem(row: NavItemRow): NavItem {
   if (row.nav_group === "entrepreneur" && path === "/marketplace") {
     path = "/marketplace";
   }
+  if (path === "/dashboard/events") {
+    path = "/events";
+  }
 
   return {
     to: path,
@@ -96,13 +99,60 @@ export function useNavItems(navGroup: NavGroup | null) {
         ];
       }
 
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/events" || r.path === "/dashboard/events")) {
+        rows = [
+          ...rows,
+          {
+            id: "events-fallback",
+            nav_group: "entrepreneur",
+            path: "/events",
+            label: "Events",
+            icon: "calendar-days",
+            permission: null,
+            order_index: 6,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/events/mine")) {
+        rows = [
+          ...rows,
+          {
+            id: "events-mine-fallback",
+            nav_group: "entrepreneur",
+            path: "/events/mine",
+            label: "My Events",
+            icon: "Calendar",
+            permission: null,
+            order_index: 12,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      // Deduplicate by path so duplicate items in DB or fallback don't produce duplicate React keys
+      const seenPaths = new Set<string>();
+      rows = rows.filter((r) => {
+        if (seenPaths.has(r.path)) return false;
+        seenPaths.add(r.path);
+        return true;
+      });
+
       return rows
         .filter((row) => {
           if (
             row.nav_group === "entrepreneur" &&
-            (row.path === "/community" || row.path === "/events/mine")
+            row.path === "/community"
           )
             return false;
+
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
 
           if (user?.role === "guest_public") {
@@ -110,6 +160,7 @@ export function useNavItems(navGroup: NavGroup | null) {
               "/dashboard",
               "/courses",
               "/events",
+              "/events/mine",
               "/marketplace",
               "/certificates",
             ];

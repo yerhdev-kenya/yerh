@@ -163,13 +163,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, session) => {
       try {
+        if (event === "SIGNED_OUT" || !session) {
+          if (active) setUser(null);
+          return;
+        }
         if (session && (await rejectNewGoogleLogin(session))) {
           if (active) setUser(null);
           return;
         }
-        const appUser = session ? await loadAppUser(session) : null;
+        const appUser = await loadAppUser(session);
         if (active) setUser(appUser);
       } catch {
         if (active) setUser(null);
@@ -221,8 +225,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut: AuthCtx["signOut"] = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.warn("Server signOut failed, clearing local auth state:", err);
+    } finally {
+      setUser(null);
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i);
+          if (key && (key.startsWith("sb-") || key.includes("supabase.auth.token"))) {
+            localStorage.removeItem(key);
+          }
+        }
+      } catch {}
+    }
   };
 
   const updateProfile: AuthCtx["updateProfile"] = async (patch) => {

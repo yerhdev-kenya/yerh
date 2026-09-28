@@ -44,7 +44,9 @@ export const EVENT_TYPE_LABEL: Record<string, string> = Object.fromEntries(
   EVENT_TYPES.map((t) => [t.value, t.label]),
 );
 
-/** Columns added to `events` by 20260824180000. */
+export type EventStatus = "upcoming" | "completed" | "postponed";
+
+/** Columns added to `events` by 20260824180000 and subsequent lifecycle updates. */
 export interface EventMeta {
   event_type: EventType | null;
   summary: string | null;
@@ -53,6 +55,9 @@ export interface EventMeta {
   facilitator_name: string | null;
   facilitator_title: string | null;
   registration_deadline: string | null;
+  status?: EventStatus | null;
+  check_in_code?: string | null;
+  rescheduled_date?: string | null;
 }
 
 export type EventWithMeta = EventRow & EventMeta;
@@ -123,6 +128,38 @@ export function registrationDeadlineLabel(
 }
 
 /**
+ * Returns the effective status of an event.
+ * If explicitly postponed, returns 'postponed'.
+ * Otherwise, if end_time is in the past, returns 'completed'.
+ * Defaults to the event's status or 'upcoming'.
+ */
+export function getEffectiveEventStatus(
+  event: { status?: EventStatus | string | null; end_time: string },
+  now: Date = new Date(),
+): EventStatus {
+  if (event.status === "postponed") return "postponed";
+  const endMs = new Date(event.end_time).getTime();
+  if (!Number.isNaN(endMs) && endMs <= now.getTime()) {
+    return "completed";
+  }
+  return (event.status as EventStatus) || "upcoming";
+}
+
+/**
+ * Composite helper to determine if registration is closed.
+ * Returns true if registrationClosed(event) OR now >= event.end_time.
+ */
+export function isEventClosed(
+  event: Pick<EventWithMeta, "registration_deadline" | "start_time" | "end_time">,
+  now: Date = new Date(),
+): boolean {
+  if (registrationClosed(event, now)) return true;
+  const endMs = new Date(event.end_time).getTime();
+  if (Number.isNaN(endMs)) return false;
+  return now.getTime() >= endMs;
+}
+
+/**
  * The QR payload, and its inverse.
  *
  * Encoded into an existing route as `?checkin=<eventId>.<code>` rather than a
@@ -136,6 +173,19 @@ export function parseCheckinParam(param: string | null): { eventId: string; code
   if (!param) return null;
   const [eventId, code] = param.split(".");
   if (!eventId || !code) return null;
-  if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^\d{6}$/.test(code)) return null;
+  if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[a-zA-Z0-9_-]{4,16}$/.test(code)) return null;
   return { eventId, code };
 }
+
+/**
+ * Generates an uppercase 6-character alphanumeric check-in code avoiding ambiguous characters.
+ */
+export function generateCheckinCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
