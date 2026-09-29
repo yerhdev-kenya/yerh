@@ -12,6 +12,7 @@ export { FilterPillGroup } from "./FilterPillGroup";
 export { ContentTabList } from "./ContentTabList";
 export { AppImage } from "./AppImage";
 export { ImageUploadField } from "./ImageUploadField";
+export { VideoUploadField } from "./VideoUploadField";
 export { DocumentUploadField } from "./DocumentUploadField";
 export { ShareButton } from "./ShareButton";
 export { EventCapacityPill, eventCapacityState } from "./EventCapacityPill";
