@@ -164,6 +164,25 @@ export function useNavItems(navGroup: NavGroup | null) {
         ];
       }
 
+      if (navGroup === "admin" && !rows.some((r) => r.path === "/admin/payments")) {
+        rows = [
+          ...rows,
+          {
+            id: "admin-payments-fallback",
+            nav_group: "admin",
+            path: "/admin/payments",
+            label: "Payments",
+            icon: "credit-card",
+            permission: "cms:manage",
+            order_index: 26,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
       if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/events" || r.path === "/dashboard/events")) {
         rows = [
           ...rows,
