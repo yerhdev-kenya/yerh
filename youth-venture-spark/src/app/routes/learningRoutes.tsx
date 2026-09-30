@@ -18,6 +18,7 @@ import Resources from "@/pages/resources/Resources";
 import AdminCourses from "@/pages/admin/AdminCourses";
 import AdminEvents from "@/pages/admin/AdminEvents";
 import EventAttendance from "@/pages/admin/EventAttendance";
+import EventAnalytics from "@/pages/admin/EventAnalytics";
 import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import AdminResourcesCms from "@/pages/admin/AdminResourcesCms";
@@ -39,6 +40,7 @@ export const learningRoutes: RouteObject[] = [
   { path: "/courses/:id/quiz", element: <CourseQuiz /> },
 
   { path: "/events", element: <SmartEvents /> },
+  { path: "/dashboard/events", element: <Navigate to="/events" replace /> },
   { path: "/events/mine", element: <MyEvents /> },
 
   { path: "/certificates", element: <MyCertificates /> },
@@ -75,6 +77,14 @@ export const learningRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="evt:attendance_track">
         <EventAttendance />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/events/:id/analytics",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="evt:event_manage">
+        <EventAnalytics />
       </ProtectedRoute>
     ),
   },

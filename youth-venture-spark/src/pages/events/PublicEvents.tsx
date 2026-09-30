@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -10,9 +10,11 @@ import { useAuth } from "@/app/auth-context";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useEvents, useEventRegistration, useEventCapacities } from "@/hooks/useEvents";
 import type { EventRow } from "@/lib/rows";
-import { type EventWithMeta } from "@/lib/types/events";
+import { type EventWithMeta, isEventClosed } from "@/lib/types/events";
 import { EventListingCard, deliveryModeLabel } from "@/components/events/EventListingCard";
-import { ChevronDown, ChevronUp, CalendarDays, CheckCircle2 } from "lucide-react";
+import { StakeholderLogoGrid } from "@/components/events/StakeholderLogoGrid";
+import { EventCheckInModal } from "@/components/events/EventCheckInModal";
+import { ChevronDown, ChevronUp, CalendarDays, CheckCircle2, MapPin } from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
 import { usePageHeroImages } from "@/hooks/useSiteContent";
 import { HeroMedia } from "@/components/shared/HeroMedia";
@@ -165,12 +167,16 @@ function PublicEventCard({
   const { data: registration } = useEventRegistration(event.id);
   const { isFull, spotsLeft } = eventCapacityState(event.capacity, registeredCount);
   const soldOut = isFull && !registration;
+  const isPast = Date.now() >= new Date(event.end_time).getTime();
+  const closed = isEventClosed(event);
+  const [modalOpen, setModalOpen] = useState(false);
 
   return (
     <EventListingCard
       event={event}
       registeredCount={registeredCount}
       raised={isExpanded}
+      isPast={isPast}
       statusPill={
         registration ? (
           <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
@@ -210,6 +216,9 @@ function PublicEventCard({
                   </div>
                 )}
               </div>
+
+              {/* Partners & Stakeholders Logo Grid */}
+              <StakeholderLogoGrid eventId={event.id} />
             </div>
           </div>
         </div>
@@ -226,10 +235,21 @@ function PublicEventCard({
           <DynamicActionButton
             className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
             onClick={() => onBook(event)}
-            disabled={soldOut}
+            disabled={soldOut || closed}
           >
-            {soldOut ? "Sold out" : "Book Spot"}
+            {closed ? "Registration Closed" : soldOut ? "Sold out" : "Book Spot"}
           </DynamicActionButton>
+        )}
+
+        {event.delivery_mode !== "virtual" && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-12 px-5 rounded-full font-bold text-navy hover:bg-navy/5 border-navy/30"
+            onClick={() => setModalOpen(true)}
+          >
+            <MapPin className="size-4 mr-1.5 text-gold" /> Venue Info
+          </Button>
         )}
 
         <Button
@@ -243,6 +263,13 @@ function PublicEventCard({
           />
         </Button>
       </div>
+
+      <EventCheckInModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        event={event}
+        isAttended={false}
+      />
     </EventListingCard>
   );
 }
@@ -257,12 +284,22 @@ export default function PublicEvents() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(2);
+  const [pastOpen, setPastOpen] = useState(false);
 
   const allEvents = events ?? [];
   const filteredEvents = allEvents.filter((e) =>
     isDateInEventRange(selectedDate, e.start_time, e.end_time),
   );
-  const displayedEvents = filteredEvents.slice(0, visibleCount);
+
+  const nowMs = Date.now();
+  const activeEvents = filteredEvents.filter(
+    (e) => nowMs < new Date(e.end_time).getTime() && e.status !== "completed",
+  );
+  const pastEvents = filteredEvents.filter(
+    (e) => nowMs >= new Date(e.end_time).getTime() || e.status === "completed",
+  );
+
+  const displayedActiveEvents = activeEvents.slice(0, visibleCount);
 
   const handleBook = (event: EventWithMeta) => {
     if (!requireAuth(`/events?event=${event.id}`)) return;
@@ -301,36 +338,45 @@ export default function PublicEvents() {
           <div className="order-2 flex flex-col gap-6 lg:order-1">
             <div className="flex items-center justify-between mb-2">
               <h2 className="font-display font-bold text-3xl text-navy">
-                {selectedDate ? `Events on ${selectedDate.toDateString()}` : "All Events"}
+                {selectedDate ? `Upcoming Events on ${selectedDate.toDateString()}` : "Upcoming & Active Events"}
               </h2>
               <div className="flex gap-2">
-                <Pill tone="navy">{filteredEvents.length} events</Pill>
+                <Pill tone="navy">{activeEvents.length} active</Pill>
               </div>
             </div>
 
             {isLoading ? (
               <EventsGridSkeleton />
-            ) : filteredEvents.length === 0 ? (
-              <div className="bg-white rounded-[2rem] border border-border/60 p-12 text-center flex flex-col items-center justify-center min-h-[350px] shadow-sm">
+            ) : activeEvents.length === 0 ? (
+              <div className="bg-white rounded-[2rem] border border-border/60 p-12 text-center flex flex-col items-center justify-center min-h-[250px] shadow-sm">
                 <CalendarDays className="size-16 text-muted-foreground/30 mb-6" />
-                <h3 className="font-display font-bold text-2xl text-navy">No Events Found</h3>
+                <h3 className="font-display font-bold text-2xl text-navy">No Upcoming Events</h3>
                 <p className="text-muted-foreground mt-3 max-w-sm mx-auto">
                   {selectedDate
-                    ? "There are no events scheduled for this specific date. Try selecting another date or clearing the filter."
-                    : "There are no published events right now. Check back soon."}
+                    ? "There are no upcoming events scheduled for this specific date. Try selecting another date or clearing the filter."
+                    : "There are no published upcoming events right now. Check back soon or view past events in the archive below."}
                 </p>
+                {pastEvents.length > 0 && !pastOpen && (
+                  <Button
+                    onClick={() => setPastOpen(true)}
+                    variant="outline"
+                    className="mt-6 rounded-full font-bold px-8 h-11 border-gold/50 hover:bg-gold/10 text-navy"
+                  >
+                    View Past Events Archive ({pastEvents.length})
+                  </Button>
+                )}
                 {selectedDate && (
                   <Button
                     onClick={() => setSelectedDate(null)}
                     variant="outline"
-                    className="mt-8 rounded-full font-bold px-8 h-12 border-navy/20 hover:bg-navy/5 text-navy"
+                    className="mt-6 rounded-full font-bold px-8 h-12 border-navy/20 hover:bg-navy/5 text-navy"
                   >
-                    View All Events
+                    View All Dates
                   </Button>
                 )}
               </div>
             ) : (
-              displayedEvents.map((e) => (
+              displayedActiveEvents.map((e) => (
                 <PublicEventCard
                   key={e.id}
                   event={e}
@@ -342,25 +388,67 @@ export default function PublicEvents() {
               ))
             )}
 
-            {!isLoading && filteredEvents.length > 0 && (
-              <div className="flex justify-center mt-8 mb-4">
-                {visibleCount < filteredEvents.length ? (
+            {!isLoading && activeEvents.length > 0 && (
+              <div className="flex justify-center mt-4 mb-2">
+                {visibleCount < activeEvents.length ? (
                   <Button
-                    onClick={() => setVisibleCount(filteredEvents.length)}
+                    onClick={() => setVisibleCount(activeEvents.length)}
                     variant="outline"
                     className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
                   >
                     View More <ChevronDown className="size-4" />
                   </Button>
-                ) : filteredEvents.length > 2 ? (
+                ) : activeEvents.length > 2 ? (
                   <Button
                     onClick={() => setVisibleCount(2)}
                     variant="outline"
-                    className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
+                    className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.6)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
                   >
                     View Less <ChevronUp className="size-4" />
                   </Button>
                 ) : null}
+              </div>
+            )}
+
+            {/* Past Events Collapsible Section */}
+            {pastEvents.length > 0 && (
+              <div className="mt-8 border-t border-border/60 pt-6">
+                <button
+                  type="button"
+                  onClick={() => setPastOpen((o) => !o)}
+                  className="w-full flex items-center justify-between p-5 rounded-2xl bg-surface/60 hover:bg-surface border border-border/60 transition-colors text-left group"
+                >
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-display font-bold text-xl text-navy">Past Events Archive</h3>
+                      <Pill tone="default">{pastEvents.length}</Pill>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Explore our past bootcamps, workshops and demo days
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-bold text-navy group-hover:text-gold transition-colors">
+                    <span>{pastOpen ? "Hide Past Events" : "View Past Events"}</span>
+                    <ChevronDown
+                      className={`size-4 transition-transform duration-300 ${pastOpen ? "rotate-180" : ""}`}
+                    />
+                  </div>
+                </button>
+
+                {pastOpen && (
+                  <div className="flex flex-col gap-6 mt-6">
+                    {pastEvents.map((e) => (
+                      <PublicEventCard
+                        key={e.id}
+                        event={e}
+                        registeredCount={capacities[e.id] ?? 0}
+                        isExpanded={expandedEventId === e.id}
+                        onToggleExpand={() => setExpandedEventId(expandedEventId === e.id ? null : e.id)}
+                        onBook={handleBook}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -77,20 +78,20 @@ export function AnnouncementsModal() {
               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
                 Start time (optional)
               </label>
-              <Input
-                type="datetime-local"
+              <DateTimePicker
                 value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
+                onChange={setScheduledAt}
+                placeholder="Select start date & time..."
               />
             </div>
             <div className="flex-1">
               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
                 End time (optional)
               </label>
-              <Input
-                type="datetime-local"
+              <DateTimePicker
                 value={expiresAt}
-                onChange={(e) => setExpiresAt(e.target.value)}
+                onChange={setExpiresAt}
+                placeholder="Select end date & time..."
               />
             </div>
           </div>

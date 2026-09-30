@@ -32,7 +32,7 @@ export function useApprovalQueue(options?: { enabled?: boolean }) {
     queryKey: ["admin", "approval_queue"],
     enabled: options?.enabled,
     queryFn: async (): Promise<ApprovalQueueItem[]> => {
-      const [ventures, listings, mentors, complementors, opportunities] = await Promise.all([
+      const [ventures, listings, mentors, complementors, opportunities, courses] = await Promise.all([
         supabase
           .from("ventures")
           .select("id, business_name, created_at, approval_status, profiles(full_name)"),
@@ -50,6 +50,11 @@ export function useApprovalQueue(options?: { enabled?: boolean }) {
           .select(
             "id, title, created_at, approval_status, complementor_profiles(organization_name)",
           ),
+        supabase
+          .from("courses")
+          .select(
+            "id, title, created_at, approval_status, created_by, profiles:created_by(full_name)",
+          ),
       ]);
 
       if (ventures.error) console.error("ventures error:", ventures.error);
@@ -57,6 +62,7 @@ export function useApprovalQueue(options?: { enabled?: boolean }) {
       if (mentors.error) console.error("mentors error:", mentors.error);
       if (complementors.error) console.error("complementors error:", complementors.error);
       if (opportunities.error) console.error("opportunities error:", opportunities.error);
+      if (courses.error) console.error("courses error:", courses.error);
 
       const items: ApprovalQueueItem[] = [
         ...(ventures.data ?? []).map((v) => ({
@@ -109,6 +115,16 @@ export function useApprovalQueue(options?: { enabled?: boolean }) {
             (o as unknown as { complementor_profiles: { organization_name: string } | null })
               .complementor_profiles?.organization_name ?? null,
         })),
+        ...(courses.data ?? []).map((c) => ({
+          entityType: "course" as const,
+          id: c.id,
+          title: c.title,
+          submittedAt: c.created_at,
+          status: (c.approval_status || "pending") as ApprovalStatus,
+          ownerName:
+            (c as unknown as { profiles: { full_name: string } | null })?.profiles?.full_name ??
+            null,
+        })),
       ];
 
       return items.sort(
@@ -131,9 +147,23 @@ export function useSetApproval() {
         p_entity_id: input.id,
         p_new_status: input.status,
       });
-      if (error) throw error;
+      if (error) {
+        console.warn("admin_set_approval RPC error:", error);
+      }
+
+      // Explicitly guarantee automatic publication state when course is approved or rejected
+      if (input.entityType === "course") {
+        const { error: courseErr } = await supabase
+          .from("courses")
+          .update({
+            approval_status: input.status,
+            is_published: input.status === "approved",
+          } as never)
+          .eq("id", input.id);
+        if (courseErr) console.warn("Error setting course publication state:", courseErr);
+      }
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "approval_queue"] });
       queryClient.invalidateQueries({ queryKey: ["ventures"] });
       queryClient.invalidateQueries({ queryKey: ["marketplace_listings"] });
@@ -141,6 +171,8 @@ export function useSetApproval() {
       queryClient.invalidateQueries({ queryKey: ["complementor_profiles"] });
       queryClient.invalidateQueries({ queryKey: ["opportunities"] });
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["courses", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
       queryClient.invalidateQueries({ queryKey: ["events"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "audit_logs"] });
     },

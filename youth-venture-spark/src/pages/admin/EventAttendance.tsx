@@ -23,13 +23,20 @@ import { toast } from "sonner";
  * derived server-side from a per-event secret and the current 60-second
  * window, so nothing here is guessable and nothing needs storing.
  */
-function LiveCheckinPanel({ eventId }: { eventId: string }) {
+function LiveCheckinPanel({
+  eventId,
+  eventCode,
+}: {
+  eventId: string;
+  eventCode?: string | null;
+}) {
   const [open, setOpen] = useState(false);
-  const { data: checkin, isLoading, error } = useEventCheckinCode(eventId, open);
+  const { data: checkin, isLoading, error } = useEventCheckinCode(eventId, open && !eventCode);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-  const checkinUrl = checkin
-    ? `${window.location.origin}/events/mine?checkin=${buildCheckinParam(eventId, checkin.code)}`
+  const effectiveCode = eventCode || checkin?.code;
+  const checkinUrl = effectiveCode
+    ? `${window.location.origin}/events/mine?checkin=${buildCheckinParam(eventId, effectiveCode)}`
     : null;
 
   useEffect(() => {
@@ -67,12 +74,12 @@ function LiveCheckinPanel({ eventId }: { eventId: string }) {
 
       {open && (
         <div className="mt-4 flex flex-col items-center gap-4 rounded-xl border border-border bg-muted/20 p-6 sm:flex-row sm:justify-center">
-          {error ? (
+          {error && !eventCode ? (
             <p className="text-sm text-rose-600">
               {(error as Error).message ||
                 "You do not have permission to run check-in for this event."}
             </p>
-          ) : isLoading || !checkin ? (
+          ) : !eventCode && (isLoading || !checkin) ? (
             <Skeleton className="size-56 rounded-xl" />
           ) : (
             <>
@@ -85,13 +92,15 @@ function LiveCheckinPanel({ eventId }: { eventId: string }) {
               )}
               <div className="text-center sm:text-left">
                 <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Or read this out
+                  {eventCode ? "Event Check-in Code" : "Or read this out"}
                 </div>
                 <div className="mt-1 font-mono text-5xl font-bold tracking-[0.2em] text-navy">
-                  {checkin.code}
+                  {effectiveCode}
                 </div>
                 <div className="mt-2 text-xs text-muted-foreground">
-                  Changes every minute · refreshes automatically
+                  {eventCode
+                    ? "Attendees enter this code on the events page or scan the QR code"
+                    : "Changes every minute · refreshes automatically"}
                 </div>
               </div>
             </>
@@ -201,7 +210,7 @@ export default function EventAttendance() {
         </div>
       ) : (
         <>
-          {id && <LiveCheckinPanel eventId={id} />}
+          {id && <LiveCheckinPanel eventId={id} eventCode={event?.check_in_code} />}
 
           <div className="card-soft mb-4 flex flex-wrap items-center justify-between gap-4 p-5">
             <div className="flex items-center gap-4">

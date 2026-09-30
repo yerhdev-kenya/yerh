@@ -50,18 +50,52 @@ export function useEvent(id: string | undefined) {
  * avoids maintaining a database view just for a badge.
  */
 export function useEventCapacities() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ["event_registrations", "counts"],
+    queryKey: ["event_registrations", "counts", user?.id],
     queryFn: async (): Promise<Record<string, number>> => {
-      const { data, error } = await supabase.from("event_registrations").select("event_id");
-      if (error) throw error;
-      const counts: Record<string, number> = {};
-      for (const row of data ?? []) {
-        counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+      if (!user) return {};
+      try {
+        const { data, error } = await supabase.from("event_registrations").select("event_id");
+        if (error) return {};
+        const counts: Record<string, number> = {};
+        for (const row of data ?? []) {
+          counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+        }
+        return counts;
+      } catch {
+        return {};
       }
-      return counts;
     },
     staleTime: 30_000,
+    retry: false,
+  });
+}
+
+export function useEventCheckinCounts() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["event_registrations", "checkin_counts", user?.id],
+    queryFn: async (): Promise<Record<string, number>> => {
+      if (!user) return {};
+      try {
+        const { data, error } = await supabase
+          .from("event_registrations")
+          .select("event_id, attended, checkin_time");
+        if (error) return {};
+        const counts: Record<string, number> = {};
+        for (const row of data ?? []) {
+          if (row.attended || row.checkin_time) {
+            counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+          }
+        }
+        return counts;
+      } catch {
+        return {};
+      }
+    },
+    staleTime: 30_000,
+    retry: false,
   });
 }
 
@@ -70,14 +104,20 @@ export function useMyEventRegistrations() {
   return useQuery({
     queryKey: ["event_registrations", "mine", user?.id],
     queryFn: async (): Promise<(EventRegistration & { events: EventRow })[]> => {
-      const { data, error } = await supabase
-        .from("event_registrations")
-        .select("*, events(*)")
-        .order("registered_at", { ascending: false });
-      if (error) throw error;
-      return data as unknown as (EventRegistration & { events: EventRow })[];
+      if (!user) return [];
+      try {
+        const { data, error } = await supabase
+          .from("event_registrations")
+          .select("*, events(*)")
+          .order("registered_at", { ascending: false });
+        if (error) return [];
+        return (data ?? []) as unknown as (EventRegistration & { events: EventRow })[];
+      } catch {
+        return [];
+      }
     },
     enabled: !!user,
+    retry: false,
   });
 }
 
@@ -87,16 +127,21 @@ export function useEventRegistration(eventId: string | undefined) {
     queryKey: ["event_registrations", user?.id, eventId],
     queryFn: async (): Promise<EventRegistration | null> => {
       if (!user || !eventId) return null;
-      const { data, error } = await supabase
-        .from("event_registrations")
-        .select("*")
-        .eq("event_id", eventId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("event_registrations")
+          .select("*")
+          .eq("event_id", eventId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (error) return null;
+        return data;
+      } catch {
+        return null;
+      }
     },
     enabled: !!user && !!eventId,
+    retry: false,
   });
 }
 
