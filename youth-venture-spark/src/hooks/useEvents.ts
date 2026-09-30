@@ -54,7 +54,6 @@ export function useEventCapacities() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-
   useEffect(() => {
     if (!user) return;
     const channel = supabase
@@ -64,7 +63,7 @@ export function useEventCapacities() {
         { event: "*", schema: "public", table: "event_registrations" },
         () => {
           queryClient.invalidateQueries({ queryKey: ["event_registrations", "counts", user.id] });
-        }
+        },
       )
       .subscribe();
     return () => {
@@ -461,4 +460,3 @@ export function useHasNewEvents(): boolean {
     return !(user && attendedEventIds.has(e.id));
   });
 }
-

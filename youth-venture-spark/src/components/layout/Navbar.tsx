@@ -205,7 +205,10 @@ export function Navbar() {
               {orderedTopNav.map((entry) => {
                 if (entry.kind === "link") {
                   return (
-                    <li key={entry.label} className="relative flex items-center h-full px-3 cursor-pointer group">
+                    <li
+                      key={entry.label}
+                      className="relative flex items-center h-full px-3 cursor-pointer group"
+                    >
                       <Link
                         to={entry.href}
                         className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
@@ -284,7 +287,7 @@ export function Navbar() {
             <div className="relative group/phone cursor-pointer flex items-center h-full mr-1">
               <Link
                 to="/contact"
-                className="flex items-center justify-center size-11 rounded-none border border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm"
+                className="flex items-center justify-center size-11 rounded-none transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm"
                 title="Contact Us"
               >
                 <Phone className="size-5 stroke-[1.5]" />
@@ -346,7 +349,7 @@ export function Navbar() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger className="outline-none">
-                    <div className="flex items-center justify-center size-11 rounded-none border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105 overflow-hidden">
+                    <div className="flex items-center justify-center size-11 rounded-none text-white bg-navy shadow-md transition-all hover:scale-105 overflow-hidden">
                       {user.profile.profile_photo_url ? (
                         <img
                           src={user.profile.profile_photo_url}
@@ -395,7 +398,7 @@ export function Navbar() {
               ) : (
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-none border-[3px] border-gold bg-navy text-white shadow-md transition-all hover:scale-[1.02] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-none bg-navy text-white shadow-md transition-all hover:scale-[1.02] whitespace-nowrap"
                 >
                   <UserCircle className="size-4 shrink-0" />
                   <span className="font-bold text-[11px] uppercase tracking-[0.14em] leading-none text-white">
@@ -409,7 +412,7 @@ export function Navbar() {
           {/* Mobile Menu Toggle */}
           <button
             type="button"
-            className="lg:hidden inline-flex shrink-0 items-center justify-center size-11 rounded-none border border-border/70 bg-white/90 text-navy shadow-sm transition-colors hover:bg-white"
+            className="lg:hidden inline-flex shrink-0 items-center justify-center size-11 rounded-none bg-white/90 text-navy shadow-sm transition-colors hover:bg-white"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >

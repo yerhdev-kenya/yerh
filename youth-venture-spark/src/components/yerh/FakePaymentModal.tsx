@@ -21,6 +21,7 @@ interface FakePaymentModalProps {
   currency: string;
   itemName: string;
   onSuccess: () => void;
+  configKey?: string;
 }
 
 export function FakePaymentModal({
@@ -30,11 +31,13 @@ export function FakePaymentModal({
   currency,
   itemName,
   onSuccess,
+  configKey = "payment_modal_config",
 }: FakePaymentModalProps) {
-  const { data: config } = useSiteSetting("payment_modal_config", {
+  const { data: config } = useSiteSetting(configKey, {
     enabled: true,
     title: "Complete Payment",
-    description: "You are paying for {itemName}. This is a sandbox environment. No real money will be charged.",
+    description:
+      "You are paying for {itemName}. This is a sandbox environment. No real money will be charged.",
     fake_price: price,
   });
 
@@ -149,7 +152,7 @@ export function FakePaymentModal({
             disabled={loading}
             className="bg-navy text-navy-foreground hover:bg-navy/90"
           >
-            {loading ? "Processing..." : `Pay ${currency} ${price}`}
+            {loading ? "Processing..." : `Pay ${currency} ${config?.fake_price ?? price}`}
           </Button>
         </DialogFooter>
       </DialogContent>

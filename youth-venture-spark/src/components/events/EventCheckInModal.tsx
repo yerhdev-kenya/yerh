@@ -16,15 +16,7 @@ import { deliveryModeLabel } from "@/components/events/EventListingCard";
 import { useCheckInWithToken } from "@/hooks/useEvents";
 import type { EventWithMeta } from "@/lib/types/events";
 import type { EventRow } from "@/lib/rows";
-import {
-  MapPin,
-  Video,
-  Calendar,
-  ExternalLink,
-  CheckCircle2,
-  Navigation,
-  X,
-} from "lucide-react";
+import { MapPin, Video, Calendar, ExternalLink, CheckCircle2, Navigation, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface EventCheckInModalProps {
@@ -65,7 +57,7 @@ export function EventCheckInModal({
           setAttendedLocally(true);
           setCodeEntry("");
           onCheckInSuccess?.();
-          
+
           if (event.meeting_link) {
             window.open(event.meeting_link, "_blank", "noopener,noreferrer");
           }
@@ -221,7 +213,8 @@ export function EventCheckInModal({
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">
-                  Enter the check-in code provided by the organizer or facilitator to confirm your attendance.
+                  Enter the check-in code provided by the organizer or facilitator to confirm your
+                  attendance.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Input

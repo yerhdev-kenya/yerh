@@ -8,8 +8,8 @@ export default function NotFound() {
       <div>
         <div className="font-display text-7xl font-bold text-navy">404</div>
         <p className="mt-2 text-muted-foreground">This page hasn't been built yet.</p>
-        <Button 
-          onClick={() => navigate(-1)} 
+        <Button
+          onClick={() => navigate(-1)}
           className="mt-6 bg-navy text-navy-foreground hover:bg-navy/90"
         >
           Go Back

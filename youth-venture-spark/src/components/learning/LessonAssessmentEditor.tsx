@@ -64,9 +64,7 @@ export function LessonAssessmentEditor({ lessonId }: { lessonId: string }) {
   const addOption = (questionIndex: number) => {
     setQuestions((prev) =>
       prev.map((q, i) =>
-        i === questionIndex && q.options.length < 6
-          ? { ...q, options: [...q.options, ""] }
-          : q,
+        i === questionIndex && q.options.length < 6 ? { ...q, options: [...q.options, ""] } : q,
       ),
     );
   };
@@ -240,21 +238,21 @@ export function LessonAssessmentEditor({ lessonId }: { lessonId: string }) {
                 size="sm"
                 variant="ghost"
                 aria-label={`Remove question ${questionIndex + 1}`}
-                onClick={() =>
-                  setQuestions((prev) => prev.filter((_, i) => i !== questionIndex))
-                }
+                onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== questionIndex))}
               >
                 <Trash2 className="size-3.5 text-rose-500" />
               </Button>
             </div>
             {assessmentErrors.questions[questionIndex]?.question && (
               <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
-                <AlertCircle className="size-3.5 shrink-0" /> {assessmentErrors.questions[questionIndex].question}
+                <AlertCircle className="size-3.5 shrink-0" />{" "}
+                {assessmentErrors.questions[questionIndex].question}
               </p>
             )}
             <div className="mt-2 flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">
-                Select radio button beside correct choice (min 2 choices). Unfilled choices are ignored.
+                Select radio button beside correct choice (min 2 choices). Unfilled choices are
+                ignored.
               </span>
               {question.options.length < 6 && (
                 <Button
@@ -323,15 +321,17 @@ export function LessonAssessmentEditor({ lessonId }: { lessonId: string }) {
           size="sm"
           variant="outline"
           onClick={() =>
-            setQuestions((prev) => [
-              ...prev,
-              { question: "", options: ["", ""], answer: 0 },
-            ])
+            setQuestions((prev) => [...prev, { question: "", options: ["", ""], answer: 0 }])
           }
         >
           <Plus className="size-3.5" /> Add question
         </Button>
-        <Button size="sm" onClick={save} disabled={saveAssessment.isPending} className="bg-navy text-white hover:bg-navy/90">
+        <Button
+          size="sm"
+          onClick={save}
+          disabled={saveAssessment.isPending}
+          className="bg-navy text-white hover:bg-navy/90"
+        >
           {saveAssessment.isPending ? "Saving…" : "Save assessment"}
         </Button>
         <span className="text-xs text-muted-foreground">

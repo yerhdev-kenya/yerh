@@ -87,7 +87,9 @@ export function AppShell({
           actions={actions}
           onMenuOpen={() => setOpen(true)}
         />
-        <main className="px-4 py-6 lg:px-8 lg:py-8 flex-1 min-w-0 w-full overflow-x-hidden">{children}</main>
+        <main className="px-4 py-6 lg:px-8 lg:py-8 flex-1 min-w-0 w-full overflow-x-hidden">
+          {children}
+        </main>
       </div>
     </div>
   );

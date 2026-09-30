@@ -25,14 +25,15 @@ function mapLabels(row: NavItemRow): NavItemRow {
   if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
   if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture"))
     newRow.label = "Venture";
-  if (newRow.nav_group === "entrepreneur" && (newRow.path === "/events" || newRow.path === "/dashboard/events"))
+  if (
+    newRow.nav_group === "entrepreneur" &&
+    (newRow.path === "/events" || newRow.path === "/dashboard/events")
+  )
     newRow.label = "Events";
   if (newRow.path === "/certificates" || newRow.label.toLowerCase() === "certificates")
     newRow.label = "My Certificates";
-  if (newRow.path === "/marketplace")
-    newRow.label = "Marketplace";
-  if (newRow.path === "/courses")
-    newRow.label = "Courses";
+  if (newRow.path === "/marketplace") newRow.label = "Marketplace";
+  if (newRow.path === "/courses") newRow.label = "Courses";
 
   return newRow;
 }
@@ -183,7 +184,10 @@ export function useNavItems(navGroup: NavGroup | null) {
         ];
       }
 
-      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/events" || r.path === "/dashboard/events")) {
+      if (
+        navGroup === "entrepreneur" &&
+        !rows.some((r) => r.path === "/events" || r.path === "/dashboard/events")
+      ) {
         rows = [
           ...rows,
           {
@@ -239,11 +243,7 @@ export function useNavItems(navGroup: NavGroup | null) {
 
       return rows
         .filter((row) => {
-          if (
-            row.nav_group === "entrepreneur" &&
-            row.path === "/community"
-          )
-            return false;
+          if (row.nav_group === "entrepreneur" && row.path === "/community") return false;
 
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
 

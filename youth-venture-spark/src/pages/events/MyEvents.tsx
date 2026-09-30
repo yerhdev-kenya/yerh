@@ -183,8 +183,8 @@ function MyEventCard({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {variant === "upcoming" && (
-          canJoin || registration.attended ? (
+        {variant === "upcoming" &&
+          (canJoin || registration.attended ? (
             <Button
               size="sm"
               className="bg-gold text-navy font-bold hover:bg-gold/90 shadow-2xs"
@@ -198,7 +198,9 @@ function MyEventCard({
             >
               <CheckCircle2 className="size-3.5 mr-1" />
               {registration.attended
-                ? event.meeting_link ? "Join Meeting" : "Checked In"
+                ? event.meeting_link
+                  ? "Join Meeting"
+                  : "Checked In"
                 : event.meeting_link
                   ? "Check In & Join"
                   : "Check In"}
@@ -208,8 +210,7 @@ function MyEventCard({
               <Calendar className="size-3.5" />
               Check-in opens 15m before start
             </div>
-          )
-        )}
+          ))}
 
         {variant === "upcoming" && !isVirtual && (
           <Button

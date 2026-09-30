@@ -66,7 +66,6 @@ const EMPTY_FORM = { author_name: "", author_role: "", quote: "", image_url: "" 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateFaq, useUpdateFaq, useDeleteFaq } from "@/hooks/useCms";
 
-
 export function SiteContentInner() {
   return (
     <Tabs defaultValue="stories" className="w-full">
@@ -101,7 +100,6 @@ export function SiteContentInner() {
         >
           FAQs
         </TabsTrigger>
-
       </TabsList>
 
       <TabsContent value="stories" className="mt-0 space-y-12 outline-none">
@@ -119,7 +117,6 @@ export function SiteContentInner() {
       <TabsContent value="faqs" className="mt-0 space-y-12 outline-none">
         <FaqsSection />
       </TabsContent>
-
     </Tabs>
   );
 }
@@ -1145,4 +1142,3 @@ function FaqsSection() {
     </section>
   );
 }
-

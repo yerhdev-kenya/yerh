@@ -42,7 +42,8 @@ export function formatEventDate(startIso: string, endIso: string) {
   if (sameDay) {
     return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}, ${timeFormatter.format(start)}`;
   }
-  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  const sameMonth =
+    start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
   if (sameMonth) {
     return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${end.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}, ${timeFormatter.format(start)}`;
   }
@@ -102,9 +103,7 @@ export function EventListingCard({
   const deadlineLabel = event.start_time ? registrationDeadlineLabel(event as EventWithMeta) : null;
   const closed = event.start_time ? registrationClosed(event as EventWithMeta) : false;
   const blurb = eventBlurb(event);
-  const effectiveStatus = getEffectiveEventStatus(
-    event as { status?: any; end_time: string },
-  );
+  const effectiveStatus = getEffectiveEventStatus(event as { status?: any; end_time: string });
 
   return (
     <div
@@ -236,4 +235,3 @@ export function EventListingCard({
     </div>
   );
 }
-

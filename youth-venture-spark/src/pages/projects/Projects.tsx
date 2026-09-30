@@ -142,17 +142,17 @@ export default function Projects() {
 
       {isLoading && <div className="text-sm text-muted-foreground">Loading your ventures…</div>}
 
-      {!isLoading && filtered.length === 0 && (
-        ventures && ventures.length === 0 ? (
+      {!isLoading &&
+        filtered.length === 0 &&
+        (ventures && ventures.length === 0 ? (
           <div className="card-soft p-8 sm:p-12 border-2 border-dashed border-gold/40 bg-gradient-to-br from-gold/5 via-white to-navy/5 text-center flex flex-col items-center justify-center rounded-xl my-6">
             <div className="grid size-16 place-items-center rounded-2xl bg-gold/20 text-navy mb-4 ring-8 ring-gold/5">
               <FolderKanban className="size-8 text-gold" />
             </div>
-            <h3 className="font-display text-2xl font-bold text-navy">
-              No Ventures Listed Yet
-            </h3>
+            <h3 className="font-display text-2xl font-bold text-navy">No Ventures Listed Yet</h3>
             <p className="mt-2 text-sm text-muted-foreground max-w-md">
-              Create your venture to start tracking incubation milestones, collaborate with mentors, and list products on the marketplace.
+              Create your venture to start tracking incubation milestones, collaborate with mentors,
+              and list products on the marketplace.
             </p>
             <div className="mt-6">
               <CreateVentureDialog />
@@ -160,8 +160,7 @@ export default function Projects() {
           </div>
         ) : (
           <EmptyHint>No ventures match your search.</EmptyHint>
-        )
-      )}
+        ))}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((v) => {
@@ -259,7 +258,9 @@ function CreateVentureDialog() {
 
   const hasPaidFastTrack =
     localStorage.getItem("has_paid_incubation_fast_track") === "true" ||
-    (user?.id ? localStorage.getItem(`has_paid_incubation_fast_track_${user.id}`) === "true" : false);
+    (user?.id
+      ? localStorage.getItem(`has_paid_incubation_fast_track_${user.id}`) === "true"
+      : false);
 
   const [hasPaid, setHasPaid] = useState(() => hasPaidFastTrack);
 
@@ -394,7 +395,10 @@ function CreateVentureDialog() {
             {parsedApp && myVentures.length === 0 && (
               <div className="rounded-md bg-gold/10 border border-gold/30 p-3 text-xs text-navy flex items-center gap-2">
                 <Sparkles className="size-4 text-gold shrink-0" />
-                <span>Pre-filled from your entrepreneur application. Upload a logo and confirm to create your venture!</span>
+                <span>
+                  Pre-filled from your entrepreneur application. Upload a logo and confirm to create
+                  your venture!
+                </span>
               </div>
             )}
 

@@ -227,9 +227,7 @@ export default function EventAnalytics() {
             </span>
             <TrendingUp className="size-4 text-gold" />
           </div>
-          <div className="mt-3 font-display text-3xl font-bold text-navy">
-            {stats.checkinRate}%
-          </div>
+          <div className="mt-3 font-display text-3xl font-bold text-navy">{stats.checkinRate}%</div>
           <div className="mt-1 text-xs text-muted-foreground">Turnout percentage</div>
         </div>
 

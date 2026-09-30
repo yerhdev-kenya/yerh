@@ -179,7 +179,10 @@ function PublicEventCard({
       isPast={isPast}
       statusPill={
         registration ? (
-          <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white rounded-none">
+          <Pill
+            tone="navy"
+            className="text-[10px] uppercase tracking-wider bg-navy text-white rounded-none"
+          >
             Booked
           </Pill>
         ) : null
@@ -338,7 +341,9 @@ export default function PublicEvents() {
           <div className="order-2 flex flex-col gap-6 lg:order-1">
             <div className="flex items-center justify-between mb-2">
               <h2 className="font-display font-bold text-3xl text-navy">
-                {selectedDate ? `Upcoming Events on ${selectedDate.toDateString()}` : "Upcoming & Active Events"}
+                {selectedDate
+                  ? `Upcoming Events on ${selectedDate.toDateString()}`
+                  : "Upcoming & Active Events"}
               </h2>
               <div className="flex gap-2">
                 <Pill tone="navy">{activeEvents.length} active</Pill>
@@ -420,7 +425,9 @@ export default function PublicEvents() {
                 >
                   <div>
                     <div className="flex items-center gap-3">
-                      <h3 className="font-display font-bold text-xl text-navy">Past Events Archive</h3>
+                      <h3 className="font-display font-bold text-xl text-navy">
+                        Past Events Archive
+                      </h3>
                       <Pill tone="default">{pastEvents.length}</Pill>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -443,7 +450,9 @@ export default function PublicEvents() {
                         event={e}
                         registeredCount={capacities[e.id] ?? 0}
                         isExpanded={expandedEventId === e.id}
-                        onToggleExpand={() => setExpandedEventId(expandedEventId === e.id ? null : e.id)}
+                        onToggleExpand={() =>
+                          setExpandedEventId(expandedEventId === e.id ? null : e.id)
+                        }
                         onBook={handleBook}
                       />
                     ))}

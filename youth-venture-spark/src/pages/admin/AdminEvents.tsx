@@ -40,10 +40,7 @@ import {
   useEventCapacities,
   useEventCheckinCounts,
 } from "@/hooks/useEvents";
-import {
-  useSaveEventStakeholders,
-  type StakeholderType,
-} from "@/hooks/useEventStakeholders";
+import { useSaveEventStakeholders, type StakeholderType } from "@/hooks/useEventStakeholders";
 import { supabase } from "@/lib/client";
 import {
   AlertDialog,
@@ -523,9 +520,7 @@ export default function AdminEvents() {
   const totalRegistrations = events
     ? events.reduce((sum, e) => sum + (capacities[e.id] ?? 0), 0)
     : 0;
-  const totalCheckins = events
-    ? events.reduce((sum, e) => sum + (checkinCounts[e.id] ?? 0), 0)
-    : 0;
+  const totalCheckins = events ? events.reduce((sum, e) => sum + (checkinCounts[e.id] ?? 0), 0) : 0;
   const avgTurnout =
     totalRegistrations > 0 ? Math.round((totalCheckins / totalRegistrations) * 100) : 0;
 
@@ -574,15 +569,21 @@ export default function AdminEvents() {
         </div>
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Upcoming</div>
-          <div className="mt-1 font-display text-2xl font-bold text-emerald-600">{upcomingCount}</div>
+          <div className="mt-1 font-display text-2xl font-bold text-emerald-600">
+            {upcomingCount}
+          </div>
         </div>
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Completed</div>
-          <div className="mt-1 font-display text-2xl font-bold text-slate-600">{completedCount}</div>
+          <div className="mt-1 font-display text-2xl font-bold text-slate-600">
+            {completedCount}
+          </div>
         </div>
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Postponed</div>
-          <div className="mt-1 font-display text-2xl font-bold text-amber-600">{postponedCount}</div>
+          <div className="mt-1 font-display text-2xl font-bold text-amber-600">
+            {postponedCount}
+          </div>
         </div>
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Registrations</div>
@@ -942,7 +943,8 @@ export default function AdminEvents() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="start_time">
-                    <Clock className="mr-1 inline size-3.5" /> Start Date & Time <span className="text-rose-500">*</span>
+                    <Clock className="mr-1 inline size-3.5" /> Start Date & Time{" "}
+                    <span className="text-rose-500">*</span>
                   </Label>
                   <DateTimePicker
                     id="start_time"
@@ -953,7 +955,8 @@ export default function AdminEvents() {
                 </div>
                 <div>
                   <Label htmlFor="end_time">
-                    <Clock className="mr-1 inline size-3.5" /> End Date & Time <span className="text-rose-500">*</span>
+                    <Clock className="mr-1 inline size-3.5" /> End Date & Time{" "}
+                    <span className="text-rose-500">*</span>
                   </Label>
                   <DateTimePicker
                     id="end_time"
@@ -1013,9 +1016,7 @@ export default function AdminEvents() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() =>
-                      setForm((f) => ({ ...f, check_in_code: generateCheckinCode() }))
-                    }
+                    onClick={() => setForm((f) => ({ ...f, check_in_code: generateCheckinCode() }))}
                   >
                     <Sparkles className="mr-1 size-3.5 text-gold" /> Generate
                   </Button>
@@ -1083,9 +1084,7 @@ export default function AdminEvents() {
                         className="rounded-2xl border border-border/80 bg-slate-50/50 p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-navy">
-                            Partner #{index + 1}
-                          </span>
+                          <span className="text-xs font-bold text-navy">Partner #{index + 1}</span>
                           <div className="flex items-center gap-1">
                             <Button
                               type="button"
@@ -1255,7 +1254,7 @@ export default function AdminEvents() {
                   {form.is_published ? "Published" : "Draft"}
                 </Pill>
               </div>
-              <div className="rounded-[1.75rem] bg-surface/60 p-3">
+              <div className="transform scale-75 origin-top-left w-[133.33%] -mb-[25%] rounded-[1.75rem] bg-surface/60 p-3">
                 <EventListingCard
                   event={toPreview(form)}
                   registeredCount={0}

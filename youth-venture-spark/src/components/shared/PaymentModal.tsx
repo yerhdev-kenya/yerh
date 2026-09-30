@@ -11,6 +11,7 @@ export function PaymentModal({
   description,
   onSuccess,
   onCancel,
+  configKey = "payment_modal_config",
 }: {
   isOpen: boolean;
   title?: string;
@@ -18,11 +19,13 @@ export function PaymentModal({
   description: string;
   onSuccess: () => void;
   onCancel?: () => void;
+  configKey?: string;
 }) {
-  const { data: config } = useSiteSetting("payment_modal_config", {
+  const { data: config } = useSiteSetting(configKey, {
     enabled: true,
     title: title,
-    description: "You are paying for {itemName}. This is a sandbox environment. No real money will be charged.",
+    description:
+      "You are paying for {itemName}. This is a sandbox environment. No real money will be charged.",
     fake_price: amount,
   });
 

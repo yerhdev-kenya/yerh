@@ -17,7 +17,15 @@ import { type EventWithMeta, isEventClosed } from "@/lib/types/events";
 import { EventListingCard, deliveryModeLabel } from "@/components/events/EventListingCard";
 import { StakeholderLogoGrid } from "@/components/events/StakeholderLogoGrid";
 import { EventCheckInModal } from "@/components/events/EventCheckInModal";
-import { CheckCircle2, Video, ChevronDown, ChevronUp, CalendarDays, Archive, MapPin } from "lucide-react";
+import {
+  CheckCircle2,
+  Video,
+  ChevronDown,
+  ChevronUp,
+  CalendarDays,
+  Archive,
+  MapPin,
+} from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
 
 // Simple Calendar Component
@@ -320,7 +328,9 @@ function DashboardEventCard({
               >
                 <CheckCircle2 className="size-4 mr-2" />
                 {registration.attended
-                  ? event.meeting_link ? "Join Meeting" : "Checked In"
+                  ? event.meeting_link
+                    ? "Join Meeting"
+                    : "Checked In"
                   : event.meeting_link
                     ? "Check In & Join"
                     : "Check In"}
@@ -422,7 +432,9 @@ export default function Events() {
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between mb-2">
             <h2 className="font-display font-bold text-3xl text-navy">
-              {selectedDate ? `Upcoming Events on ${selectedDate.toDateString()}` : "Upcoming & Active Events"}
+              {selectedDate
+                ? `Upcoming Events on ${selectedDate.toDateString()}`
+                : "Upcoming & Active Events"}
             </h2>
             <div className="flex gap-2">
               <Pill tone="navy">{activeEvents.length} active</Pill>
@@ -503,7 +515,9 @@ export default function Events() {
               >
                 <div>
                   <div className="flex items-center gap-3">
-                    <h3 className="font-display font-bold text-xl text-navy">Past Events Archive</h3>
+                    <h3 className="font-display font-bold text-xl text-navy">
+                      Past Events Archive
+                    </h3>
                     <Pill tone="default">{pastEvents.length}</Pill>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -526,7 +540,9 @@ export default function Events() {
                       event={e}
                       registeredCount={capacities[e.id] ?? 0}
                       isExpanded={expandedEventId === e.id}
-                      onToggleExpand={() => setExpandedEventId(expandedEventId === e.id ? null : e.id)}
+                      onToggleExpand={() =>
+                        setExpandedEventId(expandedEventId === e.id ? null : e.id)
+                      }
                     />
                   ))}
                 </div>

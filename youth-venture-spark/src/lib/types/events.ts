@@ -188,4 +188,3 @@ export function generateCheckinCode(): string {
   }
   return code;
 }
-

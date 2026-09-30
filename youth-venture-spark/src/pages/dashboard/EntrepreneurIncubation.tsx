@@ -115,11 +115,11 @@ export default function EntrepreneurIncubation() {
   useEffect(() => {
     const healStateBleed = async () => {
       if (localStorage.getItem("yerh_db_bleed_fixed_v2") === "true") return;
-      
+
       // Wipe polluted local storage
       localStorage.removeItem("yerh_incubation_submissions");
       localStorage.removeItem("yerh_state_bleed_fixed"); // remove old flag
-      
+
       if (incubationMatch?.id && primaryVenture?.id) {
         try {
           // 1. Wipe polluted cloud goals
@@ -140,7 +140,10 @@ export default function EntrepreneurIncubation() {
             const urlCounts = new Map<string, number>();
             for (const s of subs) {
               if (s.submission_file_url) {
-                urlCounts.set(s.submission_file_url, (urlCounts.get(s.submission_file_url) || 0) + 1);
+                urlCounts.set(
+                  s.submission_file_url,
+                  (urlCounts.get(s.submission_file_url) || 0) + 1,
+                );
               }
             }
 
@@ -152,17 +155,19 @@ export default function EntrepreneurIncubation() {
               // UPDATE all submissions for this venture that have a duplicated file URL
               // We cannot DELETE due to RLS restrictions, so we revert them to pending state
               const idsToUpdate = subs
-                .filter((s) => s.submission_file_url && corruptedUrls.includes(s.submission_file_url))
+                .filter(
+                  (s) => s.submission_file_url && corruptedUrls.includes(s.submission_file_url),
+                )
                 .map((s) => s.id);
-                
+
               for (const id of idsToUpdate) {
                 await supabase
                   .from("incubation_submissions")
-                  .update({ 
-                    status: "pending", 
+                  .update({
+                    status: "pending",
                     submission_file_url: null,
                     mentor_notes: null,
-                    validated_at: null
+                    validated_at: null,
                   })
                   .eq("id", id);
               }
@@ -177,7 +182,7 @@ export default function EntrepreneurIncubation() {
       // Force reload to clear the UI state and load fresh from the cleansed database
       window.location.reload();
     };
-    
+
     if (!matchesLoading && !submissionsLoading) {
       healStateBleed();
     }
@@ -196,7 +201,9 @@ export default function EntrepreneurIncubation() {
 
   const handleOpenSubmit = (milestoneOrId: IncubationMilestone | string, stageNumHint?: number) => {
     const isObj = typeof milestoneOrId === "object" && milestoneOrId !== null;
-    const stageNum = isObj ? milestoneOrId.stage_number : (stageNumHint || resolveStageNumber(milestoneOrId));
+    const stageNum = isObj
+      ? milestoneOrId.stage_number
+      : stageNumHint || resolveStageNumber(milestoneOrId);
     const rawId = isObj ? milestoneOrId.id : milestoneOrId;
     const resolvedId = resolveMilestoneId(rawId, stageNum);
 
@@ -386,7 +393,8 @@ export default function EntrepreneurIncubation() {
     const curMilestone =
       milestones.find((m) => m.id === selectedMilestone) ||
       getMilestoneDetails(selectedStageNumber || selectedMilestone);
-    const stageNum = selectedStageNumber || curMilestone?.stage_number || resolveStageNumber(selectedMilestone);
+    const stageNum =
+      selectedStageNumber || curMilestone?.stage_number || resolveStageNumber(selectedMilestone);
     const resolvedMilestoneId = resolveMilestoneId(selectedMilestone, stageNum);
 
     try {
@@ -647,7 +655,11 @@ export default function EntrepreneurIncubation() {
       actions={
         <div className="flex items-center gap-2">
           <ReloadButton
-            queryKeys={[["mentorship_matches"], ["incubation_submissions"], ["incubation_milestones"]]}
+            queryKeys={[
+              ["mentorship_matches"],
+              ["incubation_submissions"],
+              ["incubation_milestones"],
+            ]}
             showLabel
           />
         </div>
@@ -718,10 +730,13 @@ export default function EntrepreneurIncubation() {
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
                     You have initiated the 8-stage pathway for{" "}
-                    <strong>{primaryVenture?.business_name ?? "your venture"}</strong>. Our admin team
-                    is currently pairing you with an expert mentor. You can begin{" "}
+                    <strong>{primaryVenture?.business_name ?? "your venture"}</strong>. Our admin
+                    team is currently pairing you with an expert mentor. You can begin{" "}
                     <strong>Stage 1: Onboarding and Baseline</strong> immediately below. Note that{" "}
-                    <strong>Stage 2 unlocks once your mentor is assigned and approves Stage 1</strong>.
+                    <strong>
+                      Stage 2 unlocks once your mentor is assigned and approves Stage 1
+                    </strong>
+                    .
                   </p>
                 </div>
               </div>
@@ -730,7 +745,10 @@ export default function EntrepreneurIncubation() {
             <div className="card-soft p-6 bg-navy text-white rounded-xl shadow-sm">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                  <Pill tone="gold" className="mb-2 uppercase tracking-widest text-[10px] font-bold">
+                  <Pill
+                    tone="gold"
+                    className="mb-2 uppercase tracking-widest text-[10px] font-bold"
+                  >
                     Active Incubation Program
                   </Pill>
                   <h2 className="font-display text-2xl font-bold">
@@ -778,7 +796,8 @@ export default function EntrepreneurIncubation() {
                     (s as any)?.stage_number === stage ||
                     resolveStageNumber(s) === stage ||
                     (mId && s.milestone_id === mId) ||
-                    (mId && resolveMilestoneId(s.milestone_id, stage) === resolveMilestoneId(mId, stage)),
+                    (mId &&
+                      resolveMilestoneId(s.milestone_id, stage) === resolveMilestoneId(mId, stage)),
                 );
               };
 
@@ -810,8 +829,7 @@ export default function EntrepreneurIncubation() {
                   } else if (!isStage1Approved) {
                     isUnlocked = false;
                     if (isPending) {
-                      lockReason =
-                        "Locked: Waiting for your mentor to review and approve Stage 1.";
+                      lockReason = "Locked: Waiting for your mentor to review and approve Stage 1.";
                     } else if (isRejected) {
                       lockReason = "Locked: Stage 1 requires revisions requested by your mentor.";
                     } else {
@@ -826,7 +844,9 @@ export default function EntrepreneurIncubation() {
                   const prevMilestone = sortedMilestones.find(
                     (m) => m.stage_number === stageNumber - 1,
                   );
-                  const prevSub = prevMilestone ? findStageSubmission(stageNumber - 1, prevMilestone.id) : null;
+                  const prevSub = prevMilestone
+                    ? findStageSubmission(stageNumber - 1, prevMilestone.id)
+                    : null;
                   const isPrevApproved =
                     prevSub?.status === "complete" || prevSub?.status === "approved";
 
@@ -951,9 +971,12 @@ export default function EntrepreneurIncubation() {
       <Dialog open={isSubmitOpen} onOpenChange={setIsSubmitOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-display text-navy">Submit Milestone Deliverable</DialogTitle>
+            <DialogTitle className="text-xl font-display text-navy">
+              Submit Milestone Deliverable
+            </DialogTitle>
             <DialogDescription>
-              Upload required deliverable files or videos, and add any live links (Figma, GitHub, Loom, Drive) for your mentor.
+              Upload required deliverable files or videos, and add any live links (Figma, GitHub,
+              Loom, Drive) for your mentor.
             </DialogDescription>
           </DialogHeader>
 
@@ -965,7 +988,9 @@ export default function EntrepreneurIncubation() {
                   Deliverable Files & Videos
                   <span className="text-rose-500 font-semibold text-xs">*Required</span>
                 </Label>
-                <span className="text-[11px] text-muted-foreground">PDF, ZIP, PPT, Video (Max 25MB)</span>
+                <span className="text-[11px] text-muted-foreground">
+                  PDF, ZIP, PPT, Video (Max 25MB)
+                </span>
               </div>
 
               {/* Drag & Drop Zone */}
@@ -1014,17 +1039,31 @@ export default function EntrepreneurIncubation() {
                   </div>
                   <div>
                     <span className="text-sm font-semibold text-navy">
-                      {isUploading ? "Uploading deliverables..." : "Drag & drop files or videos here"}
+                      {isUploading
+                        ? "Uploading deliverables..."
+                        : "Drag & drop files or videos here"}
                     </span>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      or <span className="text-navy font-semibold underline underline-offset-2">browse files</span> from your device
+                      or{" "}
+                      <span className="text-navy font-semibold underline underline-offset-2">
+                        browse files
+                      </span>{" "}
+                      from your device
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
-                    <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">.PDF</span>
-                    <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 border border-orange-200">.PPT / .PPTX</span>
-                    <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">.ZIP</span>
-                    <span className="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 border border-sky-200">VIDEO (.MP4, .MOV, .WEBM)</span>
+                    <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
+                      .PDF
+                    </span>
+                    <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 border border-orange-200">
+                      .PPT / .PPTX
+                    </span>
+                    <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">
+                      .ZIP
+                    </span>
+                    <span className="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 border border-sky-200">
+                      VIDEO (.MP4, .MOV, .WEBM)
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1047,7 +1086,10 @@ export default function EntrepreneurIncubation() {
                         <div className="flex items-center gap-2 min-w-0">
                           <FileText className="size-4 text-navy shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-xs font-semibold text-navy truncate block" title={f.name}>
+                            <span
+                              className="text-xs font-semibold text-navy truncate block"
+                              title={f.name}
+                            >
                               {f.name}
                             </span>
                             {f.size && (
@@ -1075,7 +1117,8 @@ export default function EntrepreneurIncubation() {
               {uploadedFiles.length === 0 && (
                 <p className="text-xs text-amber-800 bg-amber-50 rounded-md p-2 border border-amber-200 flex items-center gap-1.5">
                   <AlertCircle className="size-3.5 shrink-0" />
-                  At least one deliverable file (PDF, ZIP, PowerPoint) or video is required to submit this milestone.
+                  At least one deliverable file (PDF, ZIP, PowerPoint) or video is required to
+                  submit this milestone.
                 </p>
               )}
             </div>
@@ -1084,7 +1127,9 @@ export default function EntrepreneurIncubation() {
             <div className="space-y-2 pt-2 border-t border-border">
               <Label className="text-sm font-bold text-navy flex items-center justify-between">
                 <span>Reference Links (Optional)</span>
-                <span className="text-xs font-normal text-muted-foreground">Figma, GitHub, Drive, Docs</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  Figma, GitHub, Drive, Docs
+                </span>
               </Label>
               <div className="flex gap-2">
                 <Input
@@ -1159,7 +1204,11 @@ export default function EntrepreneurIncubation() {
           </div>
 
           <DialogFooter className="border-t border-border pt-3 gap-2">
-            <Button variant="outline" onClick={() => setIsSubmitOpen(false)} disabled={submitMilestone.isPending || isUploading}>
+            <Button
+              variant="outline"
+              onClick={() => setIsSubmitOpen(false)}
+              disabled={submitMilestone.isPending || isUploading}
+            >
               Cancel
             </Button>
             <Button

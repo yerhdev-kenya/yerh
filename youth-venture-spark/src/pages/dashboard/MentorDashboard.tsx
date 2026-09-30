@@ -60,7 +60,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useCreateCourse, useDeleteCourse, useMyCourses, useMyCourseEarnings } from "@/hooks/useCourses";
+import {
+  useCreateCourse,
+  useDeleteCourse,
+  useMyCourses,
+  useMyCourseEarnings,
+} from "@/hooks/useCourses";
 import {
   Users,
   Calendar,
@@ -260,8 +265,6 @@ export default function MentorDashboard() {
                 </div>
               )}
             </div>
-
-
           </TabsContent>
 
           <TabsContent value="mentees" className="space-y-8 mt-0 focus:outline-none">
@@ -437,12 +440,15 @@ function MilestoneReviewSection() {
 
   // Group submissions creatively by venture
   const groups = useMemo(() => {
-    const map = new Map<string, {
-      ventureName: string;
-      menteeName: string;
-      pending: typeof submissions;
-      reviewed: typeof submissions;
-    }>();
+    const map = new Map<
+      string,
+      {
+        ventureName: string;
+        menteeName: string;
+        pending: typeof submissions;
+        reviewed: typeof submissions;
+      }
+    >();
 
     for (const sub of submissions) {
       // Find the specific mentorship match for this submission
@@ -523,17 +529,21 @@ function MilestoneReviewSection() {
                 {group.pending.length > 0 ? (
                   <div className="space-y-4">
                     {group.pending.map((sub) => (
-                      <div key={sub.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                      <div
+                        key={sub.id}
+                        className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs"
+                      >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <div className="font-semibold text-navy">
-                              Stage {sub.incubation_milestones?.stage_number ?? "?"}: {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                              Stage {sub.incubation_milestones?.stage_number ?? "?"}:{" "}
+                              {sub.incubation_milestones?.stage_name ?? "Milestone"}
                             </div>
                             <div className="mt-1">
                               <Pill tone="warning">Awaiting Review</Pill>
                             </div>
                           </div>
-                          
+
                           {sub.submission_file_url && (
                             <a
                               href={sub.submission_file_url}
@@ -595,16 +605,24 @@ function MilestoneReviewSection() {
                         <History className="size-4" />
                         Milestone History ({group.reviewed.length} Reviewed)
                       </div>
-                      {historyOpen[groupId] ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                      {historyOpen[groupId] ? (
+                        <ChevronUp className="size-4" />
+                      ) : (
+                        <ChevronDown className="size-4" />
+                      )}
                     </button>
 
                     {historyOpen[groupId] && (
                       <div className="mt-2 space-y-2 pl-4 border-l-2 border-slate-200 ml-2">
                         {group.reviewed.map((sub) => (
-                          <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-3">
+                          <div
+                            key={sub.id}
+                            className="bg-white border border-slate-200 rounded-lg p-3"
+                          >
                             <div className="flex items-center justify-between">
                               <span className="text-sm font-medium text-navy">
-                                Stage {sub.incubation_milestones?.stage_number ?? "?"}: {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                                Stage {sub.incubation_milestones?.stage_number ?? "?"}:{" "}
+                                {sub.incubation_milestones?.stage_name ?? "Milestone"}
                               </span>
                               <Pill tone={sub.status === "complete" ? "success" : "danger"}>
                                 {sub.status === "complete" ? "Signed Off" : "Needs Revision"}
@@ -800,7 +818,8 @@ function MentorContentSection() {
         approval_status: "pending",
       });
       toast.success("Course proposed! Opening course editor...", {
-        description: "You can now add curriculum modules, sub-topics, materials, and quizzes. Once ready, it will be reviewed by admin for publishing.",
+        description:
+          "You can now add curriculum modules, sub-topics, materials, and quizzes. Once ready, it will be reviewed by admin for publishing.",
       });
       setOpen(false);
       reset();
@@ -840,7 +859,8 @@ function MentorContentSection() {
             <DialogHeader>
               <DialogTitle>Propose a course or bootcamp</DialogTitle>
               <DialogDescription>
-                This submits it for admin review — it won't be visible to anyone until approved. Your draft is automatically saved as you type.
+                This submits it for admin review — it won't be visible to anyone until approved.
+                Your draft is automatically saved as you type.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -935,7 +955,8 @@ function MentorContentSection() {
               {pricingType !== "free" && (
                 <div>
                   <Label htmlFor="mc-price" className="flex items-center gap-1 font-medium">
-                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"} <span className="text-rose-500">*</span>
+                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}{" "}
+                    <span className="text-rose-500">*</span>
                   </Label>
                   <Input
                     id="mc-price"
@@ -955,8 +976,9 @@ function MentorContentSection() {
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      YERH takes a share of each payment to support the platform — the split is shown
-                      on your earnings before anything is paid out, never a surprise deduction.
+                      YERH takes a share of each payment to support the platform — the split is
+                      shown on your earnings before anything is paid out, never a surprise
+                      deduction.
                     </p>
                   )}
                 </div>
@@ -978,7 +1000,9 @@ function MentorContentSection() {
                         clearFieldError("discountPercent");
                       }}
                       placeholder="e.g. 20"
-                      className={errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+                      className={
+                        errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""
+                      }
                     />
                     {errors.discountPercent && (
                       <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
@@ -1104,7 +1128,13 @@ function MentorContentSection() {
                   <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
                 </Button>
                 {c.is_published && (
-                  <Button asChild size="sm" variant="ghost" className="h-8 text-xs text-navy" title="View live course">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 text-xs text-navy"
+                    title="View live course"
+                  >
                     <Link to={`/courses/${c.id}`}>
                       <ExternalLink className="size-3.5 mr-1" /> View
                     </Link>

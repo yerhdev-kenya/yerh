@@ -63,7 +63,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
 
         <div className="flex items-center gap-3">
           {actions}
-          
+
           {user && (
             <button
               onClick={async () => {
@@ -91,7 +91,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
               <button
                 type="button"
                 onClick={() => setDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-2 p-1 rounded-none border border-border hover:border-gold/50 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold"
+                className="flex items-center gap-2 p-1 rounded-none transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold hover:bg-muted/30"
                 aria-label="User profile menu"
                 aria-expanded={dropdownOpen}
               >

@@ -2,7 +2,15 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SectionTitle, Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { CalendarDays, ShoppingBag, Sparkles, ArrowRight, MapPin, GraduationCap, Award } from "lucide-react";
+import {
+  CalendarDays,
+  ShoppingBag,
+  Sparkles,
+  ArrowRight,
+  MapPin,
+  GraduationCap,
+  Award,
+} from "lucide-react";
 import { useEvents } from "@/hooks/useEvents";
 import { format } from "date-fns";
 
@@ -39,7 +47,10 @@ export default function GuestDashboard() {
               title="Upcoming Events & Bootcamps"
               subtitle="Open for public and guest registration."
               action={
-                <Link to="/events" className="text-sm font-semibold text-navy hover:underline flex items-center gap-1">
+                <Link
+                  to="/events"
+                  className="text-sm font-semibold text-navy hover:underline flex items-center gap-1"
+                >
                   View all events <ArrowRight className="size-3.5" />
                 </Link>
               }
@@ -71,9 +82,7 @@ export default function GuestDashboard() {
                     </p>
                   )}
                   {evt.summary && (
-                    <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
-                      {evt.summary}
-                    </p>
+                    <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{evt.summary}</p>
                   )}
                   <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between text-xs font-bold text-navy">
                     <span>Register Now</span>

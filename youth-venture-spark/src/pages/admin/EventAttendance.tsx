@@ -23,13 +23,7 @@ import { toast } from "sonner";
  * derived server-side from a per-event secret and the current 60-second
  * window, so nothing here is guessable and nothing needs storing.
  */
-function LiveCheckinPanel({
-  eventId,
-  eventCode,
-}: {
-  eventId: string;
-  eventCode?: string | null;
-}) {
+function LiveCheckinPanel({ eventId, eventCode }: { eventId: string; eventCode?: string | null }) {
   const [open, setOpen] = useState(false);
   const { data: checkin, isLoading, error } = useEventCheckinCode(eventId, open && !eventCode);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -57,7 +51,7 @@ function LiveCheckinPanel({
     if (!qrDataUrl || !effectiveCode) return;
     const win = window.open("", "_blank");
     if (!win) return;
-    
+
     win.document.write(`
       <!DOCTYPE html>
       <html>
@@ -200,7 +194,7 @@ export default function EventAttendance() {
   }
 
   const registrants = [...(roster ?? [])].sort(
-    (a, b) => new Date(b.registered_at).getTime() - new Date(a.registered_at).getTime()
+    (a, b) => new Date(b.registered_at).getTime() - new Date(a.registered_at).getTime(),
   );
   const attendedCount = registrants.filter((r) => r.attended).length;
 

@@ -777,7 +777,10 @@ function IncubationReviewSection({ match }: { match: MentorshipMatchWithProfiles
       </div>
       <div className="space-y-3">
         {pending.map((sub) => (
-          <div key={sub.id} className="card-soft bg-white p-4 text-sm border border-border rounded-lg shadow-xs">
+          <div
+            key={sub.id}
+            className="card-soft bg-white p-4 text-sm border border-border rounded-lg shadow-xs"
+          >
             <div className="flex items-center justify-between font-medium text-navy">
               <span className="font-semibold">
                 Stage {sub.incubation_milestones?.stage_number}:{" "}
