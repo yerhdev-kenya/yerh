@@ -28,9 +28,7 @@ export function StakeholderLogoGrid({ eventId }: { eventId: string }) {
                 </div>
               )}
               <span className="text-xs font-bold text-navy truncate w-full px-1">{s.name}</span>
-              <span className="text-[10px] text-muted-foreground capitalize mt-0.5">
-                {s.type}
-              </span>
+              <span className="text-[10px] text-muted-foreground capitalize mt-0.5">{s.type}</span>
               {s.website_url && (
                 <ExternalLink className="size-3 text-muted-foreground absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" />
               )}

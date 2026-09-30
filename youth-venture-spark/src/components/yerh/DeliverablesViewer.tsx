@@ -10,12 +10,7 @@ import {
   File,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export interface DeliverableFile {
   name: string;
@@ -44,9 +39,7 @@ export function parseDeliverable(raw: string | null | undefined): ParsedDelivera
       if (Array.isArray(parsed)) {
         return {
           files: parsed.map((item, idx) =>
-            typeof item === "string"
-              ? { name: `Deliverable ${idx + 1}`, url: item }
-              : item,
+            typeof item === "string" ? { name: `Deliverable ${idx + 1}`, url: item } : item,
           ),
           links: [],
         };
@@ -63,8 +56,7 @@ export function parseDeliverable(raw: string | null | undefined): ParsedDelivera
 
   // Plain URL / string handling
   const isLinkOnly =
-    /^https?:\/\//i.test(trimmed) &&
-    !/\.(pdf|zip|ppt|pptx|mp4|mov|webm|avi|mkv)$/i.test(trimmed);
+    /^https?:\/\//i.test(trimmed) && !/\.(pdf|zip|ppt|pptx|mp4|mov|webm|avi|mkv)$/i.test(trimmed);
 
   if (isLinkOnly) {
     return { files: [], links: [trimmed] };
@@ -232,7 +224,9 @@ export function DeliverablesViewer({
                 className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1 text-xs font-medium text-navy hover:border-navy hover:bg-navy/5 transition-colors shadow-2xs"
               >
                 <ExternalLink className="size-3 text-gold shrink-0" />
-                <span className="max-w-[240px] truncate">{link.replace(/^https?:\/\/(www\.)?/, "")}</span>
+                <span className="max-w-[240px] truncate">
+                  {link.replace(/^https?:\/\/(www\.)?/, "")}
+                </span>
               </a>
             ))}
           </div>

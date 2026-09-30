@@ -4,7 +4,13 @@ import { supabase } from "@/lib/client";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, EmptyHint, ImageUploadField, DocumentUploadField, VideoUploadField } from "@/components/shared";
+import {
+  Pill,
+  EmptyHint,
+  ImageUploadField,
+  DocumentUploadField,
+  VideoUploadField,
+} from "@/components/shared";
 import { ContentTabList } from "@/components/shared/ContentTabList";
 import { LivePreview } from "@/components/admin/LivePreview";
 import { Button } from "@/components/ui/button";
@@ -751,7 +757,8 @@ export function CourseEditor({
   if (isLoading || !course) return <Skeleton className="h-96 rounded-xl" />;
 
   const currentStepIndex = EDITOR_TABS.findIndex((t) => t.id === tab);
-  const nextTab = currentStepIndex < EDITOR_TABS.length - 1 ? EDITOR_TABS[currentStepIndex + 1].id : null;
+  const nextTab =
+    currentStepIndex < EDITOR_TABS.length - 1 ? EDITOR_TABS[currentStepIndex + 1].id : null;
   const prevTab = currentStepIndex > 0 ? EDITOR_TABS[currentStepIndex - 1].id : null;
 
   const goToNext = () => {
@@ -797,7 +804,8 @@ export function CourseEditor({
               Course Setup Flow
             </span>
             <span className="text-xs text-muted-foreground font-medium">
-              (Section {currentStepIndex + 1} of {EDITOR_TABS.length}: {EDITOR_TABS[currentStepIndex]?.label})
+              (Section {currentStepIndex + 1} of {EDITOR_TABS.length}:{" "}
+              {EDITOR_TABS[currentStepIndex]?.label})
             </span>
           </div>
           <span className="text-[11px] text-muted-foreground hidden sm:inline">
@@ -853,9 +861,15 @@ export function CourseEditor({
       <div className="pt-1">
         {tab === "details" && <DetailsTab course={course} onNext={goToNext} />}
         {tab === "pricing" && <PricingTab course={course} onNext={goToNext} onPrev={goToPrev} />}
-        {tab === "curriculum" && <CurriculumTab course={course} onNext={goToNext} onPrev={goToPrev} />}
-        {tab === "materials" && <MaterialsTab course={course} onNext={goToNext} onPrev={goToPrev} />}
-        {tab === "assessment" && <AssessmentTab course={course} onNext={goToNext} onPrev={goToPrev} />}
+        {tab === "curriculum" && (
+          <CurriculumTab course={course} onNext={goToNext} onPrev={goToPrev} />
+        )}
+        {tab === "materials" && (
+          <MaterialsTab course={course} onNext={goToNext} onPrev={goToPrev} />
+        )}
+        {tab === "assessment" && (
+          <AssessmentTab course={course} onNext={goToNext} onPrev={goToPrev} />
+        )}
         {tab === "publish" && <PublishTab course={course} onNext={goToNext} onPrev={goToPrev} />}
         {tab === "cohorts" && <CohortsTab course={course} onPrev={goToPrev} onFinish={onFinish} />}
       </div>
@@ -1026,7 +1040,8 @@ function PricingTab({
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-1 font-medium">
-              {pricingType === "discounted" ? "List price" : "Price"} <span className="text-rose-500">*</span>
+              {pricingType === "discounted" ? "List price" : "Price"}{" "}
+              <span className="text-rose-500">*</span>
             </Label>
             <Input
               type="number"
@@ -1093,7 +1108,8 @@ function PricingTab({
           placeholder="500"
         />
         <p className="text-xs text-muted-foreground">
-          Amount learners pay to claim their official verified certificate upon course completion. Enter 0 for free certificate.
+          Amount learners pay to claim their official verified certificate upon course completion.
+          Enter 0 for free certificate.
         </p>
       </div>
 
@@ -1276,7 +1292,8 @@ function AdminCreateCourseDialog({
         <DialogHeader>
           <DialogTitle>New course</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Fill in the basics to create a new course draft. Your draft is automatically saved as you type. Submissions undergo administrator review before publishing.
+            Fill in the basics to create a new course draft. Your draft is automatically saved as
+            you type. Submissions undergo administrator review before publishing.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -1345,7 +1362,8 @@ function AdminCreateCourseDialog({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="flex items-center gap-1 font-medium">
-                  {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"} <span className="text-rose-500">*</span>
+                  {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}{" "}
+                  <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   type="number"
@@ -1379,7 +1397,9 @@ function AdminCreateCourseDialog({
                       clearFieldError("discountPercent");
                     }}
                     placeholder="20"
-                    className={errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+                    className={
+                      errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""
+                    }
                   />
                   {errors.discountPercent && (
                     <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
@@ -1405,7 +1425,11 @@ function AdminCreateCourseDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button onClick={submit} disabled={createCourse.isPending} className="bg-navy text-white hover:bg-navy/90 font-medium">
+            <Button
+              onClick={submit}
+              disabled={createCourse.isPending}
+              className="bg-navy text-white hover:bg-navy/90 font-medium"
+            >
               {createCourse.isPending ? "Creating..." : "Create course"}
             </Button>
           </div>
@@ -1837,20 +1861,14 @@ function CurriculumTab({
     items[index] = items[targetIndex];
     items[targetIndex] = temp;
     try {
-      await reorderModules.mutateAsync(
-        items.map((m, i) => ({ id: m.id, order_index: i + 1 })),
-      );
+      await reorderModules.mutateAsync(items.map((m, i) => ({ id: m.id, order_index: i + 1 })));
       toast.success("Module order updated");
     } catch (err) {
       toast.error("Failed to reorder modules", { description: (err as Error).message });
     }
   };
 
-  const handleMoveLesson = async (
-    moduleId: string,
-    lessonIndex: number,
-    direction: -1 | 1,
-  ) => {
+  const handleMoveLesson = async (moduleId: string, lessonIndex: number, direction: -1 | 1) => {
     const mod = course.course_modules.find((m) => m.id === moduleId);
     if (!mod) return;
     const targetIndex = lessonIndex + direction;
@@ -1860,9 +1878,7 @@ function CurriculumTab({
     lessons[lessonIndex] = lessons[targetIndex];
     lessons[targetIndex] = temp;
     try {
-      await reorderLessons.mutateAsync(
-        lessons.map((l, i) => ({ id: l.id, order_index: i + 1 })),
-      );
+      await reorderLessons.mutateAsync(lessons.map((l, i) => ({ id: l.id, order_index: i + 1 })));
       toast.success("Sub-topic order updated");
     } catch (err) {
       toast.error("Failed to reorder sub-topics", { description: (err as Error).message });
@@ -1968,7 +1984,9 @@ function CurriculumTab({
 
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-muted-foreground">{isPublished ? "Published" : "Draft"}</span>
+                    <span className="text-muted-foreground">
+                      {isPublished ? "Published" : "Draft"}
+                    </span>
                     <Switch
                       checked={isPublished}
                       onCheckedChange={(checked) =>
@@ -2017,9 +2035,7 @@ function CurriculumTab({
         })}
 
         {course.course_modules.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            No modules yet — add the first one above.
-          </p>
+          <p className="text-xs text-muted-foreground">No modules yet — add the first one above.</p>
         )}
       </div>
 
@@ -2369,7 +2385,14 @@ function LessonRow({
               label="Upload Lecture Video File"
               className="mt-2"
               scope="cms"
-              value={mediaUrl && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com|player\.bafunde)/i.test(mediaUrl) ? mediaUrl : null}
+              value={
+                mediaUrl &&
+                !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com|player\.bafunde)/i.test(
+                  mediaUrl,
+                )
+                  ? mediaUrl
+                  : null
+              }
               onChange={(url) => setMediaUrl(url ?? "")}
               hint="Select an MP4, WebM, or MOV video file to upload, or paste a video URL below."
             />
@@ -2377,7 +2400,11 @@ function LessonRow({
 
           {(contentType === "file" || contentType === "reading") && (
             <DocumentUploadField
-              label={contentType === "reading" ? "Upload Reading PDF (for 3D Book Reader)" : "Upload Material File"}
+              label={
+                contentType === "reading"
+                  ? "Upload Reading PDF (for 3D Book Reader)"
+                  : "Upload Material File"
+              }
               className="mt-2"
               scope="cms"
               value={mediaUrl && !/^https?:\/\//i.test(mediaUrl) ? mediaUrl : null}
@@ -2407,7 +2434,12 @@ function LessonRow({
                 }
                 className="h-8 flex-1 text-sm"
               />
-              <Button size="sm" onClick={save} disabled={onUpdate.isPending} className="bg-navy text-white hover:bg-navy/90 font-medium">
+              <Button
+                size="sm"
+                onClick={save}
+                disabled={onUpdate.isPending}
+                className="bg-navy text-white hover:bg-navy/90 font-medium"
+              >
                 Save Content
               </Button>
             </div>
@@ -2605,9 +2637,7 @@ function MaterialsTab({
       </div>
 
       <div className="space-y-3">
-        <h4 className="text-sm font-semibold text-navy">
-          Attached Resources ({materials.length})
-        </h4>
+        <h4 className="text-sm font-semibold text-navy">Attached Resources ({materials.length})</h4>
         {materials.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No materials uploaded yet. Learners can download resources from the learning player.
@@ -2742,9 +2772,7 @@ function AssessmentTab({
   const addOption = (questionIndex: number) => {
     setQuestions((prev) =>
       prev.map((q, i) =>
-        i === questionIndex && q.options.length < 6
-          ? { ...q, options: [...q.options, ""] }
-          : q,
+        i === questionIndex && q.options.length < 6 ? { ...q, options: [...q.options, ""] } : q,
       ),
     );
   };
@@ -2872,8 +2900,8 @@ function AssessmentTab({
 
       <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
         Correct answers never leave the database. Learners are served the questions with the answer
-        key stripped, and every attempt is scored server-side and recorded — so a pass here is
-        the real basis for the certificate.
+        key stripped, and every attempt is scored server-side and recorded — so a pass here is the
+        real basis for the certificate.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -2961,7 +2989,8 @@ function AssessmentTab({
             )}
             <div className="mt-2 flex items-center justify-between">
               <p className="text-[11px] text-muted-foreground">
-                Select the radio button beside the correct option (min 2 choices). Unfilled choices are ignored.
+                Select the radio button beside the correct option (min 2 choices). Unfilled choices
+                are ignored.
               </p>
               {q.options.length < 6 && (
                 <Button
@@ -3162,7 +3191,15 @@ function PublishTab({
           <div className="text-xs font-semibold uppercase tracking-widest text-gold">
             Admin Approval Status
           </div>
-          <Pill tone={approvalStatus === "approved" ? "green" : approvalStatus === "rejected" ? "red" : "gold"}>
+          <Pill
+            tone={
+              approvalStatus === "approved"
+                ? "green"
+                : approvalStatus === "rejected"
+                  ? "red"
+                  : "gold"
+            }
+          >
             {approvalStatus.toUpperCase()}
           </Pill>
         </div>
@@ -3183,7 +3220,11 @@ function PublishTab({
               className="bg-emerald-600 text-white hover:bg-emerald-700 h-8 text-xs font-semibold"
               onClick={async () => {
                 try {
-                  await setApproval.mutateAsync({ entityType: "course", id: course.id, status: "approved" });
+                  await setApproval.mutateAsync({
+                    entityType: "course",
+                    id: course.id,
+                    status: "approved",
+                  });
                   setApprovalStatus("approved");
                   setIsPublished(true);
                   toast.success("Course approved and published automatically!");
@@ -3203,7 +3244,11 @@ function PublishTab({
               className="border-amber-400 text-amber-700 hover:bg-amber-50 h-8 text-xs font-semibold"
               onClick={async () => {
                 try {
-                  await setApproval.mutateAsync({ entityType: "course", id: course.id, status: "pending" });
+                  await setApproval.mutateAsync({
+                    entityType: "course",
+                    id: course.id,
+                    status: "pending",
+                  });
                   setApprovalStatus("pending");
                   setIsPublished(false);
                   toast.success("Course returned to pending review");
@@ -3225,7 +3270,11 @@ function PublishTab({
               className="text-rose-600 hover:bg-rose-50 h-8 text-xs"
               onClick={async () => {
                 try {
-                  await setApproval.mutateAsync({ entityType: "course", id: course.id, status: "rejected" });
+                  await setApproval.mutateAsync({
+                    entityType: "course",
+                    id: course.id,
+                    status: "rejected",
+                  });
                   setApprovalStatus("rejected");
                   setIsPublished(false);
                   toast.success("Course rejected");
@@ -3257,8 +3306,8 @@ function PublishTab({
         </ul>
         {blockers.length > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            You can still publish with items outstanding — the checklist is guidance, except
-            the business stage, which is required.
+            You can still publish with items outstanding — the checklist is guidance, except the
+            business stage, which is required.
           </p>
         )}
       </div>
@@ -3302,7 +3351,8 @@ function PublishTab({
         </div>
         {stageError && (
           <p className="mt-2 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
-            <AlertCircle className="size-3.5 shrink-0" /> Please select at least one business stage before publishing.
+            <AlertCircle className="size-3.5 shrink-0" /> Please select at least one business stage
+            before publishing.
           </p>
         )}
         {!stageError && isPublished && recommendedStage.length === 0 && (

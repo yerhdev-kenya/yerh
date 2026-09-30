@@ -95,7 +95,9 @@ export default function EntrepreneurDashboard() {
 
   const alreadyPaidVentureFastTrack =
     localStorage.getItem("has_paid_incubation_fast_track") === "true" ||
-    (user?.id ? localStorage.getItem(`has_paid_incubation_fast_track_${user.id}`) === "true" : false);
+    (user?.id
+      ? localStorage.getItem(`has_paid_incubation_fast_track_${user.id}`) === "true"
+      : false);
 
   const [showVentureFastTrackPayment, setShowVentureFastTrackPayment] = useState(false);
   const [hasPaidVentureFastTrack, setHasPaidVentureFastTrack] = useState(
@@ -311,7 +313,12 @@ export default function EntrepreneurDashboard() {
       actions={
         <div className="flex items-center gap-2">
           <ReloadButton
-            queryKeys={[["my_ventures"], ["mentorship_matches"], ["enrollments"], ["completed_incubation_milestones"]]}
+            queryKeys={[
+              ["my_ventures"],
+              ["mentorship_matches"],
+              ["enrollments"],
+              ["completed_incubation_milestones"],
+            ]}
             showLabel
           />
           <Link to="/projects">
@@ -328,6 +335,7 @@ export default function EntrepreneurDashboard() {
         description="To unlock the entrepreneur features of the platform, a one-time admission fee is required."
         amount={100}
         onSuccess={handlePaymentSuccess}
+        configKey="registration_payment_config"
       />
 
       <PaymentModal
@@ -337,6 +345,7 @@ export default function EntrepreneurDashboard() {
         amount={1000}
         onSuccess={handleVenturePaymentSuccess}
         onCancel={() => setShowVentureFastTrackPayment(false)}
+        configKey="venture_fast_track_config"
       />
 
       <div className="mb-6">
@@ -413,7 +422,10 @@ export default function EntrepreneurDashboard() {
       </div>
 
       {!hasVenture && (
-        <div id="activate-venture-card" className="mb-8 rounded-xl border-2 border-gold/40 bg-gradient-to-br from-white via-gold/5 to-navy/5 p-6 sm:p-8 shadow-sm">
+        <div
+          id="activate-venture-card"
+          className="mb-8 rounded-xl border-2 border-gold/40 bg-gradient-to-br from-white via-gold/5 to-navy/5 p-6 sm:p-8 shadow-sm"
+        >
           <div className="flex flex-col lg:flex-row gap-8 items-start justify-between">
             <div className="flex-1 space-y-4">
               <div className="inline-flex items-center gap-2 rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-navy">
@@ -424,7 +436,8 @@ export default function EntrepreneurDashboard() {
                   Activate Your Venture Profile
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
-                  We've gathered the information from your entrepreneur application. Review your details below, upload a logo or image, and accept to complete your venture setup.
+                  We've gathered the information from your entrepreneur application. Review your
+                  details below, upload a logo or image, and accept to complete your venture setup.
                 </p>
               </div>
 
@@ -432,28 +445,40 @@ export default function EntrepreneurDashboard() {
                 <div className="rounded-lg border border-border bg-white/80 p-5 space-y-4 shadow-sm">
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Venture Name</span>
-                      <p className="text-lg font-bold text-navy">{activationForm.business_name || "Untitled Venture"}</p>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        Venture Name
+                      </span>
+                      <p className="text-lg font-bold text-navy">
+                        {activationForm.business_name || "Untitled Venture"}
+                      </p>
                     </div>
                     <div>
-                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Sector & Stage</span>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        Sector & Stage
+                      </span>
                       <div className="flex items-center gap-2 mt-1">
                         <Pill tone="navy">{activationForm.sector}</Pill>
-                        <Pill tone="gold" className="capitalize">{activationForm.stage.replace("_", " ")}</Pill>
+                        <Pill tone="gold" className="capitalize">
+                          {activationForm.stage.replace("_", " ")}
+                        </Pill>
                       </div>
                     </div>
                   </div>
 
                   {activationForm.location && (
                     <div>
-                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Location</span>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        Location
+                      </span>
                       <p className="text-sm font-medium text-navy">{activationForm.location}</p>
                     </div>
                   )}
 
                   {activationForm.description && (
                     <div>
-                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Description & Problem Statement</span>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        Description & Problem Statement
+                      </span>
                       <p className="text-sm text-navy/90 whitespace-pre-line mt-1 max-h-36 overflow-y-auto pr-2">
                         {activationForm.description}
                       </p>
@@ -479,7 +504,9 @@ export default function EntrepreneurDashboard() {
                     <input
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                       value={activationForm.business_name}
-                      onChange={(e) => setActivationForm((f) => ({ ...f, business_name: e.target.value }))}
+                      onChange={(e) =>
+                        setActivationForm((f) => ({ ...f, business_name: e.target.value }))
+                      }
                       placeholder="Your venture name"
                     />
                   </div>
@@ -489,7 +516,9 @@ export default function EntrepreneurDashboard() {
                       <input
                         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         value={activationForm.sector}
-                        onChange={(e) => setActivationForm((f) => ({ ...f, sector: e.target.value }))}
+                        onChange={(e) =>
+                          setActivationForm((f) => ({ ...f, sector: e.target.value }))
+                        }
                       />
                     </div>
                     <div className="space-y-1">
@@ -497,7 +526,9 @@ export default function EntrepreneurDashboard() {
                       <input
                         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         value={activationForm.location}
-                        onChange={(e) => setActivationForm((f) => ({ ...f, location: e.target.value }))}
+                        onChange={(e) =>
+                          setActivationForm((f) => ({ ...f, location: e.target.value }))
+                        }
                         placeholder="County or city"
                       />
                     </div>
@@ -508,7 +539,9 @@ export default function EntrepreneurDashboard() {
                       rows={3}
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                       value={activationForm.description}
-                      onChange={(e) => setActivationForm((f) => ({ ...f, description: e.target.value }))}
+                      onChange={(e) =>
+                        setActivationForm((f) => ({ ...f, description: e.target.value }))
+                      }
                     />
                   </div>
                   <Button
@@ -545,7 +578,8 @@ export default function EntrepreneurDashboard() {
                 {createVenture.isPending ? "Activating..." : "Accept & Activate Venture"}
               </Button>
               <p className="text-[11px] text-center text-muted-foreground">
-                Once activated, you can start building your plan, request mentorship, and list products.
+                Once activated, you can start building your plan, request mentorship, and list
+                products.
               </p>
             </div>
           </div>
@@ -661,7 +695,9 @@ export default function EntrepreneurDashboard() {
                 Create Your First Venture
               </h3>
               <p className="mt-2 text-sm text-muted-foreground max-w-md">
-                Every founder starts by registering their venture. Listing your venture unlocks the 8-Stage Incubation Pathway, 1-on-1 mentor matching, and the ability to post products on the marketplace.
+                Every founder starts by registering their venture. Listing your venture unlocks the
+                8-Stage Incubation Pathway, 1-on-1 mentor matching, and the ability to post products
+                on the marketplace.
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <Button
@@ -765,7 +801,10 @@ export default function EntrepreneurDashboard() {
           <SectionTitle
             title="Upcoming events & bootcamps"
             action={
-              <Link to="/events" className="text-sm text-navy hover:underline flex items-center gap-1">
+              <Link
+                to="/events"
+                className="text-sm text-navy hover:underline flex items-center gap-1"
+              >
                 View all events <ArrowRight className="size-3.5" />
               </Link>
             }
@@ -793,9 +832,7 @@ export default function EntrepreneurDashboard() {
                   {format(new Date(evt.start_time), "EEE, MMM d, yyyy · h:mm a")}
                 </p>
                 {evt.summary && (
-                  <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
-                    {evt.summary}
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{evt.summary}</p>
                 )}
                 <div className="mt-4 flex items-center justify-between text-xs font-semibold text-navy">
                   <span>View Details & Register</span>

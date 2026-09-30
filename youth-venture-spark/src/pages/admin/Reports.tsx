@@ -12,7 +12,16 @@ import {
 } from "@/components/ui/select";
 import { useAdminCourses, useCourseFeedbackReport } from "@/hooks/useCourses";
 import { useCourseCohortReport } from "@/hooks/useMe";
-import { Download, FileSpreadsheet, FileText, Users, Award, ClipboardCheck, Star, MessageSquare } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Users,
+  Award,
+  ClipboardCheck,
+  Star,
+  MessageSquare,
+} from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
@@ -33,7 +42,8 @@ export default function Reports() {
   const activeCourseId = courseId || courses[0]?.id || "";
   const course = courses.find((c) => c.id === activeCourseId);
   const { data: records = [], isLoading } = useCourseCohortReport(activeCourseId);
-  const { data: feedbackList = [], isLoading: isFeedbackLoading } = useCourseFeedbackReport(activeCourseId);
+  const { data: feedbackList = [], isLoading: isFeedbackLoading } =
+    useCourseFeedbackReport(activeCourseId);
 
   const feedbackStats = useMemo(() => {
     const total = feedbackList.length;
@@ -400,7 +410,9 @@ export default function Reports() {
                           </div>
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground max-w-xs truncate">
-                          {f.comment || <span className="italic text-muted-foreground/50">No comment</span>}
+                          {f.comment || (
+                            <span className="italic text-muted-foreground/50">No comment</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                           {new Date(f.created_at).toLocaleDateString()}

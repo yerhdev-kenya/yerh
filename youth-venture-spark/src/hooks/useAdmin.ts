@@ -32,30 +32,31 @@ export function useApprovalQueue(options?: { enabled?: boolean }) {
     queryKey: ["admin", "approval_queue"],
     enabled: options?.enabled,
     queryFn: async (): Promise<ApprovalQueueItem[]> => {
-      const [ventures, listings, mentors, complementors, opportunities, courses] = await Promise.all([
-        supabase
-          .from("ventures")
-          .select("id, business_name, created_at, approval_status, profiles(full_name)"),
-        supabase
-          .from("marketplace_listings")
-          .select("id, title, created_at, approval_status, ventures(business_name)"),
-        supabase
-          .from("mentor_profiles")
-          .select("id, created_at, approval_status, profiles(full_name)"),
-        supabase
-          .from("complementor_profiles")
-          .select("id, organization_name, created_at, approval_status, profiles(full_name)"),
-        supabase
-          .from("opportunities")
-          .select(
-            "id, title, created_at, approval_status, complementor_profiles(organization_name)",
-          ),
-        supabase
-          .from("courses")
-          .select(
-            "id, title, created_at, approval_status, created_by, profiles:created_by(full_name)",
-          ),
-      ]);
+      const [ventures, listings, mentors, complementors, opportunities, courses] =
+        await Promise.all([
+          supabase
+            .from("ventures")
+            .select("id, business_name, created_at, approval_status, profiles(full_name)"),
+          supabase
+            .from("marketplace_listings")
+            .select("id, title, created_at, approval_status, ventures(business_name)"),
+          supabase
+            .from("mentor_profiles")
+            .select("id, created_at, approval_status, profiles(full_name)"),
+          supabase
+            .from("complementor_profiles")
+            .select("id, organization_name, created_at, approval_status, profiles(full_name)"),
+          supabase
+            .from("opportunities")
+            .select(
+              "id, title, created_at, approval_status, complementor_profiles(organization_name)",
+            ),
+          supabase
+            .from("courses")
+            .select(
+              "id, title, created_at, approval_status, created_by, profiles:created_by(full_name)",
+            ),
+        ]);
 
       if (ventures.error) console.error("ventures error:", ventures.error);
       if (listings.error) console.error("listings error:", listings.error);

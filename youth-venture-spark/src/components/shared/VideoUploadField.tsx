@@ -102,7 +102,9 @@ export function VideoUploadField({
           </Button>
 
           <span className="text-[11px] text-muted-foreground">
-            {value ? "Video attached. Choose another to replace." : "MP4, WebM, MOV files supported"}
+            {value
+              ? "Video attached. Choose another to replace."
+              : "MP4, WebM, MOV files supported"}
           </span>
 
           <input

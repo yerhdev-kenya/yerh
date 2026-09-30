@@ -17,7 +17,15 @@ import { type EventWithMeta, isEventClosed } from "@/lib/types/events";
 import { EventListingCard, deliveryModeLabel } from "@/components/events/EventListingCard";
 import { StakeholderLogoGrid } from "@/components/events/StakeholderLogoGrid";
 import { EventCheckInModal } from "@/components/events/EventCheckInModal";
-import { CheckCircle2, Video, ChevronDown, ChevronUp, CalendarDays, Archive, MapPin } from "lucide-react";
+import {
+  CheckCircle2,
+  Video,
+  ChevronDown,
+  ChevronUp,
+  CalendarDays,
+  Archive,
+  MapPin,
+} from "lucide-react";
 import { DynamicActionButton } from "@/components/shared/DynamicActionButton";
 
 // Simple Calendar Component
@@ -183,6 +191,7 @@ function DashboardEventCard({
   const soldOut = isFull && !registration;
 
   const now = Date.now();
+  const canJoin = now >= new Date(event.start_time).getTime() - 15 * 60 * 1000;
   const hasStarted = now >= new Date(event.start_time).getTime();
   const hasEnded = now >= new Date(event.end_time).getTime();
   const isLive = hasStarted && !hasEnded;
@@ -220,9 +229,9 @@ function DashboardEventCard({
       isPast={hasEnded}
       statusPill={
         registration ? (
-          <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
-            {registration.attended ? "Attended" : "Booked"}
-          </Pill>
+          <div className="text-[10px] uppercase font-bold tracking-widest text-navy bg-gold/20 px-2 py-1 border border-gold/30 rounded-none">
+            {registration.attended ? "ATTENDED" : "BOOKED"}
+          </div>
         ) : null
       }
       footer={
@@ -306,29 +315,31 @@ function DashboardEventCard({
       <div className="flex flex-wrap items-center gap-3">
         {registration ? (
           <div className="flex-1 flex flex-wrap items-center gap-2">
-            <DynamicActionButton
-              className="flex-1 min-w-[140px] h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md"
-              onClick={handleCheckInClick}
-            >
-              <CheckCircle2 className="size-4 mr-2" />
-              {registration.attended
-                ? "Checked In"
-                : isVirtual && event.meeting_link
-                  ? "Check In & Join"
-                  : "Check In"}
-            </DynamicActionButton>
-
-            {event.meeting_link && (
-              <a
-                href={event.meeting_link}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 min-w-[140px]"
+            {canJoin || registration.attended ? (
+              <DynamicActionButton
+                className="flex-1 min-w-[140px] h-12 bg-gold text-navy font-bold rounded-full hover:bg-gold/90 shadow-md"
+                onClick={() => {
+                  if (registration.attended && event.meeting_link) {
+                    window.open(event.meeting_link, "_blank", "noopener,noreferrer");
+                  } else {
+                    setModalOpen(true);
+                  }
+                }}
               >
-                <DynamicActionButton className="w-full h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md">
-                  <Video className="size-4 mr-2" /> Join Meeting
-                </DynamicActionButton>
-              </a>
+                <CheckCircle2 className="size-4 mr-2" />
+                {registration.attended
+                  ? event.meeting_link
+                    ? "Join Meeting"
+                    : "Checked In"
+                  : event.meeting_link
+                    ? "Check In & Join"
+                    : "Check In"}
+              </DynamicActionButton>
+            ) : (
+              <div className="flex-1 min-w-[140px] h-12 flex items-center justify-center gap-2 rounded-none border border-border bg-muted/30 px-4 text-sm font-semibold text-muted-foreground shadow-sm">
+                <CalendarDays className="size-4" />
+                Check-in opens 15m before start
+              </div>
             )}
 
             {!isVirtual && (
@@ -421,7 +432,9 @@ export default function Events() {
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between mb-2">
             <h2 className="font-display font-bold text-3xl text-navy">
-              {selectedDate ? `Upcoming Events on ${selectedDate.toDateString()}` : "Upcoming & Active Events"}
+              {selectedDate
+                ? `Upcoming Events on ${selectedDate.toDateString()}`
+                : "Upcoming & Active Events"}
             </h2>
             <div className="flex gap-2">
               <Pill tone="navy">{activeEvents.length} active</Pill>
@@ -502,7 +515,9 @@ export default function Events() {
               >
                 <div>
                   <div className="flex items-center gap-3">
-                    <h3 className="font-display font-bold text-xl text-navy">Past Events Archive</h3>
+                    <h3 className="font-display font-bold text-xl text-navy">
+                      Past Events Archive
+                    </h3>
                     <Pill tone="default">{pastEvents.length}</Pill>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -525,7 +540,9 @@ export default function Events() {
                       event={e}
                       registeredCount={capacities[e.id] ?? 0}
                       isExpanded={expandedEventId === e.id}
-                      onToggleExpand={() => setExpandedEventId(expandedEventId === e.id ? null : e.id)}
+                      onToggleExpand={() =>
+                        setExpandedEventId(expandedEventId === e.id ? null : e.id)
+                      }
                     />
                   ))}
                 </div>

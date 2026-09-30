@@ -222,7 +222,11 @@ export default function Courses() {
                   >
                     <div>
                       {hasImage && imageUrl ? (
-                        <img src={imageUrl} alt={m.stage_name} className="h-40 w-full object-cover" />
+                        <img
+                          src={imageUrl}
+                          alt={m.stage_name}
+                          className="h-40 w-full object-cover"
+                        />
                       ) : (
                         <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
                           <h4 className="font-display text-2xl font-bold text-white">
@@ -300,7 +304,8 @@ function CourseCard({ course: c, enrollment }: { course: any; enrollment?: any }
               <Pill tone="gold">Pass mark {c.pass_mark_percentage}%</Pill>
             </div>
             <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-              <GraduationCap className="size-4" /> {c.module_count} modules • {c.lesson_count} lectures
+              <GraduationCap className="size-4" /> {c.module_count} modules • {c.lesson_count}{" "}
+              lectures
             </div>
           </div>
         </Link>

@@ -35,11 +35,7 @@ import { useSubmitMeRecord } from "@/hooks/useMe";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAuth } from "@/app/auth-context";
 import { useMyMentorshipMatches } from "@/hooks/useMentorship";
-import {
-  DEFAULT_PRE_SURVEY,
-  DEFAULT_POST_SURVEY,
-  type SurveyAnswers,
-} from "@/config/surveys";
+import { DEFAULT_PRE_SURVEY, DEFAULT_POST_SURVEY, type SurveyAnswers } from "@/config/surveys";
 import type { CourseLesson, CourseModule } from "@/lib/rows.learning";
 import {
   ArrowLeft,
@@ -233,9 +229,7 @@ export default function CourseDetail() {
     // Default to player if already enrolled and has made progress
     if (isEnrolled && !activeLessonId) {
       const targetId =
-        enrollment?.last_accessed_lecture_id ||
-        firstIncompleteLesson?.id ||
-        flatLessons[0]?.id;
+        enrollment?.last_accessed_lecture_id || firstIncompleteLesson?.id || flatLessons[0]?.id;
       setActiveLessonId(targetId ?? null);
       setViewMode("player");
     }
@@ -483,6 +477,7 @@ export default function CourseDetail() {
           description={`Official certificate authentication fee for ${course.title}.`}
           title="Certificate Authentication Fee"
           onSuccess={handleCertPaymentSuccess}
+          configKey="course_payment_config"
         />
 
         {/* Top Sticky Header */}
@@ -623,9 +618,7 @@ export default function CourseDetail() {
                             {/* Numbered circle */}
                             <div
                               className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                                modDone
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-navy text-gold"
+                                modDone ? "bg-emerald-600 text-white" : "bg-navy text-gold"
                               }`}
                             >
                               {modDone ? <Check className="size-3.5" /> : modIdx + 1}
@@ -1027,6 +1020,7 @@ export default function CourseDetail() {
         description={`Unlock ${course.title} to start learning.`}
         title="Programme Enrollment"
         onSuccess={handlePaymentSuccess}
+        configKey="course_payment_config"
       />
       <PaymentModal
         isOpen={certPaymentOpen}
@@ -1035,6 +1029,7 @@ export default function CourseDetail() {
         description={`Official certificate authentication fee for ${course.title}.`}
         title="Certificate Authentication Fee"
         onSuccess={handleCertPaymentSuccess}
+        configKey="course_payment_config"
       />
 
       <div className="grid gap-8 lg:grid-cols-3">
@@ -1091,8 +1086,12 @@ export default function CourseDetail() {
                 <p className="mt-4 font-display text-lg font-medium text-navy">{course.summary}</p>
               )}
 
-              <h2 className="mt-4 font-display text-2xl font-bold text-navy">About this programme</h2>
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{course.description}</p>
+              <h2 className="mt-4 font-display text-2xl font-bold text-navy">
+                About this programme
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                {course.description}
+              </p>
 
               {course.learning_outcomes && course.learning_outcomes.length > 0 && (
                 <div className="mt-6">
@@ -1249,9 +1248,7 @@ export default function CourseDetail() {
                 }
               }}
               disabled={
-                primaryLabel === "Course complete" ||
-                enroll.isPending ||
-                redoCourse.isPending
+                primaryLabel === "Course complete" || enroll.isPending || redoCourse.isPending
               }
             >
               {enroll.isPending

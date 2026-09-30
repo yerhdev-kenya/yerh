@@ -3,7 +3,6 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/client";
 import type { Profile, ProfileUpdate } from "@/lib/rows";
 
-
 // The role names seeded in supabase/seed.sql, consolidated to the six the
 // platform actually operates with (migration 20260819090000). Investor and
 // Partner both map to `complementor`, distinguished by

@@ -160,7 +160,10 @@ export default function AdminMarketplace() {
       actions={
         <div className="flex items-center gap-2">
           <ReloadButton
-            queryKeys={[["admin", "ventures", "all"], ["admin", "marketplace_listings", "all"]]}
+            queryKeys={[
+              ["admin", "ventures", "all"],
+              ["admin", "marketplace_listings", "all"],
+            ]}
             showLabel
           />
           <Link to="/admin/approvals">

@@ -351,7 +351,9 @@ export function useSubmitQuizAttempt() {
             p_answers: answers,
           });
           if (!retry.error && retry.data) {
-            const row = (Array.isArray(retry.data) ? retry.data[0] : retry.data) as unknown as QuizAttemptResult;
+            const row = (Array.isArray(retry.data)
+              ? retry.data[0]
+              : retry.data) as unknown as QuizAttemptResult;
             if (row) return row;
           }
         } catch (retryErr) {
@@ -546,7 +548,10 @@ export function useCreateCourse() {
         .single();
 
       if (error) {
-        console.warn("Course insert failed, attempting safe retry without optional columns:", error);
+        console.warn(
+          "Course insert failed, attempting safe retry without optional columns:",
+          error,
+        );
         delete payload.price_currency;
         const { data: retryData, error: retryError } = await supabase
           .from("courses")
@@ -796,7 +801,10 @@ export function useDeleteCourse() {
         if (!rpcErr) {
           return data;
         }
-        console.warn("admin_delete_course RPC returned error or not yet applied, attempting client cascade delete:", rpcErr);
+        console.warn(
+          "admin_delete_course RPC returned error or not yet applied, attempting client cascade delete:",
+          rpcErr,
+        );
       } catch (e) {
         console.warn("RPC call threw error, proceeding with client cascade:", e);
       }
@@ -851,7 +859,7 @@ export function useDeleteCourse() {
       if (error) {
         if (error.code === "23503" || (error as any).status === 409) {
           throw new Error(
-            "Could not delete course because active cohorts or records reference it. Please run the latest migration or remove its active cohorts first."
+            "Could not delete course because active cohorts or records reference it. Please run the latest migration or remove its active cohorts first.",
           );
         }
         throw error;
@@ -956,7 +964,10 @@ export function useReorderLessons() {
       for (const item of items) {
         const patch: Record<string, unknown> = { order_index: item.order_index };
         if (item.module_id) patch.module_id = item.module_id;
-        const { error } = await supabase.from("course_lessons").update(patch as never).eq("id", item.id);
+        const { error } = await supabase
+          .from("course_lessons")
+          .update(patch as never)
+          .eq("id", item.id);
         if (error) throw error;
       }
     },
@@ -1093,13 +1104,7 @@ export function usePostLessonForumMessage() {
 export function useModerateLessonForumMessage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      messageId,
-      action,
-    }: {
-      messageId: string;
-      action: "hide" | "delete";
-    }) => {
+    mutationFn: async ({ messageId, action }: { messageId: string; action: "hide" | "delete" }) => {
       if (action === "delete") {
         const { error } = await supabase.from("lesson_forum_messages").delete().eq("id", messageId);
         if (error) throw error;
@@ -1126,7 +1131,9 @@ export function useCourseFeedbackReport(courseId: string | undefined) {
       if (!courseId) return [];
       const { data, error } = await supabase
         .from("lesson_feedback")
-        .select("*, course_lessons(id, title, module_id, course_modules(id, title)), profiles(full_name, email)")
+        .select(
+          "*, course_lessons(id, title, module_id, course_modules(id, title)), profiles(full_name, email)",
+        )
         .eq("course_id", courseId)
         .order("created_at", { ascending: false });
       if (error) {
@@ -1137,4 +1144,3 @@ export function useCourseFeedbackReport(courseId: string | undefined) {
     },
   });
 }
-

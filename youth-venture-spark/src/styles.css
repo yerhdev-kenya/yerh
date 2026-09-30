@@ -57,7 +57,7 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0rem;
 
   /* KCAU Brand Tokens */
   --kcau-navy: #192C57;

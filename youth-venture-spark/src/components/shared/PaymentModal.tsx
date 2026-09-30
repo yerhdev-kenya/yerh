@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSiteSetting } from "@/hooks/useCms";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ShieldCheck, Banknote, CheckCircle2, ArrowRight } from "lucide-react";
@@ -10,6 +11,7 @@ export function PaymentModal({
   description,
   onSuccess,
   onCancel,
+  configKey = "payment_modal_config",
 }: {
   isOpen: boolean;
   title?: string;
@@ -17,10 +19,30 @@ export function PaymentModal({
   description: string;
   onSuccess: () => void;
   onCancel?: () => void;
+  configKey?: string;
 }) {
+  const { data: config } = useSiteSetting(configKey, {
+    enabled: true,
+    title: title,
+    description:
+      "You are paying for {itemName}. This is a sandbox environment. No real money will be charged.",
+    fake_price: amount,
+  });
+
+  const displayTitle = config?.title ?? title;
+  const displayAmount = config?.fake_price ?? amount;
+  const displayDescription = (
+    config?.description ??
+    "You are paying for {itemName}. This is a sandbox environment. No real money will be charged."
+  ).replace("{itemName}", description);
+
   const [step, setStep] = useState<"method" | "processing" | "success">("method");
 
   const handleSimulatePayment = () => {
+    if (config && !config.enabled) {
+      onSuccess();
+      return;
+    }
     setStep("processing");
     setTimeout(() => {
       setStep("success");
@@ -43,8 +65,8 @@ export function PaymentModal({
       <DialogContent className="sm:max-w-md rounded-none border border-border bg-surface p-0 overflow-hidden shadow-2xl">
         <div className="bg-navy p-6 text-white text-center border-b border-navy-foreground/10">
           <Banknote className="w-12 h-12 mx-auto text-gold mb-3 opacity-90" />
-          <DialogTitle className="text-2xl font-display tracking-wide">{title}</DialogTitle>
-          <p className="text-white/70 mt-2 text-sm">{description}</p>
+          <DialogTitle className="text-2xl font-display tracking-wide">{displayTitle}</DialogTitle>
+          <p className="text-white/70 mt-2 text-sm">{displayDescription}</p>
         </div>
 
         <div className="p-6 bg-white min-h-[220px] flex flex-col justify-center">
@@ -52,7 +74,7 @@ export function PaymentModal({
             <div className="space-y-6">
               <div className="text-center">
                 <div className="text-4xl font-display font-bold text-navy">
-                  KES {amount.toLocaleString()}
+                  KES {displayAmount.toLocaleString()}
                 </div>
                 <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mt-2">
                   Total Amount Due

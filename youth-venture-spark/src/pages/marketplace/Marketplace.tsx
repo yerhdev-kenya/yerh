@@ -37,7 +37,15 @@ import {
   useCreateListing,
   useMyVentures,
 } from "@/hooks/useMarketplace";
-import { Search, ArrowRight, Plus, PackageCheck, Tag, ExternalLink, FolderKanban } from "lucide-react";
+import {
+  Search,
+  ArrowRight,
+  Plus,
+  PackageCheck,
+  Tag,
+  ExternalLink,
+  FolderKanban,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getEffectiveWebsiteUrl } from "@/lib/marketplace-url";
@@ -165,7 +173,8 @@ function SubmitListingDialog() {
               Create a Venture First
             </DialogTitle>
             <DialogDescription className="pt-2 text-sm leading-relaxed text-muted-foreground">
-              To list a product or service on the Innovation Marketplace, you must first create your venture. All products and offerings are tied directly to an active venture profile.
+              To list a product or service on the Innovation Marketplace, you must first create your
+              venture. All products and offerings are tied directly to an active venture profile.
             </DialogDescription>
           </DialogHeader>
           <div className="py-2">
@@ -424,84 +433,87 @@ export default function Marketplace() {
                 {listings?.map((listing) => {
                   const websiteUrl = getEffectiveWebsiteUrl(listing);
                   return (
-                  <div
-                    key={listing.id}
-                    className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
-                  >
-                    <Link to={`/marketplace/product/${listing.id}`} className="absolute inset-0 z-0" />
-                    <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
-                      {listing.image_urls && listing.image_urls.length > 0 ? (
-                        <img
-                          src={listing.image_urls[0]}
-                          alt={listing.title}
-                          className="w-full h-full object-cover absolute inset-0 group-hover:scale-105 transition-transform duration-500 rounded-sm"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-navy/5 text-navy/20 rounded-sm">
-                          <Tag className="size-12" />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col mb-4">
-                      <h3 className="font-display text-lg font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
-                        <Link to={`/marketplace/product/${listing.id}`}>{listing.title}</Link>
-                      </h3>
-                      {listing.price_indicator && (
-                        <div className="text-xs font-semibold text-gold mt-1">
-                          {listing.price_indicator}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="text-xs text-navy/70 font-medium mb-3 flex items-center gap-1.5 border-l-2 border-gold pl-2 relative z-10">
-                      <span className="opacity-60">By</span>
-                      <span className="text-navy font-bold hover:text-gold transition-colors">
-                        <Link to={`/marketplace/venture/${listing.venture_id}`}>
-                          {listing.ventures?.business_name}
-                        </Link>
-                      </span>
-                    </div>
-
-                    <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">
-                      {listing.description}
-                    </p>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-border mt-auto">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
-                          {listing.category.replace(/_/g, " ")}
-                        </span>
-                        <LikeButton id={listing.id} type="product" />
+                    <div
+                      key={listing.id}
+                      className="relative flex flex-col bg-white border border-border rounded-sm hover:shadow-lg transition-shadow duration-300 p-4 group"
+                    >
+                      <Link
+                        to={`/marketplace/product/${listing.id}`}
+                        className="absolute inset-0 z-0"
+                      />
+                      <div className="aspect-[4/3] bg-muted mb-4 overflow-hidden relative pointer-events-none">
+                        {listing.image_urls && listing.image_urls.length > 0 ? (
+                          <img
+                            src={listing.image_urls[0]}
+                            alt={listing.title}
+                            className="w-full h-full object-cover absolute inset-0 group-hover:scale-105 transition-transform duration-500 rounded-sm"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-navy/5 text-navy/20 rounded-sm">
+                            <Tag className="size-12" />
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 relative z-10">
-                        {websiteUrl && (
+                      <div className="flex flex-col mb-4">
+                        <h3 className="font-display text-lg font-bold text-navy group-hover:text-gold transition-colors line-clamp-1">
+                          <Link to={`/marketplace/product/${listing.id}`}>{listing.title}</Link>
+                        </h3>
+                        {listing.price_indicator && (
+                          <div className="text-xs font-semibold text-gold mt-1">
+                            {listing.price_indicator}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="text-xs text-navy/70 font-medium mb-3 flex items-center gap-1.5 border-l-2 border-gold pl-2 relative z-10">
+                        <span className="opacity-60">By</span>
+                        <span className="text-navy font-bold hover:text-gold transition-colors">
+                          <Link to={`/marketplace/venture/${listing.venture_id}`}>
+                            {listing.ventures?.business_name}
+                          </Link>
+                        </span>
+                      </div>
+
+                      <p className="text-sm text-muted-foreground line-clamp-3 mb-6 flex-1">
+                        {listing.description}
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-border mt-auto">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold text-navy/50 uppercase tracking-widest">
+                            {listing.category.replace(/_/g, " ")}
+                          </span>
+                          <LikeButton id={listing.id} type="product" />
+                        </div>
+
+                        <div className="flex items-center gap-1.5 relative z-10">
+                          {websiteUrl && (
+                            <Button
+                              asChild
+                              variant="outline"
+                              size="sm"
+                              className="h-8 rounded-sm text-xs border-border hover:border-gold hover:text-gold px-2.5"
+                            >
+                              <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="mr-1 size-3" /> Website
+                              </a>
+                            </Button>
+                          )}
                           <Button
                             asChild
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
-                            className="h-8 rounded-sm text-xs border-border hover:border-gold hover:text-gold px-2.5"
+                            className="h-8 text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-2.5 text-xs"
                           >
-                            <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
-                              <ExternalLink className="mr-1 size-3" /> Website
-                            </a>
+                            <Link to={`/marketplace/product/${listing.id}`}>
+                              Details <ArrowRight className="ml-1 size-3" />
+                            </Link>
                           </Button>
-                        )}
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 text-navy rounded-sm font-semibold hover:text-gold hover:bg-gold/10 px-2.5 text-xs"
-                        >
-                          <Link to={`/marketplace/product/${listing.id}`}>
-                            Details <ArrowRight className="ml-1 size-3" />
-                          </Link>
-                        </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
+                  );
                 })}
               </div>
             )}

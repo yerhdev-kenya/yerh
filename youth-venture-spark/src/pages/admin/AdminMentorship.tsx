@@ -108,7 +108,11 @@ function findBestMentorMatch(
 
   const ventureSector = request.ventures?.sector?.toLowerCase() ?? "";
   const ventureStage = request.ventures?.stage?.toLowerCase() ?? "";
-  const ventureLocation = (request.ventures?.location ?? request.mentee?.county_location ?? "").toLowerCase();
+  const ventureLocation = (
+    request.ventures?.location ??
+    request.mentee?.county_location ??
+    ""
+  ).toLowerCase();
 
   const scored = approvedMentors.map((m) => {
     let score = 45; // baseline starting score
@@ -897,8 +901,10 @@ function AutoMatchDialog({
 
             <div className="space-y-2">
               <h4 className="font-display text-lg font-bold text-navy animate-pulse">
-                {animationStep === "analyzing" && "Analyzing venture profile & stage requirements..."}
-                {animationStep === "scanning" && "Scanning verified mentors for sector alignment..."}
+                {animationStep === "analyzing" &&
+                  "Analyzing venture profile & stage requirements..."}
+                {animationStep === "scanning" &&
+                  "Scanning verified mentors for sector alignment..."}
                 {animationStep === "evaluating" && "Evaluating capacity headroom and domain fit..."}
               </h4>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -1297,7 +1303,8 @@ function AssignedPairingsSection({
   }, [filteredList, mentors]);
 
   const uniqueMentorsCount = new Set(assignedList.map((c) => c.mentor_id).filter(Boolean)).size;
-  const avgLoad = uniqueMentorsCount > 0 ? (assignedList.length / uniqueMentorsCount).toFixed(1) : "0";
+  const avgLoad =
+    uniqueMentorsCount > 0 ? (assignedList.length / uniqueMentorsCount).toFixed(1) : "0";
 
   return (
     <section className="space-y-6">
@@ -1341,7 +1348,9 @@ function AssignedPairingsSection({
             <Users className="size-4 text-navy" />
             Total Active Pairings
           </div>
-          <div className="mt-2 text-2xl font-bold font-display text-navy">{assignedList.length}</div>
+          <div className="mt-2 text-2xl font-bold font-display text-navy">
+            {assignedList.length}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">Matched entrepreneurs</div>
         </div>
         <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
@@ -1349,7 +1358,9 @@ function AssignedPairingsSection({
             <UserCheck className="size-4 text-emerald-600" />
             Active Mentors
           </div>
-          <div className="mt-2 text-2xl font-bold font-display text-emerald-700">{uniqueMentorsCount}</div>
+          <div className="mt-2 text-2xl font-bold font-display text-emerald-700">
+            {uniqueMentorsCount}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">Guiding ventures</div>
         </div>
         <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
@@ -1391,7 +1402,9 @@ function AssignedPairingsSection({
               variant={statusFilter === s ? "default" : "outline"}
               onClick={() => setStatusFilter(s)}
               className={`capitalize text-xs h-8 ${
-                statusFilter === s ? "bg-navy text-white" : "border-border text-navy hover:bg-muted/50"
+                statusFilter === s
+                  ? "bg-navy text-white"
+                  : "border-border text-navy hover:bg-muted/50"
               }`}
             >
               {s === "all" ? "All Statuses" : s}
@@ -1418,7 +1431,9 @@ function AssignedPairingsSection({
           <div className="grid size-12 place-items-center rounded-full bg-amber-50 text-amber-600 mx-auto mb-3">
             <Users className="size-6" />
           </div>
-          <h3 className="font-display font-semibold text-navy text-lg">No Mentor Pairings Assigned Yet</h3>
+          <h3 className="font-display font-semibold text-navy text-lg">
+            No Mentor Pairings Assigned Yet
+          </h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
             When entrepreneurs initiate the incubation pathway and are matched with mentors in the
             Matchmaking Queue, their active pairings will appear here.
@@ -1446,12 +1461,15 @@ function AssignedPairingsSection({
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground px-1 pb-1">
             <span className="font-medium">
-              {groupedByMentor.length} mentor{groupedByMentor.length === 1 ? "" : "s"} with active assignments &bull; Click any card to expand/collapse
+              {groupedByMentor.length} mentor{groupedByMentor.length === 1 ? "" : "s"} with active
+              assignments &bull; Click any card to expand/collapse
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setExpandedMentorIds(new Set(groupedByMentor.map((g) => g.mentor.user_id)))}
+                onClick={() =>
+                  setExpandedMentorIds(new Set(groupedByMentor.map((g) => g.mentor.user_id)))
+                }
                 className="text-xs font-semibold text-navy hover:underline"
               >
                 Expand all
@@ -1683,7 +1701,9 @@ function AssignedPairingsSection({
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-bold text-navy">{pair.ventures?.business_name ?? "—"}</div>
+                      <div className="font-bold text-navy">
+                        {pair.ventures?.business_name ?? "—"}
+                      </div>
                       <div className="text-xs text-muted-foreground capitalize">
                         {pair.ventures?.stage?.replace("_", " ") ?? "Idea"}
                       </div>

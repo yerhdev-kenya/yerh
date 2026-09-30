@@ -48,7 +48,9 @@ export function SubtopicFeedback({ lessonId, courseId }: SubtopicFeedbackProps) 
       <div className="space-y-1 text-center sm:text-left">
         <div className="flex items-center gap-2 justify-center sm:justify-start">
           <Star className="size-4 text-gold fill-gold" />
-          <span className="text-xs font-bold uppercase tracking-wider text-navy">Rate this lecture</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-navy">
+            Rate this lecture
+          </span>
           {feedbackData && feedbackData.totalCount > 0 && (
             <span className="text-[11px] text-muted-foreground font-medium">
               ({feedbackData.averageRating.toFixed(1)} ★ from {feedbackData.totalCount} ratings)

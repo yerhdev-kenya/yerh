@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
@@ -51,16 +52,35 @@ export function useEvent(id: string | undefined) {
  */
 export function useEventCapacities() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("public:event_registrations")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "event_registrations" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["event_registrations", "counts", user.id] });
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, queryClient]);
+
   return useQuery({
     queryKey: ["event_registrations", "counts", user?.id],
     queryFn: async (): Promise<Record<string, number>> => {
       if (!user) return {};
       try {
-        const { data, error } = await supabase.from("event_registrations").select("event_id");
+        const { data, error } = await dbUntyped.rpc("get_event_capacities");
         if (error) return {};
         const counts: Record<string, number> = {};
-        for (const row of data ?? []) {
-          counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+        for (const row of (data as { event_id: string; registered_count: number }[]) ?? []) {
+          counts[row.event_id] = Number(row.registered_count);
         }
         return counts;
       } catch {
@@ -79,15 +99,11 @@ export function useEventCheckinCounts() {
     queryFn: async (): Promise<Record<string, number>> => {
       if (!user) return {};
       try {
-        const { data, error } = await supabase
-          .from("event_registrations")
-          .select("event_id, attended, checkin_time");
+        const { data, error } = await dbUntyped.rpc("get_event_checkin_counts");
         if (error) return {};
         const counts: Record<string, number> = {};
-        for (const row of data ?? []) {
-          if (row.attended || row.checkin_time) {
-            counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
-          }
+        for (const row of (data as { event_id: string; checkin_count: number }[]) ?? []) {
+          counts[row.event_id] = Number(row.checkin_count);
         }
         return counts;
       } catch {

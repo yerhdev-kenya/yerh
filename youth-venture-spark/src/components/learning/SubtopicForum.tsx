@@ -22,7 +22,11 @@ interface SubtopicForumProps {
 
 const COMMON_EMOJIS = ["👍", "💡", "👏", "🔥", "❓", "✅", "🚀", "🎯"];
 
-export function SubtopicForum({ lessonId, courseId, isCreatorOrAdmin = false }: SubtopicForumProps) {
+export function SubtopicForum({
+  lessonId,
+  courseId,
+  isCreatorOrAdmin = false,
+}: SubtopicForumProps) {
   const { user } = useAuth();
   const { data: messages = [], isLoading } = useLessonForumMessages(lessonId);
   const postMessage = usePostLessonForumMessage();
@@ -82,7 +86,10 @@ export function SubtopicForum({ lessonId, courseId, isCreatorOrAdmin = false }: 
           <MessageSquare className="size-4 text-gold" />
           <h3 className="font-display text-base font-bold text-navy">Forum</h3>
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground" title="Discussion open to enrolled learners">
+        <div
+          className="flex items-center gap-1 text-xs text-muted-foreground"
+          title="Discussion open to enrolled learners"
+        >
           <Info className="size-3.5 text-gold" />
           <span className="hidden sm:inline">Ask questions & discuss this lecture</span>
         </div>
@@ -161,7 +168,9 @@ export function SubtopicForum({ lessonId, courseId, isCreatorOrAdmin = false }: 
                 )}
               </div>
 
-              <p className="text-slate-800 text-xs sm:text-sm pl-8 whitespace-pre-wrap">{m.content}</p>
+              <p className="text-slate-800 text-xs sm:text-sm pl-8 whitespace-pre-wrap">
+                {m.content}
+              </p>
 
               {m.attachment_url && (
                 <div className="pl-8 pt-1">
@@ -226,7 +235,10 @@ export function SubtopicForum({ lessonId, courseId, isCreatorOrAdmin = false }: 
               <Smile className="size-4 text-muted-foreground hover:text-gold" />
             </button>
 
-            <label className="p-1.5 cursor-pointer text-muted-foreground hover:text-navy transition" title="Attach file">
+            <label
+              className="p-1.5 cursor-pointer text-muted-foreground hover:text-navy transition"
+              title="Attach file"
+            >
               <Paperclip className="size-4 text-muted-foreground hover:text-gold" />
               <input type="file" onChange={handleFileUpload} className="hidden" />
             </label>
@@ -237,7 +249,9 @@ export function SubtopicForum({ lessonId, courseId, isCreatorOrAdmin = false }: 
               </span>
             )}
 
-            {uploading && <span className="text-[10px] text-muted-foreground animate-pulse">Uploading...</span>}
+            {uploading && (
+              <span className="text-[10px] text-muted-foreground animate-pulse">Uploading...</span>
+            )}
           </div>
 
           <Button

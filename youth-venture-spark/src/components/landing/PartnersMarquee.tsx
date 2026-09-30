@@ -27,9 +27,7 @@ export function PartnersMarquee() {
   return (
     <section className="border-t border-border bg-surface/50 py-16 overflow-hidden">
       <div className="mx-auto max-w-7xl px-4 lg:px-8 mb-12 text-center">
-        <h2 className="font-display text-2xl font-bold tracking-tight text-navy">
-          Our partners
-        </h2>
+        <h2 className="font-display text-2xl font-bold tracking-tight text-navy">Our partners</h2>
       </div>
 
       <div className="relative flex overflow-x-hidden group">
