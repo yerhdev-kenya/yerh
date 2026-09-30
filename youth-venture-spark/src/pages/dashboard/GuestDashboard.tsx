@@ -2,7 +2,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SectionTitle, Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { CalendarDays, ShoppingBag, Sparkles, ArrowRight, MapPin } from "lucide-react";
+import { CalendarDays, ShoppingBag, Sparkles, ArrowRight, MapPin, GraduationCap, Award } from "lucide-react";
 import { useEvents } from "@/hooks/useEvents";
 import { format } from "date-fns";
 
@@ -15,15 +15,15 @@ export default function GuestDashboard() {
   return (
     <AppShell
       title="Welcome to YERH"
-      subtitle="You are currently signed in as a Guest. Explore our platform or apply for a role to unlock full access."
+      subtitle="You are currently signed in as a Guest. Explore courses, events, the marketplace, or apply for a role to unlock full incubation access."
     >
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="bg-gold/10 border border-gold/30 p-8 rounded-2xl flex flex-col items-center text-center">
           <Sparkles className="size-10 text-gold mb-4" />
           <h2 className="text-2xl font-bold font-display text-navy mb-2">Unlock Your Potential</h2>
           <p className="text-muted-foreground mb-6 max-w-xl">
-            To get the full YERH experience—including mentorship, project management, exclusive
-            community access, and educational courses—you need to apply for a specialized role.
+            To get the full YERH experience—including 1-on-1 mentorship, venture incubation, and
+            project funding—you can apply for a specialized role anytime.
           </p>
           <Link to="/apply">
             <Button className="bg-navy text-navy-foreground hover:bg-navy/90 h-12 px-8 text-base">
@@ -90,39 +90,51 @@ export default function GuestDashboard() {
             title="Explore as a Guest"
             subtitle="Here is what you can access right now."
           />
-          <div className="grid md:grid-cols-3 gap-6 mt-4">
-            <Link to="/events">
-              <div className="card-soft p-6 hover:border-navy/30 transition-colors cursor-pointer h-full flex flex-col">
-                <div className="bg-navy/5 w-12 h-12 rounded-full flex items-center justify-center mb-4 text-navy">
-                  <CalendarDays className="size-6" />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-4">
+            <Link to="/courses">
+              <div className="card-soft p-5 hover:border-gold/50 transition-colors cursor-pointer h-full flex flex-col">
+                <div className="bg-gold/10 w-11 h-11 rounded-full flex items-center justify-center mb-3 text-gold">
+                  <GraduationCap className="size-5" />
                 </div>
-                <h3 className="font-bold text-navy text-xl mb-2">Public Events</h3>
-                <p className="text-muted-foreground text-sm flex-grow">
-                  Browse and register for our upcoming public bootcamps and events.
+                <h3 className="font-bold text-navy text-lg mb-1">Courses</h3>
+                <p className="text-muted-foreground text-xs flex-grow">
+                  Explore masterclasses, learning modules, and quizzes created by mentors.
                 </p>
               </div>
             </Link>
 
             <Link to="/marketplace">
-              <div className="card-soft p-6 hover:border-gold/50 transition-colors cursor-pointer h-full flex flex-col">
-                <div className="bg-gold/10 w-12 h-12 rounded-full flex items-center justify-center mb-4 text-gold">
-                  <ShoppingBag className="size-6" />
+              <div className="card-soft p-5 hover:border-gold/50 transition-colors cursor-pointer h-full flex flex-col">
+                <div className="bg-gold/10 w-11 h-11 rounded-full flex items-center justify-center mb-3 text-gold">
+                  <ShoppingBag className="size-5" />
                 </div>
-                <h3 className="font-bold text-navy text-xl mb-2">Marketplace</h3>
-                <p className="text-muted-foreground text-sm flex-grow">
+                <h3 className="font-bold text-navy text-lg mb-1">Marketplace</h3>
+                <p className="text-muted-foreground text-xs flex-grow">
                   Discover amazing products and services offered by our youth entrepreneurs.
                 </p>
               </div>
             </Link>
 
-            <Link to="/network">
-              <div className="card-soft p-6 hover:border-emerald-500/50 transition-colors cursor-pointer h-full flex flex-col">
-                <div className="bg-emerald-500/10 w-12 h-12 rounded-full flex items-center justify-center mb-4 text-emerald-600">
-                  <Sparkles className="size-6" />
+            <Link to="/events">
+              <div className="card-soft p-5 hover:border-navy/30 transition-colors cursor-pointer h-full flex flex-col">
+                <div className="bg-navy/5 w-11 h-11 rounded-full flex items-center justify-center mb-3 text-navy">
+                  <CalendarDays className="size-5" />
                 </div>
-                <h3 className="font-bold text-navy text-xl mb-2">Community</h3>
-                <p className="text-muted-foreground text-sm flex-grow">
-                  Join the general discussion. Chat, learn, and connect with other members.
+                <h3 className="font-bold text-navy text-lg mb-1">Events & Bootcamps</h3>
+                <p className="text-muted-foreground text-xs flex-grow">
+                  Browse and register for upcoming youth bootcamps, workshops, and gatherings.
+                </p>
+              </div>
+            </Link>
+
+            <Link to="/certificates">
+              <div className="card-soft p-5 hover:border-navy/30 transition-colors cursor-pointer h-full flex flex-col">
+                <div className="bg-navy/5 w-11 h-11 rounded-full flex items-center justify-center mb-3 text-navy">
+                  <Award className="size-5" />
+                </div>
+                <h3 className="font-bold text-navy text-lg mb-1">My Certificates</h3>
+                <p className="text-muted-foreground text-xs flex-grow">
+                  View and verify all certificates earned from completed courses and bootcamps.
                 </p>
               </div>
             </Link>
