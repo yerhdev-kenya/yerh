@@ -158,14 +158,19 @@ function MyEventCard({
 
   const [modalOpen, setModalOpen] = useState(false);
   const isVirtual = event.delivery_mode === "virtual";
+  const canJoin = Date.now() >= new Date(event.start_time).getTime() - 15 * 60 * 1000;
 
   return (
     <div className="card-soft p-5">
-      <div className="flex items-center justify-between">
-        <Pill tone={variant === "past" ? "success" : "default"}>
-          {variant === "past" ? "Completed" : registration.attended ? "Attended" : "Registered"}
-        </Pill>
-        {isLive && <Pill tone="gold">Live now</Pill>}
+      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-navy">
+        <div className="bg-navy/5 px-2 py-1 border border-navy/10">
+          {variant === "past" ? "COMPLETED" : registration.attended ? "ATTENDED" : "REGISTERED"}
+        </div>
+        {isLive && (
+          <div className="bg-gold/20 text-gold-foreground px-2 py-1 border border-gold/30">
+            LIVE NOW
+          </div>
+        )}
       </div>
       <h3 className="mt-3 font-display text-lg font-semibold text-navy">{event.title}</h3>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
@@ -179,24 +184,31 @@ function MyEventCard({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {variant === "upcoming" && (
-          <Button
-            size="sm"
-            className="bg-gold text-navy font-bold hover:bg-gold/90 shadow-2xs"
-            onClick={() => {
-              if (isVirtual && event.meeting_link) {
-                window.open(event.meeting_link, "_blank", "noopener,noreferrer");
-              } else {
-                setModalOpen(true);
-              }
-            }}
-          >
-            <CheckCircle2 className="size-3.5 mr-1" />
-            {registration.attended
-              ? "Checked In"
-              : isVirtual && event.meeting_link
-                ? "Check In & Join"
-                : "Check In"}
-          </Button>
+          canJoin || registration.attended ? (
+            <Button
+              size="sm"
+              className="bg-gold text-navy font-bold hover:bg-gold/90 shadow-2xs"
+              onClick={() => {
+                if (registration.attended && event.meeting_link) {
+                  window.open(event.meeting_link, "_blank", "noopener,noreferrer");
+                } else {
+                  setModalOpen(true);
+                }
+              }}
+            >
+              <CheckCircle2 className="size-3.5 mr-1" />
+              {registration.attended
+                ? event.meeting_link ? "Join Meeting" : "Checked In"
+                : event.meeting_link
+                  ? "Check In & Join"
+                  : "Check In"}
+            </Button>
+          ) : (
+            <div className="flex items-center gap-1.5 rounded-none border border-border bg-muted/30 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">
+              <Calendar className="size-3.5" />
+              Check-in opens 15m before start
+            </div>
+          )
         )}
 
         {variant === "upcoming" && !isVirtual && (
@@ -208,18 +220,6 @@ function MyEventCard({
           >
             <MapPin className="size-3.5 mr-1 text-gold" /> Venue Info
           </Button>
-        )}
-
-        {variant === "upcoming" && event.meeting_link && (
-          <a href={event.meeting_link} target="_blank" rel="noreferrer">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-navy/30 text-navy hover:bg-navy/5 font-semibold"
-            >
-              <Video className="size-3.5 mr-1 text-gold" /> Join Meet
-            </Button>
-          </a>
         )}
 
         {variant === "upcoming" && (

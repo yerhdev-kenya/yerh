@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, UserCircle, LayoutDashboard, LogOut, ChevronDown } from "lucide-react";
+import { Menu, UserCircle, LayoutDashboard, LogOut, ChevronDown, RefreshCw } from "lucide-react";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { useAuth } from "@/app/auth-context";
 import { ROLE_HOME, ROLE_LABEL } from "@/config/roles";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface AppTopbarProps {
   title?: string;
@@ -15,7 +16,9 @@ interface AppTopbarProps {
 export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarProps) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Click outside to close user dropdown
@@ -43,7 +46,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
         <button
           type="button"
           onClick={onMenuOpen}
-          className="lg:hidden inline-flex shrink-0 items-center justify-center size-10 rounded-full border border-border/70 bg-white/90 text-navy shadow-sm transition-colors hover:bg-muted cursor-pointer"
+          className="lg:hidden inline-flex shrink-0 items-center justify-center size-10 rounded-none border border-border/70 bg-white/90 text-navy shadow-sm transition-colors hover:bg-muted cursor-pointer"
           aria-label="Open sidebar"
         >
           <Menu className="size-5" />
@@ -60,6 +63,21 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
 
         <div className="flex items-center gap-3">
           {actions}
+          
+          {user && (
+            <button
+              onClick={async () => {
+                setIsRefreshing(true);
+                await queryClient.invalidateQueries();
+                setTimeout(() => setIsRefreshing(false), 500);
+              }}
+              title="Refresh data"
+              className="hidden sm:flex items-center justify-center size-8 rounded-none text-muted-foreground hover:text-navy hover:bg-navy/5 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin text-navy" : ""}`} />
+            </button>
+          )}
+
           <NotificationBell />
 
           {/* User Profile / Sign Out Dropdown */}
@@ -73,11 +91,11 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
               <button
                 type="button"
                 onClick={() => setDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-2 p-1 rounded-full border border-border hover:border-gold/50 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold"
+                className="flex items-center gap-2 p-1 rounded-none border border-border hover:border-gold/50 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold"
                 aria-label="User profile menu"
                 aria-expanded={dropdownOpen}
               >
-                <div className="flex items-center justify-center size-8 rounded-full bg-navy text-gold font-display font-bold text-xs shadow-sm overflow-hidden">
+                <div className="flex items-center justify-center size-8 rounded-none bg-navy text-gold font-display font-bold text-xs shadow-sm overflow-hidden">
                   {user.profile.profile_photo_url ? (
                     <img
                       src={user.profile.profile_photo_url}
@@ -94,7 +112,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-gold/30 bg-navy p-5 text-white shadow-2xl z-[110] overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
                   <div className="flex items-center gap-3">
-                    <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md overflow-hidden">
+                    <div className="grid size-12 shrink-0 place-items-center rounded-none border-[3px] border-gold bg-navy shadow-md overflow-hidden">
                       {user.profile.profile_photo_url ? (
                         <img
                           src={user.profile.profile_photo_url}
@@ -115,7 +133,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
                     </div>
                   </div>
 
-                  <span className="mt-3 inline-block rounded-full bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
+                  <span className="mt-3 inline-block rounded-none bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
                     {ROLE_LABEL[user.role]}
                   </span>
 
@@ -123,7 +141,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
                     <Link
                       to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-center gap-2 rounded-full bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90 shadow-sm"
+                      className="flex items-center justify-center gap-2 rounded-none bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90 shadow-sm"
                     >
                       <LayoutDashboard className="size-4" />
                       {user.hasDashboard ? "My Dashboard" : "Apply for access"}
@@ -133,7 +151,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
                       <Link
                         to="/profile"
                         onClick={() => setDropdownOpen(false)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/25 py-2 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-white/25 py-2 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
                       >
                         <UserCircle className="size-4" />
                         Profile
@@ -141,7 +159,7 @@ export function AppTopbar({ title, subtitle, actions, onMenuOpen }: AppTopbarPro
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-red-400/40 py-2 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 cursor-pointer"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-red-400/40 py-2 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 cursor-pointer"
                       >
                         <LogOut className="size-4" />
                         Sign Out

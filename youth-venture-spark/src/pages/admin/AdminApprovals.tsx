@@ -155,7 +155,7 @@ export default function AdminApprovals() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded-full border px-3 py-1 text-xs capitalize transition ${filter === f ? "border-gold bg-gold/15 text-navy" : "border-border text-muted-foreground hover:border-navy/30"}`}
+              className={`rounded-none border px-3 py-1 text-xs capitalize transition ${filter === f ? "border-gold bg-gold/15 text-navy" : "border-border text-muted-foreground hover:border-navy/30"}`}
             >
               {f}
             </button>
@@ -362,7 +362,7 @@ function RoleApplicationsSection() {
                     <ChevronDown
                       className={`size-5 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
                     />
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/5 text-navy">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-none bg-navy/5 text-navy">
                       <User className="size-5" />
                     </div>
                     <div>
@@ -859,7 +859,7 @@ function PreviewDialog({
                                     {value.map((tag: any, idx: number) => (
                                       <span
                                         key={idx}
-                                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-navy/5 text-navy border border-navy/15"
+                                        className="inline-flex items-center px-2.5 py-0.5 rounded-none text-xs font-medium bg-navy/5 text-navy border border-navy/15"
                                       >
                                         {String(tag)}
                                       </span>

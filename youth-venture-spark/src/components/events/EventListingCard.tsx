@@ -37,16 +37,16 @@ export function formatEventDate(startIso: string, endIso: string) {
   const start = new Date(startIso);
   const end = new Date(endIso);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "Date to be confirmed";
+  const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
   const sameDay = start.toDateString() === end.toDateString();
   if (sameDay) {
-    return start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}, ${timeFormatter.format(start)}`;
   }
-  const sameMonth =
-    start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
   if (sameMonth) {
-    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${end.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}`;
+    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${end.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}, ${timeFormatter.format(start)}`;
   }
-  return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+  return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} - ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}, ${timeFormatter.format(start)}`;
 }
 
 /**
@@ -127,32 +127,34 @@ export function EventListingCard({
 
         <div className="flex-1 p-6 md:p-8 flex flex-col">
           <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Event lifecycle status badge */}
+            <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-navy/70 border-b border-border/60 pb-3 mb-3">
               {effectiveStatus === "postponed" ? (
-                <Pill tone="danger" className="text-[10px] uppercase tracking-wider font-bold">
-                  Postponed
-                </Pill>
+                <span className="text-rose-600 flex items-center gap-1">
+                  <AlertTriangle className="size-3" /> POSTPONED
+                </span>
               ) : effectiveStatus === "completed" || isPast ? (
-                <Pill tone="default" className="text-[10px] uppercase tracking-wider">
-                  Completed
-                </Pill>
+                <span className="text-muted-foreground">COMPLETED</span>
               ) : (
-                <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
-                  Upcoming
-                </Pill>
+                <span className="text-navy">UPCOMING</span>
               )}
 
               {event.event_type && (
-                <Pill tone="navy" className="text-[10px] uppercase tracking-wider">
-                  {EVENT_TYPE_LABEL[event.event_type] ?? event.event_type}
-                </Pill>
+                <>
+                  <span className="w-1 h-1 rounded-full bg-border" />
+                  <span>{EVENT_TYPE_LABEL[event.event_type] ?? event.event_type}</span>
+                </>
               )}
-              <Pill tone="gold" className="text-[10px] uppercase tracking-wider">
-                {deliveryModeLabel(event.delivery_mode)}
-              </Pill>
-              {showCapacity && (
-                <EventCapacityPill capacity={event.capacity ?? null} registered={registeredCount} />
+
+              <span className="w-1 h-1 rounded-full bg-border" />
+              <span>{deliveryModeLabel(event.delivery_mode)}</span>
+
+              {showCapacity && event.capacity !== undefined && event.capacity !== null && (
+                <>
+                  <span className="w-1 h-1 rounded-full bg-border" />
+                  <span>
+                    {registeredCount} / {event.capacity} BOOKED
+                  </span>
+                </>
               )}
             </div>
             {statusPill}
@@ -234,3 +236,4 @@ export function EventListingCard({
     </div>
   );
 }
+

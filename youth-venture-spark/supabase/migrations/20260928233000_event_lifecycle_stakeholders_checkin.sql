@@ -273,7 +273,7 @@ BEGIN
                 'Date & Time: ' || to_char(v_rec.start_time, 'FMDay, FMMonth FMDD, YYYY at HH12:MI AM') || ' (EAT)\n' ||
                 'Location: ' || CASE WHEN v_rec.delivery_mode = 'virtual' THEN 'Online Session' ELSE COALESCE(v_rec.venue_name, 'In-person') END || E'\n\n' ||
                 'We look forward to seeing you there! Click the link below to view details or manage your booking.';
-      v_link := '/events/mine';
+      v_link := '/events';
 
       INSERT INTO public.email_outbox (user_id, recipient_email, subject, body_text, link_path, status, scheduled_for)
       VALUES (v_rec.user_id, v_user_email, v_subject, v_body, v_link, 'pending', v_now);
@@ -318,7 +318,7 @@ BEGIN
                 'Location: ' || CASE WHEN v_rec.delivery_mode = 'virtual' THEN 'Online Session' ELSE COALESCE(v_rec.venue_name, 'In-person') END || E'\n\n' ||
                 CASE WHEN v_rec.meeting_link IS NOT NULL THEN 'Direct meeting link: ' || v_rec.meeting_link || E'\n\n' ELSE '' END ||
                 'See you shortly!';
-      v_link := '/events/mine';
+      v_link := '/events';
 
       INSERT INTO public.email_outbox (user_id, recipient_email, subject, body_text, link_path, status, scheduled_for)
       VALUES (v_rec.user_id, v_user_email, v_subject, v_body, v_link, 'pending', v_now);

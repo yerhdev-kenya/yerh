@@ -65,6 +65,10 @@ export function EventCheckInModal({
           setAttendedLocally(true);
           setCodeEntry("");
           onCheckInSuccess?.();
+          
+          if (event.meeting_link) {
+            window.open(event.meeting_link, "_blank", "noopener,noreferrer");
+          }
         },
         onError: (err: Error) => {
           toast.error("Check-in failed", { description: err.message });

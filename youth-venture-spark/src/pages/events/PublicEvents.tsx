@@ -61,7 +61,7 @@ const MiniCalendar = ({
       <div className="flex justify-between items-center mb-6">
         <button
           onClick={prevMonth}
-          className="size-8 flex items-center justify-center hover:bg-navy/10 hover:text-navy rounded-full transition-colors text-navy-foreground"
+          className="size-8 flex items-center justify-center hover:bg-navy/10 hover:text-navy rounded-none transition-colors text-navy-foreground"
         >
           &lt;
         </button>
@@ -70,7 +70,7 @@ const MiniCalendar = ({
         </span>
         <button
           onClick={nextMonth}
-          className="size-8 flex items-center justify-center hover:bg-navy/10 hover:text-navy rounded-full transition-colors text-navy-foreground"
+          className="size-8 flex items-center justify-center hover:bg-navy/10 hover:text-navy rounded-none transition-colors text-navy-foreground"
         >
           &gt;
         </button>
@@ -91,7 +91,7 @@ const MiniCalendar = ({
             <button
               key={i}
               onClick={() => onSelect(date)}
-              className={`group relative aspect-square rounded-full flex items-center justify-center text-sm font-medium transition-all hover:bg-navy/10 hover:text-navy ${isSelected ? "bg-navy text-white font-bold shadow-md hover:bg-navy hover:text-white scale-110" : "text-navy/70"}`}
+              className={`group relative aspect-square rounded-none flex items-center justify-center text-sm font-medium transition-all hover:bg-navy/10 hover:text-navy ${isSelected ? "bg-navy text-white font-bold shadow-md hover:bg-navy hover:text-white scale-110" : "text-navy/70"}`}
             >
               {i + 1}
               <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-navy text-white text-[10px] font-bold px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-sm whitespace-nowrap z-50">
@@ -138,11 +138,11 @@ function EventsGridSkeleton() {
           <div className="flex flex-col md:flex-row">
             <Skeleton className="md:w-72 h-56 md:h-auto shrink-0 m-2 rounded-[1.5rem]" />
             <div className="flex-1 p-6 md:p-8 space-y-4">
-              <Skeleton className="h-5 w-24 rounded-full" />
+              <Skeleton className="h-5 w-24 rounded-none" />
               <Skeleton className="h-8 w-2/3" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-12 w-full rounded-full" />
+              <Skeleton className="h-12 w-full rounded-none" />
             </div>
           </div>
         </div>
@@ -179,7 +179,7 @@ function PublicEventCard({
       isPast={isPast}
       statusPill={
         registration ? (
-          <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white">
+          <Pill tone="navy" className="text-[10px] uppercase tracking-wider bg-navy text-white rounded-none">
             Booked
           </Pill>
         ) : null
@@ -227,13 +227,13 @@ function PublicEventCard({
       <div className="flex flex-wrap items-center gap-3">
         {registration ? (
           <Link to="/events/mine" className="flex-1">
-            <DynamicActionButton className="w-full h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md">
+            <DynamicActionButton className="w-full h-12 bg-navy text-white font-bold rounded-none hover:bg-navy/90 shadow-md">
               <CheckCircle2 className="size-4 mr-2" /> View My Bookings
             </DynamicActionButton>
           </Link>
         ) : (
           <DynamicActionButton
-            className="flex-1 h-12 bg-navy text-white font-bold rounded-full hover:bg-navy/90 shadow-md disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+            className="flex-1 h-12 bg-navy text-white font-bold rounded-none hover:bg-navy/90 shadow-md disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
             onClick={() => onBook(event)}
             disabled={soldOut || closed}
           >
@@ -245,7 +245,7 @@ function PublicEventCard({
           <Button
             type="button"
             variant="outline"
-            className="h-12 px-5 rounded-full font-bold text-navy hover:bg-navy/5 border-navy/30"
+            className="h-12 px-5 rounded-none font-bold text-navy hover:bg-navy/5 border-navy/30"
             onClick={() => setModalOpen(true)}
           >
             <MapPin className="size-4 mr-1.5 text-gold" /> Venue Info
@@ -254,7 +254,7 @@ function PublicEventCard({
 
         <Button
           variant="ghost"
-          className="h-12 px-6 rounded-full font-bold text-navy hover:bg-surface transition-colors border border-transparent hover:border-border/60"
+          className="h-12 px-6 rounded-none font-bold text-navy hover:bg-surface transition-colors border border-transparent hover:border-border/60"
           onClick={onToggleExpand}
         >
           See Details{" "}
@@ -360,7 +360,7 @@ export default function PublicEvents() {
                   <Button
                     onClick={() => setPastOpen(true)}
                     variant="outline"
-                    className="mt-6 rounded-full font-bold px-8 h-11 border-gold/50 hover:bg-gold/10 text-navy"
+                    className="mt-6 rounded-none font-bold px-8 h-11 border-gold/50 hover:bg-gold/10 text-navy"
                   >
                     View Past Events Archive ({pastEvents.length})
                   </Button>
@@ -369,7 +369,7 @@ export default function PublicEvents() {
                   <Button
                     onClick={() => setSelectedDate(null)}
                     variant="outline"
-                    className="mt-6 rounded-full font-bold px-8 h-12 border-navy/20 hover:bg-navy/5 text-navy"
+                    className="mt-6 rounded-none font-bold px-8 h-12 border-navy/20 hover:bg-navy/5 text-navy"
                   >
                     View All Dates
                   </Button>
@@ -394,7 +394,7 @@ export default function PublicEvents() {
                   <Button
                     onClick={() => setVisibleCount(activeEvents.length)}
                     variant="outline"
-                    className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
+                    className="px-8 h-12 rounded-none border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
                   >
                     View More <ChevronDown className="size-4" />
                   </Button>
@@ -402,7 +402,7 @@ export default function PublicEvents() {
                   <Button
                     onClick={() => setVisibleCount(2)}
                     variant="outline"
-                    className="px-8 h-12 rounded-full border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.6)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
+                    className="px-8 h-12 rounded-none border-gold hover:border-gold text-navy font-bold shadow-[0_0_15px_rgba(212,175,55,0.6)] hover:shadow-[0_0_25px_rgba(212,175,55,0.6)] transition-all duration-300 bg-white hover:bg-gold/5 flex items-center gap-2"
                   >
                     View Less <ChevronUp className="size-4" />
                   </Button>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSiteSetting } from "@/hooks/useCms";
 import {
   Dialog,
   DialogContent,
@@ -30,10 +31,23 @@ export function FakePaymentModal({
   itemName,
   onSuccess,
 }: FakePaymentModalProps) {
+  const { data: config } = useSiteSetting("payment_modal_config", {
+    enabled: true,
+    title: "Complete Payment",
+    description: "You are paying for {itemName}. This is a sandbox environment. No real money will be charged.",
+    fake_price: price,
+  });
+
   const [method, setMethod] = useState<"mpesa" | "card">("mpesa");
   const [loading, setLoading] = useState(false);
 
   const handlePay = () => {
+    if (config && !config.enabled) {
+      toast.success("Payment successful!");
+      onSuccess();
+      onOpenChange(false);
+      return;
+    }
     setLoading(true);
     // Simulate API call
     setTimeout(() => {
@@ -48,10 +62,12 @@ export function FakePaymentModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Complete Payment</DialogTitle>
+          <DialogTitle>{config?.title ?? "Complete Payment"}</DialogTitle>
           <DialogDescription>
-            You are paying for <strong>{itemName}</strong>. This is a sandbox environment. No real
-            money will be charged.
+            {(
+              config?.description ??
+              "You are paying for {itemName}. This is a sandbox environment. No real money will be charged."
+            ).replace("{itemName}", itemName)}
           </DialogDescription>
         </DialogHeader>
 
@@ -59,7 +75,9 @@ export function FakePaymentModal({
           <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg border">
             <span className="font-medium text-navy">Total Amount</span>
             <span className="text-lg font-bold text-navy">
-              {currency} {price}
+              {new Intl.NumberFormat("en-US", { style: "currency", currency }).format(
+                config?.fake_price ?? price,
+              )}
             </span>
           </div>
 

@@ -63,7 +63,7 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-surface overflow-x-hidden">
       <AppSidebar
         open={open}
         isCollapsed={isCollapsed}
@@ -78,7 +78,7 @@ export function AppShell({
       )}
 
       <div
-        className={`transition-all duration-300 flex flex-col min-h-screen ${isCollapsed ? "lg:pl-28" : "lg:pl-72"}`}
+        className={`transition-all duration-300 flex flex-col min-h-screen w-full min-w-0 ${isCollapsed ? "lg:pl-28" : "lg:pl-72"}`}
       >
         <DashboardAnnouncementBanner />
         <AppTopbar
@@ -87,7 +87,7 @@ export function AppShell({
           actions={actions}
           onMenuOpen={() => setOpen(true)}
         />
-        <main className="px-4 py-6 lg:px-8 lg:py-8 flex-1">{children}</main>
+        <main className="px-4 py-6 lg:px-8 lg:py-8 flex-1 min-w-0 w-full overflow-x-hidden">{children}</main>
       </div>
     </div>
   );

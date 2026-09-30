@@ -135,10 +135,10 @@ export default function MentorDashboard() {
 
       {!profileLoading && profile && (
         <Tabs defaultValue="requests" className="mt-6">
-          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14">
+          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
             <TabsTrigger
               value="requests"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -148,7 +148,7 @@ export default function MentorDashboard() {
 
             <TabsTrigger
               value="founders"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -158,7 +158,7 @@ export default function MentorDashboard() {
 
             <TabsTrigger
               value="mentees"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -168,7 +168,7 @@ export default function MentorDashboard() {
 
             <TabsTrigger
               value="courses"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[160px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
