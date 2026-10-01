@@ -72,7 +72,11 @@ export default function MentorCourseEditor() {
       </div>
 
       <div className="card-soft">
-        <CourseEditor courseId={id} onRequestDelete={setDeleteTarget} />
+        <CourseEditor
+          courseId={id}
+          onRequestDelete={setDeleteTarget}
+          onFinish={() => navigate("/mentor")}
+        />
       </div>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

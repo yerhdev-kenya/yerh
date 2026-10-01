@@ -249,6 +249,7 @@ export default function ApplyForm() {
           price={100}
           currency="KES"
           itemName="Founder Admission Fee"
+          configKey="registration_payment_config"
           onSuccess={() => {
             if (user) {
               localStorage.setItem("has_paid_admission", "true");

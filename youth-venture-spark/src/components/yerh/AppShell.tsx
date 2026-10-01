@@ -78,8 +78,11 @@ export function AppShell({
     return null;
   }
 
-  const nav =
-    user.isPlatformAdmin ? adminNav : user.role === "mentor" ? mentorNav : entrepreneurNav;
+  const nav = user.isPlatformAdmin
+    ? adminNav
+    : user.role === "mentor"
+      ? mentorNav
+      : entrepreneurNav;
 
   const displayName = user.profile?.full_name || user.email || "User";
 

@@ -1,4 +1,4 @@
-﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -1050,6 +1050,9 @@ export type Database = {
           title: string;
           venue_address: string | null;
           venue_name: string | null;
+          status: string | null;
+          check_in_code: string | null;
+          rescheduled_date: string | null;
         };
         Insert: {
           bank_instructions?: string | null;
@@ -1079,6 +1082,9 @@ export type Database = {
           title: string;
           venue_address?: string | null;
           venue_name?: string | null;
+          status?: string | null;
+          check_in_code?: string | null;
+          rescheduled_date?: string | null;
         };
         Update: {
           bank_instructions?: string | null;
@@ -1108,6 +1114,9 @@ export type Database = {
           title?: string;
           venue_address?: string | null;
           venue_name?: string | null;
+          status?: string | null;
+          check_in_code?: string | null;
+          rescheduled_date?: string | null;
         };
         Relationships: [
           {
@@ -1115,6 +1124,79 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_stakeholders: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          id: string;
+          logo_url: string | null;
+          name: string;
+          sort_order: number;
+          type: string;
+          website_url: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          id?: string;
+          logo_url?: string | null;
+          name: string;
+          sort_order?: number;
+          type?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          logo_url?: string | null;
+          name?: string;
+          sort_order?: number;
+          type?: string;
+          website_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_stakeholders_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_reminders_sent: {
+        Row: {
+          event_id: string;
+          id: string;
+          reminder_type: string;
+          sent_at: string;
+          user_id: string;
+        };
+        Insert: {
+          event_id: string;
+          id?: string;
+          reminder_type: string;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          event_id?: string;
+          id?: string;
+          reminder_type?: string;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_reminders_sent_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
         ];

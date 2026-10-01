@@ -9,7 +9,9 @@ import {
   BookOpen,
   Award,
   Info,
+  PlayCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useCourses, useMyEnrollments } from "@/hooks/useCourses";
 import { useIncubationPrograms, useIncubationMilestones } from "@/hooks/useIncubation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -214,45 +216,61 @@ export default function Courses() {
                 const textDesc = hasImage ? parts[1] : m.required_output_description || "";
 
                 return (
-                  <Link
+                  <div
                     key={m.id}
-                    to="/dashboard/incubation"
-                    className="group flex flex-col overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-elevated"
+                    className="group flex flex-col justify-between overflow-hidden rounded-none border border-border bg-white shadow-sm transition-all hover:border-gold/40 hover:shadow-elevated"
                   >
-                    {hasImage && imageUrl ? (
-                      <img src={imageUrl} alt={m.stage_name} className="h-40 w-full object-cover" />
-                    ) : (
-                      <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
-                        <h4 className="font-display text-2xl font-bold text-white">
-                          Stage {m.stage_number}
-                        </h4>
+                    <div>
+                      {hasImage && imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={m.stage_name}
+                          className="h-40 w-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-40 w-full bg-gradient-to-br from-navy to-[#1e3a5f] flex items-center justify-center p-6 text-center">
+                          <h4 className="font-display text-2xl font-bold text-white">
+                            Stage {m.stage_number}
+                          </h4>
+                        </div>
+                      )}
+                      <div className="flex flex-1 flex-col p-6">
+                        <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
+                          <GraduationCap className="size-3.5" /> Core Stage {m.stage_number}
+                        </div>
+                        <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
+                          {m.stage_name}
+                        </h3>
+                        <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                          {textDesc}
+                        </p>
                       </div>
-                    )}
-                    <div className="flex flex-1 flex-col p-6">
-                      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold">
-                        <GraduationCap className="size-3.5" /> Core Stage {m.stage_number}
-                      </div>
-                      <h3 className="mb-2 font-display text-xl font-bold leading-tight text-navy">
-                        {m.stage_name}
-                      </h3>
-                      <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-                        {textDesc}
-                      </p>
                     </div>
-                  </Link>
+                    <div className="p-6 pt-0 border-t border-border/40 mt-auto">
+                      <Link to="/dashboard/incubation" className="block w-full">
+                        <Button
+                          size="sm"
+                          className="w-full text-xs bg-navy text-white hover:bg-navy/90 font-medium flex items-center justify-center gap-1.5"
+                        >
+                          Explore stage deliverables <ArrowRight className="size-3.5" />
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
                 );
               })}
           </div>
         </div>
       )}
 
-      {mentorPrograms.length > 0 && (
+      {filtered.length > 0 && (
         <div className="mb-8">
-          <SectionTitle title="Mentor Masterclasses & Additional Courses" />
+          <SectionTitle title="Browse Programmes & Masterclasses" />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 mt-4">
-            {mentorPrograms.map((c) => (
-              <CourseCard key={c.id} course={c} />
-            ))}
+            {filtered.map((c) => {
+              const enrollment = enrollments.find((e) => e.course_id === c.id);
+              return <CourseCard key={c.id} course={c} enrollment={enrollment} />;
+            })}
           </div>
         </div>
       )}
@@ -260,76 +278,133 @@ export default function Courses() {
   );
 }
 
-function CourseCard({ course: c }: { course: any }) {
+function CourseCard({ course: c, enrollment }: { course: any; enrollment?: any }) {
+  const progress = enrollment?.progress_percentage ?? 0;
+  const isCompleted = enrollment?.status === "completed" || progress >= 100;
+  const hasProgress = progress > 0 && !isCompleted;
+  const hasNoContent = !c.lesson_count || c.lesson_count === 0;
+
   return (
-    <Link
-      to={`/courses/${c.id}`}
-      className="card-soft block overflow-hidden rounded-none transition hover:shadow-elevated"
-    >
-      <div className="relative aspect-[16/9] bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
-        {c.cover_image_url && (
-          <>
-            <img
-              src={c.cover_image_url}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 size-full object-cover opacity-70"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy/90 to-navy/20" />
-          </>
-        )}
-        <div className="absolute right-3 top-3">
-          <Pill tone="gold">Pass mark {c.pass_mark_percentage}%</Pill>
-        </div>
-        <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
-          <GraduationCap className="size-4" /> {c.module_count} modules • {c.lesson_count} lessons
-        </div>
-      </div>
-      <div className="p-5">
-        {(c.category || c.level) && (
-          <div className="mb-2 flex flex-wrap items-center gap-1.5">
-            {c.category && <Pill tone="navy">{c.category}</Pill>}
-            {c.level && <Pill>{LEVEL_LABEL[c.level] ?? c.level}</Pill>}
-          </div>
-        )}
-        <h3 className="font-display text-lg font-semibold text-navy">{c.title}</h3>
-        {c.instructor_name && (
-          <p className="text-xs font-semibold text-gold mt-1">By Mentor: {c.instructor_name}</p>
-        )}
-        <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
-          {c.summary || c.description}
-        </p>
-
-        {c.instructor_name && c.learning_outcomes && c.learning_outcomes.length > 0 && (
-          <div className="mt-3 bg-muted/30 p-2 border-l-2 border-gold text-xs text-muted-foreground">
-            <span className="font-semibold text-navy">What this covers:</span>
-            <ul className="list-disc pl-4 mt-1 space-y-0.5">
-              {c.learning_outcomes.slice(0, 2).map((outcome: string, idx: number) => (
-                <li key={idx} className="line-clamp-1">
-                  {outcome}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            {formatDuration(c.estimated_minutes) ? (
+    <div className="card-soft flex flex-col justify-between overflow-hidden rounded-none transition hover:shadow-elevated">
+      <div>
+        <Link to={`/courses/${c.id}${hasProgress ? "?resume=true" : ""}`} className="block">
+          <div className="relative aspect-[16/9] bg-gradient-to-br from-navy via-[#152244] to-[#1e3a5f]">
+            {c.cover_image_url && (
               <>
-                <Clock className="size-3.5" /> {formatDuration(c.estimated_minutes)}
-              </>
-            ) : (
-              <>
-                <BookOpen className="size-3.5" /> {c.lesson_count} lessons
+                <img
+                  src={c.cover_image_url}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 size-full object-cover opacity-70"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy/90 to-navy/20" />
               </>
             )}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Award className="size-3.5" /> Certificate
-          </span>
+            <div className="absolute right-3 top-3">
+              <Pill tone="gold">Pass mark {c.pass_mark_percentage}%</Pill>
+            </div>
+            <div className="absolute bottom-3 left-3 flex items-center gap-2 text-xs text-navy-foreground/80">
+              <GraduationCap className="size-4" /> {c.module_count} modules • {c.lesson_count}{" "}
+              lectures
+            </div>
+          </div>
+        </Link>
+        <div className="p-5 pb-3">
+          {(c.category || c.level) && (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+              {c.category && <Pill tone="navy">{c.category}</Pill>}
+              {c.level && <Pill>{LEVEL_LABEL[c.level] ?? c.level}</Pill>}
+            </div>
+          )}
+          <Link to={`/courses/${c.id}${hasProgress ? "?resume=true" : ""}`}>
+            <h3 className="font-display text-lg font-semibold text-navy hover:text-gold transition-colors">
+              {c.title}
+            </h3>
+          </Link>
+          {c.instructor_name && (
+            <p className="text-xs font-semibold text-gold mt-1">By Mentor: {c.instructor_name}</p>
+          )}
+          <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
+            {c.summary || c.description}
+          </p>
+
+          <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              {formatDuration(c.estimated_minutes) ? (
+                <>
+                  <Clock className="size-3.5" /> {formatDuration(c.estimated_minutes)}
+                </>
+              ) : (
+                <>
+                  <BookOpen className="size-3.5" /> {c.lesson_count} lectures
+                </>
+              )}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Award className="size-3.5" /> Certificate
+            </span>
+          </div>
         </div>
       </div>
-    </Link>
+
+      {/* Card Footer: Progress & Action Buttons */}
+      <div className="p-5 pt-3 border-t border-border/60 bg-muted/10 mt-auto">
+        {hasNoContent ? (
+          <Button
+            disabled
+            variant="outline"
+            size="sm"
+            className="w-full text-xs text-muted-foreground opacity-60 rounded-none cursor-not-allowed"
+          >
+            No content uploaded yet
+          </Button>
+        ) : isCompleted ? (
+          <div className="flex items-center gap-2 w-full">
+            <Link to={`/courses/${c.id}?review=true`} className="flex-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs border-navy/30 text-navy hover:bg-navy/5 rounded-none"
+              >
+                Review programme
+              </Button>
+            </Link>
+            <Link to={`/courses/${c.id}?claimCertificate=true`} className="flex-1">
+              <Button
+                size="sm"
+                className="w-full text-xs bg-gold text-navy font-semibold hover:bg-gold/90 rounded-none shadow-xs"
+              >
+                Get certificate
+              </Button>
+            </Link>
+          </div>
+        ) : hasProgress ? (
+          <div className="w-full space-y-2">
+            <div className="flex items-center justify-between text-xs font-medium">
+              <span className="text-muted-foreground">Your progress</span>
+              <span className="text-gold font-bold">{progress}%</span>
+            </div>
+            <Progress value={progress} tone="gold" className="h-1.5 rounded-none" />
+            <Link to={`/courses/${c.id}?resume=true`} className="block w-full pt-1">
+              <Button
+                size="sm"
+                className="w-full text-xs bg-gold hover:bg-gold/90 text-navy font-semibold rounded-none shadow-xs flex items-center justify-center gap-1.5"
+              >
+                <PlayCircle className="size-3.5" /> Continue learning
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <Link to={`/courses/${c.id}`} className="block w-full">
+            <Button
+              size="sm"
+              className="w-full text-xs bg-navy text-white hover:bg-navy/90 font-medium rounded-none flex items-center justify-center gap-1.5"
+            >
+              Start learning <ArrowRight className="size-3.5" />
+            </Button>
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }

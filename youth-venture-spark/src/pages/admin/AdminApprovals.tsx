@@ -136,10 +136,7 @@ export default function AdminApprovals() {
       title="Approvals"
       subtitle="Review pending applications, venture profiles, and content."
       actions={
-        <ReloadButton
-          queryKeys={[["approval_queue"], ["role_applications_queue"]]}
-          showLabel
-        />
+        <ReloadButton queryKeys={[["approval_queue"], ["role_applications_queue"]]} showLabel />
       }
     >
       <RoleApplicationsSection />
@@ -155,7 +152,7 @@ export default function AdminApprovals() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded-full border px-3 py-1 text-xs capitalize transition ${filter === f ? "border-gold bg-gold/15 text-navy" : "border-border text-muted-foreground hover:border-navy/30"}`}
+              className={`rounded-none border px-3 py-1 text-xs capitalize transition ${filter === f ? "border-gold bg-gold/15 text-navy" : "border-border text-muted-foreground hover:border-navy/30"}`}
             >
               {f}
             </button>
@@ -362,7 +359,7 @@ function RoleApplicationsSection() {
                     <ChevronDown
                       className={`size-5 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
                     />
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/5 text-navy">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-none bg-navy/5 text-navy">
                       <User className="size-5" />
                     </div>
                     <div>
@@ -591,8 +588,7 @@ function PreviewDialog({
   }, [detectedImages]);
 
   const allImagesApproved =
-    detectedImages.length > 0 &&
-    detectedImages.every((img) => imageApprovals[img.id] !== false);
+    detectedImages.length > 0 && detectedImages.every((img) => imageApprovals[img.id] !== false);
 
   const handleToggleAllImages = () => {
     const nextState = !allImagesApproved;
@@ -612,7 +608,9 @@ function PreviewDialog({
     try {
       if (status === "approved" && data && detectedImages.length > 0) {
         // Image moderation logic
-        const approvedCount = detectedImages.filter((img) => imageApprovals[img.id] === true).length;
+        const approvedCount = detectedImages.filter(
+          (img) => imageApprovals[img.id] === true,
+        ).length;
         const rejectedList = detectedImages.filter((img) => imageApprovals[img.id] === false);
 
         // RULE: An image can never be a barrier for accepting a venture or a marketplace listing.
@@ -631,15 +629,13 @@ function PreviewDialog({
               .eq("id", item.id);
           } else if (item.type === "venture") {
             if (imageApprovals["logo_url"] === false) {
-              await supabase
-                .from("ventures")
-                .update({ logo_url: null })
-                .eq("id", item.id);
+              await supabase.from("ventures").update({ logo_url: null }).eq("id", item.id);
             }
           }
 
           // Notify the entrepreneur that the submission was approved, but specific images were moderated
-          let ownerUserId: string | null = (data as any).owner_id || (data as any).user_id || (data as any).created_by || null;
+          let ownerUserId: string | null =
+            (data as any).owner_id || (data as any).user_id || (data as any).created_by || null;
           if (!ownerUserId && item.type === "marketplace_listing" && (data as any).venture_id) {
             const { data: v } = await supabase
               .from("ventures")
@@ -655,7 +651,10 @@ function PreviewDialog({
               p_type: "images_moderated",
               p_title: "Images Moderated",
               p_body: `Your ${ENTITY_LABEL[item.type] || "submission"} "${item.title}" was approved, but ${rejectedList.length} image(s) were excluded from public display.`,
-              p_link_path: item.type === "marketplace_listing" ? "/dashboard/marketplace" : "/dashboard/ventures",
+              p_link_path:
+                item.type === "marketplace_listing"
+                  ? "/dashboard/marketplace"
+                  : "/dashboard/ventures",
             });
           }
         }
@@ -724,8 +723,8 @@ function PreviewDialog({
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Uncheck any image that violates guidelines. Unchecked images won't be shown
-                          publicly, and the entrepreneur is notified.
+                          Uncheck any image that violates guidelines. Unchecked images won't be
+                          shown publicly, and the entrepreneur is notified.
                         </p>
                       </div>
 
@@ -859,7 +858,7 @@ function PreviewDialog({
                                     {value.map((tag: any, idx: number) => (
                                       <span
                                         key={idx}
-                                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-navy/5 text-navy border border-navy/15"
+                                        className="inline-flex items-center px-2.5 py-0.5 rounded-none text-xs font-medium bg-navy/5 text-navy border border-navy/15"
                                       >
                                         {String(tag)}
                                       </span>
@@ -879,8 +878,7 @@ function PreviewDialog({
                                         <span className="font-semibold text-navy capitalize">
                                           {subKey.replace(/_/g, " ")}:
                                         </span>
-                                        {typeof subVal === "string" &&
-                                        subVal.startsWith("http") ? (
+                                        {typeof subVal === "string" && subVal.startsWith("http") ? (
                                           <a
                                             href={subVal}
                                             target="_blank"

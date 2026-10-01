@@ -50,8 +50,7 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     program_id: "a0000000-0000-4000-8000-000000000001",
     stage_number: 5,
     stage_name: "Market Access and Sales",
-    required_output_description:
-      "Go-to-market playbook and first customer acquisition metrics.",
+    required_output_description: "Go-to-market playbook and first customer acquisition metrics.",
     created_at: "2026-01-01T00:00:00Z",
   },
   {
@@ -59,8 +58,7 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     program_id: "a0000000-0000-4000-8000-000000000001",
     stage_number: 6,
     stage_name: "Financial and Operations Readiness",
-    required_output_description:
-      "Cash flow model, unit economics, and operational scaling plan.",
+    required_output_description: "Cash flow model, unit economics, and operational scaling plan.",
     created_at: "2026-01-01T00:00:00Z",
   },
   {
@@ -146,7 +144,8 @@ export function resolveStageNumber(
       const lower = String(idOrMockOrSub.submission_file_url).toLowerCase();
       if (lower.includes("problem") || lower.includes("customer validation")) return 2;
       if (lower.includes("business model") || lower.includes("strategy")) return 3;
-      if (lower.includes("product") || lower.includes("mvp") || lower.includes("prototype")) return 4;
+      if (lower.includes("product") || lower.includes("mvp") || lower.includes("prototype"))
+        return 4;
       if (lower.includes("market access") || lower.includes("sales")) return 5;
       if (lower.includes("financial") || lower.includes("operations")) return 6;
       if (lower.includes("pitch") || lower.includes("investment")) return 7;
@@ -168,7 +167,11 @@ export function resolveStageNumber(
 
   // 2. Check registered database milestones
   const fromRegistry = registeredMilestonesMap.get(str);
-  if (fromRegistry?.stage_number && fromRegistry.stage_number >= 1 && fromRegistry.stage_number <= 8) {
+  if (
+    fromRegistry?.stage_number &&
+    fromRegistry.stage_number >= 1 &&
+    fromRegistry.stage_number <= 8
+  ) {
     return fromRegistry.stage_number;
   }
 
@@ -212,10 +215,7 @@ export function resolveMilestoneId(
   stageHint?: number,
 ): string {
   const stageNum = resolveStageNumber(idOrMockOrSub, stageHint);
-  return (
-    CANONICAL_INCUBATION_MILESTONES[stageNum - 1]?.id ??
-    CANONICAL_INCUBATION_MILESTONES[0].id
-  );
+  return CANONICAL_INCUBATION_MILESTONES[stageNum - 1]?.id ?? CANONICAL_INCUBATION_MILESTONES[0].id;
 }
 
 /**
@@ -273,10 +273,10 @@ export function getLocalSubmissions(ventureId?: string): IncubationSubmission[] 
     if (!raw) return [];
     const list: IncubationSubmission[] = JSON.parse(raw);
     if (!Array.isArray(list)) return [];
-    
+
     // Filter out completely untethered/corrupted mock submissions
-    const validList = list.filter(s => s.venture_id || (s as any).mentee_id);
-    
+    const validList = list.filter((s) => s.venture_id || (s as any).mentee_id);
+
     if (!ventureId) return validList;
     return validList.filter((s) => s.venture_id === ventureId);
   } catch {
@@ -454,9 +454,7 @@ export function mergeSubmissions(
     }
   }
 
-  return Array.from(map.values()).sort(
-    (a, b) => resolveStageNumber(a) - resolveStageNumber(b),
-  );
+  return Array.from(map.values()).sort((a, b) => resolveStageNumber(a) - resolveStageNumber(b));
 }
 
 // ---------------------------------------------------------------------------
@@ -492,7 +490,9 @@ export function subscribeIncubationSync(callback: (msg: any) => void): () => voi
 /**
  * Extracts incubation submissions stored in mentorship_matches.goals
  */
-export function parseSubmissionsFromMatchGoals(goalsText: string | null | undefined): IncubationSubmission[] {
+export function parseSubmissionsFromMatchGoals(
+  goalsText: string | null | undefined,
+): IncubationSubmission[] {
   if (!goalsText) return [];
   try {
     let text = goalsText.trim();
@@ -566,5 +566,3 @@ export function encodeSubmissionsToMatchGoals(
     return JSON.stringify({ incubation_submissions: formatted });
   }
 }
-
-

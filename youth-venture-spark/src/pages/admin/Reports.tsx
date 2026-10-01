@@ -10,9 +10,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAdminCourses } from "@/hooks/useCourses";
+import { useAdminCourses, useCourseFeedbackReport } from "@/hooks/useCourses";
 import { useCourseCohortReport } from "@/hooks/useMe";
-import { Download, FileSpreadsheet, FileText, Users, Award, ClipboardCheck } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Users,
+  Award,
+  ClipboardCheck,
+  Star,
+  MessageSquare,
+} from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
@@ -33,6 +42,46 @@ export default function Reports() {
   const activeCourseId = courseId || courses[0]?.id || "";
   const course = courses.find((c) => c.id === activeCourseId);
   const { data: records = [], isLoading } = useCourseCohortReport(activeCourseId);
+  const { data: feedbackList = [], isLoading: isFeedbackLoading } =
+    useCourseFeedbackReport(activeCourseId);
+
+  const feedbackStats = useMemo(() => {
+    const total = feedbackList.length;
+    if (!total) return { avgRating: 0, totalRatings: 0, fiveStarPct: 0 };
+    const sum = feedbackList.reduce((acc, f: any) => acc + (f.rating || 0), 0);
+    const fiveStars = feedbackList.filter((f: any) => f.rating === 5).length;
+    return {
+      avgRating: Number((sum / total).toFixed(1)),
+      totalRatings: total,
+      fiveStarPct: Math.round((fiveStars / total) * 100),
+    };
+  }, [feedbackList]);
+
+  const exportFeedbackCsv = () => {
+    if (feedbackList.length === 0) {
+      toast.info("No feedback records to export yet.");
+      return;
+    }
+    const headers = ["Module", "Sub-topic", "Learner", "Email", "Rating", "Comment", "Date"];
+    const rows = feedbackList.map((f: any) => [
+      `"${(f.course_lessons?.course_modules?.title || "").replace(/"/g, '""')}"`,
+      `"${(f.course_lessons?.title || "").replace(/"/g, '""')}"`,
+      `"${(f.profiles?.full_name || "Anonymous").replace(/"/g, '""')}"`,
+      `"${(f.profiles?.email || "").replace(/"/g, '""')}"`,
+      f.rating,
+      `"${(f.comment || "").replace(/"/g, '""')}"`,
+      new Date(f.created_at).toLocaleDateString(),
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${course?.title ?? "course"}_subtopic_feedback.csv`.replace(/\s+/g, "_");
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Feedback CSV exported");
+  };
 
   const stats = useMemo(() => {
     const total = records.length || 1;
@@ -274,6 +323,106 @@ export default function Reports() {
                 </tbody>
               </table>
             </div>
+          </section>
+
+          {/* Sub-topic Feedback & Quality Reporting Section */}
+          <section className="mt-10">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <SectionTitle
+                title="Sub-topic Feedback &amp; Quality"
+                subtitle="1–5 star ratings and qualitative reviews submitted directly by learners during course progression."
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportFeedbackCsv}
+                disabled={feedbackList.length === 0}
+                className="border-navy/30 text-navy hover:bg-navy/5"
+              >
+                <Download className="size-4 mr-1.5 text-gold" /> Export Feedback (CSV)
+              </Button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3 mb-6">
+              <StatCard
+                label="Average Sub-topic Rating"
+                value={`${feedbackStats.avgRating} / 5`}
+                hint={`from ${feedbackStats.totalRatings} total reviews`}
+                icon={<Star className="size-5 text-gold fill-gold" />}
+              />
+              <StatCard
+                label="Total Ratings Submitted"
+                value={feedbackStats.totalRatings}
+                hint="across all sub-topics"
+                icon={<MessageSquare className="size-5 text-navy" />}
+              />
+              <StatCard
+                label="5-Star Ratings %"
+                value={`${feedbackStats.fiveStarPct}%`}
+                hint="highest quality satisfaction"
+                icon={<Award className="size-5 text-gold" />}
+              />
+            </div>
+
+            {feedbackList.length === 0 ? (
+              <div className="card-soft p-8 text-center text-sm text-muted-foreground">
+                No sub-topic reviews submitted for this programme yet.
+              </div>
+            ) : (
+              <div className="card-soft overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 text-left">Module &amp; Sub-topic</th>
+                      <th className="px-4 py-3 text-left">Learner</th>
+                      <th className="px-4 py-3 text-left">Rating</th>
+                      <th className="px-4 py-3 text-left">Comment</th>
+                      <th className="px-4 py-3 text-left">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {feedbackList.map((f: any) => (
+                      <tr key={f.id} className="hover:bg-muted/30">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-navy">
+                            {f.course_lessons?.title || "Lesson"}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {f.course_lessons?.course_modules?.title || "Module"}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-navy">
+                          {f.profiles?.full_name || "Anonymous"}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1 text-gold">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <Star
+                                key={i}
+                                className={`size-3.5 ${
+                                  i < f.rating ? "fill-gold text-gold" : "text-muted-foreground/30"
+                                }`}
+                              />
+                            ))}
+                            <span className="text-xs font-semibold text-navy ml-1.5">
+                              {f.rating}/5
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground max-w-xs truncate">
+                          {f.comment || (
+                            <span className="italic text-muted-foreground/50">No comment</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                          {new Date(f.created_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </>
       )}

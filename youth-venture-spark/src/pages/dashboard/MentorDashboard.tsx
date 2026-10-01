@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -50,7 +50,22 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useCreateCourse, useMyCourses, useMyCourseEarnings } from "@/hooks/useCourses";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  useCreateCourse,
+  useDeleteCourse,
+  useMyCourses,
+  useMyCourseEarnings,
+} from "@/hooks/useCourses";
 import {
   Users,
   Calendar,
@@ -66,7 +81,9 @@ import {
   History,
   ChevronDown,
   ChevronUp,
-  AlertCircle
+  AlertCircle,
+  Trash2,
+  ExternalLink,
 } from "lucide-react";
 
 type MatchRow = MentorshipMatchWithProfiles;
@@ -123,10 +140,10 @@ export default function MentorDashboard() {
 
       {!profileLoading && profile && (
         <Tabs defaultValue="requests" className="mt-6">
-          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14">
+          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
             <TabsTrigger
               value="requests"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -136,7 +153,7 @@ export default function MentorDashboard() {
 
             <TabsTrigger
               value="founders"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -146,7 +163,7 @@ export default function MentorDashboard() {
 
             <TabsTrigger
               value="mentees"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -156,7 +173,7 @@ export default function MentorDashboard() {
 
             <TabsTrigger
               value="courses"
-              className="group relative flex-1 h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              className="group relative flex-1 min-w-[160px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
             >
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
@@ -248,8 +265,6 @@ export default function MentorDashboard() {
                 </div>
               )}
             </div>
-
-
           </TabsContent>
 
           <TabsContent value="mentees" className="space-y-8 mt-0 focus:outline-none">
@@ -425,12 +440,15 @@ function MilestoneReviewSection() {
 
   // Group submissions creatively by venture
   const groups = useMemo(() => {
-    const map = new Map<string, {
-      ventureName: string;
-      menteeName: string;
-      pending: typeof submissions;
-      reviewed: typeof submissions;
-    }>();
+    const map = new Map<
+      string,
+      {
+        ventureName: string;
+        menteeName: string;
+        pending: typeof submissions;
+        reviewed: typeof submissions;
+      }
+    >();
 
     for (const sub of submissions) {
       // Find the specific mentorship match for this submission
@@ -511,17 +529,21 @@ function MilestoneReviewSection() {
                 {group.pending.length > 0 ? (
                   <div className="space-y-4">
                     {group.pending.map((sub) => (
-                      <div key={sub.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                      <div
+                        key={sub.id}
+                        className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs"
+                      >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <div className="font-semibold text-navy">
-                              Stage {sub.incubation_milestones?.stage_number ?? "?"}: {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                              Stage {sub.incubation_milestones?.stage_number ?? "?"}:{" "}
+                              {sub.incubation_milestones?.stage_name ?? "Milestone"}
                             </div>
                             <div className="mt-1">
                               <Pill tone="warning">Awaiting Review</Pill>
                             </div>
                           </div>
-                          
+
                           {sub.submission_file_url && (
                             <a
                               href={sub.submission_file_url}
@@ -583,16 +605,24 @@ function MilestoneReviewSection() {
                         <History className="size-4" />
                         Milestone History ({group.reviewed.length} Reviewed)
                       </div>
-                      {historyOpen[groupId] ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                      {historyOpen[groupId] ? (
+                        <ChevronUp className="size-4" />
+                      ) : (
+                        <ChevronDown className="size-4" />
+                      )}
                     </button>
 
                     {historyOpen[groupId] && (
                       <div className="mt-2 space-y-2 pl-4 border-l-2 border-slate-200 ml-2">
                         {group.reviewed.map((sub) => (
-                          <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-3">
+                          <div
+                            key={sub.id}
+                            className="bg-white border border-slate-200 rounded-lg p-3"
+                          >
                             <div className="flex items-center justify-between">
                               <span className="text-sm font-medium text-navy">
-                                Stage {sub.incubation_milestones?.stage_number ?? "?"}: {sub.incubation_milestones?.stage_name ?? "Milestone"}
+                                Stage {sub.incubation_milestones?.stage_number ?? "?"}:{" "}
+                                {sub.incubation_milestones?.stage_name ?? "Milestone"}
                               </span>
                               <Pill tone={sub.status === "complete" ? "success" : "danger"}>
                                 {sub.status === "complete" ? "Signed Off" : "Needs Revision"}
@@ -632,18 +662,93 @@ function MilestoneReviewSection() {
  * Extending it to mentors is the natural next step once this is live.
  */
 function MentorContentSection() {
+  const navigate = useNavigate();
   const { data: myCourses = [], isLoading } = useMyCourses();
   const { data: earnings = [] } = useMyCourseEarnings();
   const createCourse = useCreateCourse();
+  const deleteCourse = useDeleteCourse();
+  const [courseToDelete, setCourseToDelete] = useState<{ id: string; title: string } | null>(null);
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
-  const [price, setPrice] = useState("");
-  const [discountPercent, setDiscountPercent] = useState("");
-  const [discountEndsAt, setDiscountEndsAt] = useState("");
-  const [stage, setStage] = useState("all");
-  const [sector, setSector] = useState("");
+  const [title, setTitle] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_title") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [description, setDescription] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_desc") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [pricingType, setPricingType] = useState<CoursePricingType>(() => {
+    try {
+      return (sessionStorage.getItem("yerh_mentor_draft_pricing") as CoursePricingType) || "free";
+    } catch {
+      return "free";
+    }
+  });
+  const [price, setPrice] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_price") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [discountPercent, setDiscountPercent] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_discount") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [discountEndsAt, setDiscountEndsAt] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_discount_end") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [stage, setStage] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_stage") || "all";
+    } catch {
+      return "all";
+    }
+  });
+  const [sector, setSector] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_mentor_draft_sector") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("yerh_mentor_draft_title", title);
+      sessionStorage.setItem("yerh_mentor_draft_desc", description);
+      sessionStorage.setItem("yerh_mentor_draft_pricing", pricingType);
+      sessionStorage.setItem("yerh_mentor_draft_price", price);
+      sessionStorage.setItem("yerh_mentor_draft_discount", discountPercent);
+      sessionStorage.setItem("yerh_mentor_draft_discount_end", discountEndsAt);
+      sessionStorage.setItem("yerh_mentor_draft_stage", stage);
+      sessionStorage.setItem("yerh_mentor_draft_sector", sector);
+    } catch {}
+  }, [title, description, pricingType, price, discountPercent, discountEndsAt, stage, sector]);
+
+  const clearFieldError = (key: string) => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
 
   const totalEarned = earnings
     .filter((p) => p.status === "completed")
@@ -658,25 +763,46 @@ function MentorContentSection() {
     setDiscountEndsAt("");
     setStage("all");
     setSector("");
+    setErrors({});
+    try {
+      sessionStorage.removeItem("yerh_mentor_draft_title");
+      sessionStorage.removeItem("yerh_mentor_draft_desc");
+      sessionStorage.removeItem("yerh_mentor_draft_pricing");
+      sessionStorage.removeItem("yerh_mentor_draft_price");
+      sessionStorage.removeItem("yerh_mentor_draft_discount");
+      sessionStorage.removeItem("yerh_mentor_draft_discount_end");
+      sessionStorage.removeItem("yerh_mentor_draft_stage");
+      sessionStorage.removeItem("yerh_mentor_draft_sector");
+    } catch {}
   };
 
   const submit = async () => {
     const list = Number(price) || 0;
     const pct = Number(discountPercent) || 0;
-    if (!title.trim() || !description.trim()) {
-      toast.error("Give it a title and a short description first.");
-      return;
+    const newErrors: Record<string, string> = {};
+
+    if (!title.trim()) {
+      newErrors.title = "Course title is required.";
+    }
+    if (!description.trim()) {
+      newErrors.description = "Short course description is required.";
     }
     if (pricingType !== "free" && list <= 0) {
-      toast.error("Set a price for paid content, or switch it to free.");
-      return;
+      newErrors.price = "Price must be greater than zero.";
     }
     if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
-      toast.error("A discounted course needs a discount between 1% and 99%.");
+      newErrors.discountPercent = "Discount percentage must be between 1% and 99%.";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      const firstMsg = Object.values(newErrors)[0];
+      toast.error("Please fill in missing required fields", { description: firstMsg });
       return;
     }
+
     try {
-      await createCourse.mutateAsync({
+      const created = await createCourse.mutateAsync({
         title: title.trim(),
         description: description.trim(),
         pass_mark_percentage: 70,
@@ -691,13 +817,28 @@ function MentorContentSection() {
         sector: sector || undefined,
         approval_status: "pending",
       });
-      toast.success("Submitted for review", {
-        description: "An admin will review this before it's published, same as any other course.",
+      toast.success("Course proposed! Opening course editor...", {
+        description:
+          "You can now add curriculum modules, sub-topics, materials, and quizzes. Once ready, it will be reviewed by admin for publishing.",
       });
       setOpen(false);
       reset();
+      if (created?.id) {
+        navigate(`/dashboard/mentor/courses/${created.id}/edit`);
+      }
     } catch (err) {
-      toast.error("Couldn't submit that", { description: (err as Error).message });
+      toast.error("Couldn't submit course", { description: (err as Error).message });
+    }
+  };
+
+  const handleDeleteCourse = async () => {
+    if (!courseToDelete) return;
+    try {
+      await deleteCourse.mutateAsync(courseToDelete.id);
+      toast.success("Course deleted", { description: courseToDelete.title });
+      setCourseToDelete(null);
+    } catch (err: any) {
+      toast.error("Failed to delete course", { description: err.message });
     }
   };
 
@@ -714,26 +855,55 @@ function MentorContentSection() {
               <BookOpen className="size-4" /> Propose a course
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Propose a course or bootcamp</DialogTitle>
               <DialogDescription>
                 This submits it for admin review — it won't be visible to anyone until approved.
+                Your draft is automatically saved as you type.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="mc-title">Title</Label>
-                <Input id="mc-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+                <Label htmlFor="mc-title" className="flex items-center gap-1 font-medium">
+                  Title <span className="text-rose-500">*</span>
+                </Label>
+                <Input
+                  id="mc-title"
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    clearFieldError("title");
+                  }}
+                  placeholder="e.g. Scaling Agri-Ventures in East Africa"
+                  className={errors.title ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+                />
+                {errors.title && (
+                  <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                    <AlertCircle className="size-3.5 shrink-0" /> {errors.title}
+                  </p>
+                )}
               </div>
               <div>
-                <Label htmlFor="mc-desc">Description</Label>
+                <Label htmlFor="mc-desc" className="flex items-center gap-1 font-medium">
+                  Description <span className="text-rose-500">*</span>
+                </Label>
                 <Textarea
                   id="mc-desc"
                   rows={3}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    clearFieldError("description");
+                  }}
+                  placeholder="What will learners achieve in this course?"
+                  className={errors.description ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
                 />
+                {errors.description && (
+                  <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                    <AlertCircle className="size-3.5 shrink-0" /> {errors.description}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="stage">Recommended Stage</Label>
@@ -764,7 +934,11 @@ function MentorContentSection() {
                 <Label>Pricing</Label>
                 <Select
                   value={pricingType}
-                  onValueChange={(v) => setPricingType(v as CoursePricingType)}
+                  onValueChange={(v) => {
+                    setPricingType(v as CoursePricingType);
+                    clearFieldError("price");
+                    clearFieldError("discountPercent");
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -780,34 +954,61 @@ function MentorContentSection() {
               </div>
               {pricingType !== "free" && (
                 <div>
-                  <Label htmlFor="mc-price">
-                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}
+                  <Label htmlFor="mc-price" className="flex items-center gap-1 font-medium">
+                    {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}{" "}
+                    <span className="text-rose-500">*</span>
                   </Label>
                   <Input
                     id="mc-price"
                     type="number"
                     min="1"
                     value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    onChange={(e) => {
+                      setPrice(e.target.value);
+                      clearFieldError("price");
+                    }}
+                    placeholder="e.g. 2500"
+                    className={errors.price ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
                   />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    YERH takes a share of each payment to support the platform — the split is shown
-                    on your earnings before anything is paid out, never a surprise deduction.
-                  </p>
+                  {errors.price ? (
+                    <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                      <AlertCircle className="size-3.5 shrink-0" /> {errors.price}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      YERH takes a share of each payment to support the platform — the split is
+                      shown on your earnings before anything is paid out, never a surprise
+                      deduction.
+                    </p>
+                  )}
                 </div>
               )}
               {pricingType === "discounted" && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label htmlFor="mc-discount">Discount %</Label>
+                    <Label htmlFor="mc-discount" className="flex items-center gap-1 font-medium">
+                      Discount % <span className="text-rose-500">*</span>
+                    </Label>
                     <Input
                       id="mc-discount"
                       type="number"
                       min="1"
                       max="99"
                       value={discountPercent}
-                      onChange={(e) => setDiscountPercent(e.target.value)}
+                      onChange={(e) => {
+                        setDiscountPercent(e.target.value);
+                        clearFieldError("discountPercent");
+                      }}
+                      placeholder="e.g. 20"
+                      className={
+                        errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""
+                      }
                     />
+                    {errors.discountPercent && (
+                      <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                        <AlertCircle className="size-3.5 shrink-0" /> {errors.discountPercent}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <Label htmlFor="mc-discount-end">Offer ends (optional)</Label>
@@ -830,17 +1031,28 @@ function MentorContentSection() {
                 </div>
               )}
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
+            <DialogFooter className="flex items-center justify-between sm:justify-between w-full pt-2">
               <Button
-                onClick={submit}
-                disabled={createCourse.isPending}
-                className="bg-navy text-navy-foreground hover:bg-navy/90"
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={reset}
+                className="text-xs text-muted-foreground hover:text-navy"
               >
-                Submit for review
+                Clear draft
               </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={submit}
+                  disabled={createCourse.isPending}
+                  className="bg-navy text-navy-foreground hover:bg-navy/90"
+                >
+                  {createCourse.isPending ? "Submitting..." : "Submit for review"}
+                </Button>
+              </div>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -893,24 +1105,80 @@ function MentorContentSection() {
                     );
                   })()}
                 </div>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2 flex items-center gap-1.5 flex-wrap">
+                  <Pill
+                    tone={
+                      c.approval_status === "approved"
+                        ? "green"
+                        : c.approval_status === "rejected"
+                          ? "red"
+                          : "gold"
+                    }
+                  >
+                    {c.approval_status ? c.approval_status.toUpperCase() : "PENDING"}
+                  </Pill>
                   <Pill tone={c.is_published ? "navy" : "default"}>
                     {c.is_published ? "Published" : "Draft"}
                   </Pill>
                 </div>
               </div>
 
-              <div className="shrink-0 flex items-center">
-                {!c.is_published && (
-                  <Button asChild size="sm" variant="outline" className="h-8">
-                    <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
+              <div className="shrink-0 flex items-center gap-2">
+                <Button asChild size="sm" variant="outline" className="h-8">
+                  <Link to={`/dashboard/mentor/courses/${c.id}/edit`}>Edit Content</Link>
+                </Button>
+                {c.is_published && (
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 text-xs text-navy"
+                    title="View live course"
+                  >
+                    <Link to={`/courses/${c.id}`}>
+                      <ExternalLink className="size-3.5 mr-1" /> View
+                    </Link>
                   </Button>
                 )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                  onClick={() => setCourseToDelete({ id: c.id, title: c.title })}
+                  title="Delete course"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <AlertDialog
+        open={!!courseToDelete}
+        onOpenChange={(open) => !open && setCourseToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Course</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{courseToDelete?.title}</strong>? All modules,
+              lessons, and content will be permanently removed. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteCourse}
+              disabled={deleteCourse.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteCourse.isPending ? "Deleting…" : "Delete course"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

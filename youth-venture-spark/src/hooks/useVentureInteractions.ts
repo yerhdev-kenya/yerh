@@ -105,14 +105,16 @@ export function useVentureMessages(ventureId: string) {
       // Fetch latest posts in these forums
       const { data: posts, error: pErr } = await supabase
         .from("forum_posts")
-        .select("id, forum_id, content, created_at, author_id, profiles(id, full_name, profile_photo_url)")
+        .select(
+          "id, forum_id, content, created_at, author_id, profiles(id, full_name, profile_photo_url)",
+        )
         .in("forum_id", forumIds)
         .order("created_at", { ascending: false });
 
       if (pErr || !posts) return [];
 
       const conversations = new Map<string, any>();
-      for (const p of (posts as any[])) {
+      for (const p of posts as any[]) {
         const forum = forums.find((f) => f.id === p.forum_id);
         if (!forum) continue;
 

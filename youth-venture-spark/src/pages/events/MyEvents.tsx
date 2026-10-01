@@ -16,7 +16,8 @@ import {
 import { useIssueEventCertificate } from "@/hooks/useCertificates";
 import type { EventRegistration, EventRow } from "@/lib/rows";
 import { eventLocationLabel, parseCheckinParam } from "@/lib/types/events";
-import { ArrowLeft, Calendar, MapPin, Award, Video, Star } from "lucide-react";
+import { EventCheckInModal } from "@/components/events/EventCheckInModal";
+import { ArrowLeft, Calendar, MapPin, Award, Video, Star, CheckCircle2 } from "lucide-react";
 
 /**
  * Redeems a `?checkin=<eventId>.<code>` parameter, which is what the QR on the
@@ -155,13 +156,21 @@ function MyEventCard({
     Date.now() >= new Date(event.start_time).getTime() &&
     Date.now() < new Date(event.end_time).getTime();
 
+  const [modalOpen, setModalOpen] = useState(false);
+  const isVirtual = event.delivery_mode === "virtual";
+  const canJoin = Date.now() >= new Date(event.start_time).getTime() - 15 * 60 * 1000;
+
   return (
     <div className="card-soft p-5">
-      <div className="flex items-center justify-between">
-        <Pill tone={variant === "past" ? "success" : "default"}>
-          {variant === "past" ? "Completed" : registration.attended ? "Attended" : "Registered"}
-        </Pill>
-        {isLive && <Pill tone="gold">Live now</Pill>}
+      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-navy">
+        <div className="bg-navy/5 px-2 py-1 border border-navy/10">
+          {variant === "past" ? "COMPLETED" : registration.attended ? "ATTENDED" : "REGISTERED"}
+        </div>
+        {isLive && (
+          <div className="bg-gold/20 text-gold-foreground px-2 py-1 border border-gold/30">
+            LIVE NOW
+          </div>
+        )}
       </div>
       <h3 className="mt-3 font-display text-lg font-semibold text-navy">{event.title}</h3>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
@@ -174,17 +183,46 @@ function MyEventCard({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {variant === "upcoming" && event.meeting_link && (
-          <a href={event.meeting_link} target="_blank" rel="noreferrer">
+        {variant === "upcoming" &&
+          (canJoin || registration.attended ? (
             <Button
               size="sm"
-              variant="outline"
-              className="border-gold/60 text-navy hover:bg-gold/10"
+              className="bg-gold text-navy font-bold hover:bg-gold/90 shadow-2xs"
+              onClick={() => {
+                if (registration.attended && event.meeting_link) {
+                  window.open(event.meeting_link, "_blank", "noopener,noreferrer");
+                } else {
+                  setModalOpen(true);
+                }
+              }}
             >
-              <Video className="size-4 text-gold" /> Join
+              <CheckCircle2 className="size-3.5 mr-1" />
+              {registration.attended
+                ? event.meeting_link
+                  ? "Join Meeting"
+                  : "Checked In"
+                : event.meeting_link
+                  ? "Check In & Join"
+                  : "Check In"}
             </Button>
-          </a>
+          ) : (
+            <div className="flex items-center gap-1.5 rounded-none border border-border bg-muted/30 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">
+              <Calendar className="size-3.5" />
+              Check-in opens 15m before start
+            </div>
+          ))}
+
+        {variant === "upcoming" && !isVirtual && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-navy/30 text-navy hover:bg-navy/5 font-semibold"
+            onClick={() => setModalOpen(true)}
+          >
+            <MapPin className="size-3.5 mr-1 text-gold" /> Venue Info
+          </Button>
         )}
+
         {variant === "upcoming" && (
           <Link to="/events">
             <Button size="sm" variant="ghost">
@@ -205,6 +243,13 @@ function MyEventCard({
           </Button>
         )}
       </div>
+
+      <EventCheckInModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        event={event}
+        isAttended={!!registration.attended}
+      />
 
       {variant === "past" && !feedbackLoading && !feedback && <FeedbackForm eventId={event.id} />}
       {variant === "past" && feedback && (

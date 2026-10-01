@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   const user = Deno.env.get("SMTP_USER")!;
   const pass = Deno.env.get("SMTP_PASS")!;
   const fromName = Deno.env.get("SMTP_FROM_NAME") ?? "YERH";
-  const siteUrl = Deno.env.get("SITE_URL") ?? "https://yerh.co.ke";
+  const siteUrl = Deno.env.get("SITE_URL") ?? "https://yerh.org";
 
   const { data: rows, error } = await supabase
     .from("email_outbox")

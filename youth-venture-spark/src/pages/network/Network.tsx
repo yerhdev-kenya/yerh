@@ -57,7 +57,14 @@ export default function Network() {
     if (activeTab === "general" && !canSeeGeneral) setActiveTab(defaultTab);
     if (activeTab === "marketplace" && !canSeeMarketplace) setActiveTab(defaultTab);
     if (activeTab === "mentorship" && !canSeeMentorship) setActiveTab(defaultTab);
-  }, [activeTab, canSeeDirectChats, canSeeGeneral, canSeeMarketplace, canSeeMentorship, defaultTab]);
+  }, [
+    activeTab,
+    canSeeDirectChats,
+    canSeeGeneral,
+    canSeeMarketplace,
+    canSeeMentorship,
+    defaultTab,
+  ]);
 
   const visibleTabsCount = [
     canSeeDirectChats,

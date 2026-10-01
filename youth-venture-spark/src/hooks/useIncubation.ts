@@ -80,7 +80,10 @@ export function useIncubationPrograms() {
           return data;
         }
       } catch (err) {
-        console.warn("Could not load incubation programs from database, falling back to default:", err);
+        console.warn(
+          "Could not load incubation programs from database, falling back to default:",
+          err,
+        );
       }
       return [CANONICAL_INCUBATION_PROGRAM];
     },
@@ -144,7 +147,8 @@ export function useIncubationSubmissions(ventureId: string | undefined) {
           if (!error && data) {
             remoteSubmissions = data.map((d: any) => ({
               ...d,
-              stage_number: d.incubation_milestones?.stage_number || resolveStageNumber(d.milestone_id),
+              stage_number:
+                d.incubation_milestones?.stage_number || resolveStageNumber(d.milestone_id),
             }));
           }
         } catch (err) {
@@ -195,7 +199,10 @@ export function useIncubationSubmissions(ventureId: string | undefined) {
           if (matches && matches.length > 0) {
             for (const m of matches) {
               const cloudList = parseSubmissionsFromMatchGoals(m.goals);
-              if (cloudList.length < merged.length || JSON.stringify(cloudList) !== JSON.stringify(merged)) {
+              if (
+                cloudList.length < merged.length ||
+                JSON.stringify(cloudList) !== JSON.stringify(merged)
+              ) {
                 const newGoals = encodeSubmissionsToMatchGoals(m.goals, merged);
                 const patch: Record<string, any> = { goals: newGoals };
                 if (!m.venture_id) patch.venture_id = ventureId;
@@ -249,9 +256,13 @@ export function useSubmitMilestone() {
           .select("id, goals, venture_id, mentor_id, mentee_id, status, pathway");
 
         if (input.match_id) {
-          matchesQuery = matchesQuery.or(`id.eq.${input.match_id},venture_id.eq.${input.venture_id},mentee_id.eq.${user?.id}`);
+          matchesQuery = matchesQuery.or(
+            `id.eq.${input.match_id},venture_id.eq.${input.venture_id},mentee_id.eq.${user?.id}`,
+          );
         } else if (user?.id) {
-          matchesQuery = matchesQuery.or(`venture_id.eq.${input.venture_id},mentee_id.eq.${user.id}`);
+          matchesQuery = matchesQuery.or(
+            `venture_id.eq.${input.venture_id},mentee_id.eq.${user.id}`,
+          );
         } else {
           matchesQuery = matchesQuery.eq("venture_id", input.venture_id);
         }
@@ -341,11 +352,17 @@ export function useSubmitMilestone() {
           if (!insErr && insData) {
             remoteData = insData;
           } else {
-            console.warn("Supabase insert/upsert failed, relying on resilient goals/local store:", insErr || error);
+            console.warn(
+              "Supabase insert/upsert failed, relying on resilient goals/local store:",
+              insErr || error,
+            );
           }
         }
       } catch (dbErr) {
-        console.warn("Database submission attempt failed, continuing with goals persistence:", dbErr);
+        console.warn(
+          "Database submission attempt failed, continuing with goals persistence:",
+          dbErr,
+        );
       }
 
       return remoteData || localSaved;
@@ -397,9 +414,7 @@ export function useValidateMilestone() {
 
       // Check local submissions first
       const localSub = getLocalSubmissions().find(
-        (s) =>
-          s.id === input.submissionId ||
-          getSubmissionStageKey(s) === input.submissionId,
+        (s) => s.id === input.submissionId || getSubmissionStageKey(s) === input.submissionId,
       );
       if (localSub) {
         stageNum = (localSub as any).stage_number || resolveStageNumber(localSub);
@@ -413,7 +428,9 @@ export function useValidateMilestone() {
       try {
         const { data: existingSub } = await supabase
           .from("incubation_submissions")
-          .select("*, ventures(id, business_name, owner_id), incubation_milestones(id, stage_name, stage_number)")
+          .select(
+            "*, ventures(id, business_name, owner_id), incubation_milestones(id, stage_name, stage_number)",
+          )
           .eq("id", input.submissionId)
           .maybeSingle();
 
@@ -467,7 +484,10 @@ export function useValidateMilestone() {
             const updateMatchPayload: Record<string, any> = { goals: updatedGoals };
 
             // Auto-assign mentor and activate match if not yet paired
-            if (user?.id && (!match.mentor_id || match.mentor_id !== user.id || match.status !== "active")) {
+            if (
+              user?.id &&
+              (!match.mentor_id || match.mentor_id !== user.id || match.status !== "active")
+            ) {
               updateMatchPayload.mentor_id = user.id;
               updateMatchPayload.status = "active";
             }
@@ -563,7 +583,9 @@ export function useValidateMilestone() {
           await supabase.from("notifications").insert({
             user_id: menteeId,
             type: "milestone_decision",
-            title: isApproved ? `Stage ${stageNum} Approved! 🎉` : `Stage ${stageNum} Revision Requested`,
+            title: isApproved
+              ? `Stage ${stageNum} Approved! 🎉`
+              : `Stage ${stageNum} Revision Requested`,
             message: isApproved
               ? `Your mentor reviewed and approved Stage ${stageNum}: ${stageTitle}! You can now proceed to the next stage.`
               : `Your mentor reviewed Stage ${stageNum}: ${stageTitle} and requested revisions: "${input.mentorNotes || "Please review deliverables."}". Resubmit to continue.`,
@@ -795,12 +817,14 @@ export function useDeleteMilestone() {
  */
 export type MentorQueueSubmission = IncubationSubmission & {
   stage_number?: number;
-  ventures: (Pick<Venture, "id" | "business_name" | "owner_id"> & { sector?: string; logo_url?: string | null }) | null;
+  ventures:
+    | (Pick<Venture, "id" | "business_name" | "owner_id"> & {
+        sector?: string;
+        logo_url?: string | null;
+      })
+    | null;
   mentee?: Pick<Profile, "id" | "full_name" | "profile_photo_url"> | null;
-  incubation_milestones: Pick<
-    IncubationMilestone,
-    "id" | "stage_name" | "stage_number"
-  > | null;
+  incubation_milestones: Pick<IncubationMilestone, "id" | "stage_name" | "stage_number"> | null;
 };
 
 export function useMentorSubmissionQueue() {
@@ -826,16 +850,27 @@ export function useMentorSubmissionQueue() {
       // Eagerly register database milestones so all Supabase UUIDs are known
       await ensureDatabaseMilestonesRegistered();
 
-      let remoteItems: MentorQueueSubmission[] = [];
+      const remoteItems: MentorQueueSubmission[] = [];
 
-      const venturesMap = new Map<string, { id: string; business_name: string; owner_id: string; sector?: string; logo_url?: string | null }>();
+      const venturesMap = new Map<
+        string,
+        {
+          id: string;
+          business_name: string;
+          owner_id: string;
+          sector?: string;
+          logo_url?: string | null;
+        }
+      >();
       const menteesMap = new Map<string, Pick<Profile, "id" | "full_name" | "profile_photo_url">>();
 
       // 1. Query mentorship_matches on the virtual incubation pathway
       try {
         const { data: matches } = await supabase
           .from("mentorship_matches")
-          .select("id, mentor_id, mentee_id, venture_id, status, goals, pathway, ventures(id, business_name, owner_id, sector, logo_url), mentee:profiles!mentorship_matches_mentee_id_fkey(id, full_name, profile_photo_url)")
+          .select(
+            "id, mentor_id, mentee_id, venture_id, status, goals, pathway, ventures(id, business_name, owner_id, sector, logo_url), mentee:profiles!mentorship_matches_mentee_id_fkey(id, full_name, profile_photo_url)",
+          )
           .eq("pathway", "virtual_incubation");
 
         for (const match of matches ?? []) {
@@ -856,12 +891,14 @@ export function useMentorSubmissionQueue() {
             const targetVId = sub.venture_id || matchVentureId;
             const stageNum = (sub as any).stage_number || resolveStageNumber(sub);
             const m = getMilestoneDetails(stageNum);
-            const v = (match.ventures as any) || (targetVId ? venturesMap.get(targetVId) : null) || {
-              id: targetVId || match.venture_id || match.mentee_id || match.id || "venture",
-              business_name: "Youth Enterprise",
-              owner_id: match.mentee_id || user.id,
-            };
-            const menteeProfile = (match.mentee as any) || (v?.owner_id ? menteesMap.get(v.owner_id) : null) || null;
+            const v = (match.ventures as any) ||
+              (targetVId ? venturesMap.get(targetVId) : null) || {
+                id: targetVId || match.venture_id || match.mentee_id || match.id || "venture",
+                business_name: "Youth Enterprise",
+                owner_id: match.mentee_id || user.id,
+              };
+            const menteeProfile =
+              (match.mentee as any) || (v?.owner_id ? menteesMap.get(v.owner_id) : null) || null;
             remoteItems.push({
               ...sub,
               venture_id: targetVId,
@@ -885,17 +922,24 @@ export function useMentorSubmissionQueue() {
       try {
         const { data: dbSubs } = await supabase
           .from("incubation_submissions")
-          .select("*, ventures(id, business_name, owner_id, sector, logo_url), incubation_milestones(id, stage_name, stage_number)")
+          .select(
+            "*, ventures(id, business_name, owner_id, sector, logo_url), incubation_milestones(id, stage_name, stage_number)",
+          )
           .order("created_at", { ascending: false });
 
         if (dbSubs && dbSubs.length > 0) {
           for (const sub of dbSubs) {
-            const stageNum = (sub.incubation_milestones as any)?.stage_number || (sub as any).stage_number || resolveStageNumber(sub);
+            const stageNum =
+              (sub.incubation_milestones as any)?.stage_number ||
+              (sub as any).stage_number ||
+              resolveStageNumber(sub);
             const m = getMilestoneDetails(stageNum);
             if (sub.ventures) {
               venturesMap.set(sub.ventures.id, sub.ventures as any);
             }
-            const menteeProfile = sub.ventures?.owner_id ? menteesMap.get(sub.ventures.owner_id) : null;
+            const menteeProfile = sub.ventures?.owner_id
+              ? menteesMap.get(sub.ventures.owner_id)
+              : null;
             remoteItems.push({
               ...(sub as any),
               venture_id: sub.venture_id,
@@ -938,15 +982,21 @@ export function useMentorSubmissionQueue() {
       }
 
       // Fetch profiles for any owners not yet in menteesMap
-      const allOwnerIds = Array.from(new Set(Array.from(venturesMap.values()).map(v => v.owner_id).filter(Boolean)));
-      const missingProfileIds = allOwnerIds.filter(id => !menteesMap.has(id));
+      const allOwnerIds = Array.from(
+        new Set(
+          Array.from(venturesMap.values())
+            .map((v) => v.owner_id)
+            .filter(Boolean),
+        ),
+      );
+      const missingProfileIds = allOwnerIds.filter((id) => !menteesMap.has(id));
       if (missingProfileIds.length > 0) {
         try {
           const { data: pList } = await supabase
             .from("profiles")
             .select("id, full_name, profile_photo_url")
             .in("id", missingProfileIds);
-          (pList ?? []).forEach(p => menteesMap.set(p.id, p));
+          (pList ?? []).forEach((p) => menteesMap.set(p.id, p));
         } catch {
           // ignore
         }
@@ -954,7 +1004,11 @@ export function useMentorSubmissionQueue() {
 
       // Re-link ventures and mentees in remoteItems if missing or defaulted
       for (const item of remoteItems) {
-        if ((!item.ventures || item.ventures.business_name === "Youth Enterprise") && item.venture_id && venturesMap.has(item.venture_id)) {
+        if (
+          (!item.ventures || item.ventures.business_name === "Youth Enterprise") &&
+          item.venture_id &&
+          venturesMap.has(item.venture_id)
+        ) {
           item.ventures = venturesMap.get(item.venture_id)!;
         }
         if (!item.mentee && item.ventures?.owner_id && menteesMap.has(item.ventures.owner_id)) {
@@ -999,11 +1053,26 @@ export function useMentorSubmissionQueue() {
 
           // Prioritize pending over previous revisions
           if (item.status === "pending" && existing.status === "needs_revision") {
-            queueMap.set(key, { ...existing, ...item, mentee: item.mentee || existing.mentee, ventures: item.ventures || existing.ventures });
+            queueMap.set(key, {
+              ...existing,
+              ...item,
+              mentee: item.mentee || existing.mentee,
+              ventures: item.ventures || existing.ventures,
+            });
           } else if (existing.status === "pending" && item.status === "needs_revision") {
-            queueMap.set(key, { ...item, ...existing, mentee: existing.mentee || item.mentee, ventures: existing.ventures || item.ventures });
+            queueMap.set(key, {
+              ...item,
+              ...existing,
+              mentee: existing.mentee || item.mentee,
+              ventures: existing.ventures || item.ventures,
+            });
           } else if (item.status === "complete" && existing.status !== "complete") {
-            queueMap.set(key, { ...existing, ...item, mentee: item.mentee || existing.mentee, ventures: item.ventures || existing.ventures });
+            queueMap.set(key, {
+              ...existing,
+              ...item,
+              mentee: item.mentee || existing.mentee,
+              ventures: item.ventures || existing.ventures,
+            });
           } else if (existing.status === "complete" && item.status !== "complete") {
             queueMap.set(key, {
               ...item,
@@ -1034,9 +1103,19 @@ export function useMentorSubmissionQueue() {
           const existTime = new Date(existing.created_at || 0).getTime();
 
           if (item.status === "pending" && existing.status === "needs_revision") {
-            queueMap.set(key, { ...existing, ...item, mentee: item.mentee || existing.mentee, ventures: item.ventures || existing.ventures });
+            queueMap.set(key, {
+              ...existing,
+              ...item,
+              mentee: item.mentee || existing.mentee,
+              ventures: item.ventures || existing.ventures,
+            });
           } else if (item.status === "complete" && existing.status !== "complete") {
-            queueMap.set(key, { ...existing, ...item, mentee: item.mentee || existing.mentee, ventures: item.ventures || existing.ventures });
+            queueMap.set(key, {
+              ...existing,
+              ...item,
+              mentee: item.mentee || existing.mentee,
+              ventures: item.ventures || existing.ventures,
+            });
           } else if (existing.status === "complete" && item.status !== "complete") {
             queueMap.set(key, {
               ...item,
@@ -1058,7 +1137,9 @@ export function useMentorSubmissionQueue() {
       }
 
       const finalQueue = Array.from(queueMap.values()).sort(
-        (a, b) => (a.incubation_milestones?.stage_number ?? 0) - (b.incubation_milestones?.stage_number ?? 0),
+        (a, b) =>
+          (a.incubation_milestones?.stage_number ?? 0) -
+          (b.incubation_milestones?.stage_number ?? 0),
       );
 
       // Self-healing: if any local submissions belong to a match and the match cloud goals is missing it, sync it up

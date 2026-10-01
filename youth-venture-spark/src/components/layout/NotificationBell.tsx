@@ -37,7 +37,7 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className="relative cursor-pointer"
           aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
         >
           <Bell className="size-4" />
