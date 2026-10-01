@@ -9,12 +9,36 @@ type Row<T extends keyof Tables> = Tables[T]["Row"];
 type Insert<T extends keyof Tables> = Tables[T]["Insert"];
 type Update<T extends keyof Tables> = Tables[T]["Update"];
 
-export type Profile = Row<"profiles">;
-export type ProfileUpdate = Update<"profiles">;
+export type Profile = Row<"profiles"> & {
+  interests?: string[] | null;
+  goals?: string[] | null;
+  onboarding_completed_at?: string | null;
+  user_guidance_state?: Record<string, unknown> | null;
+};
+export type ProfileUpdate = Update<"profiles"> & {
+  interests?: string[] | null;
+  goals?: string[] | null;
+  onboarding_completed_at?: string | null;
+  user_guidance_state?: Record<string, unknown> | null;
+};
 export type Role = Row<"roles">;
 export type Permission = Row<"permissions">;
 
-export type Resource = Row<"resources">;
+export type Resource = Row<"resources"> & {
+  description?: string | null;
+  file_type?: string | null;
+  file_size_bytes?: number | null;
+};
+export type ResourceInsert = Insert<"resources"> & {
+  description?: string | null;
+  file_type?: string | null;
+  file_size_bytes?: number | null;
+};
+export type ResourceUpdate = Update<"resources"> & {
+  description?: string | null;
+  file_type?: string | null;
+  file_size_bytes?: number | null;
+};
 export type SuccessStory = Row<"success_stories">;
 export type SuccessStoryInsert = Insert<"success_stories">;
 export type SuccessStoryUpdate = Update<"success_stories">;

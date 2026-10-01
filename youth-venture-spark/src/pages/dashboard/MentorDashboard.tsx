@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MentorGuidanceCard } from "@/components/guidance/MentorGuidanceCard";
 import {
   Select,
   SelectContent,
@@ -38,7 +39,7 @@ import {
   type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
 import { CreateMentorProfileForm } from "./MentorProfileSettings";
-import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
+import { MentorDeliverablesReview } from "@/components/mentorship/MentorDeliverablesReview";
 import { useAuth } from "@/app/auth-context";
 import type { MentorProfile } from "@/lib/rows";
 import {
@@ -82,25 +83,44 @@ import {
   ChevronDown,
   ChevronUp,
   AlertCircle,
+  Lightbulb,
   Trash2,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
 
 type MatchRow = MentorshipMatchWithProfiles;
 
 export default function MentorDashboard() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { data: profile, isLoading: profileLoading } = useMyMentorProfile();
   const { data: matches } = useMyMentorshipMatches();
   const { data: submissionQueue = [] } = useMentorSubmissionQueue();
-  const [workspaceMatch, setWorkspaceMatch] = useState<MatchRow | null>(null);
 
   const myMatches = (matches ?? []).filter((m) => m.mentor_id === user?.id);
-  const pending = myMatches.filter((m) => m.status === "pending");
+  const pending = myMatches.filter((m) => m.status === "pending" || m.status === "assigned");
   const active = myMatches.filter((m) => m.status === "active");
-  const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated");
+  const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated" || m.status === "declined");
   const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
+  const [activeTab, setActiveTab] = useState<string>("requests");
   const [showPendingModal, setShowPendingModal] = useState(false);
+  const [handledMatches, setHandledMatches] = useState<
+    Record<string, { status: "active" | "declined"; match: MatchRow }>
+  >({});
+
+  const displayedRequests = useMemo(() => {
+    const list = [...pending];
+    Object.values(handledMatches).forEach((h) => {
+      const idx = list.findIndex((m) => m.id === h.match.id);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], status: h.status };
+      } else {
+        list.unshift({ ...h.match, status: h.status });
+      }
+    });
+    return list;
+  }, [pending, handledMatches]);
 
   const nextActions = [
     pending.length > 0 && {
@@ -114,9 +134,8 @@ export default function MentorDashboard() {
       key: "milestones",
       icon: <ClipboardCheck className="size-5" />,
       title: `Validate ${pendingSubmissions.length} milestone submission${pendingSubmissions.length === 1 ? "" : "s"}`,
-      description: "Signing off the final milestone releases their incubation certificate.",
-      onClick: () =>
-        document.getElementById("milestones-section")?.scrollIntoView({ behavior: "smooth" }),
+      description: "Review deliverable files, links, and sign off to progress incubation.",
+      onClick: () => setActiveTab("deliverables"),
     },
     active.length > 0 && {
       key: "session",
@@ -139,8 +158,10 @@ export default function MentorDashboard() {
       {!profileLoading && !profile && <CreateMentorProfileForm />}
 
       {!profileLoading && profile && (
-        <Tabs defaultValue="requests" className="mt-6">
-          <TabsList className="mb-8 flex w-full max-w-3xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
+        <>
+          <MentorGuidanceCard />
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
+          <TabsList className="mb-8 flex w-full max-w-4xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
             <TabsTrigger
               value="requests"
               className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
@@ -148,6 +169,21 @@ export default function MentorDashboard() {
               <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
               <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
                 Requests {pending.length > 0 && `(${pending.length})`}
+              </span>
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="deliverables"
+              className="group relative flex-1 min-w-[150px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+            >
+              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors flex items-center justify-center gap-2">
+                Deliverables
+                {pendingSubmissions.length > 0 && (
+                  <span className="size-5 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+                    {pendingSubmissions.length}
+                  </span>
+                )}
               </span>
             </TabsTrigger>
 
@@ -191,21 +227,37 @@ export default function MentorDashboard() {
                   subtitle="Founders requesting your mentorship"
                 />
               </div>
-              {pending.length === 0 ? (
+              {displayedRequests.length === 0 ? (
                 <EmptyHint>No pending requests right now.</EmptyHint>
               ) : (
                 <div className="space-y-3">
-                  {pending.map((r) => (
+                  {displayedRequests.map((r) => (
                     <RequestRow
                       key={r.id}
                       match={r}
                       activeCount={active.length}
                       capacity={profile.mentorship_capacity}
+                      onOpenWorkspace={(m) => navigate(`/mentorship/workspace/${m.id}`)}
+                      onHandled={(id, status, m) =>
+                        setHandledMatches((prev) => ({ ...prev, [id]: { status, match: m } }))
+                      }
+                      onDismiss={(id) =>
+                        setHandledMatches((prev) => {
+                          const n = { ...prev };
+                          delete n[id];
+                          return n;
+                        })
+                      }
                     />
                   ))}
                 </div>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="deliverables" className="space-y-8 mt-0 focus:outline-none">
+            <NextActionsCard actions={nextActions.filter((a) => a.key === "milestones")} />
+            <MentorDeliverablesReview />
           </TabsContent>
 
           <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
@@ -256,7 +308,7 @@ export default function MentorDashboard() {
                         size="sm"
                         variant="outline"
                         className="rounded-none"
-                        onClick={() => setWorkspaceMatch(m)}
+                        onClick={() => navigate(`/mentorship/workspace/${m.id}`)}
                       >
                         <MessageSquare className="size-4 mr-2" /> Workspace
                       </Button>
@@ -310,13 +362,9 @@ export default function MentorDashboard() {
             )}
           </TabsContent>
         </Tabs>
+        </>
       )}
 
-      <MentorshipWorkspace
-        match={workspaceMatch}
-        viewerId={user?.id ?? ""}
-        onClose={() => setWorkspaceMatch(null)}
-      />
       <Dialog open={showPendingModal} onOpenChange={setShowPendingModal}>
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -326,14 +374,36 @@ export default function MentorDashboard() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-4">
-            {pending.map((r) => (
-              <RequestRow
-                key={r.id}
-                match={r}
-                activeCount={active.length}
-                capacity={profile?.mentorship_capacity ?? 1}
-              />
-            ))}
+            {displayedRequests.length === 0 ? (
+              <div className="py-8 text-center space-y-2">
+                <CheckCircle2 className="size-9 text-emerald-600 mx-auto" />
+                <p className="text-sm font-semibold text-navy">All pending requests reviewed!</p>
+                <p className="text-xs text-muted-foreground">Your active mentees are listed on your dashboard.</p>
+              </div>
+            ) : (
+              displayedRequests.map((r) => (
+                <RequestRow
+                  key={r.id}
+                  match={r}
+                  activeCount={active.length}
+                  capacity={profile?.mentorship_capacity ?? 1}
+                  onOpenWorkspace={(m) => {
+                    setShowPendingModal(false);
+                    navigate(`/mentorship/workspace/${m.id}`);
+                  }}
+                  onHandled={(id, status, m) =>
+                    setHandledMatches((prev) => ({ ...prev, [id]: { status, match: m } }))
+                  }
+                  onDismiss={(id) =>
+                    setHandledMatches((prev) => {
+                      const n = { ...prev };
+                      delete n[id];
+                      return n;
+                    })
+                  }
+                />
+              ))
+            )}
           </div>
           <DialogFooter className="flex items-center justify-between">
             <Button
@@ -361,291 +431,286 @@ function RequestRow({
   match,
   activeCount,
   capacity,
+  onOpenWorkspace,
+  onHandled,
+  onDismiss,
 }: {
   match: MatchRow;
   activeCount: number;
   capacity: number;
+  onOpenWorkspace?: (match: MatchRow) => void;
+  onHandled?: (matchId: string, status: "active" | "declined", match: MatchRow) => void;
+  onDismiss?: (matchId: string) => void;
 }) {
   const updateStatus = useUpdateMatchStatus();
   const wouldExceed = activeCount >= capacity;
+  const [showDeclineDialog, setShowDeclineDialog] = useState(false);
+  const [showCapacityAlert, setShowCapacityAlert] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
+  const [actionState, setActionState] = useState<"idle" | "accepting" | "accepted" | "declining" | "declined">("idle");
 
-  function accept() {
-    if (wouldExceed) {
-      const proceed = window.confirm(
-        `You're already supporting ${activeCount} of your stated ${capacity}. Accepting this ` +
-          `will put you over — you can still say yes, this is just making sure it's on purpose.`,
-      );
-      if (!proceed) return;
-    }
+  const isWorking = actionState === "accepting" || actionState === "declining" || updateStatus.isPending;
+
+  function doAccept() {
+    setActionState("accepting");
     updateStatus.mutate(
       { matchId: match.id, status: "active" },
       {
-        onSuccess: () =>
-          toast.success(`You're now mentoring ${match.mentee?.full_name ?? "this founder"}.`),
-        onError: (err: Error) => toast.error(err.message || "Could not accept this request."),
+        onSuccess: () => {
+          setActionState("accepted");
+          onHandled?.(match.id, "active", match);
+          toast.success(`You are now mentoring ${match.mentee?.full_name ?? "this founder"}.`, {
+            description: "Your mentorship workspace is now open.",
+          });
+        },
+        onError: (err: Error) => {
+          setActionState("idle");
+          toast.error(err.message || "Could not accept this request. Please try again.");
+        },
       },
     );
   }
 
-  function decline() {
+  function handleAcceptClick() {
+    if (wouldExceed) {
+      setShowCapacityAlert(true);
+      return;
+    }
+    doAccept();
+  }
+
+  function handleConfirmDecline() {
+    if (!declineReason.trim()) {
+      toast.error("Please provide a reason so our incubation team can reassign the founder.");
+      return;
+    }
+    setActionState("declining");
     updateStatus.mutate(
-      { matchId: match.id, status: "terminated" },
+      { matchId: match.id, status: "declined", reason: declineReason.trim() },
       {
-        onSuccess: () => toast.success("Request declined."),
-        onError: (err: Error) => toast.error(err.message || "Could not decline this request."),
+        onSuccess: () => {
+          setActionState("declined");
+          setShowDeclineDialog(false);
+          onHandled?.(match.id, "declined", match);
+          toast.success("Request declined.", {
+            description: "The founder has been returned to the programme team for reassignment.",
+          });
+        },
+        onError: (err: Error) => {
+          setActionState("idle");
+          toast.error(err.message || "Could not decline this request. Please try again.");
+        },
       },
+    );
+  }
+
+  if (actionState === "accepted" || match.status === "active") {
+    return (
+      <div className="rounded-xl border border-emerald-300 bg-emerald-50/90 p-4 shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-300">
+        <div className="flex items-center gap-3">
+          <div className="grid size-9 place-items-center rounded-full bg-emerald-600 text-white shrink-0 shadow-xs">
+            <CheckCircle2 className="size-5" />
+          </div>
+          <div>
+            <div className="font-semibold text-emerald-950 flex items-center gap-2">
+              <span>Accepted — {match.mentee?.full_name ?? "Founder"}</span>
+              <span className="text-[10px] bg-emerald-200 text-emerald-800 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                Confirmed
+              </span>
+            </div>
+            <div className="text-xs text-emerald-700 mt-0.5">
+              Workspace unlocked! Ready in your Active Mentees list.
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+          {onOpenWorkspace && (
+            <Button
+              size="sm"
+              className="bg-emerald-600 text-white hover:bg-emerald-700 text-xs shadow-xs font-semibold"
+              onClick={() => onOpenWorkspace(match)}
+            >
+              Open Workspace
+            </Button>
+          )}
+          {onDismiss && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-xs text-emerald-800 hover:bg-emerald-100/80"
+              onClick={() => onDismiss(match.id)}
+            >
+              Dismiss
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (actionState === "declined" || match.status === "declined") {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-90 animate-in fade-in duration-300">
+        <div className="flex items-center gap-3">
+          <div className="grid size-9 place-items-center rounded-full bg-slate-200 text-slate-600 shrink-0">
+            <XCircle className="size-5" />
+          </div>
+          <div>
+            <div className="font-semibold text-slate-800 line-through">
+              {match.mentee?.full_name ?? "Founder"}
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              Request declined. Returned to programme team for reassignment.
+            </div>
+          </div>
+        </div>
+        {onDismiss && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-xs text-muted-foreground hover:bg-slate-200 self-end sm:self-auto"
+            onClick={() => onDismiss(match.id)}
+          >
+            Dismiss
+          </Button>
+        )}
+      </div>
     );
   }
 
   return (
-    <div className="card-soft flex items-center justify-between p-4">
-      <div>
-        <div className="font-semibold text-navy">{match.mentee?.full_name ?? "Mentee"}</div>
-        <div className="text-xs text-muted-foreground">
-          {match.pathway === "virtual_incubation" ? "Virtual incubation" : "Career growth"}
+    <>
+      <div className="card-soft flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-3">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-navy text-base">{match.mentee?.full_name ?? "Mentee"}</span>
+            {match.status === "assigned" && (
+              <Pill tone="gold" className="text-[10px] uppercase font-bold">
+                Assigned by Admin
+              </Pill>
+            )}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            {match.pathway === "virtual_incubation" ? "Virtual incubation" : "Career growth"}
+            {match.ventures?.business_name ? ` · ${match.ventures.business_name}` : ""}
+          </div>
+          <div
+            className={`mt-1 text-xs ${wouldExceed ? "font-medium text-amber-700" : "text-muted-foreground"}`}
+          >
+            You're at {activeCount} of {capacity} stated capacity
+          </div>
         </div>
-        <div
-          className={`mt-0.5 text-xs ${wouldExceed ? "font-medium text-amber-700" : "text-muted-foreground"}`}
-        >
-          You're at {activeCount} of {capacity} stated capacity
+        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowDeclineDialog(true)}
+            disabled={isWorking}
+            className="text-xs"
+          >
+            <XCircle className="size-3.5 mr-1 text-muted-foreground" /> Decline
+          </Button>
+          <Button
+            size="sm"
+            className="bg-navy text-navy-foreground hover:bg-navy/90 text-xs min-w-[100px]"
+            onClick={handleAcceptClick}
+            disabled={isWorking}
+          >
+            {actionState === "accepting" ? (
+              <>
+                <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                Accepting...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="size-3.5 mr-1 text-emerald-400" />
+                Accept
+              </>
+            )}
+          </Button>
         </div>
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={decline} disabled={updateStatus.isPending}>
-          <XCircle className="size-4" /> Decline
-        </Button>
-        <Button
-          size="sm"
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-          onClick={accept}
-          disabled={updateStatus.isPending}
-        >
-          <CheckCircle2 className="size-4" /> Accept
-        </Button>
-      </div>
-    </div>
+
+      {/* Decline Reason Dialog */}
+      <Dialog open={showDeclineDialog} onOpenChange={setShowDeclineDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Decline Mentorship Request</DialogTitle>
+            <DialogDescription>
+              Please let us know why you cannot take on {match.mentee?.full_name ?? "this founder"}.
+              This helps the admin team reassign them to another suitable mentor.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <Label htmlFor="decline-reason">Reason for declining <span className="text-rose-500">*</span></Label>
+            <Textarea
+              id="decline-reason"
+              placeholder="e.g. Schedule at full capacity, mismatch in domain expertise, on leave..."
+              value={declineReason}
+              onChange={(e) => setDeclineReason(e.target.value)}
+              rows={3}
+              className="text-xs"
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDeclineDialog(false)}
+              disabled={isWorking}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmDecline}
+              disabled={isWorking || !declineReason.trim()}
+              className="min-w-[125px]"
+            >
+              {actionState === "declining" ? (
+                <>
+                  <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                  Declining...
+                </>
+              ) : (
+                "Confirm Decline"
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* In-app Capacity Warning Dialog (no browser window.confirm!) */}
+      <AlertDialog open={showCapacityAlert} onOpenChange={setShowCapacityAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Capacity Headroom Warning</AlertDialogTitle>
+            <AlertDialogDescription>
+              You're already supporting {activeCount} of your stated {capacity} active mentee capacity.
+              Accepting this request will put you over capacity. You can still accept if you have the bandwidth!
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go Back</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-navy text-white hover:bg-navy/90"
+              onClick={() => {
+                setShowCapacityAlert(false);
+                doAccept();
+              }}
+            >
+              Accept Anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
 function MilestoneReviewSection() {
-  const { data: submissions = [], isLoading: submissionsLoading } = useMentorSubmissionQueue();
-  const { data: matches = [], isLoading: matchesLoading } = useMyMentorshipMatches();
-  const { user } = useAuth();
-  const validate = useValidateMilestone();
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
-
-  const isLoading = submissionsLoading || matchesLoading;
-  const myMatches = matches.filter((m) => m.mentor_id === user?.id);
-
-  // Group submissions creatively by venture
-  const groups = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        ventureName: string;
-        menteeName: string;
-        pending: typeof submissions;
-        reviewed: typeof submissions;
-      }
-    >();
-
-    for (const sub of submissions) {
-      // Find the specific mentorship match for this submission
-      const match = myMatches.find((m) => {
-        if (sub.venture_id && m.venture_id === sub.venture_id) return true;
-        if (sub.ventures?.owner_id && m.mentee_id === sub.ventures.owner_id) return true;
-        return false;
-      });
-
-      // Use a highly unique key to ensure orphaned/corrupted submissions don't pile into one area
-      const groupKey = match?.id || `unbound_${sub.venture_id || sub.id}`;
-
-      if (!map.has(groupKey)) {
-        map.set(groupKey, {
-          ventureName: sub.ventures?.business_name || "Unknown Venture",
-          menteeName: match?.mentee?.full_name || sub.mentee?.full_name || "Mentee",
-          pending: [],
-          reviewed: [],
-        });
-      }
-
-      if (sub.status === "pending") {
-        map.get(groupKey)!.pending.push(sub);
-      } else {
-        map.get(groupKey)!.reviewed.push(sub);
-      }
-    }
-
-    return Array.from(map.entries());
-  }, [submissions, myMatches]);
-
-  const decide = async (id: string, status: "complete" | "needs_revision") => {
-    try {
-      await validate.mutateAsync({ submissionId: id, status, mentorNotes: notes[id] });
-      toast.success(status === "complete" ? "Milestone signed off" : "Sent back for revision");
-      setNotes((n) => ({ ...n, [id]: "" }));
-    } catch (err) {
-      toast.error("Couldn't record your decision", { description: (err as Error).message });
-    }
-  };
-
-  const toggleHistory = (groupId: string) => {
-    setHistoryOpen((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
-  };
-
-  if (!isLoading && submissions.length === 0) return null;
-
-  return (
-    <section id="milestones-section" className="mt-8">
-      <SectionTitle
-        title="Milestone Validation Queue"
-        subtitle="Review and sign off on deliverables submitted by the ventures you are incubating."
-      />
-
-      {isLoading && <Skeleton className="h-28 rounded-xl" />}
-
-      {!isLoading && submissions.length === 0 && (
-        <EmptyHint>No submissions awaiting review.</EmptyHint>
-      )}
-
-      <div className="space-y-6">
-        {groups.map(([groupId, group]) => {
-          if (group.pending.length === 0 && group.reviewed.length === 0) return null;
-
-          return (
-            <div key={groupId} className="card-soft overflow-hidden">
-              <div className="bg-navy p-4 text-white">
-                <div className="flex items-center gap-2">
-                  <Building2 className="size-5 text-gold" />
-                  <h3 className="font-semibold text-lg">{group.ventureName}</h3>
-                </div>
-                <div className="text-sm text-white/70 mt-1 flex items-center gap-1.5">
-                  <User className="size-4" /> Founder: {group.menteeName}
-                </div>
-              </div>
-
-              <div className="p-4 bg-slate-50/50">
-                {group.pending.length > 0 ? (
-                  <div className="space-y-4">
-                    {group.pending.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div>
-                            <div className="font-semibold text-navy">
-                              Stage {sub.incubation_milestones?.stage_number ?? "?"}:{" "}
-                              {sub.incubation_milestones?.stage_name ?? "Milestone"}
-                            </div>
-                            <div className="mt-1">
-                              <Pill tone="warning">Awaiting Review</Pill>
-                            </div>
-                          </div>
-
-                          {sub.submission_file_url && (
-                            <a
-                              href={sub.submission_file_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-sm font-semibold text-navy bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5"
-                            >
-                              <ClipboardCheck className="size-4" />
-                              View Deliverable
-                            </a>
-                          )}
-                        </div>
-
-                        <Textarea
-                          rows={2}
-                          className="mt-4 border-slate-200 focus-visible:ring-gold"
-                          placeholder="Feedback for the founder (required if sending back for revision)"
-                          value={notes[sub.id] ?? ""}
-                          onChange={(e) => setNotes((n) => ({ ...n, [sub.id]: e.target.value }))}
-                        />
-
-                        <div className="mt-4 flex flex-wrap gap-2 pt-4 border-t border-slate-100">
-                          <Button
-                            size="sm"
-                            onClick={() => decide(sub.id, "complete")}
-                            disabled={validate.isPending}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            <CheckCircle2 className="size-4 mr-1.5" />
-                            Sign off & Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => decide(sub.id, "needs_revision")}
-                            disabled={validate.isPending}
-                            className="text-rose-600 border-rose-200 hover:bg-rose-50"
-                          >
-                            <AlertCircle className="size-4 mr-1.5" />
-                            Request Revision
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-sm text-slate-500 bg-white border border-slate-200 rounded-lg p-3 text-center">
-                    All caught up! No pending deliverables.
-                  </div>
-                )}
-
-                {group.reviewed.length > 0 && (
-                  <div className="mt-4">
-                    <button
-                      onClick={() => toggleHistory(groupId)}
-                      className="flex items-center justify-between w-full p-3 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-                    >
-                      <div className="flex items-center gap-2 font-medium text-slate-700 text-sm">
-                        <History className="size-4" />
-                        Milestone History ({group.reviewed.length} Reviewed)
-                      </div>
-                      {historyOpen[groupId] ? (
-                        <ChevronUp className="size-4" />
-                      ) : (
-                        <ChevronDown className="size-4" />
-                      )}
-                    </button>
-
-                    {historyOpen[groupId] && (
-                      <div className="mt-2 space-y-2 pl-4 border-l-2 border-slate-200 ml-2">
-                        {group.reviewed.map((sub) => (
-                          <div
-                            key={sub.id}
-                            className="bg-white border border-slate-200 rounded-lg p-3"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm font-medium text-navy">
-                                Stage {sub.incubation_milestones?.stage_number ?? "?"}:{" "}
-                                {sub.incubation_milestones?.stage_name ?? "Milestone"}
-                              </span>
-                              <Pill tone={sub.status === "complete" ? "success" : "danger"}>
-                                {sub.status === "complete" ? "Signed Off" : "Needs Revision"}
-                              </Pill>
-                            </div>
-                            {sub.mentor_notes && (
-                              <div className="mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded-md">
-                                <strong>Your Feedback:</strong> {sub.mentor_notes}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
+  return <MentorDeliverablesReview />;
 }
 
 /**
@@ -1109,9 +1174,9 @@ function MentorContentSection() {
                   <Pill
                     tone={
                       c.approval_status === "approved"
-                        ? "green"
+                        ? "success"
                         : c.approval_status === "rejected"
-                          ? "red"
+                          ? "danger"
                           : "gold"
                     }
                   >

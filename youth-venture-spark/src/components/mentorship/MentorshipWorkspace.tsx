@@ -1,13 +1,6 @@
-// @ts-nocheck
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
@@ -34,6 +27,7 @@ import {
   useCreateDemoDay,
   useMyDemoDays,
   useMarkDemoDayComplete,
+  useTransitionMatch,
   type MentorshipMatchWithProfiles,
 } from "@/hooks/useMentorship";
 import { resolveDocumentUrl } from "@/hooks/useUpload";
@@ -41,6 +35,8 @@ import { useMyCourses } from "@/hooks/useCourses";
 import { useCreateEvent } from "@/hooks/useEvents";
 import { useMentorSubmissionQueue, useValidateMilestone } from "@/hooks/useIncubation";
 import { DeliverablesViewer } from "@/components/yerh/DeliverablesViewer";
+import { MentorDeliverablesReview } from "@/components/mentorship/MentorDeliverablesReview";
+import { extractCleanGoalsText } from "@/lib/incubation-store";
 import type { MentorshipSession } from "@/lib/rows";
 import {
   Calendar,
@@ -52,61 +48,47 @@ import {
   CheckCircle2,
   Video,
   Rocket,
+  UserMinus,
+  Lightbulb,
+  Loader2,
 } from "lucide-react";
 
-interface MentorshipWorkspaceProps {
+export interface MentorshipWorkspaceProps {
   match: MentorshipMatchWithProfiles | null;
-  viewerId: string;
-  onClose: () => void;
+  viewerId?: string;
+  onClose?: () => void;
 }
 
 /**
- * MEN-004: the shared workspace both mentor and mentee use — goals, agreed
- * schedule, session notes, action items and document uploads. MEN-005/006
- * (scheduling with notifications, mutual feedback) and MEN-008 (mentor
- * escalation) live here too rather than as separate screens, since they're
- * all facets of the same match.
+ * Shared workspace for mentors and entrepreneurs.
+ * Seamlessly routes to the full dedicated page: /mentorship/workspace/:matchId
  */
-export function MentorshipWorkspace({ match, viewerId, onClose }: MentorshipWorkspaceProps) {
-  const isMentor = match?.mentor_id === viewerId;
-  const counterpart = isMentor ? match?.mentee : match?.mentor;
+export function MentorshipWorkspace({ match, onClose }: MentorshipWorkspaceProps) {
+  const navigate = useNavigate();
 
-  return (
-    <Dialog open={!!match} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Mentorship with {counterpart?.full_name ?? "—"}</DialogTitle>
-          <DialogDescription>
-            {match?.pathway === "virtual_incubation" ? "Virtual incubation" : "Career growth"} ·
-            Goals, sessions, documents — shared by both of you.
-          </DialogDescription>
-        </DialogHeader>
+  useEffect(() => {
+    if (match?.id) {
+      navigate(`/mentorship/workspace/${match.id}`);
+      onClose?.();
+    }
+  }, [match?.id, navigate, onClose]);
 
-        {match && (
-          <div className="space-y-6">
-            <GoalsSection match={match} />
-            {match.pathway === "virtual_incubation" && isMentor && (
-              <IncubationReviewSection match={match} />
-            )}
-            <SessionsSection match={match} />
-            <DocumentsSection matchId={match.id} />
-            {isMentor && <EscalationSection matchId={match.id} />}
-            {isMentor && <DemoDaysSection match={match} />}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+  return null;
 }
 
-function GoalsSection({ match }: { match: MentorshipMatchWithProfiles }) {
-  const [goals, setGoals] = useState(match.goals ?? "");
+export function GoalsSection({ match }: { match: MentorshipMatchWithProfiles }) {
+  const cleanGoals = extractCleanGoalsText(match.goals);
+  const [goals, setGoals] = useState(cleanGoals);
   const [editing, setEditing] = useState(false);
   const updateGoals = useUpdateMatchGoals();
 
+  useEffect(() => {
+    setGoals(extractCleanGoalsText(match.goals));
+  }, [match.goals]);
+
   function save() {
     updateGoals.mutate(
-      { matchId: match.id, goals },
+      { matchId: match.id, goals: goals.trim() },
       {
         onSuccess: () => {
           toast.success("Goals updated");
@@ -128,13 +110,20 @@ function GoalsSection({ match }: { match: MentorshipMatchWithProfiles }) {
             rows={3}
             value={goals}
             onChange={(e) => setGoals(e.target.value)}
-            placeholder="What are you working towards together?"
+            placeholder="Enter shared goals..."
           />
           <div className="flex gap-2">
             <Button size="sm" onClick={save} disabled={updateGoals.isPending}>
               Save
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setGoals(cleanGoals);
+                setEditing(false);
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -144,14 +133,14 @@ function GoalsSection({ match }: { match: MentorshipMatchWithProfiles }) {
           onClick={() => setEditing(true)}
           className="w-full rounded-md border border-border p-3 text-left text-sm text-muted-foreground transition hover:border-navy/30"
         >
-          {match.goals || "No goals set yet — click to add some."}
+          {cleanGoals || "No goals set yet — click to add some."}
         </button>
       )}
     </section>
   );
 }
 
-function SessionsSection({ match }: { match: MentorshipMatchWithProfiles }) {
+export function SessionsSection({ match }: { match: MentorshipMatchWithProfiles }) {
   const { data: sessions } = useMentorshipSessions(match.id);
   const scheduleSession = useScheduleSession();
   const [when, setWhen] = useState("");
@@ -200,7 +189,7 @@ function SessionsSection({ match }: { match: MentorshipMatchWithProfiles }) {
           </Label>
           <Input
             id="link"
-            placeholder="https://meet.google.com/…"
+            placeholder="Meeting link (Google Meet / Zoom)"
             value={link}
             onChange={(e) => setLink(e.target.value)}
             className="mt-1"
@@ -211,7 +200,14 @@ function SessionsSection({ match }: { match: MentorshipMatchWithProfiles }) {
           onClick={handleSchedule}
           disabled={scheduleSession.isPending || !when}
         >
-          {scheduleSession.isPending ? "Scheduling…" : "Schedule"}
+          {scheduleSession.isPending ? (
+            <>
+              <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+              Scheduling…
+            </>
+          ) : (
+            "Schedule"
+          )}
         </Button>
       </div>
 
@@ -291,7 +287,17 @@ function SessionCard({
             )
           }
         >
-          <CheckCircle2 className="size-3.5" /> Mark completed
+          {updateSession.isPending ? (
+            <>
+              <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+              Completing...
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="size-3.5 mr-1.5" />
+              Mark completed
+            </>
+          )}
         </Button>
       )}
 
@@ -421,7 +427,7 @@ function FeedbackField({
   );
 }
 
-function DocumentsSection({ matchId }: { matchId: string }) {
+export function DocumentsSection({ matchId }: { matchId: string }) {
   const { data: documents } = useMentorshipDocuments(matchId);
   const uploadDoc = useUploadMentorshipDocument();
   const deleteDoc = useDeleteMentorshipDocument();
@@ -445,8 +451,17 @@ function DocumentsSection({ matchId }: { matchId: string }) {
         <FileText className="size-4" /> Documents
       </div>
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/20 p-3 text-sm text-muted-foreground hover:border-gold">
-        <Upload className="size-4" />
-        {uploadDoc.isPending ? "Uploading…" : "Upload a document"}
+        {uploadDoc.isPending ? (
+          <>
+            <Loader2 className="size-4 animate-spin text-gold" />
+            <span>Uploading document…</span>
+          </>
+        ) : (
+          <>
+            <Upload className="size-4" />
+            <span>Upload a document</span>
+          </>
+        )}
         <input
           type="file"
           className="hidden"
@@ -486,7 +501,7 @@ function DocumentsSection({ matchId }: { matchId: string }) {
   );
 }
 
-function EscalationSection({ matchId }: { matchId: string }) {
+export function EscalationSection({ matchId }: { matchId: string }) {
   const { data: escalations } = useMentorshipEscalations(matchId);
   const raiseEscalation = useRaiseEscalation();
   const [reason, setReason] = useState("");
@@ -526,7 +541,7 @@ function EscalationSection({ matchId }: { matchId: string }) {
         <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
           <Textarea
             rows={2}
-            placeholder="What's going on? The incubation team will follow up."
+            placeholder="Describe the issue... The incubation team will follow up."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -571,7 +586,7 @@ function EscalationSection({ matchId }: { matchId: string }) {
   );
 }
 
-function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
+export function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
   const { data: myCourses = [] } = useMyCourses();
   const { data: demoDays = [] } = useMyDemoDays();
   const createEvent = useCreateEvent();
@@ -728,107 +743,138 @@ function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles }) {
   );
 }
 
-function IncubationReviewSection({ match }: { match: MentorshipMatchWithProfiles }) {
-  const { data: submissions = [] } = useMentorSubmissionQueue();
-  const validate = useValidateMilestone();
-  const [notes, setNotes] = useState<Record<string, string>>({});
-
-  const pending = submissions.filter(
-    (s) =>
-      s.status === "pending" &&
-      (s.venture_id === match.venture_id ||
-        (s.ventures as any)?.owner_id === match.mentee_id ||
-        s.ventures?.id === match.venture_id),
+export function IncubationReviewSection({ match }: { match: MentorshipMatchWithProfiles }) {
+  return (
+    <MentorDeliverablesReview
+      matchId={match.id}
+      compact={true}
+      title="Incubation Deliverables"
+      subtitle="Review deliverable files, links, and validation history for this venture."
+    />
   );
+}
 
-  const decide = async (id: string, status: "complete" | "needs_revision") => {
-    const feedback = notes[id]?.trim() || "";
-    if (status === "needs_revision" && !feedback) {
-      toast.error("Feedback notes required", {
-        description: "Please provide constructive guidance when requesting revisions.",
-      });
-      return;
-    }
+export function MenteeDropSection({
+  match,
+  onCloseWorkspace,
+}: {
+  match: MentorshipMatchWithProfiles;
+  onCloseWorkspace: () => void;
+}) {
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [reasonCategory, setReasonCategory] = useState("schedule_conflict");
+  const [notes, setNotes] = useState("");
+  const transitionMatch = useTransitionMatch();
+
+  async function handleDrop() {
+    const REASON_LABELS: Record<string, string> = {
+      schedule_conflict: "Scheduling / availability conflict",
+      domain_mismatch: "Need different industry/domain expertise",
+      scope_changed: "Venture direction or project scope changed",
+      communication_style: "Communication cadence or style mismatch",
+      personal_or_other: "Personal / other reasons",
+    };
+    const label = REASON_LABELS[reasonCategory] || reasonCategory;
+    const finalReason = notes.trim() ? `${label}: ${notes.trim()}` : label;
 
     try {
-      await validate.mutateAsync({ submissionId: id, status, mentorNotes: feedback || undefined });
-      toast.success(
-        status === "complete"
-          ? "Milestone signed off! The founder has been notified."
-          : "Deliverable sent back for revision with your notes.",
-      );
-      setNotes((n) => ({ ...n, [id]: "" }));
-    } catch (err) {
-      toast.error("Couldn't record your decision", { description: (err as Error).message });
+      await transitionMatch.mutateAsync({
+        matchId: match.id,
+        toStatus: "cancelled",
+        reason: finalReason,
+      });
+      toast.success("Mentor released. You can now request a new mentor from the directory.");
+      onCloseWorkspace();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to drop mentor.");
     }
-  };
+  }
 
-  if (pending.length === 0) return null;
+  const mentorName = match.mentor?.full_name ?? "your mentor";
 
   return (
-    <section className="rounded-xl border border-gold/40 bg-gold/5 p-4 shadow-xs">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 font-display text-base font-bold text-navy">
-          <Rocket className="size-4 text-gold" /> Pending Incubation Deliverables
+    <section className="rounded-lg border border-border/80 bg-surface/50 p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-navy flex items-center gap-1.5">
+            <UserMinus className="size-4 text-muted-foreground" />
+            Mentorship Status & Allocation
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Need to change or drop your mentor? You can release your current match to request someone else.
+          </p>
         </div>
-        <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-bold text-navy">
-          {pending.length} to review
-        </span>
-      </div>
-      <div className="space-y-3">
-        {pending.map((sub) => (
-          <div
-            key={sub.id}
-            className="card-soft bg-white p-4 text-sm border border-border rounded-lg shadow-xs"
+        {!showConfirm && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+            onClick={() => setShowConfirm(true)}
           >
-            <div className="flex items-center justify-between font-medium text-navy">
-              <span className="font-semibold">
-                Stage {sub.incubation_milestones?.stage_number}:{" "}
-                {sub.incubation_milestones?.stage_name}
-              </span>
-              <Pill tone="warning">Awaiting your review</Pill>
-            </div>
-
-            {sub.submission_file_url && (
-              <DeliverablesViewer
-                deliverable={sub.submission_file_url}
-                className="mt-3 bg-muted/20 p-3 rounded-lg border border-border"
-              />
-            )}
-
-            <div className="mt-4 space-y-2">
-              <Label className="text-xs font-semibold text-navy">
-                Feedback notes (required if requesting revision)
-              </Label>
-              <Textarea
-                placeholder="Give constructive feedback for the founder..."
-                className="min-h-[80px] text-xs focus-visible:ring-navy"
-                value={notes[sub.id] || ""}
-                onChange={(e) => setNotes({ ...notes, [sub.id]: e.target.value })}
-              />
-              <div className="flex items-center gap-2 pt-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="flex-1 border-rose-200 text-rose-700 hover:bg-rose-50 rounded-sm font-semibold"
-                  onClick={() => decide(sub.id, "needs_revision")}
-                  disabled={validate.isPending}
-                >
-                  Send back for revision
-                </Button>
-                <Button
-                  size="sm"
-                  className="flex-1 bg-emerald-600 text-white hover:bg-emerald-700 rounded-sm font-semibold"
-                  onClick={() => decide(sub.id, "complete")}
-                  disabled={validate.isPending}
-                >
-                  Sign off & Approve
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
+            Change / Drop Mentor
+          </Button>
+        )}
       </div>
+
+      {showConfirm && (
+        <div className="mt-4 pt-4 border-t border-border/60 space-y-3">
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Reason for dropping {mentorName}</Label>
+            <Select value={reasonCategory} onValueChange={setReasonCategory}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="schedule_conflict">Scheduling / availability conflict</SelectItem>
+                <SelectItem value="domain_mismatch">Need different industry / domain expertise</SelectItem>
+                <SelectItem value="scope_changed">Venture direction or project scope changed</SelectItem>
+                <SelectItem value="communication_style">Communication cadence or style mismatch</SelectItem>
+                <SelectItem value="personal_or_other">Other / Personal reasons</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">
+              Additional context <span className="text-muted-foreground font-normal">(optional)</span>
+            </Label>
+            <Textarea
+              className="text-xs min-h-[60px]"
+              placeholder="Explain briefly so the programme team can assist..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-xs"
+              onClick={() => setShowConfirm(false)}
+              disabled={transitionMatch.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              className="text-xs"
+              onClick={handleDrop}
+              disabled={transitionMatch.isPending}
+            >
+              {transitionMatch.isPending ? (
+                <>
+                  <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                  Releasing mentor...
+                </>
+              ) : (
+                "Confirm & Release Mentor"
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

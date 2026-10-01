@@ -109,6 +109,7 @@ import {
   ChevronRight,
   FileEdit,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { LESSON_SUBMISSION_TYPES } from "@/lib/types/learning";
@@ -373,7 +374,15 @@ function AdminIncubationSection() {
           disabled={!newStageName || addMilestone.isPending}
           className="mt-4 bg-navy text-white hover:bg-navy/90"
         >
-          <Plus className="size-4 mr-2" /> Add Stage
+          {addMilestone.isPending ? (
+            <>
+              <Loader2 className="size-4 mr-2 animate-spin" /> Adding Stage…
+            </>
+          ) : (
+            <>
+              <Plus className="size-4 mr-2" /> Add Stage
+            </>
+          )}
         </Button>
       </div>
     </div>

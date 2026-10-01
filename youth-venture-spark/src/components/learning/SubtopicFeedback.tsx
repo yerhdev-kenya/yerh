@@ -21,7 +21,7 @@ export function SubtopicFeedback({ lessonId, courseId }: SubtopicFeedbackProps) 
   const [comment, setComment] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const existingRating = feedbackData?.userRating?.rating ?? null;
+  const existingRating = (feedbackData?.userRating as any)?.rating ?? null;
 
   const handleSubmit = async () => {
     const finalRating = rating || existingRating || 5;
