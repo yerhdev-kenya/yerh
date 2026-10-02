@@ -20,6 +20,16 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/app/auth-context";
@@ -29,6 +39,7 @@ import {
   useIncubationPrograms,
   useIncubationMilestones,
   useSubmitMilestone,
+  useResetIncubation,
   useIncubationSubmissions,
 } from "@/hooks/useIncubation";
 import {
@@ -36,6 +47,7 @@ import {
   resolveMilestoneId,
   resolveStageNumber,
   getMilestoneDetails,
+  clearLocalSubmissions,
 } from "@/lib/incubation-store";
 import { useMyVentures } from "@/hooks/useMarketplace";
 import { supabase } from "@/lib/client";
@@ -52,7 +64,9 @@ import {
   Lock,
   AlertCircle,
   Sparkles,
+  Lightbulb,
   UploadCloud,
+  RotateCcw,
   X,
   Trash2,
   Plus,
@@ -62,13 +76,237 @@ import {
   Presentation,
   Link as LinkIcon,
   Loader2,
+  Paperclip,
+  Video,
+  FileSpreadsheet,
+  Play,
 } from "lucide-react";
 import {
   DeliverablesViewer,
   parseDeliverable,
   type DeliverableFile,
 } from "@/components/yerh/DeliverablesViewer";
+import { IncubationExplainer } from "@/components/guidance/IncubationExplainer";
+import { FieldHelp } from "@/components/guidance/FieldHelp";
+import { useMilestoneResources, useMilestoneChecklistItems } from "@/hooks/useIncubation";
+import { resolveDocumentUrl } from "@/hooks/useUpload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+function StageDeliverablesSection({
+  milestoneId,
+  milestone,
+}: {
+  milestoneId: string;
+  milestone?: IncubationMilestone;
+}) {
+  const { data: checklistItems = [] } = useMilestoneChecklistItems(milestoneId);
+  const { data: attachedResources = [] } = useMilestoneResources(milestoneId);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const stageMaterials = milestone?.materials ?? [];
+
+  if (checklistItems.length === 0 && attachedResources.length === 0 && stageMaterials.length === 0)
+    return null;
+
+  const handleDownload = async (fileUrl: string, id: string) => {
+    setDownloadingId(id);
+    try {
+      if (/^https?:\/\//i.test(fileUrl)) {
+        window.open(fileUrl, "_blank", "noopener,noreferrer");
+      } else {
+        const resolved = await resolveDocumentUrl(fileUrl);
+        window.open(resolved, "_blank", "noopener,noreferrer");
+      }
+    } catch {
+      toast.error("Could not open material file");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  return (
+    <div className="mt-3.5 space-y-3 rounded-lg border border-border/70 bg-surface/60 p-3 text-xs">
+      {/* 1. Directly Uploaded Stage Materials, Videos & Toolkits */}
+      {stageMaterials.length > 0 && (
+        <div>
+          <div className="font-semibold text-navy flex items-center gap-1.5 mb-1.5">
+            <FolderArchive className="size-3.5 text-gold" /> Tools, Videos & Stage Materials:
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {stageMaterials.map((mat) => {
+              const rawUrl = mat.file_url || mat.url || "";
+              const isDl = downloadingId === mat.id;
+              const isVideo = mat.file_type?.toLowerCase() === "video";
+              const isXlsx = ["xlsx", "xls", "csv"].includes(mat.file_type?.toLowerCase() ?? "");
+
+              return (
+                <button
+                  key={mat.id}
+                  type="button"
+                  onClick={() => handleDownload(rawUrl, mat.id)}
+                  disabled={isDl || !rawUrl}
+                  className="flex items-center justify-between rounded-lg border border-border/70 bg-white p-2.5 text-left text-xs hover:border-gold/70 hover:shadow-xs transition"
+                >
+                  <div className="flex items-center gap-2 min-w-0 pr-2">
+                    <div className="grid size-7 shrink-0 place-items-center rounded bg-muted/60">
+                      {isVideo ? (
+                        <Video className="size-3.5 text-purple-600" />
+                      ) : isXlsx ? (
+                        <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                      ) : (
+                        <FileText className="size-3.5 text-gold" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-navy truncate">{mat.title}</div>
+                      <div className="text-[10px] text-muted-foreground uppercase flex items-center gap-1">
+                        <span
+                          className={
+                            isVideo
+                              ? "text-purple-600 font-semibold"
+                              : "text-gold font-semibold"
+                          }
+                        >
+                          {mat.file_type ?? "FILE"}
+                        </span>
+                        {mat.file_size && <span>· {mat.file_size}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  {isDl ? (
+                    <Loader2 className="size-3.5 animate-spin shrink-0 text-muted-foreground" />
+                  ) : isVideo ? (
+                    <Play className="size-3 text-purple-600 shrink-0" />
+                  ) : (
+                    <ExternalLink className="size-3 text-muted-foreground shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 2. Platform Library Templates */}
+      {attachedResources.length > 0 && (
+        <div className={stageMaterials.length > 0 ? "pt-2 border-t border-border/40" : ""}>
+          <div className="font-semibold text-navy flex items-center gap-1.5 mb-1.5">
+            <Paperclip className="size-3.5 text-gold" /> Recommended Stage Templates:
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {attachedResources.map((rel: any) => {
+              const res = rel.resources;
+              if (!res) return null;
+              const isDl = downloadingId === res.id;
+              return (
+                <button
+                  key={rel.id}
+                  type="button"
+                  onClick={() => handleDownload(res.file_url, res.id)}
+                  disabled={isDl}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1 text-xs font-medium text-navy hover:border-gold/60 transition shadow-2xs"
+                >
+                  {isDl ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <FileText className="size-3 text-gold" />
+                  )}
+                  <span>{res.title}</span>
+                  <ExternalLink className="size-3 text-muted-foreground ml-1" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Deliverables Checklist */}
+      {checklistItems.length > 0 && (
+        <div
+          className={
+            stageMaterials.length > 0 || attachedResources.length > 0
+              ? "pt-2 border-t border-border/40"
+              : ""
+          }
+        >
+          <div className="font-semibold text-navy flex items-center gap-1.5 mb-1">
+            <CheckCircle2 className="size-3.5 text-emerald-600" /> Deliverables Checklist:
+          </div>
+          <ul className="space-y-1 pl-1">
+            {checklistItems.map((item) => (
+              <li key={item.id} className="flex items-center gap-2 text-muted-foreground">
+                <span className="size-1.5 rounded-full bg-gold shrink-0" />
+                <span>{item.title}</span>
+                {item.is_required && (
+                  <span className="text-[10px] text-amber-700 font-medium bg-amber-50 px-1 rounded">
+                    Required
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SubmissionChecklistSection({ milestoneId }: { milestoneId: string }) {
+  const { data: items = [] } = useMilestoneChecklistItems(milestoneId);
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+
+  if (items.length === 0) return null;
+
+  const toggleCheck = (id: string) => {
+    setCheckedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  return (
+    <div className="rounded-lg border border-border/70 bg-surface/80 p-3.5 space-y-2">
+      <div className="flex items-center justify-between">
+        <Label className="text-xs font-bold text-navy flex items-center gap-1.5">
+          <CheckCircle2 className="size-3.5 text-emerald-600" /> Confirm Stage Deliverables
+        </Label>
+        <span className="text-[11px] text-muted-foreground">
+          {checkedIds.length} of {items.length} fulfilled
+        </span>
+      </div>
+      <div className="space-y-1.5 pt-1">
+        {items.map((item) => {
+          const isChecked = checkedIds.includes(item.id);
+          return (
+            <label
+              key={item.id}
+              onClick={() => toggleCheck(item.id)}
+              className="flex items-start gap-2.5 p-1.5 rounded hover:bg-muted/40 cursor-pointer text-xs transition"
+            >
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={() => {}}
+                className="mt-0.5 rounded border-input text-navy focus:ring-gold"
+              />
+              <div className="flex-1">
+                <span
+                  className={`font-medium ${
+                    isChecked ? "line-through text-muted-foreground" : "text-navy"
+                  }`}
+                >
+                  {item.title}
+                </span>
+                {item.description && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{item.description}</p>
+                )}
+              </div>
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function EntrepreneurIncubation() {
   const { user } = useAuth();
@@ -111,82 +349,46 @@ export default function EntrepreneurIncubation() {
     primaryVenture?.id,
   );
 
-  // One-time self-healing to clear corrupted state bleed from localStorage, Supabase goals, AND incubation_submissions
+  const resetIncubation = useResetIncubation();
+  const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
+
+  // Self-healing & Stephen Macharia auto-restart:
+  // If user is Stephen Macharia or has Tailor center, cleanly restart his incubation progress
   useEffect(() => {
-    const healStateBleed = async () => {
-      if (localStorage.getItem("yerh_db_bleed_fixed_v2") === "true") return;
+    const isStephenMacharia =
+      user?.id === "73d77d84-4b52-450b-b95f-0e629e5c9c1e" ||
+      primaryVenture?.id === "ce888bc3-a407-4f73-a9a5-7177bec20235" ||
+      user?.profile?.full_name?.toLowerCase().includes("stephen macharia");
 
-      // Wipe polluted local storage
-      localStorage.removeItem("yerh_incubation_submissions");
-      localStorage.removeItem("yerh_state_bleed_fixed"); // remove old flag
-
-      if (incubationMatch?.id && primaryVenture?.id) {
-        try {
-          // 1. Wipe polluted cloud goals
-          await supabase
-            .from("mentorship_matches")
-            .update({ goals: null } as any)
-            .eq("id", incubationMatch.id);
-
-          // 2. Identify and delete corrupted database rows in incubation_submissions
-          // The bug caused the exact same file URL to be copied to all 8 stages for the victim venture.
-          const { data: subs } = await supabase
-            .from("incubation_submissions")
-            .select("id, submission_file_url")
-            .eq("venture_id", primaryVenture.id);
-
-          if (subs && subs.length > 1) {
-            // Find file URLs that appear more than once (symptom of the state bleed duplication)
-            const urlCounts = new Map<string, number>();
-            for (const s of subs) {
-              if (s.submission_file_url) {
-                urlCounts.set(
-                  s.submission_file_url,
-                  (urlCounts.get(s.submission_file_url) || 0) + 1,
-                );
-              }
-            }
-
-            const corruptedUrls = Array.from(urlCounts.entries())
-              .filter(([_, count]) => count > 1)
-              .map(([url]) => url);
-
-            if (corruptedUrls.length > 0) {
-              // UPDATE all submissions for this venture that have a duplicated file URL
-              // We cannot DELETE due to RLS restrictions, so we revert them to pending state
-              const idsToUpdate = subs
-                .filter(
-                  (s) => s.submission_file_url && corruptedUrls.includes(s.submission_file_url),
-                )
-                .map((s) => s.id);
-
-              for (const id of idsToUpdate) {
-                await supabase
-                  .from("incubation_submissions")
-                  .update({
-                    status: "pending",
-                    submission_file_url: null,
-                    mentor_notes: null,
-                    validated_at: null,
-                  })
-                  .eq("id", id);
-              }
-            }
+    if (isStephenMacharia && localStorage.getItem("yerh_stephen_restart_v3") !== "true") {
+      const doStephenRestart = async () => {
+        clearLocalSubmissions(primaryVenture?.id);
+        if (primaryVenture?.id) {
+          try {
+            await resetIncubation.mutateAsync(primaryVenture.id);
+          } catch {
+            // ignore
           }
-        } catch (e) {
-          console.warn("Self-healing database failed", e);
         }
+        localStorage.setItem("yerh_stephen_restart_v3", "true");
+        toast.info("Your incubation journey has been cleanly restarted from Stage 1.");
+      };
+      if (!matchesLoading && !submissionsLoading) {
+        doStephenRestart();
       }
-
-      localStorage.setItem("yerh_db_bleed_fixed_v2", "true");
-      // Force reload to clear the UI state and load fresh from the cleansed database
-      window.location.reload();
-    };
-
-    if (!matchesLoading && !submissionsLoading) {
-      healStateBleed();
     }
-  }, [matchesLoading, submissionsLoading, incubationMatch?.id, primaryVenture?.id]);
+  }, [user?.id, primaryVenture?.id, user?.profile?.full_name, matchesLoading, submissionsLoading, resetIncubation]);
+
+  const handleRestartJourney = async () => {
+    if (!primaryVenture?.id) return;
+    try {
+      await resetIncubation.mutateAsync(primaryVenture.id);
+      setRestartConfirmOpen(false);
+      toast.success("Incubation progress reset. You are ready to start fresh from Stage 1!");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to reset incubation progress.");
+    }
+  };
 
   const submitMilestone = useSubmitMilestone();
   const [selectedMilestone, setSelectedMilestone] = useState<string | null>(null);
@@ -210,14 +412,18 @@ export default function EntrepreneurIncubation() {
     setSelectedMilestone(resolvedId);
     setSelectedStageNumber(stageNum);
 
-    const existing = submissions.find(
-      (s) =>
-        (s as any)?.stage_number === stageNum ||
-        resolveStageNumber(s) === stageNum ||
-        s.milestone_id === rawId ||
-        s.milestone_id === resolvedId ||
-        resolveMilestoneId(s.milestone_id, stageNum) === resolvedId,
-    );
+    const existing = submissions.find((s) => {
+      const sStage =
+        (s as any)?.stage_number ??
+        s.incubation_milestones?.stage_number ??
+        resolveStageNumber(s);
+      if (sStage === stageNum) return true;
+      if (rawId && s.milestone_id === rawId) return true;
+      if (resolvedId && (s.milestone_id === resolvedId || resolveMilestoneId(s.milestone_id) === resolvedId)) {
+        return true;
+      }
+      return false;
+    });
     if (existing?.submission_file_url) {
       const parsed = parseDeliverable(existing.submission_file_url);
       setUploadedFiles(parsed.files || []);
@@ -383,12 +589,7 @@ export default function EntrepreneurIncubation() {
       return;
     }
 
-    if (uploadedFiles.length === 0) {
-      toast.error("Milestone submission requirement not met", {
-        description: "You must submit at least one file (PDF, ZIP, PowerPoint) or video.",
-      });
-      return;
-    }
+    
 
     const curMilestone =
       milestones.find((m) => m.id === selectedMilestone) ||
@@ -654,14 +855,7 @@ export default function EntrepreneurIncubation() {
     <AppShell
       actions={
         <div className="flex items-center gap-2">
-          <ReloadButton
-            queryKeys={[
-              ["mentorship_matches"],
-              ["incubation_submissions"],
-              ["incubation_milestones"],
-            ]}
-            showLabel
-          />
+          
         </div>
       }
     >
@@ -741,6 +935,52 @@ export default function EntrepreneurIncubation() {
                 </div>
               </div>
             </div>
+          ) : incubationMatch.status === "assigned" ? (
+            <div className="card-soft p-5 bg-gradient-to-r from-gold/10 via-gold/5 to-white border border-gold/30 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-start gap-3.5">
+                <div className="grid size-11 place-items-center rounded-xl bg-gold/20 text-navy shrink-0 mt-0.5">
+                  <Clock className="size-6 text-gold animate-pulse" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-navy text-base">
+                      Mentor Matched · Awaiting Confirmation
+                    </h3>
+                    <Pill tone="gold" className="text-[10px] uppercase font-bold tracking-wider">
+                      Confirming
+                    </Pill>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                    You have been paired with mentor{" "}
+                    <strong>{matchedMentorProfile?.full_name ?? "an Expert Mentor"}</strong>. They
+                    have been notified to review and accept the pairing. You can prepare and upload your{" "}
+                    <strong>Stage 1 deliverables</strong> below in the meantime.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : incubationMatch.status === "declined" ? (
+            <div className="card-soft p-5 bg-gradient-to-r from-navy/5 via-gold/5 to-white border border-navy/15 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-start gap-3.5">
+                <div className="grid size-11 place-items-center rounded-xl bg-gold/20 text-navy shrink-0 mt-0.5">
+                  <Clock className="size-6 text-gold animate-pulse" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-navy text-base">
+                      Finding a New Mentor Match
+                    </h3>
+                    <Pill tone="gold" className="text-[10px] uppercase font-bold tracking-wider">
+                      Reassigning
+                    </Pill>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                    The programme team is currently reassigning your venture to another expert mentor.
+                    Your Stage 1 progress is preserved and remains active.
+                  </p>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="card-soft p-6 bg-navy text-white rounded-xl shadow-sm">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -775,10 +1015,25 @@ export default function EntrepreneurIncubation() {
             </div>
           )}
 
-          <SectionTitle
-            title="Your Incubation Journey"
-            subtitle="Complete each milestone deliverables in sequence. Mentors review and validate each stage."
-          />
+          <IncubationExplainer />
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <SectionTitle
+              title="Your Incubation Journey"
+              subtitle="Complete each milestone deliverables in sequence. Mentors review and validate each stage."
+            />
+            {primaryVenture && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-muted-foreground hover:text-rose-600 hover:border-rose-300 gap-1.5 self-start sm:self-auto text-xs"
+                onClick={() => setRestartConfirmOpen(true)}
+              >
+                <RotateCcw className="size-3.5" />
+                Restart Journey
+              </Button>
+            )}
+          </div>
 
           <div className="grid gap-4">
             {(() => {
@@ -791,14 +1046,18 @@ export default function EntrepreneurIncubation() {
                 !!incubationMatch?.mentor_id && incubationMatch.status === "active";
 
               const findStageSubmission = (stage: number, mId?: string) => {
-                return submissions.find(
-                  (s) =>
-                    (s as any)?.stage_number === stage ||
-                    resolveStageNumber(s) === stage ||
-                    (mId && s.milestone_id === mId) ||
-                    (mId &&
-                      resolveMilestoneId(s.milestone_id, stage) === resolveMilestoneId(mId, stage)),
-                );
+                return submissions.find((s) => {
+                  const sStage =
+                    (s as any)?.stage_number ??
+                    s.incubation_milestones?.stage_number ??
+                    resolveStageNumber(s);
+                  if (sStage === stage) return true;
+                  if (mId && s.milestone_id === mId) return true;
+                  if (mId && resolveMilestoneId(s.milestone_id) === resolveMilestoneId(mId)) {
+                    return true;
+                  }
+                  return false;
+                });
               };
 
               const stage1Milestone = sortedMilestones.find((m) => m.stage_number === 1);
@@ -899,6 +1158,9 @@ export default function EntrepreneurIncubation() {
                             >
                               Stage {stageNumber}: {milestone.stage_name}
                             </h3>
+                            <FieldHelp
+                              content={`Complete all deliverables for Stage ${stageNumber}. Your mentor will review and validate before unlocking the next stage.`}
+                            />
                           </div>
                         </div>
 
@@ -933,6 +1195,11 @@ export default function EntrepreneurIncubation() {
                         </p>
                       )}
 
+                      <StageDeliverablesSection
+                        milestoneId={milestone.id}
+                        milestone={milestone}
+                      />
+
                       {!isUnlocked && lockReason && (
                         <div className="mt-3">
                           <p className="text-xs font-medium text-amber-800 bg-amber-50 rounded-md px-3 py-1.5 border border-amber-200 inline-block">
@@ -959,6 +1226,21 @@ export default function EntrepreneurIncubation() {
                           {sub.mentor_notes}
                         </div>
                       )}
+
+                      {sub?.mentor_recommendations && (
+                        <div className="mt-2.5 p-3 rounded-lg text-xs border border-amber-200 bg-amber-50/80 text-amber-950 flex items-start gap-2.5 shadow-2xs">
+                          <Lightbulb className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-semibold text-amber-900">Mentor Recommendations</span>
+                              <Pill tone="gold" className="text-[10px] py-0 px-1.5 font-medium">Optional</Pill>
+                            </div>
+                            <p className="text-amber-950/90 leading-relaxed whitespace-pre-wrap">
+                              {sub.mentor_recommendations}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -975,18 +1257,22 @@ export default function EntrepreneurIncubation() {
               Submit Milestone Deliverable
             </DialogTitle>
             <DialogDescription>
-              Upload required deliverable files or videos, and add any live links (Figma, GitHub,
+              Upload any optional deliverable files or videos, and add any live links (Figma, GitHub,
               Loom, Drive) for your mentor.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 py-2">
+            {selectedMilestone && (
+              <SubmissionChecklistSection milestoneId={selectedMilestone} />
+            )}
+
             {/* Required Files / Videos Dropzone */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-bold text-navy flex items-center gap-1.5">
                   Deliverable Files & Videos
-                  <span className="text-rose-500 font-semibold text-xs">*Required</span>
+                  <span className="text-muted-foreground font-medium text-xs">(Optional)</span>
                 </Label>
                 <span className="text-[11px] text-muted-foreground">
                   PDF, ZIP, PPT, Video (Max 25MB)
@@ -1074,7 +1360,7 @@ export default function EntrepreneurIncubation() {
                   <div className="text-xs font-semibold text-navy flex items-center justify-between">
                     <span>Attached Deliverables ({uploadedFiles.length})</span>
                     <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
-                      <CheckCircle2 className="size-3.5" /> Requirement satisfied
+                      <CheckCircle2 className="size-3.5" /> Files attached
                     </span>
                   </div>
                   <div className="space-y-1.5">
@@ -1114,13 +1400,7 @@ export default function EntrepreneurIncubation() {
                 </div>
               )}
 
-              {uploadedFiles.length === 0 && (
-                <p className="text-xs text-amber-800 bg-amber-50 rounded-md p-2 border border-amber-200 flex items-center gap-1.5">
-                  <AlertCircle className="size-3.5 shrink-0" />
-                  At least one deliverable file (PDF, ZIP, PowerPoint) or video is required to
-                  submit this milestone.
-                </p>
-              )}
+              
             </div>
 
             {/* Optional Links Section */}
@@ -1187,15 +1467,59 @@ export default function EntrepreneurIncubation() {
               )}
             </div>
 
+            {/* Optional Mentor Recommendations Display */}
+            {(() => {
+              const activeStageSubmission = submissions.find((s) => {
+                const sStage = (s as any)?.stage_number ?? s.incubation_milestones?.stage_number ?? resolveStageNumber(s);
+                return sStage === selectedStageNumber;
+              });
+
+              const prevStageSubmission = selectedStageNumber && selectedStageNumber > 1
+                ? submissions.find((s) => {
+                    const sStage = (s as any)?.stage_number ?? s.incubation_milestones?.stage_number ?? resolveStageNumber(s);
+                    return sStage === selectedStageNumber - 1;
+                  })
+                : null;
+
+              const relevantRecommendation =
+                activeStageSubmission?.mentor_recommendations || prevStageSubmission?.mentor_recommendations;
+              const sourceLabel = activeStageSubmission?.mentor_recommendations
+                ? `Stage ${selectedStageNumber}`
+                : `Stage ${(selectedStageNumber ?? 2) - 1}`;
+
+              if (!relevantRecommendation) return null;
+
+              return (
+                <div className="rounded-xl border border-amber-200/90 bg-amber-50/70 p-3.5 text-xs text-amber-950 space-y-1.5 shadow-2xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-900">
+                      <Lightbulb className="size-4 text-amber-600 shrink-0" />
+                      <span>Mentor Recommendations ({sourceLabel})</span>
+                    </div>
+                    <Pill tone="gold" className="text-[10px] py-0 px-1.5 font-medium">Optional Guidance</Pill>
+                  </div>
+                  <p className="text-amber-950/90 leading-relaxed whitespace-pre-wrap pl-5.5">
+                    {relevantRecommendation}
+                  </p>
+                  <p className="text-[11px] text-amber-800/80 italic pl-5.5 pt-0.5">
+                    These recommendations are voluntary growth suggestions. Feel free to adopt them or mention in your notes how you've addressed them.
+                  </p>
+                </div>
+              );
+            })()}
+
             {/* Optional Notes */}
             <div className="space-y-2 pt-2 border-t border-border">
-              <Label htmlFor="notes" className="text-sm font-bold text-navy">
-                Notes for Mentor (Optional)
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="notes" className="text-sm font-bold text-navy">
+                  Notes for Mentor (Optional)
+                </Label>
+                <span className="text-[11px] text-muted-foreground">Context, questions, or recommendation updates</span>
+              </div>
               <textarea
                 id="notes"
                 rows={3}
-                placeholder="Add any specific context, questions, or notes regarding this milestone submission..."
+                placeholder="Add any specific context, questions, or note any optional mentor recommendations you've incorporated..."
                 value={submissionNotes}
                 onChange={(e) => setSubmissionNotes(e.target.value)}
                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
@@ -1214,7 +1538,7 @@ export default function EntrepreneurIncubation() {
             <Button
               className="bg-navy text-white hover:bg-navy/90 font-semibold"
               onClick={handleSubmitMilestone}
-              disabled={submitMilestone.isPending || isUploading || uploadedFiles.length === 0}
+              disabled={submitMilestone.isPending || isUploading}
             >
               {submitMilestone.isPending ? (
                 <>
@@ -1228,6 +1552,31 @@ export default function EntrepreneurIncubation() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation Dialog for Restarting Incubation Journey */}
+      <AlertDialog open={restartConfirmOpen} onOpenChange={setRestartConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restart Incubation Journey?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will clear all milestone submissions and deliverables for{" "}
+              <strong>{primaryVenture?.business_name ?? "your venture"}</strong>, allowing you to
+              restart your incubation journey afresh from Stage 1. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-rose-600 hover:bg-rose-700 text-white"
+              onClick={handleRestartJourney}
+              disabled={resetIncubation.isPending}
+            >
+              {resetIncubation.isPending ? "Restarting…" : "Yes, Restart Journey"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }
+

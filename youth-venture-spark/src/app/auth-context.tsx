@@ -249,7 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: updated, error } = await supabase
       .from("profiles")
-      .update(patch)
+      .update(patch as any)
       .eq("id", authUser.id)
       .select("*")
       .single();

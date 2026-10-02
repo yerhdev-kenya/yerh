@@ -14,6 +14,25 @@ import {
 import { ContentTabList } from "@/components/shared/ContentTabList";
 import { LivePreview } from "@/components/admin/LivePreview";
 import { Button } from "@/components/ui/button";
+import { CourseTargetingTab } from "./CourseTargetingTab";
+
+import React from "react";
+class TabErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return <div className="p-8 text-red-500 font-bold border border-red-500 rounded-lg">TAB CRASHED: {String(this.state.error)}</div>;
+    }
+    return this.props.children;
+  }
+}
+
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   useIncubationPrograms,
@@ -109,6 +128,7 @@ import {
   ChevronRight,
   FileEdit,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { LESSON_SUBMISSION_TYPES } from "@/lib/types/learning";
@@ -127,11 +147,11 @@ const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
 const EDITOR_TABS = [
   { id: "details", label: "Details" },
   { id: "pricing", label: "Pricing" },
+  { id: "audience", label: "Audience & Cohorts" },
   { id: "curriculum", label: "Curriculum" },
   { id: "materials", label: "Materials" },
   { id: "assessment", label: "Assessment" },
   { id: "publish", label: "Publish" },
-  { id: "cohorts", label: "Cohorts" },
 ];
 
 const parseMilestoneDesc = (desc: string) => {
@@ -373,7 +393,15 @@ function AdminIncubationSection() {
           disabled={!newStageName || addMilestone.isPending}
           className="mt-4 bg-navy text-white hover:bg-navy/90"
         >
-          <Plus className="size-4 mr-2" /> Add Stage
+          {addMilestone.isPending ? (
+            <>
+              <Loader2 className="size-4 mr-2 animate-spin" /> Adding Stage…
+            </>
+          ) : (
+            <>
+              <Plus className="size-4 mr-2" /> Add Stage
+            </>
+          )}
         </Button>
       </div>
     </div>
@@ -761,7 +789,8 @@ export function CourseEditor({
     currentStepIndex < EDITOR_TABS.length - 1 ? EDITOR_TABS[currentStepIndex + 1].id : null;
   const prevTab = currentStepIndex > 0 ? EDITOR_TABS[currentStepIndex - 1].id : null;
 
-  const goToNext = () => {
+  const goToNext = () => { alert("goToNext called! nextTab is: " + nextTab);
+    console.log("goToNext called", { nextTab });
     if (nextTab) {
       setTab(nextTab);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -861,6 +890,7 @@ export function CourseEditor({
       <div className="pt-1">
         {tab === "details" && <DetailsTab course={course} onNext={goToNext} />}
         {tab === "pricing" && <PricingTab course={course} onNext={goToNext} onPrev={goToPrev} />}
+        {tab === "targeting" && <CourseTargetingTab courseId={course.id} />}
         {tab === "curriculum" && (
           <CurriculumTab course={course} onNext={goToNext} onPrev={goToPrev} />
         )}
@@ -871,7 +901,7 @@ export function CourseEditor({
           <AssessmentTab course={course} onNext={goToNext} onPrev={goToPrev} />
         )}
         {tab === "publish" && <PublishTab course={course} onNext={goToNext} onPrev={goToPrev} />}
-        {tab === "cohorts" && <CohortsTab course={course} onPrev={goToPrev} onFinish={onFinish} />}
+        {tab === "audience" && <TabErrorBoundary><CourseTargetingTab course={course} onNext={goToNext} onPrev={goToPrev} /></TabErrorBoundary>}
       </div>
     </div>
   );
@@ -974,10 +1004,7 @@ function PricingTab({
         price_amount: pricingType === "free" ? null : list,
         price_currency: currency,
         discount_percent: pricingType === "discounted" ? pct : null,
-        discount_ends_at:
-          pricingType === "discounted" && discountEndsAt
-            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
-            : null,
+        discount_ends_at: pricingType === "discounted" && discountEndsAt ? (() => { const d = new Date(discountEndsAt); if (isNaN(d.getTime())) return null; d.setUTCHours(23, 59, 59, 999); return d.toISOString(); })() : null,
         certificate_fee_amount: Number(certFeeAmount) >= 0 ? Number(certFeeAmount) : 500,
       } as never);
       setErrors({});
@@ -1147,7 +1174,7 @@ function PricingTab({
               disabled={updateCourse.isPending}
               className="bg-navy text-white hover:bg-navy/90 font-medium"
             >
-              Save &amp; Continue to Curriculum <ChevronRight className="size-4 ml-1" />
+              Save &amp; Continue to Audience &amp; Cohorts <ChevronRight className="size-4 ml-1" />
             </Button>
           )}
         </div>
@@ -3413,7 +3440,7 @@ function PublishTab({
               disabled={updateCourse.isPending}
               className="bg-navy text-white hover:bg-navy/90 font-medium inline-flex items-center gap-1.5"
             >
-              <span>Save & Continue to Cohorts</span>
+              <span>Finish Setup</span>
               <ChevronRight className="size-4" />
             </Button>
           )}
@@ -3560,3 +3587,8 @@ function CohortsTab({
     </div>
   );
 }
+
+
+
+
+

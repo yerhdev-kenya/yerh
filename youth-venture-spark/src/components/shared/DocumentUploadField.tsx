@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useUpload, DOCUMENT_MIME_TYPES } from "@/hooks/useUpload";
-import { Upload, X, Loader2, FileText } from "lucide-react";
+import { useUpload, DOCUMENT_MIME_TYPES, IMAGE_MIME_TYPES, UploadBucket } from "@/hooks/useUpload";
+import { Upload, X, Loader2, FileText, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DocumentUploadFieldProps {
@@ -13,11 +13,12 @@ interface DocumentUploadFieldProps {
   scope?: "own" | "cms";
   hint?: string;
   className?: string;
+  acceptType?: "document" | "image";
 }
 
 function displayName(value: string) {
   const last = value.split("/").pop() ?? value;
-  return last.length > 44 ? `${last.slice(0, 41)}…` : last;
+  return last.length > 44 ? `${last.slice(0, 41)}...` : last;
 }
 
 export function DocumentUploadField({
@@ -27,13 +28,18 @@ export function DocumentUploadField({
   scope = "own",
   hint,
   className,
+  acceptType = "document",
 }: DocumentUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  
+  const bucket: UploadBucket = acceptType === "image" ? "public-images" : "documents";
+  const acceptTypes = acceptType === "image" ? IMAGE_MIME_TYPES : DOCUMENT_MIME_TYPES;
+
   const { upload, uploading, error, clearError } = useUpload({
-    bucket: "documents",
+    bucket,
     scope,
-    accept: DOCUMENT_MIME_TYPES,
+    accept: acceptTypes,
   });
 
   const handleFile = async (file: File | undefined) => {
@@ -65,7 +71,7 @@ export function DocumentUploadField({
       >
         {value && (
           <div className="mb-2 flex items-center gap-2 rounded-md bg-background px-2.5 py-1.5">
-            <FileText className="size-4 shrink-0 text-gold" />
+            {acceptType === "image" ? <ImageIcon className="size-4 shrink-0 text-gold" /> : <FileText className="size-4 shrink-0 text-gold" />}
             <span className="min-w-0 flex-1 truncate text-sm text-navy">{displayName(value)}</span>
           </div>
         )}
@@ -83,7 +89,7 @@ export function DocumentUploadField({
             ) : (
               <Upload className="size-3.5" />
             )}
-            {uploading ? "Uploading…" : value ? "Replace file" : "Upload file"}
+            {uploading ? "Uploading..." : value ? "Replace file" : "Upload file"}
           </Button>
           {value && !uploading && (
             <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
@@ -102,7 +108,7 @@ export function DocumentUploadField({
       <input
         ref={inputRef}
         type="file"
-        accept={DOCUMENT_MIME_TYPES.join(",")}
+        accept={acceptTypes.join(",")}
         className="hidden"
         onChange={(e) => {
           handleFile(e.target.files?.[0]);

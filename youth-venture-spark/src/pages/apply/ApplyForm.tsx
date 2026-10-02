@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/app/auth-context";
 import { useSubmitRoleApplication } from "@/hooks/useRoleApplications";
+import { useGroups } from "@/hooks/useGroups";
 import { APPLICATION_CONFIG, type ApplicationType } from "@/config/roles";
 import { APPLY_CONTENT } from "@/config/apply-content";
 import { ArrowLeft, Send, CheckCircle2 } from "lucide-react";
@@ -33,7 +34,10 @@ export default function ApplyForm() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const submit = useSubmitRoleApplication();
+  const { getOpenGroups, applyToGroup } = useGroups();
+  const { data: openGroups } = getOpenGroups;
 
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
@@ -99,6 +103,9 @@ export default function ApplyForm() {
 
   const doSubmit = async (extraAnswers?: Record<string, unknown>) => {
     try {
+      if (selectedGroupId && selectedGroupId !== "none" && user) {
+        await applyToGroup.mutateAsync({ groupId: selectedGroupId, userId: user.id });
+      }
       const finalAnswers = extraAnswers ? { ...answers, ...extraAnswers } : answers;
       await submit.mutateAsync({ type: applicationType, answers: finalAnswers });
       localStorage.removeItem(draftKey(applicationType, user.id));
@@ -173,6 +180,22 @@ export default function ApplyForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="card-soft mt-8 space-y-5 p-6">
+          {openGroups && openGroups.length > 0 && (
+            <div className="space-y-2 mb-6 border-b border-border pb-6">
+              <Label className="text-navy font-bold">Applying for a specific Cohort/Club? (Optional)</Label>
+              <Select value={selectedGroupId} onValueChange={setSelectedGroupId}>
+                <SelectTrigger className="w-full bg-white border-border focus:ring-navy h-10 mt-1.5">
+                  <SelectValue placeholder="Select a cohort or group (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {openGroups.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {content.fields.map((field) => (
             <div key={field.name}>
               <Label htmlFor={field.name}>

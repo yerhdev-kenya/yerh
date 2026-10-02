@@ -628,6 +628,8 @@ export function useUpdateCourse() {
         delete (safePatch as any).price_currency;
         delete (safePatch as any).certificate_fee_amount;
         delete (safePatch as any).materials;
+          delete (safePatch as any).discount_percent;
+          delete (safePatch as any).discount_ends_at;
 
         const { data: retryData, error: retryError } = await supabase
           .from("courses")
@@ -1144,3 +1146,4 @@ export function useCourseFeedbackReport(courseId: string | undefined) {
     },
   });
 }
+

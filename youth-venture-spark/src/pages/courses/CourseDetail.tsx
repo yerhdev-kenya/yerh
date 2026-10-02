@@ -889,7 +889,7 @@ export default function CourseDetail() {
                     {course.materials.map((mat) => (
                       <a
                         key={mat.id}
-                        href={mat.url}
+                        href={mat.file_url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-between rounded-lg border border-border/60 p-3 hover:bg-muted/15 transition-colors"
@@ -918,7 +918,6 @@ export default function CourseDetail() {
               <SubtopicForum
                 lessonId={activeLesson.id}
                 courseId={course.id}
-                lessonTitle={activeLesson.title}
               />
             </main>
           </div>

@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
 import { useMyMentorshipMatches } from "@/hooks/useMentorship";
 import { useMentorSubmissionQueue } from "@/hooks/useIncubation";
 import { ForumFeed } from "@/components/network/ForumFeed";
-import { MentorshipWorkspace } from "@/components/mentorship/MentorshipWorkspace";
 import { Button } from "@/components/ui/button";
 import { Users, Mail, GraduationCap, ChevronRight, MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/client";
@@ -16,9 +15,9 @@ export function MentorshipCircle() {
   const { data: matches = [], isLoading: matchesLoading } = useMyMentorshipMatches();
   const { data: mentorQueue = [] } = useMentorSubmissionQueue();
 
+  const navigate = useNavigate();
   const activeMatches = matches.filter((m) => m.status === "active");
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedMatchId && activeMatches.length > 0) {
@@ -203,7 +202,7 @@ export function MentorshipCircle() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setWorkspaceOpen(true)}
+                  onClick={() => navigate(`/mentorship/workspace/${selectedMatch.id}`)}
                   className="rounded-none text-xs font-bold border-border hover:bg-surface text-navy"
                 >
                   <GraduationCap className="w-3.5 h-3.5 mr-2" />
@@ -237,14 +236,6 @@ export function MentorshipCircle() {
           </div>
         )}
       </div>
-
-      {workspaceOpen && selectedMatch && user && (
-        <MentorshipWorkspace
-          match={selectedMatch as any}
-          viewerId={user.id}
-          onClose={() => setWorkspaceOpen(false)}
-        />
-      )}
     </div>
   );
 }

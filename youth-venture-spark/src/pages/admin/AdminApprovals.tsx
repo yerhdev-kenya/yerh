@@ -135,9 +135,7 @@ export default function AdminApprovals() {
     <AppShell
       title="Approvals"
       subtitle="Review pending applications, venture profiles, and content."
-      actions={
-        <ReloadButton queryKeys={[["approval_queue"], ["role_applications_queue"]]} showLabel />
-      }
+      
     >
       <RoleApplicationsSection />
 

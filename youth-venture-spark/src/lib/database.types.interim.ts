@@ -93,6 +93,34 @@ export interface MentorshipMatchIncubationInterim {
   selected_for_demo_day: boolean;
 }
 
+export type MatchStatus =
+  | "pending"
+  | "requested"
+  | "assigned"
+  | "declined"
+  | "active"
+  | "paused"
+  | "completed"
+  | "cancelled"
+  | "reassigned"
+  | "waitlisted"
+  | "needs_more_info"
+  | "terminated";
+
+export interface MentorshipMatchLifecycleInterim {
+  status: MatchStatus;
+  requested_by?: string | null;
+  assigned_by?: string | null;
+  assigned_at?: string | null;
+  acknowledged_at?: string | null;
+  declined_reason?: string | null;
+  ended_reason?: string | null;
+  source?: string | null;
+  goals_summary?: string | null;
+  started_at?: string | null;
+  ended_at?: string | null;
+}
+
 // forum_post_reactions, forum_post_mentions, and
 // opportunity_applications.contact_shared_at
 // (supabase/migrations/20260820103000_community_partners.sql) — same
@@ -128,3 +156,56 @@ export type ForumPostMentionInsertInterim = Pick<
 export interface OpportunityApplicationContactInterim {
   contact_shared_at: string | null;
 }
+
+export interface StageMaterial {
+  id: string;
+  title: string;
+  url?: string;
+  file_url?: string;
+  file_type?: string | null;
+  file_size?: string | null;
+  instructions?: string | null;
+}
+
+export interface IncubationMilestoneInterim {
+  order_index?: number;
+  estimated_weeks?: number;
+  is_active?: boolean;
+  materials?: StageMaterial[] | null;
+}
+
+export interface IncubationProgramInterim {
+  track_code?: string;
+  is_active?: boolean;
+}
+
+export interface IncubationMilestoneResourceRowInterim {
+  id: string;
+  milestone_id: string;
+  resource_id: string;
+  is_required_template: boolean;
+  instructions: string | null;
+  created_at: string;
+  resources?: {
+    id: string;
+    title: string;
+    category: string;
+    file_url: string;
+    description?: string | null;
+  } | null;
+}
+
+export interface IncubationMilestoneChecklistItemRowInterim {
+  id: string;
+  milestone_id: string;
+  title: string;
+  description: string | null;
+  is_required: boolean;
+  order_index: number;
+  created_at: string;
+}
+
+export interface IncubationSubmissionInterim {
+  mentor_recommendations?: string | null;
+}
+
