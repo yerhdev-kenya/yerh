@@ -589,12 +589,7 @@ export default function EntrepreneurIncubation() {
       return;
     }
 
-    if (uploadedFiles.length === 0) {
-      toast.error("Milestone submission requirement not met", {
-        description: "You must submit at least one file (PDF, ZIP, PowerPoint) or video.",
-      });
-      return;
-    }
+    
 
     const curMilestone =
       milestones.find((m) => m.id === selectedMilestone) ||
@@ -1269,7 +1264,7 @@ export default function EntrepreneurIncubation() {
               Submit Milestone Deliverable
             </DialogTitle>
             <DialogDescription>
-              Upload required deliverable files or videos, and add any live links (Figma, GitHub,
+              Upload any optional deliverable files or videos, and add any live links (Figma, GitHub,
               Loom, Drive) for your mentor.
             </DialogDescription>
           </DialogHeader>
@@ -1284,7 +1279,7 @@ export default function EntrepreneurIncubation() {
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-bold text-navy flex items-center gap-1.5">
                   Deliverable Files & Videos
-                  <span className="text-rose-500 font-semibold text-xs">*Required</span>
+                  <span className="text-muted-foreground font-medium text-xs">(Optional)</span>
                 </Label>
                 <span className="text-[11px] text-muted-foreground">
                   PDF, ZIP, PPT, Video (Max 25MB)
@@ -1372,7 +1367,7 @@ export default function EntrepreneurIncubation() {
                   <div className="text-xs font-semibold text-navy flex items-center justify-between">
                     <span>Attached Deliverables ({uploadedFiles.length})</span>
                     <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
-                      <CheckCircle2 className="size-3.5" /> Requirement satisfied
+                      <CheckCircle2 className="size-3.5" /> Files attached
                     </span>
                   </div>
                   <div className="space-y-1.5">
@@ -1412,13 +1407,7 @@ export default function EntrepreneurIncubation() {
                 </div>
               )}
 
-              {uploadedFiles.length === 0 && (
-                <p className="text-xs text-amber-800 bg-amber-50 rounded-md p-2 border border-amber-200 flex items-center gap-1.5">
-                  <AlertCircle className="size-3.5 shrink-0" />
-                  At least one deliverable file (PDF, ZIP, PowerPoint) or video is required to
-                  submit this milestone.
-                </p>
-              )}
+              
             </div>
 
             {/* Optional Links Section */}
@@ -1556,7 +1545,7 @@ export default function EntrepreneurIncubation() {
             <Button
               className="bg-navy text-white hover:bg-navy/90 font-semibold"
               onClick={handleSubmitMilestone}
-              disabled={submitMilestone.isPending || isUploading || uploadedFiles.length === 0}
+              disabled={submitMilestone.isPending || isUploading}
             >
               {submitMilestone.isPending ? (
                 <>
@@ -1597,3 +1586,4 @@ export default function EntrepreneurIncubation() {
     </AppShell>
   );
 }
+
