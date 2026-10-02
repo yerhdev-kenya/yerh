@@ -81,11 +81,24 @@ export function useUpload({ bucket, scope = "own", accept }: UploadOptions) {
       setUploading(true);
       try {
         const folder = scope === "cms" ? "cms" : user.id;
-        const path = `${folder}/${slugifyFilename(file.name)}`;
+        let path = `${folder}/${slugifyFilename(file.name)}`;
 
-        const { error: uploadError } = await supabase.storage
+        let { error: uploadError } = await supabase.storage
           .from(bucket)
           .upload(path, file, { cacheControl: "3600", upsert: false });
+
+        // If uploading to cms folder fails due to RLS/permissions, fallback to user's personal directory
+        if (uploadError && scope === "cms") {
+          const fallbackPath = `${user.id}/${slugifyFilename(file.name)}`;
+          const fallback = await supabase.storage
+            .from(bucket)
+            .upload(fallbackPath, file, { cacheControl: "3600", upsert: false });
+          if (!fallback.error) {
+            uploadError = null;
+            path = fallbackPath;
+          }
+        }
+
         if (uploadError) throw uploadError;
 
         if (bucket === "public-images") {

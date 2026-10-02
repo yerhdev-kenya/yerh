@@ -18,6 +18,8 @@ import Resources from "@/pages/resources/Resources";
 import AdminCourses from "@/pages/admin/AdminCourses";
 import AdminEvents from "@/pages/admin/AdminEvents";
 import EventAttendance from "@/pages/admin/EventAttendance";
+import AdminOpportunitiesList from "@/pages/admin/AdminOpportunitiesList";
+import AdminOpportunityEditor from "@/pages/admin/AdminOpportunityEditor";
 import EventAnalytics from "@/pages/admin/EventAnalytics";
 import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
@@ -93,6 +95,22 @@ export const learningRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="res:library_manage">
         <AdminResourcesCms />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/opportunities",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="opportunities.manage">
+        <AdminOpportunitiesList />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/opportunities/:id",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="opportunities.manage">
+        <AdminOpportunityEditor />
       </ProtectedRoute>
     ),
   },

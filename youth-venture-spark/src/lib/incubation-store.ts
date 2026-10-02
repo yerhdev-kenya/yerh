@@ -17,6 +17,15 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     required_output_description:
       "Founder baseline assessment, venture diagnostic, and goal setting.",
     created_at: "2026-01-01T00:00:00Z",
+    materials: [
+      {
+        id: "mat-1-1",
+        title: "Founder Baseline Diagnostic & Venture Diagnostic Guide",
+        file_url: "https://example.org/resources/baseline-diagnostic.pdf",
+        file_type: "pdf",
+        file_size: "1.2 MB",
+      },
+    ],
   },
   {
     id: "b0000000-0000-4000-8000-000000000002",
@@ -26,6 +35,22 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     required_output_description:
       "Customer discovery interviews and problem-solution validation matrix.",
     created_at: "2026-01-01T00:00:00Z",
+    materials: [
+      {
+        id: "mat-2-1",
+        title: "Customer Discovery Interview Video Masterclass",
+        file_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        file_type: "video",
+        file_size: "15 min video",
+      },
+      {
+        id: "mat-2-2",
+        title: "Customer Interview Problem-Solution Matrix",
+        file_url: "https://example.org/resources/interview-matrix.xlsx",
+        file_type: "xlsx",
+        file_size: "450 KB",
+      },
+    ],
   },
   {
     id: "b0000000-0000-4000-8000-000000000003",
@@ -35,6 +60,22 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     required_output_description:
       "Lean Canvas, revenue streams, and value proposition architecture.",
     created_at: "2026-01-01T00:00:00Z",
+    materials: [
+      {
+        id: "mat-3-1",
+        title: "Business Model Canvas Video Walkthrough",
+        file_url: "https://www.youtube.com/watch?v=IP0cUBWTgpY",
+        file_type: "video",
+        file_size: "12 min video",
+      },
+      {
+        id: "mat-3-2",
+        title: "Lean Canvas Interactive Worksheet",
+        file_url: "https://example.org/resources/lean-canvas.pdf",
+        file_type: "pdf",
+        file_size: "820 KB",
+      },
+    ],
   },
   {
     id: "b0000000-0000-4000-8000-000000000004",
@@ -60,6 +101,15 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     stage_name: "Financial and Operations Readiness",
     required_output_description: "Cash flow model, unit economics, and operational scaling plan.",
     created_at: "2026-01-01T00:00:00Z",
+    materials: [
+      {
+        id: "mat-6-1",
+        title: "3-Year Startup Cash Flow Spreadsheet Model",
+        file_url: "https://example.org/resources/cashflow-model.xlsx",
+        file_type: "xlsx",
+        file_size: "2.1 MB",
+      },
+    ],
   },
   {
     id: "b0000000-0000-4000-8000-000000000007",
@@ -69,6 +119,15 @@ export const CANONICAL_INCUBATION_MILESTONES: IncubationMilestone[] = [
     required_output_description:
       "Investor pitch deck, one-pager, and recorded 2-minute elevator pitch.",
     created_at: "2026-01-01T00:00:00Z",
+    materials: [
+      {
+        id: "mat-7-1",
+        title: "Investor Pitch Deck Master Template",
+        file_url: "https://example.org/resources/pitch-deck-template.pptx",
+        file_type: "docx",
+        file_size: "5.4 MB",
+      },
+    ],
   },
   {
     id: "b0000000-0000-4000-8000-000000000008",
@@ -115,14 +174,15 @@ export function resolveStageNumber(
   idOrMockOrSub: string | number | Record<string, any> | undefined | null,
   stageHint?: number,
 ): number {
-  if (typeof stageHint === "number" && stageHint >= 1 && stageHint <= 8) {
-    return stageHint;
-  }
   if (typeof idOrMockOrSub === "number") {
     if (idOrMockOrSub >= 1 && idOrMockOrSub <= 8) return idOrMockOrSub;
+  }
+  if (!idOrMockOrSub && idOrMockOrSub !== 0) {
+    if (typeof stageHint === "number" && stageHint >= 1 && stageHint <= 8) {
+      return stageHint;
+    }
     return 1;
   }
-  if (!idOrMockOrSub) return 1;
 
   // If passed an object like a submission or milestone record
   if (typeof idOrMockOrSub === "object") {
@@ -152,7 +212,11 @@ export function resolveStageNumber(
       if (lower.includes("graduation") || lower.includes("demo day")) return 8;
     }
     if (idOrMockOrSub.milestone_id) {
-      return resolveStageNumber(idOrMockOrSub.milestone_id);
+      const resolved = resolveStageNumber(idOrMockOrSub.milestone_id);
+      if (resolved >= 1 && resolved <= 8) return resolved;
+    }
+    if (typeof stageHint === "number" && stageHint >= 1 && stageHint <= 8) {
+      return stageHint;
     }
     return 1;
   }
@@ -202,6 +266,11 @@ export function resolveStageNumber(
     const lastChar = str.slice(-1);
     const num = parseInt(lastChar, 10);
     if (num >= 1 && num <= 8) return num;
+  }
+
+  // Fallback to stageHint if provided and valid
+  if (typeof stageHint === "number" && stageHint >= 1 && stageHint <= 8) {
+    return stageHint;
   }
 
   return 1;
@@ -285,6 +354,31 @@ export function getLocalSubmissions(ventureId?: string): IncubationSubmission[] 
 }
 
 /**
+ * Clears locally persisted incubation submissions from localStorage.
+ * If ventureId is provided, clears only submissions for that venture; otherwise clears all.
+ */
+export function clearLocalSubmissions(ventureId?: string): void {
+  try {
+    if (!ventureId) {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      const all = getLocalSubmissions();
+      const filtered = all.filter(
+        (s) => s.venture_id !== ventureId && (s as any).mentee_id !== ventureId,
+      );
+      if (filtered.length > 0) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+    broadcastIncubationSync("submissions_cleared", { ventureId });
+  } catch (err) {
+    console.warn("Failed to clear local submissions:", err);
+  }
+}
+
+/**
  * Saves or updates a submission in localStorage.
  */
 export function saveLocalSubmission(
@@ -322,6 +416,10 @@ export function saveLocalSubmission(
           : submission.status === "pending"
             ? null
             : (existing?.mentor_notes ?? null),
+      mentor_recommendations:
+        submission.mentor_recommendations !== undefined
+          ? submission.mentor_recommendations
+          : (existing?.mentor_recommendations ?? null),
       validated_at:
         submission.validated_at !== undefined
           ? submission.validated_at
@@ -350,6 +448,7 @@ export function saveLocalSubmission(
       submission_file_url: submission.submission_file_url || null,
       status: submission.status || "pending",
       mentor_notes: submission.mentor_notes ?? null,
+      mentor_recommendations: submission.mentor_recommendations ?? null,
       validated_at: submission.validated_at ?? null,
       created_at: submission.created_at || new Date().toISOString(),
     } as IncubationSubmission;
@@ -357,12 +456,13 @@ export function saveLocalSubmission(
 }
 
 /**
- * Updates the mentor status and feedback for a submission in localStorage.
+ * Updates the mentor status, feedback, and optional recommendations for a submission in localStorage.
  */
 export function updateLocalSubmissionStatus(
   submissionIdOrStageKey: string,
   status: "complete" | "needs_revision",
   mentorNotes?: string,
+  mentorRecommendations?: string,
 ): void {
   try {
     const all = getLocalSubmissions();
@@ -375,6 +475,9 @@ export function updateLocalSubmissionStatus(
     if (target) {
       target.status = status;
       target.mentor_notes = mentorNotes !== undefined ? mentorNotes : target.mentor_notes;
+      if (mentorRecommendations !== undefined) {
+        target.mentor_recommendations = mentorRecommendations;
+      }
       target.validated_at = status === "complete" ? new Date().toISOString() : null;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
       broadcastIncubationSync("submission_status_updated", target);
@@ -525,6 +628,31 @@ export function parseSubmissionsFromMatchGoals(
     // not valid JSON
   }
   return [];
+}
+
+/**
+ * Extracts human-readable mentorship goals, stripping out any legacy embedded incubation submissions JSON.
+ */
+export function extractCleanGoalsText(goalsText: string | null | undefined): string {
+  if (!goalsText) return "";
+  let text = goalsText.trim();
+  if (!text) return "";
+  if (text.startsWith("{") && text.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(text);
+      if (typeof parsed === "object" && parsed !== null) {
+        if (typeof parsed.text_goals === "string") {
+          return parsed.text_goals.trim();
+        }
+        if (Array.isArray(parsed.incubation_submissions)) {
+          return "";
+        }
+      }
+    } catch {
+      // not JSON
+    }
+  }
+  return text;
 }
 
 /**

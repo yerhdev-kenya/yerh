@@ -37,8 +37,8 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const location = useLocation();
   const [step, setStep] = useState(0);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [goals, setGoals] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>(() => user?.profile.interests ?? []);
+  const [goals, setGoals] = useState<string[]>(() => user?.profile.goals ?? []);
 
   // Returning users (e.g. Google OAuth) who already finished onboarding shouldn't see the wizard again.
   useEffect(() => {
@@ -48,10 +48,24 @@ export default function Onboarding() {
   const toggle = (arr: string[], set: (s: string[]) => void, v: string) =>
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
-  function next() {
-    if (step < STEPS.length - 1) setStep(step + 1);
-    else {
-      updateProfile({ onboarded: true }).catch(() => {});
+  async function next() {
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+    } else {
+      try {
+        await updateProfile({
+          onboarded: true,
+          interests: interests.length > 0 ? interests : null,
+          goals: goals.length > 0 ? goals : null,
+          onboarding_completed_at: new Date().toISOString(),
+          user_guidance_state: {
+            launchpad_completed_tasks: [],
+            onboarding_completed: true,
+          },
+        });
+      } catch (err) {
+        console.error("Failed to persist onboarding preferences:", err);
+      }
       const redirect = (location.state as { redirect?: string } | null)?.redirect;
       navigate(redirect?.startsWith("/") ? redirect : user ? ROLE_HOME[user.role] : "/apply");
     }

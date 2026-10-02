@@ -1,0 +1,49 @@
+﻿  function saveAnnouncement() {
+    if (!title.trim() || !body.trim()) return toast.error("Title and message are required.");
+    const dateObj = scheduledAt ? new Date(scheduledAt) : undefined;
+    const expiresObj = expiresAt ? new Date(expiresAt) : undefined;
+
+    if (dateObj && expiresObj && expiresObj <= dateObj) {
+      return toast.error("Expiration time must be after the start time.");
+    }
+
+    const resetForm = () => {
+      setTitle("");
+      setBody("");
+      setScheduledAt("");
+      setExpiresAt("");
+      setEditingId(null);
+    };
+
+    if (editingId) {
+      updateAnnouncement.mutate(
+        { 
+          id: editingId, 
+          patch: { 
+            title, 
+            body, 
+            created_at: dateObj ? dateObj.toISOString() : undefined,
+            expires_at: expiresObj ? expiresObj.toISOString() : null 
+          } 
+        },
+        {
+          onSuccess: () => {
+            toast.success("Announcement updated!");
+            resetForm();
+          },
+          onError: (err) => toast.error("Could not update", { description: err.message }),
+        }
+      );
+    } else {
+      createAnnouncement.mutate(
+        { title, body, audience: "all", scheduledAt: dateObj, expiresAt: expiresObj },
+        {
+          onSuccess: () => {
+            toast.success("Announcement posted!");
+            resetForm();
+          },
+          onError: (err) => toast.error("Could not post", { description: err.message }),
+        },
+      );
+    }
+  }

@@ -11,9 +11,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Megaphone, RefreshCw, Trash, X } from "lucide-react";
+import { Megaphone, Pencil, Trash, X } from "lucide-react";
 import { toast } from "sonner";
-import { useCreateAnnouncement, useDeleteAnnouncement, useAdminCms } from "@/hooks/useCms";
+import { useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement, useAdminCms } from "@/hooks/useCms";
 import { Link } from "react-router-dom";
 import { LivePreview } from "@/components/admin/LivePreview";
 
@@ -23,12 +23,14 @@ export function AnnouncementsModal() {
   const [body, setBody] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const { data: cms } = useAdminCms();
   const createAnnouncement = useCreateAnnouncement();
+  const updateAnnouncement = useUpdateAnnouncement();
   const deleteAnnouncement = useDeleteAnnouncement();
 
-  function addAnnouncement() {
+  function saveAnnouncement() {
     if (!title.trim() || !body.trim()) return toast.error("Title and message are required.");
     const dateObj = scheduledAt ? new Date(scheduledAt) : undefined;
     const expiresObj = expiresAt ? new Date(expiresAt) : undefined;
@@ -37,19 +39,45 @@ export function AnnouncementsModal() {
       return toast.error("Expiration time must be after the start time.");
     }
 
-    createAnnouncement.mutate(
-      { title, body, audience: "all", scheduledAt: dateObj, expiresAt: expiresObj },
-      {
-        onSuccess: () => {
-          toast.success("Announcement posted!");
-          setTitle("");
-          setBody("");
-          setScheduledAt("");
-          setExpiresAt("");
+    const resetForm = () => {
+      setTitle("");
+      setBody("");
+      setScheduledAt("");
+      setExpiresAt("");
+      setEditingId(null);
+    };
+
+    if (editingId) {
+      updateAnnouncement.mutate(
+        { 
+          id: editingId, 
+          patch: { 
+            title, 
+            body, 
+            created_at: dateObj ? dateObj.toISOString() : undefined,
+            expires_at: expiresObj ? expiresObj.toISOString() : null 
+          } 
         },
-        onError: (err) => toast.error("Could not post", { description: err.message }),
-      },
-    );
+        {
+          onSuccess: () => {
+            toast.success("Announcement updated!");
+            resetForm();
+          },
+          onError: (err) => toast.error("Could not update", { description: err.message }),
+        }
+      );
+    } else {
+      createAnnouncement.mutate(
+        { title, body, audience: "all", scheduledAt: dateObj, expiresAt: expiresObj },
+        {
+          onSuccess: () => {
+            toast.success("Announcement posted!");
+            resetForm();
+          },
+          onError: (err) => toast.error("Could not post", { description: err.message }),
+        }
+      );
+    }
   }
 
   return (
@@ -105,12 +133,27 @@ export function AnnouncementsModal() {
           </LivePreview>
 
           <Button
-            onClick={addAnnouncement}
-            disabled={createAnnouncement.isPending}
+            onClick={saveAnnouncement}
+            disabled={createAnnouncement.isPending || updateAnnouncement.isPending}
             className="bg-navy text-navy-foreground hover:bg-navy/90 w-full"
           >
-            <Megaphone className="size-4 mr-2" /> {scheduledAt ? "Schedule" : "Post"} announcement
+            <Megaphone className="size-4 mr-2" /> {editingId ? "Update" : scheduledAt ? "Schedule" : "Post"} announcement
           </Button>
+          {editingId && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setTitle("");
+                setBody("");
+                setScheduledAt("");
+                setExpiresAt("");
+                setEditingId(null);
+              }}
+              className="w-full text-muted-foreground hover:text-navy"
+            >
+              Cancel Edit
+            </Button>
+          )}
         </div>
 
         <div className="space-y-2 mt-4">
@@ -145,13 +188,16 @@ export function AnnouncementsModal() {
                   size="icon"
                   variant="ghost"
                   className="size-7 text-muted-foreground hover:text-gold"
-                  title="Load into composer to repost"
+                  title="Edit announcement"
                   onClick={() => {
                     setTitle(a.title);
                     setBody(a.body);
+                    setScheduledAt(a.created_at ? new Date(a.created_at).toISOString().slice(0, 16) : "");
+                    setExpiresAt(a.expires_at ? new Date(a.expires_at).toISOString().slice(0, 16) : "");
+                    setEditingId(a.id);
                   }}
                 >
-                  <RefreshCw className="size-3.5" />
+                  <Pencil className="size-3.5" />
                 </Button>
                 <Button
                   size="icon"

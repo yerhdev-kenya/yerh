@@ -146,7 +146,7 @@ export function useNavItems(navGroup: NavGroup | null) {
           },
         ];
       }
-      if (navGroup === "admin" && !rows.some((r) => r.path === "/network")) {
+      if (navGroup === "admin" && !rows.some((r) => r.path === "/admin/network")) {
         rows = [
           ...rows,
           {
@@ -157,6 +157,25 @@ export function useNavItems(navGroup: NavGroup | null) {
             icon: "messages-square",
             permission: null,
             order_index: 25,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+      
+      if ((navGroup === "admin" || navGroup === "content_manager") && !rows.some((r) => r.path === "/admin/opportunities")) {
+        rows = [
+          ...rows,
+          {
+            id: "admin-opportunities-fallback",
+            nav_group: navGroup,
+            path: "/admin/opportunities",
+            label: "Opportunities",
+            icon: "briefcase",
+            permission: "opportunities.manage",
+            order_index: 5,
             is_active: true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),

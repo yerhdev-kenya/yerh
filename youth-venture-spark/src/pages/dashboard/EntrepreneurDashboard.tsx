@@ -31,8 +31,11 @@ import { useCourses, useMyEnrollments, useActiveCohorts } from "@/hooks/useCours
 import { useMyEventRegistrations, useEvents } from "@/hooks/useEvents";
 import { format } from "date-fns";
 import { useMyMentorshipMatches, useMentors } from "@/hooks/useMentorship";
+import { useIncubationSubmissions } from "@/hooks/useIncubation";
+import { resolveStageNumber } from "@/lib/incubation-store";
 import { useOpportunities } from "@/hooks/useComplementors";
 import { STAGE_GUIDANCE, type VentureStage } from "@/config/stage-guidance";
+import { FounderLaunchpad } from "@/components/guidance/FounderLaunchpad";
 import {
   FolderKanban,
   GraduationCap,
@@ -48,6 +51,7 @@ import {
   Sparkles,
   Edit3,
   Plus,
+  MessageSquare,
 } from "lucide-react";
 
 export default function EntrepreneurDashboard() {
@@ -243,11 +247,39 @@ export default function EntrepreneurDashboard() {
   const incubationNeedsInfo = matches.find(
     (m) => m.pathway === "virtual_incubation" && m.status === "needs_more_info",
   );
+
   const approvedVenture = ventures.find((v) => v.approval_status === "approved");
   // Guidance follows whichever venture the founder actually has, approved or
   // not — a founder with a pending venture still benefits from knowing what
   // to focus on at their stage while they wait.
   const primaryVenture = approvedVenture ?? ventures[0];
+
+  // --- Incubation progress (replaces hardcoded 15% / stage name, synced with incubation pathway) ---
+  const { data: incSubmissions = [] } = useIncubationSubmissions(primaryVenture?.id);
+  const TOTAL_INCUBATION_STAGES = 8;
+  const INCUBATION_STAGE_NAMES: Record<number, string> = {
+    1: "Problem Validation",
+    2: "Market Research",
+    3: "Business Model Canvas",
+    4: "Financial Projections",
+    5: "Prototype / MVP",
+    6: "Go-to-Market Strategy",
+    7: "Scaling Plan",
+    8: "Demo Day Preparation",
+  };
+  // Deduplicate by resolved stage number (1..8) across remote and synced submissions
+  const completedFromSubmissions = incSubmissions
+    .filter((s) => s.status === "complete" || s.status === "approved")
+    .map((s) => (s as any)?.stage_number ?? resolveStageNumber(s));
+  const completedFromDb = userCompletedMilestones.map((m) => resolveStageNumber(m.milestone_id));
+  const uniqueCompletedStages = new Set([...completedFromSubmissions, ...completedFromDb]);
+  const completedStagesCount = uniqueCompletedStages.size;
+  const incubationPct = Math.min(
+    Math.round((completedStagesCount / TOTAL_INCUBATION_STAGES) * 100),
+    100,
+  );
+  const nextStageNumber = Math.min(completedStagesCount + 1, TOTAL_INCUBATION_STAGES);
+  const activeStageName = INCUBATION_STAGE_NAMES[nextStageNumber] ?? `Stage ${nextStageNumber}`;
   const stageGuidance = primaryVenture
     ? STAGE_GUIDANCE[primaryVenture.stage as VentureStage]
     : undefined;
@@ -350,6 +382,13 @@ export default function EntrepreneurDashboard() {
         </Breadcrumb>
       </div>
 
+      {/* Founder Launchpad (Interactive Onboarding Checklist) */}
+      <FounderLaunchpad
+        profileCompleted={profileCompleteness >= 80 || (!!user?.profile?.interests && user.profile.interests.length > 0)}
+        hasVentures={ventures.length > 0}
+        hasIncubationMatch={!!incubationMatch}
+      />
+
       {/* 8-Stage Incubation Tracker */}
       <div className="mb-8">
         <SectionTitle
@@ -374,6 +413,36 @@ export default function EntrepreneurDashboard() {
               <Link to="/incubation">Start Your Journey</Link>
             </Button>
           </div>
+        ) : incubationMatch.status === "assigned" ? (
+          <div className="card-soft p-6 bg-gold/5 border border-gold/20 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Clock className="size-8 text-gold animate-pulse" />
+              <div>
+                <h3 className="font-bold text-navy">Mentor Matched — Awaiting Confirmation</h3>
+                <p className="text-sm text-muted-foreground">
+                  An expert mentor has been assigned to your venture. We will notify you once they confirm acceptance.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline">
+              <Link to="/incubation">View Status</Link>
+            </Button>
+          </div>
+        ) : incubationMatch.status === "declined" ? (
+          <div className="card-soft p-6 bg-navy/5 border border-navy/10 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Clock className="size-8 text-navy animate-pulse" />
+              <div>
+                <h3 className="font-bold text-navy">Finding Your Mentor</h3>
+                <p className="text-sm text-muted-foreground">
+                  We are reassigning you to another expert mentor to guide your venture.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline">
+              <Link to="/incubation">View Status</Link>
+            </Button>
+          </div>
         ) : incubationMatch.status === "pending" || incubationMatch.mentor_id === user?.id ? (
           <div className="card-soft p-6 bg-navy/5 border border-navy/10 flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -394,20 +463,39 @@ export default function EntrepreneurDashboard() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Target className="size-5 text-gold" />
-                <span className="font-bold text-navy">Active Stage: Problem Validation</span>
+                <span className="font-bold text-navy">
+                  {completedStagesCount >= TOTAL_INCUBATION_STAGES
+                    ? "All Stages Complete 🎉"
+                    : `Active Stage ${nextStageNumber}: ${activeStageName}`}
+                </span>
               </div>
-              <Pill tone="gold">15% Complete</Pill>
+              <div className="flex items-center gap-2">
+                {activeIncubationMatch && (
+                  <Button asChild size="sm" variant="outline" className="text-xs h-7">
+                    <Link to={`/mentorship/workspace/${activeIncubationMatch.id}`}>
+                      <MessageSquare className="size-3.5 mr-1" /> Mentor Workspace
+                    </Link>
+                  </Button>
+                )}
+                <Pill tone="gold">{incubationPct}% Complete</Pill>
+              </div>
             </div>
-            <Progress value={15} tone="gold" className="h-2 mb-4" />
+            <Progress value={incubationPct} tone="gold" className="h-2 mb-4" />
             <div className="flex justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              <span>Stage 1</span>
-              <span>Stage 2</span>
-              <span>Stage 3</span>
-              <span>Stage 4</span>
-              <span>Stage 5</span>
-              <span>Stage 6</span>
-              <span>Stage 7</span>
-              <span>Stage 8</span>
+              {Array.from({ length: TOTAL_INCUBATION_STAGES }, (_, i) => (
+                <span
+                  key={i + 1}
+                  className={
+                    i + 1 <= completedStagesCount
+                      ? "text-emerald-600"
+                      : i + 1 === nextStageNumber
+                      ? "text-gold"
+                      : undefined
+                  }
+                >
+                  Stage {i + 1}
+                </span>
+              ))}
             </div>
           </div>
         )}

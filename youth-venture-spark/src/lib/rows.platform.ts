@@ -16,11 +16,18 @@ import type {
   MentorshipEscalationInsertInterim,
   MentorshipEscalationUpdateInterim,
   MentorshipMatchIncubationInterim,
+  MentorshipMatchLifecycleInterim,
   ForumPostReactionRowInterim,
   ForumPostReactionInsertInterim,
   ForumPostMentionRowInterim,
   ForumPostMentionInsertInterim,
   OpportunityApplicationContactInterim,
+  IncubationMilestoneInterim,
+  IncubationProgramInterim,
+  IncubationMilestoneResourceRowInterim,
+  IncubationMilestoneChecklistItemRowInterim,
+  IncubationSubmissionInterim,
+  StageMaterial,
 } from "@/lib/database.types.interim";
 
 type Tables = Database["public"]["Tables"];
@@ -41,16 +48,20 @@ export type MentorProfileInsert = Insert<"mentor_profiles">;
 // — see database.types.interim.ts.
 export type MentorshipMatch = Row<"mentorship_matches"> &
   MentorshipMatchGoalsInterim &
-  MentorshipMatchIncubationInterim;
+  MentorshipMatchIncubationInterim &
+  MentorshipMatchLifecycleInterim;
 export type MentorshipSession = Row<"mentorship_sessions"> & MentorshipSessionMeetingLinkInterim;
 export type MentorshipDocument = MentorshipDocumentRowInterim;
 export type MentorshipDocumentInsert = MentorshipDocumentInsertInterim;
 export type MentorshipEscalation = MentorshipEscalationRowInterim;
 export type MentorshipEscalationInsert = MentorshipEscalationInsertInterim;
 export type MentorshipEscalationUpdate = MentorshipEscalationUpdateInterim;
-export type IncubationProgram = Row<"incubation_programs">;
-export type IncubationMilestone = Row<"incubation_milestones">;
-export type IncubationSubmission = Row<"incubation_submissions">;
+export type IncubationProgram = Row<"incubation_programs"> & IncubationProgramInterim;
+export type IncubationMilestone = Row<"incubation_milestones"> & IncubationMilestoneInterim;
+export type IncubationSubmission = Row<"incubation_submissions"> & IncubationSubmissionInterim;
+export type IncubationMilestoneResource = IncubationMilestoneResourceRowInterim;
+export type IncubationMilestoneChecklistItem = IncubationMilestoneChecklistItemRowInterim;
+export type { StageMaterial };
 
 export type Forum = Row<"forums">;
 export type ForumPost = Row<"forum_posts">;

@@ -1,5 +1,25 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/lib/client";
 import { Link, useLocation } from "react-router-dom";
+
+function useHasNewOpportunities() {
+  const { data } = useQuery({
+    queryKey: ["has_new_opportunities"],
+    queryFn: async () => {
+      const threeDaysAgo = new Date();
+      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      const { data, error } = await supabase
+        .from("public_opportunities" as any)
+        .select("id")
+        .gte("published_at", threeDaysAgo.toISOString())
+        .limit(1);
+      if (error) return false;
+      return (data?.length ?? 0) > 0;
+    }
+  });
+  return data ?? false;
+}
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,14 +98,43 @@ export function Navbar() {
   const { user, signOut } = useAuth();
   const { contact, socials } = useSiteContact();
   const hasNewEvents = useHasNewEvents();
+  const hasNewOpportunities = useHasNewOpportunities();
   const location = useLocation();
+
+  // Feature flag for Opportunities navigation rollout
+  const opportunities_nav = true;
+
+  // Build the Resources dropdown dynamically based on the flag
+  const originalResources = NAV_DATA.find((entry) => entry.title === "Resources")!;
+  const dynamicResources = opportunities_nav
+    ? {
+        ...originalResources,
+        links: [
+          { label: "All resources", href: "/resources" },
+          { label: "Community", href: "/community" },
+          ...originalResources.links,
+        ],
+      }
+    : originalResources;
 
   const orderedTopNav = [
     { kind: "dropdown" as const, item: NAV_DATA.find((entry) => entry.title === "About Us")! },
     { kind: "link" as const, label: "Events", href: "/events" },
-    { kind: "link" as const, label: "Community", href: "/community" },
+    
+    ...(opportunities_nav ? [
+      { kind: "link" as const, label: "Opportunities", href: "/opportunities", isNew: hasNewOpportunities }
+    ] : []),
+    
+    ...(!opportunities_nav ? [
+      { kind: "link" as const, label: "Community", href: "/community" }
+    ] : []),
+    
+    ...(opportunities_nav ? [
+      { kind: "dropdown" as const, item: dynamicResources }
+    ] : []),
+
     { kind: "link" as const, label: "Marketplace", href: "/marketplace" },
-    ...NAV_DATA.filter((entry) => entry.title !== "About Us").map((item) => ({
+    ...NAV_DATA.filter((entry) => entry.title !== "About Us" && (!opportunities_nav || entry.title !== "Resources")).map((item) => ({
       kind: "dropdown" as const,
       item,
     })),
@@ -211,9 +260,17 @@ export function Navbar() {
                     >
                       <Link
                         to={entry.href}
-                        className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
+                        className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap flex flex-col items-center justify-center h-full relative"
                       >
-                        {entry.label}
+                        {entry.isNew && (
+                          <div className="relative flex items-center justify-center mb-0.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-sm bg-gold opacity-60"></span>
+                            <span className="relative inline-flex bg-gold text-navy text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm leading-none shadow-sm">
+                              New
+                            </span>
+                          </div>
+                        )}
+                        <span>{entry.label}</span>
                       </Link>
                       <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
                     </li>
@@ -552,15 +609,36 @@ export function Navbar() {
                 )}
               </Link>
             </div>
-            <div className="border-b border-gold/30">
-              <Link
-                to="/community"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
-              >
-                Community
-              </Link>
-            </div>
+            {opportunities_nav && (
+              <div className="border-b border-gold/30">
+                <Link
+                  to="/opportunities"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+                >
+                  Opportunities
+                  {hasNewOpportunities && (
+                    <span className="relative flex items-center justify-center">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-sm bg-gold opacity-60"></span>
+                      <span className="relative inline-flex rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy">
+                        New
+                      </span>
+                    </span>
+                  )}
+                </Link>
+              </div>
+            )}
+            {!opportunities_nav && (
+              <div className="border-b border-gold/30">
+                <Link
+                  to="/community"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+                >
+                  Community
+                </Link>
+              </div>
+            )}
             <div className="border-b border-gold/30">
               <Link
                 to="/marketplace"
@@ -570,7 +648,11 @@ export function Navbar() {
                 Marketplace
               </Link>
             </div>
-            {NAV_DATA.map((item) => (
+            {orderedTopNav
+              .filter((entry) => entry.kind === "dropdown")
+              .map((entry: any) => {
+                const item = entry.item;
+                return (
               <div key={item.title} className="border-b border-gold/30">
                 <button
                   className="flex justify-between items-center w-full py-4 text-left font-display font-bold text-white text-lg hover:text-gold transition-colors"
@@ -593,7 +675,7 @@ export function Navbar() {
                   }`}
                 >
                   <ul className="flex flex-col gap-3 pl-4 border-l-2 border-gold/50">
-                    {item.links.map((link) => (
+                    {item.links.map((link: any) => (
                       <li key={link.label}>
                         <Link
                           to={link.href}
@@ -607,7 +689,8 @@ export function Navbar() {
                   </ul>
                 </div>
               </div>
-            ))}
+            );
+          })}
 
             <div className="pt-8">
               <Link to="/apply" onClick={() => setMobileMenuOpen(false)}>

@@ -10,6 +10,7 @@ import type {
   MentorshipMatch,
   Venture,
   Profile,
+  StageMaterial,
 } from "@/lib/rows";
 import {
   CANONICAL_INCUBATION_PROGRAM,
@@ -21,6 +22,7 @@ import {
   getMilestoneDetails,
   getSubmissionStageKey,
   getLocalSubmissions,
+  clearLocalSubmissions,
   saveLocalSubmission,
   updateLocalSubmissionStatus,
   mergeSubmissions,
@@ -29,6 +31,8 @@ import {
   broadcastIncubationSync,
   subscribeIncubationSync,
 } from "@/lib/incubation-store";
+
+export { CANONICAL_INCUBATION_PROGRAM, CANONICAL_INCUBATION_MILESTONES };
 
 let isDbMilestonesLoaded = false;
 let milestonesRegisteredPromise: Promise<void> | null = null;
@@ -117,6 +121,163 @@ export function useIncubationMilestones(programId: string | undefined) {
   });
 }
 
+export function useMilestoneResources(milestoneId: string | undefined) {
+  return useQuery({
+    queryKey: ["milestone_resources", milestoneId],
+    queryFn: async () => {
+      if (!milestoneId) return [];
+      try {
+        const { data, error } = await (supabase as unknown as SupabaseClient)
+          .from("incubation_milestone_resources")
+          .select("*, resources(*)")
+          .eq("milestone_id", milestoneId);
+        if (error) {
+          return [];
+        }
+        return data ?? [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!milestoneId,
+  });
+}
+
+export function useAttachMilestoneResource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      milestone_id: string;
+      resource_id: string;
+      is_required_template?: boolean;
+      instructions?: string | null;
+    }) => {
+      const { error } = await (supabase as unknown as SupabaseClient)
+        .from("incubation_milestone_resources")
+        .upsert(input);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["milestone_resources", vars.milestone_id] });
+    },
+  });
+}
+
+export function useDetachMilestoneResource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      milestone_id,
+      resource_id,
+    }: {
+      milestone_id: string;
+      resource_id: string;
+    }) => {
+      const { error } = await (supabase as unknown as SupabaseClient)
+        .from("incubation_milestone_resources")
+        .delete()
+        .eq("milestone_id", milestone_id)
+        .eq("resource_id", resource_id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["milestone_resources", vars.milestone_id] });
+    },
+  });
+}
+
+export function useMilestoneChecklistItems(milestoneId: string | undefined) {
+  return useQuery({
+    queryKey: ["milestone_checklist_items", milestoneId],
+    queryFn: async () => {
+      if (!milestoneId) return [];
+      try {
+        const { data, error } = await (supabase as unknown as SupabaseClient)
+          .from("incubation_milestone_checklist_items")
+          .select("*")
+          .eq("milestone_id", milestoneId)
+          .order("order_index", { ascending: true });
+        if (error) {
+          return [];
+        }
+        return data ?? [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: !!milestoneId,
+  });
+}
+
+export function useCreateMilestoneChecklistItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      milestone_id: string;
+      title: string;
+      description?: string | null;
+      is_required?: boolean;
+      order_index?: number;
+    }) => {
+      const { data, error } = await (supabase as unknown as SupabaseClient)
+        .from("incubation_milestone_checklist_items")
+        .insert(input)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["milestone_checklist_items", vars.milestone_id] });
+    },
+  });
+}
+
+export function useDeleteMilestoneChecklistItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, milestone_id }: { id: string; milestone_id: string }) => {
+      const { error } = await (supabase as unknown as SupabaseClient)
+        .from("incubation_milestone_checklist_items")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["milestone_checklist_items", vars.milestone_id] });
+    },
+  });
+}
+
+export function useUpdateMilestoneMaterials() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      milestoneId,
+      materials,
+    }: {
+      milestoneId: string;
+      materials: StageMaterial[];
+    }) => {
+      // 1. Try updating incubation_milestones.materials
+      const { data, error } = await (supabase as unknown as SupabaseClient)
+        .from("incubation_milestones")
+        .update({ materials } as any)
+        .eq("id", milestoneId)
+        .select("*")
+        .single();
+
+      if (error) {
+        console.warn("Could not save to materials column directly:", error);
+      }
+      return data ?? { id: milestoneId, materials };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] });
+    },
+  });
+}
+
 export function useIncubationSubmissions(ventureId: string | undefined) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -182,42 +343,6 @@ export function useIncubationSubmissions(ventureId: string | undefined) {
       const localSubmissions = getLocalSubmissions(ventureId);
       const merged = mergeSubmissions(remoteSubmissions, localSubmissions);
 
-      // Self-healing: Ensure cloud goals contain any local submissions that haven't synced yet
-      if (ventureId && merged.length > 0) {
-        try {
-          let matchQuery = supabase
-            .from("mentorship_matches")
-            .select("id, goals, venture_id, mentee_id");
-
-          if (user?.id) {
-            matchQuery = matchQuery.or(`venture_id.eq.${ventureId},mentee_id.eq.${user.id}`);
-          } else {
-            matchQuery = matchQuery.eq("venture_id", ventureId);
-          }
-
-          const { data: matches } = await matchQuery;
-          if (matches && matches.length > 0) {
-            for (const m of matches) {
-              const cloudList = parseSubmissionsFromMatchGoals(m.goals);
-              if (
-                cloudList.length < merged.length ||
-                JSON.stringify(cloudList) !== JSON.stringify(merged)
-              ) {
-                const newGoals = encodeSubmissionsToMatchGoals(m.goals, merged);
-                const patch: Record<string, any> = { goals: newGoals };
-                if (!m.venture_id) patch.venture_id = ventureId;
-                await supabase
-                  .from("mentorship_matches")
-                  .update(patch as any)
-                  .eq("id", m.id);
-              }
-            }
-          }
-        } catch {
-          // ignore self-healing errors
-        }
-      }
-
       return merged;
     },
     enabled: !!ventureId,
@@ -249,49 +374,17 @@ export function useSubmitMilestone() {
         status: "pending",
       });
 
-      // 2. Persist to mentorship_matches.goals in Supabase so it syncs across ALL browsers and devices
+      // 2. Ensure venture_id is linked on mentorship_matches if missing
       try {
-        let matchesQuery = supabase
-          .from("mentorship_matches")
-          .select("id, goals, venture_id, mentor_id, mentee_id, status, pathway");
-
-        if (input.match_id) {
-          matchesQuery = matchesQuery.or(
-            `id.eq.${input.match_id},venture_id.eq.${input.venture_id},mentee_id.eq.${user?.id}`,
-          );
-        } else if (user?.id) {
-          matchesQuery = matchesQuery.or(
-            `venture_id.eq.${input.venture_id},mentee_id.eq.${user.id}`,
-          );
-        } else {
-          matchesQuery = matchesQuery.eq("venture_id", input.venture_id);
-        }
-
-        const { data: matches, error: matchQueryErr } = await matchesQuery;
-
-        if (matches && matches.length > 0) {
-          for (const match of matches) {
-            const existingList = parseSubmissionsFromMatchGoals(match.goals);
-            const merged = mergeSubmissions(existingList, [localSaved]);
-            const newGoals = encodeSubmissionsToMatchGoals(match.goals, merged);
-
-            const updatePayload: Record<string, any> = { goals: newGoals };
-            if (!match.venture_id && input.venture_id) {
-              updatePayload.venture_id = input.venture_id;
-            }
-
-            const { error: updErr } = await supabase
-              .from("mentorship_matches")
-              .update(updatePayload as any)
-              .eq("id", match.id);
-
-            if (updErr) {
-              console.warn("Could not sync submission to mentorship_matches.goals:", updErr);
-            }
-          }
+        if (input.venture_id && input.match_id) {
+          await supabase
+            .from("mentorship_matches")
+            .update({ venture_id: input.venture_id } as any)
+            .eq("id", input.match_id)
+            .is("venture_id", null);
         }
       } catch (matchErr) {
-        console.warn("Could not sync submission to mentorship_matches.goals:", matchErr);
+        console.warn("Could not link venture to mentorship match:", matchErr);
       }
 
       // 3. Broadcast cross-tab and cross-window
@@ -390,6 +483,94 @@ export function useSubmitMilestone() {
   });
 }
 
+/**
+ * Resets incubation progress for a venture.
+ * Clears:
+ * 1. incubation_submissions rows from Supabase (via RPC or direct delete/update)
+ * 2. mentorship_matches.goals
+ * 3. LocalStorage incubation submissions
+ * 4. Invalidates React Query caches
+ */
+export function useResetIncubation() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (ventureId: string) => {
+      // 1. Purge local storage first
+      clearLocalSubmissions(ventureId);
+
+      // 2. Try RPC reset_incubation_progress
+      let rpcSuccess = false;
+      try {
+        const { error: rpcErr } = await (supabase as unknown as SupabaseClient).rpc(
+          "reset_incubation_progress",
+          { p_venture_id: ventureId },
+        );
+        if (!rpcErr) {
+          rpcSuccess = true;
+        }
+      } catch {
+        // Fallback if RPC not yet deployed
+      }
+
+      if (!rpcSuccess) {
+        // Fallback: Delete incubation_submissions
+        try {
+          await supabase.from("incubation_submissions").delete().eq("venture_id", ventureId);
+        } catch {
+          // If DELETE policy fails (non-admin), revert rows to blank
+          try {
+            await supabase
+              .from("incubation_submissions")
+              .update({
+                status: "pending",
+                submission_file_url: null,
+                mentor_notes: null,
+                validated_at: null,
+              })
+              .eq("venture_id", ventureId);
+          } catch {
+            // ignore
+          }
+        }
+
+        // Clear mentorship_matches goals
+        try {
+          let matchQuery = supabase
+            .from("mentorship_matches")
+            .update({ goals: null } as any)
+            .eq("venture_id", ventureId);
+
+          if (user?.id) {
+            matchQuery = supabase
+              .from("mentorship_matches")
+              .update({ goals: null } as any)
+              .or(`venture_id.eq.${ventureId},mentee_id.eq.${user.id}`);
+          }
+          await matchQuery;
+        } catch {
+          // ignore
+        }
+      }
+
+      // Broadcast reset so all tabs re-sync
+      broadcastIncubationSync("incubation_reset", { ventureId });
+    },
+    onSuccess: (_, ventureId) => {
+      queryClient.setQueryData<IncubationSubmission[]>(
+        ["incubation_submissions", ventureId],
+        [],
+      );
+      queryClient.invalidateQueries({ queryKey: ["incubation_submissions"] });
+      queryClient.invalidateQueries({ queryKey: ["completed_incubation_milestones"] });
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] });
+      queryClient.invalidateQueries({ queryKey: ["my_ventures"] });
+    },
+  });
+}
+
 export function useValidateMilestone() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -399,11 +580,17 @@ export function useValidateMilestone() {
       submissionId: string;
       status: "complete" | "needs_revision";
       mentorNotes?: string;
+      mentorRecommendations?: string;
     }) => {
       await ensureDatabaseMilestonesRegistered();
 
       // 1. Update local storage store
-      updateLocalSubmissionStatus(input.submissionId, input.status, input.mentorNotes);
+      updateLocalSubmissionStatus(
+        input.submissionId,
+        input.status,
+        input.mentorNotes,
+        input.mentorRecommendations,
+      );
 
       // 2. Lookup submission context to identify stage number and venture
       let menteeId: string | null = null;
@@ -470,6 +657,9 @@ export function useValidateMilestone() {
           if (target) {
             target.status = input.status;
             target.mentor_notes = input.mentorNotes ?? target.mentor_notes;
+            if (input.mentorRecommendations !== undefined) {
+              target.mentor_recommendations = input.mentorRecommendations;
+            }
             target.validated_at = input.status === "complete" ? new Date().toISOString() : null;
 
             if (!ventureId) ventureId = target.venture_id || match.venture_id;
@@ -480,8 +670,7 @@ export function useValidateMilestone() {
               stageTitle = getMilestoneDetails(stageNum).stage_name;
             }
 
-            const updatedGoals = encodeSubmissionsToMatchGoals(match.goals, subsList);
-            const updateMatchPayload: Record<string, any> = { goals: updatedGoals };
+            const updateMatchPayload: Record<string, any> = {};
 
             // Auto-assign mentor and activate match if not yet paired
             if (
@@ -492,10 +681,12 @@ export function useValidateMilestone() {
               updateMatchPayload.status = "active";
             }
 
-            await supabase
-              .from("mentorship_matches")
-              .update(updateMatchPayload as any)
-              .eq("id", match.id);
+            if (Object.keys(updateMatchPayload).length > 0) {
+              await supabase
+                .from("mentorship_matches")
+                .update(updateMatchPayload as any)
+                .eq("id", match.id);
+            }
           }
         }
       } catch (syncErr) {
@@ -519,15 +710,18 @@ export function useValidateMilestone() {
           }
         }
 
+        const updateRecord: Record<string, any> = {
+          status: input.status,
+          mentor_notes: input.mentorNotes ?? null,
+          mentor_recommendations: input.mentorRecommendations ?? null,
+          validated_at: input.status === "complete" ? new Date().toISOString() : null,
+        };
+
         let updatedDb = false;
         // Try updating by submissionId first
         const { data: upData, error: upErr } = await supabase
           .from("incubation_submissions")
-          .update({
-            status: input.status,
-            mentor_notes: input.mentorNotes ?? null,
-            validated_at: input.status === "complete" ? new Date().toISOString() : null,
-          })
+          .update(updateRecord)
           .eq("id", input.submissionId)
           .select();
 
@@ -539,11 +733,7 @@ export function useValidateMilestone() {
         if (!updatedDb && ventureId && dbMilestoneId) {
           const { data: upData2, error: upErr2 } = await supabase
             .from("incubation_submissions")
-            .update({
-              status: input.status,
-              mentor_notes: input.mentorNotes ?? null,
-              validated_at: input.status === "complete" ? new Date().toISOString() : null,
-            })
+            .update(updateRecord)
             .eq("venture_id", ventureId)
             .eq("milestone_id", dbMilestoneId)
             .select();
@@ -558,6 +748,7 @@ export function useValidateMilestone() {
                 milestone_id: dbMilestoneId,
                 status: input.status,
                 mentor_notes: input.mentorNotes ?? null,
+                mentor_recommendations: input.mentorRecommendations ?? null,
                 validated_at: input.status === "complete" ? new Date().toISOString() : null,
                 submission_file_url: deliverableUrl || null,
               },
@@ -759,16 +950,164 @@ export function useAddMilestone() {
       stage_number: number;
       stage_name: string;
       required_output_description: string;
+      order_index?: number;
+      estimated_weeks?: number;
     }) => {
-      const { data, error } = await supabase
+      let targetProgramId = input.program_id;
+
+      // 1. Verify program exists in incubation_programs to avoid foreign key violation 23503
+      try {
+        const { data: existingProg } = await supabase
+          .from("incubation_programs")
+          .select("id")
+          .eq("id", targetProgramId)
+          .maybeSingle();
+
+        if (!existingProg) {
+          // Check if ANY program exists in the database
+          const { data: anyProg } = await supabase
+            .from("incubation_programs")
+            .select("id")
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+
+          if (anyProg?.id) {
+            targetProgramId = anyProg.id;
+          } else {
+            // Auto-create default incubation program
+            const { data: newProg, error: progErr } = await supabase
+              .from("incubation_programs")
+              .insert({
+                title: "YERH Virtual Business Incubation Pathway",
+                description:
+                  "The structured, mentor-guided journey from idea validation to market and investor readiness, as defined in the YERH programme design.",
+              })
+              .select("id")
+              .single();
+
+            if (!progErr && newProg?.id) {
+              targetProgramId = newProg.id;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Could not verify or auto-seed program:", e);
+      }
+
+      const payload = {
+        ...input,
+        program_id: targetProgramId,
+      };
+
+      let { data, error } = await supabase
         .from("incubation_milestones")
-        .insert(input)
+        .insert(payload as any)
         .select("*")
         .single();
+
+      // Fallback: if database table is missing order_index or estimated_weeks
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.message?.toLowerCase().includes("does not exist") ||
+          (error as any).code === "PGRST204")
+      ) {
+        const { order_index, estimated_weeks, ...legacyPayload } = payload;
+        const retry = await supabase
+          .from("incubation_milestones")
+          .insert(legacyPayload as any)
+          .select("*")
+          .single();
+        if (retry.error) throw retry.error;
+        return retry.data;
+      }
+
       if (error) throw error;
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["incubation_programs"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] });
+    },
+  });
+}
+
+export const useCreateMilestone = useAddMilestone;
+
+export function useSeedCanonicalMilestones() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (programId?: string) => {
+      let targetProgramId = programId;
+
+      // 1. Ensure program exists
+      try {
+        const { data: anyProg } = await supabase
+          .from("incubation_programs")
+          .select("id")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (anyProg?.id) {
+          targetProgramId = anyProg.id;
+        } else {
+          const { data: newProg, error: progErr } = await supabase
+            .from("incubation_programs")
+            .insert({
+              title: CANONICAL_INCUBATION_PROGRAM.title,
+              description: CANONICAL_INCUBATION_PROGRAM.description,
+            })
+            .select("id")
+            .single();
+          if (progErr) throw progErr;
+          targetProgramId = newProg.id;
+        }
+      } catch (err) {
+        throw new Error("Could not initialize incubation program: " + (err as Error).message);
+      }
+
+      // 2. Prepare the 8 canonical milestones
+      const milestonesToInsert = CANONICAL_INCUBATION_MILESTONES.map((m) => ({
+        program_id: targetProgramId!,
+        stage_number: m.stage_number,
+        stage_name: m.stage_name,
+        required_output_description: m.required_output_description,
+        order_index: m.stage_number,
+        estimated_weeks: 2,
+      }));
+
+      // Try inserting with modern schema
+      const { data, error } = await supabase
+        .from("incubation_milestones")
+        .insert(milestonesToInsert as any)
+        .select("*");
+
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.message?.toLowerCase().includes("does not exist") ||
+          (error as any).code === "PGRST204")
+      ) {
+        const legacyMilestones = milestonesToInsert.map(
+          ({ order_index, estimated_weeks, ...rest }) => rest,
+        );
+        const retry = await supabase
+          .from("incubation_milestones")
+          .insert(legacyMilestones as any)
+          .select("*");
+        if (retry.error) throw retry.error;
+        return retry.data;
+      }
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["incubation_programs"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_milestones"] });
+    },
   });
 }
 
@@ -777,17 +1116,40 @@ export function useUpdateMilestone() {
   return useMutation({
     mutationFn: async (input: {
       id: string;
+      patch?: Partial<IncubationMilestone>;
       stage_number?: number;
       stage_name?: string;
       required_output_description?: string;
+      order_index?: number;
+      estimated_weeks?: number;
     }) => {
-      const { id, ...updates } = input;
-      const { data, error } = await supabase
+      const { id, patch, ...flatUpdates } = input;
+      const updates = patch ?? flatUpdates;
+      let { data, error } = await supabase
         .from("incubation_milestones")
-        .update(updates)
+        .update(updates as any)
         .eq("id", id)
         .select("*")
         .single();
+
+      // Fallback: if database table is missing order_index or estimated_weeks
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.message?.toLowerCase().includes("does not exist") ||
+          (error as any).code === "PGRST204")
+      ) {
+        const { order_index, estimated_weeks, ...legacyUpdates } = updates as any;
+        const retry = await supabase
+          .from("incubation_milestones")
+          .update(legacyUpdates as any)
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (retry.error) throw retry.error;
+        return retry.data;
+      }
+
       if (error) throw error;
       return data;
     },
@@ -871,7 +1233,8 @@ export function useMentorSubmissionQueue() {
           .select(
             "id, mentor_id, mentee_id, venture_id, status, goals, pathway, ventures(id, business_name, owner_id, sector, logo_url), mentee:profiles!mentorship_matches_mentee_id_fkey(id, full_name, profile_photo_url)",
           )
-          .eq("pathway", "virtual_incubation");
+          .eq("pathway", "virtual_incubation")
+          .eq("mentor_id", user.id);
 
         for (const match of matches ?? []) {
           const matchVentureId = match.venture_id || (match.ventures as any)?.id;
@@ -1141,37 +1504,6 @@ export function useMentorSubmissionQueue() {
           (a.incubation_milestones?.stage_number ?? 0) -
           (b.incubation_milestones?.stage_number ?? 0),
       );
-
-      // Self-healing: if any local submissions belong to a match and the match cloud goals is missing it, sync it up
-      try {
-        const { data: matches } = await supabase
-          .from("mentorship_matches")
-          .select("id, goals, venture_id, mentee_id")
-          .eq("pathway", "virtual_incubation");
-
-        for (const match of matches ?? []) {
-          const vId = match.venture_id;
-          const matchSubmissions = finalQueue.filter(
-            (s) => s.venture_id === vId || (s.ventures as any)?.owner_id === match.mentee_id,
-          );
-          if (matchSubmissions.length > 0) {
-            const cloudList = parseSubmissionsFromMatchGoals(match.goals);
-            if (cloudList.length < matchSubmissions.length) {
-              const newGoals = encodeSubmissionsToMatchGoals(match.goals, matchSubmissions);
-              const patch: Record<string, any> = { goals: newGoals };
-              if (!match.venture_id && matchSubmissions[0].venture_id) {
-                patch.venture_id = matchSubmissions[0].venture_id;
-              }
-              await supabase
-                .from("mentorship_matches")
-                .update(patch as any)
-                .eq("id", match.id);
-            }
-          }
-        }
-      } catch {
-        // ignore background self-healing sync
-      }
 
       return finalQueue;
     },

@@ -41,7 +41,7 @@ export function useAnnouncements() {
   });
 }
 
-export function useSiteSetting<T = unknown>(key: string) {
+export function useSiteSetting<T = any>(key: string, defaultValue?: T) {
   return useQuery({
     queryKey: ["site_settings", key],
     refetchInterval: 3000,
@@ -52,7 +52,7 @@ export function useSiteSetting<T = unknown>(key: string) {
         .eq("key", key)
         .maybeSingle();
       if (error) throw error;
-      return (data?.value as T) ?? null;
+      return ((data?.value as T) ?? defaultValue ?? null) as T | null;
     },
   });
 }

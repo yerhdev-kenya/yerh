@@ -1,0 +1,244 @@
+﻿import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/lib/client";
+import { AppShell } from "@/components/layout/AppShell";
+import { SectionTitle, DynamicActionButton, DocumentUploadField } from "@/components/shared";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, ArrowLeft, Save } from "lucide-react";
+import { toast } from "sonner";
+import MDEditor from "@uiw/react-md-editor";
+import { useAuth } from "@/app/auth-context";
+
+export default function AdminOpportunityEditor() {
+  const { id } = useParams<{ id: string }>();
+  const isNew = id === "new";
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [createAnnouncement, setCreateAnnouncement] = useState(false);
+
+  const [formData, setFormData] = useState<any>({
+    title: "",
+    slug: "",
+    summary: "",
+    description_md: "",
+    organizer_name: "YERH",
+    cover_image_url: "",
+    opportunity_type: "external",
+    capture_mode: "gate_details",
+    status: "draft",
+    is_featured: false,
+    external_url: "",
+    deadline_at: "",
+    is_rolling: false,
+  });
+
+  const { isLoading } = useQuery({
+    queryKey: ["admin_opportunity", id],
+    queryFn: async () => {
+      if (isNew) return null;
+      const { data, error } = await (supabase.from("opportunities" as any).select("*").eq("id", id).single() as any);
+      if (error) throw error;
+      
+      // format date for local input
+      const formatted = { ...data };
+      if (formatted.deadline_at) {
+        formatted.deadline_at = new Date(formatted.deadline_at).toISOString().slice(0, 16);
+      }
+      setFormData(formatted);
+      return data;
+    },
+    enabled: !isNew,
+  });
+
+    const saveMutation = useMutation({
+    mutationFn: async (dataToSave: any) => {
+      const payload = { ...dataToSave };
+      if (!payload.deadline_at) payload.deadline_at = null;
+      else payload.deadline_at = new Date(payload.deadline_at).toISOString();
+
+      payload.description = payload.description_md || "";
+
+      if (isNew) {
+        if (!payload.slug) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const { error } = await supabase.from("opportunities").insert([payload]);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("opportunities").update(payload).eq("id", id as string);
+        if (error) throw error;
+      }
+
+      if (createAnnouncement) {
+        const expiresObj = new Date();
+        expiresObj.setDate(expiresObj.getDate() + 3);
+        const { error: annError } = await supabase.from("announcements").insert({
+          title: payload.title,
+          body: payload.summary || payload.title,
+          audience: "all",
+          created_by: user?.id,
+          expires_at: expiresObj.toISOString()
+        });
+        if (annError) throw annError;
+      }
+    },
+    onSuccess: () => {
+      toast.success(isNew ? "Opportunity created successfully!" : "Opportunity updated!");
+      queryClient.invalidateQueries({ queryKey: ["admin_opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
+
+      navigate("/admin/opportunities");
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to save opportunity. Please check the fields.");
+    }
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    const val = type === "checkbox" ? (e.target as HTMLInputElement).checked : value;
+    setFormData((prev: any) => ({ ...prev, [name]: val }));
+  };
+
+  return (
+    <AppShell>
+      <div className="flex items-center gap-4 mb-8">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/admin/opportunities")}>
+          <ArrowLeft className="size-5" />
+        </Button>
+        <div>
+          <SectionTitle title={isNew ? "Create Opportunity" : "Edit Opportunity"} />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="py-12 flex justify-center">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="max-w-7xl mx-auto space-y-8 pb-20">
+          <div className="card-soft p-6 space-y-6">
+            <h3 className="font-display text-xl text-navy border-b border-border pb-2">Basic Info</h3>
+            
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2 md:col-span-2">
+                <Label>Title *</Label>
+                <Input name="title" value={formData.title} onChange={handleChange} required />
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Slug (URL) *</Label>
+                <Input name="slug" value={formData.slug} onChange={handleChange} placeholder="e.g. 2026-fellowship" required />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Organizer Name *</Label>
+                <Input name="organizer_name" value={formData.organizer_name} onChange={handleChange} required />
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label>Summary (160 chars) *</Label>
+                <Textarea name="summary" value={formData.summary || ""} onChange={handleChange} rows={2} required />
+              </div>
+              
+              <div className="space-y-2 md:col-span-2">
+                <Label>Full Description (Markdown) *</Label>
+                <div data-color-mode="light" className="border border-border rounded-md overflow-hidden">
+                  <MDEditor
+                    value={formData.description_md || ""}
+                    onChange={(val) => setFormData((prev: any) => ({ ...prev, description_md: val || "" }))}
+                    height={400}
+                    preview="edit"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card-soft p-6 space-y-6">
+            <h3 className="font-display text-xl text-navy border-b border-border pb-2">Details & Rules</h3>
+            
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Deadline</Label>
+                <Input name="deadline_at" type="datetime-local" value={formData.deadline_at || ""} onChange={handleChange} disabled={formData.is_rolling} />
+              </div>
+              
+              <div className="flex items-center gap-2 pt-8">
+                <input type="checkbox" id="is_rolling" name="is_rolling" checked={formData.is_rolling} onChange={handleChange} className="rounded" />
+                <Label htmlFor="is_rolling">Rolling Basis (No deadline)</Label>
+              </div>
+              
+              <div className="space-y-2 md:col-span-2">
+                <Label>External URL / Application Link</Label>
+                <Input name="external_url" value={formData.external_url || ""} onChange={handleChange} placeholder="https://..." />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Capture Mode</Label>
+                <select name="capture_mode" value={formData.capture_mode} onChange={handleChange} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="none">None (Direct Link)</option>
+                  <option value="gate_details">Gate Details (Require Email)</option>
+                  <option value="gate_apply_only">Gate Apply Button Only</option>
+                </select>
+              </div>
+              
+              <div className="flex items-center gap-2 pt-8">
+                <input type="checkbox" id="is_featured" name="is_featured" checked={formData.is_featured} onChange={handleChange} className="rounded" />
+                <Label htmlFor="is_featured">Feature on Directory</Label>
+              </div>
+
+              <div className="space-y-2 md:col-span-2 pt-4">
+                <DocumentUploadField
+                  label="Cover Image"
+                  scope="cms"
+                  acceptType="image"
+                  value={formData.cover_image_url}
+                  onChange={(path) => setFormData((prev: any) => ({ ...prev, cover_image_url: path }))}
+                  hint="Upload an image (PNG, JPG) or provide a URL directly below."
+                />
+                <Input name="cover_image_url" value={formData.cover_image_url || ""} onChange={handleChange} placeholder="Or enter image URL https://..." className="mt-2" />
+                {formData.cover_image_url && (
+                  <div className="mt-4 rounded-md overflow-hidden border border-border w-64 h-36 bg-muted relative">
+                    <img src={formData.cover_image_url} alt="Cover preview" className="absolute inset-0 w-full h-full object-cover" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="createAnnouncement"
+                checked={createAnnouncement}
+                onChange={(e) => setCreateAnnouncement(e.target.checked)}
+                className="rounded"
+              />
+              <Label htmlFor="createAnnouncement" className="cursor-pointer">
+                Also create a 3-day public announcement
+              </Label>
+            </div>
+            <div className="flex justify-end gap-4">
+              <Button variant="outline" onClick={() => navigate("/admin/opportunities")}>Cancel</Button>
+              <DynamicActionButton 
+                onClick={() => saveMutation.mutate(formData)} 
+                disabled={saveMutation.isPending || !formData.title || !formData.slug}
+              >
+                {saveMutation.isPending ? <Loader2 className="size-4 animate-spin mr-2" /> : <Save className="size-4 mr-2" />}
+                {isNew ? "Create Opportunity" : "Save Changes"}
+              </DynamicActionButton>
+            </div>
+          </div>
+
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+
