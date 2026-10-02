@@ -312,15 +312,7 @@ export default function EntrepreneurDashboard() {
       subtitle="Here's what's happening in your hub today."
       actions={
         <div className="flex items-center gap-2">
-          <ReloadButton
-            queryKeys={[
-              ["my_ventures"],
-              ["mentorship_matches"],
-              ["enrollments"],
-              ["completed_incubation_milestones"],
-            ]}
-            showLabel
-          />
+          
           <Link to="/projects">
             <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
               List a venture

@@ -6,7 +6,10 @@ const supabaseAnonKey = "sb_publishable_uJKFw_pHailM3cSYpdvWuw_Le_gixt0";
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 async function checkUsers() {
-  const { data: profiles } = await supabase.from("profiles").select("id, full_name, email").limit(10);
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, email")
+    .limit(10);
   console.log("Profiles:", profiles);
 
   const { data: enrollments } = await supabase.from("course_enrollments").select("*");

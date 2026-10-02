@@ -654,14 +654,7 @@ export default function EntrepreneurIncubation() {
     <AppShell
       actions={
         <div className="flex items-center gap-2">
-          <ReloadButton
-            queryKeys={[
-              ["mentorship_matches"],
-              ["incubation_submissions"],
-              ["incubation_milestones"],
-            ]}
-            showLabel
-          />
+          
         </div>
       }
     >

@@ -292,16 +292,7 @@ export default function AdminMentorship() {
       subtitle="Intelligent mentor matchmaking, cohort management, curriculum, and escalations."
       actions={
         <div className="flex items-center gap-2">
-          <ReloadButton
-            queryKeys={[
-              ["incubation_cohort"],
-              ["admin_mentors"],
-              ["incubation_milestones"],
-              ["admin_escalations"],
-              ["incubation_rollup", program?.id],
-            ]}
-            showLabel
-          />
+          
         </div>
       }
     >

@@ -105,10 +105,7 @@ export default function Projects() {
       subtitle="Your venture workspaces — from idea to incubation."
       actions={
         <div className="flex items-center gap-2">
-          <ReloadButton
-            queryKeys={[["my_ventures"], ["mentorship_matches"], ["incubation_submissions"]]}
-            showLabel
-          />
+          
           <CreateVentureDialog />
         </div>
       }
