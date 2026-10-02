@@ -148,7 +148,7 @@ export const platformRoutes: RouteObject[] = [
 
   { path: "/network", element: <Network /> },
   { path: "/showcase", element: <Showcase /> },
-  { path: "/opportunities", element: <OpportunitiesDirectory /> },
+  { path: "/directory/opportunities", element: <OpportunitiesDirectory /> },
   { path: "/venture-discovery", element: <VentureDiscovery /> },
   { path: "/hub-opportunities", element: <PublicOpportunities /> },
 
