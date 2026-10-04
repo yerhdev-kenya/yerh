@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from "@/hooks/useCms";
 import { useGroups } from "@/hooks/useGroups";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
@@ -38,7 +38,7 @@ export function AnnouncementsModal(props: any) {
     const expiresObj = new Date();
     expiresObj.setDate(expiresObj.getDate() + days);
 
-    const audience = targetGroupId === "all" ? "all" : "group";
+    const audience: "all" = "all";
     const finalGroupId = targetGroupId === "all" ? null : targetGroupId;
 
     if (editingId) {

@@ -167,7 +167,7 @@ export function useCreateAnnouncement() {
       const expires_at = expiresAt ? expiresAt.toISOString() : null;
       const { error } = await supabase
         .from("announcements")
-        .insert({ ...rest, created_by: user?.id, created_at, expires_at });
+        .insert({ ...rest, is_active: true, created_by: user?.id, created_at, expires_at });
       if (error) throw error;
     },
     onSuccess: () => {

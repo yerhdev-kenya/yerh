@@ -56,6 +56,9 @@ import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory
 import Affiliations from "@/pages/dashboard/Affiliations";
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicOpportunities from "@/pages/PublicOpportunities";
+import DashboardOpportunities from "@/pages/dashboard/DashboardOpportunities";
+import DashboardOpportunityDetail from "@/pages/dashboard/DashboardOpportunityDetail";
+import DashboardAnnouncementDetail from "@/pages/dashboard/DashboardAnnouncementDetail";
 import Community from "@/pages/Community";
 import InquiriesInbox from "@/pages/dashboard/InquiriesInbox";
 import AdminUsers from "@/pages/admin/AdminUsers";
@@ -117,6 +120,34 @@ export const platformRoutes: RouteObject[] = [
     { path: "/affiliations", element: <Affiliations /> },
   { path: "/projects", element: <Projects /> },
   { path: "/projects/:id", element: <ProjectDetail /> },
+
+  // Dashboard-internal: Opportunities (authenticated entrepreneurs stay in-app)
+  {
+    path: "/dashboard/opportunities",
+    element: (
+      <ProtectedRoute roles={["youth_entrepreneur"]}>
+        <DashboardOpportunities />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/opportunities/:slug",
+    element: (
+      <ProtectedRoute roles={["youth_entrepreneur"]}>
+        <DashboardOpportunityDetail />
+      </ProtectedRoute>
+    ),
+  },
+
+  // Dashboard-internal: Announcement detail (from inbox)
+  {
+    path: "/dashboard/announcements/:id",
+    element: (
+      <ProtectedRoute>
+        <DashboardAnnouncementDetail />
+      </ProtectedRoute>
+    ),
+  },
 
   { path: "/mentorship", element: <Mentorship /> },
   { path: "/mentorship/mentor/:id", element: <MentorDetail /> },

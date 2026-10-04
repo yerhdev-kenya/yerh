@@ -100,32 +100,38 @@ function NotificationRow({
 
 function AnnouncementRow({ announcement, isNew }: { announcement: Announcement; isNew: boolean }) {
   const created = new Date(announcement.created_at);
+  const navigate = useNavigate();
 
   return (
-    <article
-      className={`flex items-center gap-3 rounded-md border-b last:border-0 p-3 transition hover:bg-muted/50 ${
+    <button
+      type="button"
+      onClick={() => navigate(`/dashboard/announcements/${announcement.id}`)}
+      className={`group flex w-full items-center justify-between gap-3 rounded-md border-b last:border-0 p-3 text-left transition hover:bg-muted/50 ${
         isNew ? "bg-gold/5" : "bg-transparent"
       }`}
     >
-      <span
-        className={`flex size-8 shrink-0 items-center justify-center rounded-full ${
-          isNew ? "bg-gold/20 text-gold-foreground" : "bg-muted text-muted-foreground"
-        }`}
-      >
-        <Megaphone className="size-3.5" />
-      </span>
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <span
+          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${
+            isNew ? "bg-gold/20 text-gold-foreground" : "bg-muted text-muted-foreground"
+          }`}
+        >
+          <Megaphone className="size-3.5" />
+        </span>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-navy text-sm truncate">{announcement.title}</span>
-          {isNew && <span className="size-1.5 shrink-0 rounded-full bg-gold" />}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-navy text-sm truncate">{announcement.title}</span>
+            {isNew && <span className="size-1.5 shrink-0 rounded-full bg-gold" />}
+          </div>
+          <span className="block truncate text-xs text-muted-foreground">{announcement.body}</span>
         </div>
-        <span className="block truncate text-xs text-muted-foreground">{announcement.body}</span>
       </div>
-      <div className="shrink-0 text-xs text-muted-foreground">
-        {formatDistanceToNow(created, { addSuffix: true })}
+      <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+        <span>{formatDistanceToNow(created, { addSuffix: true })}</span>
+        <ChevronRight className="size-3.5 opacity-0 transition group-hover:opacity-100" />
       </div>
-    </article>
+    </button>
   );
 }
 
