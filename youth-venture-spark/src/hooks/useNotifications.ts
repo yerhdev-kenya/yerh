@@ -134,14 +134,17 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
   const inboxTotal = unread.length + unseenAnnouncements;
   if (navPaths.includes("/inbox") && inboxTotal > 0) counts["/inbox"] = inboxTotal;
 
-  // Add the pending approvals count to the admin approvals nav item
+  // Separate the counts for Users vs Global Approvals
   if (isAdmin && navPaths.includes("/admin/users")) {
-    const pendingCount =
-      approvalItems.filter((i) => i.status === "pending").length +
-      roleApps.filter((a) => a.status === "pending").length +
-      groupApps.length;
-    if (pendingCount > 0) {
-      counts["/admin/users"] = (counts["/admin/users"] ?? 0) + pendingCount;
+    if (groupApps.length > 0) {
+      counts["/admin/users"] = (counts["/admin/users"] ?? 0) + groupApps.length;
+    }
+  }
+  
+  if (isAdmin && navPaths.includes("/admin/approvals")) {
+    const genericApprovals = approvalItems.filter((i) => i.status === "pending").length + roleApps.filter((a) => a.status === "pending").length;
+    if (genericApprovals > 0) {
+      counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + genericApprovals;
     }
   }
 
@@ -167,3 +170,4 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
 
   return counts;
 }
+
