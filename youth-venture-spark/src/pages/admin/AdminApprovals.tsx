@@ -114,9 +114,10 @@ export default function AdminApprovals() {
     entityType: ApprovalEntityType,
     id: string,
     status: "approved" | "rejected" | "revision_requested" | "pending",
+    notes?: string,
   ) => {
     try {
-      await setApproval.mutateAsync({ entityType, id, status });
+      await setApproval.mutateAsync({ entityType, id, status, notes });
     } catch (err) {
       toast.error("Couldn't update", { description: (err as Error).message });
       throw err;
@@ -467,6 +468,7 @@ function PreviewDialog({
     entityType: ApprovalEntityType,
     id: string,
     status: "approved" | "rejected" | "revision_requested" | "pending",
+    notes?: string,
   ) => Promise<void>;
   isPending: boolean;
 }) {
@@ -496,9 +498,12 @@ function PreviewDialog({
   ) => {
     if (!item) return;
     try {
-      await onDecide(item.type, item.id, status);
-      if (notes) console.log("Admin feedback:", notes);
-      toast.success(`Marked as ${status}${notes ? " (feedback recorded)" : ""}`);
+      await onDecide(item.type, item.id, status, notes);
+      toast.success(
+        status === "revision_requested"
+          ? "Revision requested — the submitter has been emailed"
+          : `Marked as ${status.replace("_", " ")}`,
+      );
       onClose();
     } catch (err) {
       // toast is handled in decide mutation
