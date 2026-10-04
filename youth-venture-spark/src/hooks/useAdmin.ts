@@ -125,11 +125,13 @@ export function useSetApproval() {
       entityType: ApprovalEntityType;
       id: string;
       status: ApprovalStatus;
+      notes?: string;
     }) => {
-      const { error } = await supabase.rpc("admin_set_approval", {
+      const { error } = await (supabase.rpc as any)("admin_set_approval", {
         p_entity_type: input.entityType,
         p_entity_id: input.id,
         p_new_status: input.status,
+        p_notes: input.notes?.trim() || null,
       });
       if (error) throw error;
     },
