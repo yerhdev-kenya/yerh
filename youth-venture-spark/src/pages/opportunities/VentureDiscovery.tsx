@@ -69,10 +69,14 @@ export default function VentureDiscovery() {
       title="Venture Discovery"
       subtitle="Discover and connect with high-potential youth-led ventures in the ecosystem."
     >
-      <div className="flex flex-col lg:flex-row gap-8">
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 px-1 pb-10">
         {/* Filters Sidebar */}
-        <div className="lg:w-1/4 shrink-0 space-y-6">
-          <PremiumCard className="space-y-6">
+        <div className="lg:w-72 shrink-0 space-y-6">
+          <PremiumCard className="space-y-6 rounded-3xl p-6 lg:sticky lg:top-24 border border-border/60 bg-card/80 backdrop-blur-xl">
+            <div className="pb-4 border-b border-border/60">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Refine</p>
+              <h3 className="font-display text-lg font-bold text-navy mt-1">Find your next venture</h3>
+            </div>
             <div>
               <label className="text-sm font-semibold text-navy mb-2 block">Search</label>
               <div className="relative">
@@ -80,7 +84,7 @@ export default function VentureDiscovery() {
                 <input
                   type="text"
                   placeholder="Search ventures..."
-                  className="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-navy"
+                  className="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-xl text-sm h-11 focus:outline-none focus:ring-2 focus:ring-gold/40 transition-shadow"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -90,7 +94,7 @@ export default function VentureDiscovery() {
             <div>
               <label className="text-sm font-semibold text-navy mb-2 block">Sector</label>
               <select
-                className="w-full px-3 py-2 bg-surface border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-navy"
+                className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-sm h-11 focus:outline-none focus:ring-2 focus:ring-gold/40 transition-shadow"
                 value={sectorFilter}
                 onChange={(e) => setSectorFilter(e.target.value)}
               >
@@ -106,7 +110,7 @@ export default function VentureDiscovery() {
             <div>
               <label className="text-sm font-semibold text-navy mb-2 block">Stage</label>
               <select
-                className="w-full px-3 py-2 bg-surface border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-navy"
+                className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-sm h-11 focus:outline-none focus:ring-2 focus:ring-gold/40 transition-shadow"
                 value={stageFilter}
                 onChange={(e) => setStageFilter(e.target.value)}
               >
@@ -126,7 +130,7 @@ export default function VentureDiscovery() {
                   setSectorFilter("All");
                   setStageFilter("All");
                 }}
-                className="w-full py-2 text-sm text-navy font-medium hover:bg-navy/5 rounded-md transition-colors"
+                className="w-full py-2.5 text-sm text-navy font-semibold border border-border hover:bg-navy/5 rounded-xl transition-colors"
               >
                 Clear Filters
               </button>
@@ -135,8 +139,8 @@ export default function VentureDiscovery() {
         </div>
 
         {/* Results Grid */}
-        <div className="lg:w-3/4 flex-1">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="flex-1 min-w-0">
+          <div className="mb-5 flex items-center justify-between rounded-2xl border border-border/60 bg-card/70 backdrop-blur px-5 py-3.5">
             <h3 className="font-display font-semibold text-navy">
               {isLoading ? "Loading ventures..." : `Showing ${filteredVentures.length} ventures`}
             </h3>
@@ -144,9 +148,12 @@ export default function VentureDiscovery() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredVentures.map((venture) => (
-              <PremiumCard key={venture.id} className="flex flex-col">
+              <PremiumCard
+                key={venture.id}
+                className="group flex flex-col rounded-3xl p-6 border border-border/60 transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated"
+              >
                 <div className="flex items-start gap-4 mb-4">
-                  <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-navy text-white text-2xl font-display font-bold overflow-hidden">
+                  <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-navy text-white text-2xl ring-4 ring-navy/5 font-display font-bold overflow-hidden">
                     {venture.logo_url ? (
                       <img
                         src={venture.logo_url}
@@ -172,7 +179,7 @@ export default function VentureDiscovery() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 mb-6">
+                <div className="flex flex-wrap gap-2 mb-6 rounded-2xl bg-surface/60 p-3">
                   <Pill className="bg-navy/5 text-navy flex items-center gap-1.5 text-[10px]">
                     <Building2 className="size-3" />
                     {venture.sector}
@@ -204,13 +211,13 @@ export default function VentureDiscovery() {
                         name: venture.business_name,
                       })
                     }
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-gold text-gold-foreground hover:bg-gold/90 shadow-elevated transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 text-sm font-semibold rounded-md disabled:opacity-50 disabled:hover:translate-y-0"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-gold text-gold-foreground hover:bg-gold/90 shadow-elevated transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 text-sm font-semibold rounded-xl disabled:opacity-50 disabled:hover:translate-y-0"
                   >
                     <Handshake className="size-4" />
                     Express Interest
                   </button>
                   <Link to={`/marketplace/venture/${venture.id}`} className="flex-1">
-                    <button className="w-full py-2.5 px-4 bg-surface hover:bg-navy/5 border border-border text-navy text-sm font-semibold rounded-md transition-all">
+                    <button className="w-full py-2.5 px-4 bg-surface hover:bg-navy/5 border border-border text-navy text-sm font-semibold rounded-xl transition-all">
                       View Profile
                     </button>
                   </Link>
@@ -219,7 +226,7 @@ export default function VentureDiscovery() {
             ))}
 
             {!isLoading && filteredVentures.length === 0 && (
-              <div className="col-span-full py-12 text-center bg-surface border border-dashed border-border rounded-xl">
+              <div className="col-span-full py-16 px-6 text-center bg-surface border border-dashed border-border rounded-3xl">
                 <Search className="mx-auto size-10 text-muted-foreground/30 mb-3" />
                 <h3 className="font-display font-semibold text-navy">No ventures found</h3>
                 <p className="text-sm text-muted-foreground mt-1">
@@ -252,7 +259,11 @@ export default function VentureDiscovery() {
                 setInquiryVenture(null);
               },
               onError: (err) => {
-                const msg = err instanceof Error ? err.message : "Failed to send inquiry";
+                const raw = (err as { message?: string; code?: string }) ?? {};
+                const msg =
+                  raw.code === "PGRST205" || /not find the table|404/i.test(raw.message ?? "")
+                    ? "Expressing interest is temporarily unavailable. Please try again shortly."
+                    : raw.message || "Failed to send inquiry";
                 toast.error(msg);
               },
             },
@@ -280,7 +291,7 @@ function InquiryDialog({
 
   return (
     <Dialog open={!!venture} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md rounded-3xl p-6">
         <DialogHeader>
           <DialogTitle>Express Interest in {venture?.name}</DialogTitle>
         </DialogHeader>
@@ -308,7 +319,7 @@ function InquiryDialog({
               value={contact}
               onChange={(e) => setContact(e.target.value)}
               placeholder="name@example.com or +1234567890"
-              className="w-full px-3 py-2 bg-surface border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-navy"
+              className="w-full px-3 py-2 bg-surface border border-border rounded-xl text-sm h-11 focus:outline-none focus:ring-2 focus:ring-gold/40 transition-shadow"
             />
           </div>
         </div>
