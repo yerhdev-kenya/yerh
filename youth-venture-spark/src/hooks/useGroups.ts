@@ -7,12 +7,9 @@ export const useGroupMembers = (groupIds: string | string[] | undefined) =>
     queryKey: ["group_members", groupIds],
     queryFn: async () => {
       if (!groupIds || (Array.isArray(groupIds) && groupIds.length === 0)) return [];
-      
-      const query = supabase
-        .from("group_members")
-        .select("*")
-        .eq("status", "active");
-        
+
+      const query = supabase.from("group_members").select("*").eq("status", "active");
+
       if (Array.isArray(groupIds)) {
         query.in("group_id", groupIds);
       } else {
@@ -26,7 +23,6 @@ export const useGroupMembers = (groupIds: string | string[] | undefined) =>
   });
 
 export const useGroups = () => {
-  
   const queryClient = useQueryClient();
 
   const getGroups = useQuery({
@@ -86,11 +82,10 @@ export const useGroups = () => {
     },
   });
 
-
   const getCategories = useQuery({
-    queryKey: ['group_categories'],
+    queryKey: ["group_categories"],
     queryFn: async () => {
-      const { data, error } = await supabase.from('group_categories').select('*').order('name');
+      const { data, error } = await supabase.from("group_categories").select("*").order("name");
       if (error) throw error;
       return data;
     },
@@ -98,13 +93,17 @@ export const useGroups = () => {
 
   const createCategory = useMutation({
     mutationFn: async (catData: { name: string; description?: string }) => {
-      const { data, error } = await supabase.from('group_categories').insert(catData).select().single();
+      const { data, error } = await supabase
+        .from("group_categories")
+        .insert(catData)
+        .select()
+        .single();
       if (error) throw error;
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group_categories'] });
-      toast.success('Category created successfully.');
+      queryClient.invalidateQueries({ queryKey: ["group_categories"] });
+      toast.success("Category created successfully.");
     },
     onError: (error: any) => {
       toast.error(error.message);
@@ -133,12 +132,12 @@ export const useGroups = () => {
 
   const deleteCategory = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('group_categories').delete().eq('id', id);
+      const { error } = await supabase.from("group_categories").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group_categories'] });
-      toast.success('Category deleted.');
+      queryClient.invalidateQueries({ queryKey: ["group_categories"] });
+      toast.success("Category deleted.");
     },
     onError: (error: any) => {
       toast.error(error.message);
@@ -147,12 +146,12 @@ export const useGroups = () => {
 
   const deleteGroup = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('groups').delete().eq('id', id);
+      const { error } = await supabase.from("groups").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['groups'] });
-      toast.success('Group deleted.');
+      queryClient.invalidateQueries({ queryKey: ["groups"] });
+      toast.success("Group deleted.");
     },
     onError: (error: any) => {
       toast.error(error.message);
@@ -160,12 +159,14 @@ export const useGroups = () => {
   });
 
   const createGroup = useMutation({
-    mutationFn: async (groupData: { name: string; category_id: string; description?: string; is_open_for_applications?: boolean; parent_group_id?: string }) => {
-      const { data, error } = await supabase
-        .from("groups")
-        .insert(groupData)
-        .select()
-        .single();
+    mutationFn: async (groupData: {
+      name: string;
+      category_id: string;
+      description?: string;
+      is_open_for_applications?: boolean;
+      parent_group_id?: string;
+    }) => {
+      const { data, error } = await supabase.from("groups").insert(groupData).select().single();
 
       if (error) throw error;
       return data;
@@ -221,6 +222,22 @@ export const useGroups = () => {
     },
   });
 
+  const cancelMembership = useMutation({
+    mutationFn: async ({ groupId, userId }: { groupId: string; userId: string }) => {
+      const { error } = await supabase
+        .from("group_members")
+        .delete()
+        .eq("group_id", groupId)
+        .eq("user_id", userId)
+        .eq("status", "pending");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["group_members"] });
+      toast.success("Application cancelled.");
+    },
+    onError: (error: any) => toast.error(error.message),
+  });
 
   const addMember = useMutation({
     mutationFn: async ({ groupId, userId }: { groupId: string; userId: string }) => {
@@ -262,24 +279,139 @@ export const useGroups = () => {
   });
 
   const approveMember = useMutation({
-    mutationFn: async (memberId: string) => {
+    mutationFn: async ({
+      id,
+      userId,
+      email,
+      applicantName,
+      groupName,
+    }: {
+      id: string;
+      userId: string;
+      email: string;
+      applicantName: string;
+      groupName: string;
+    }) => {
+      const { data: member } = await supabase
+        .from("group_members")
+        .select("*")
+        .eq("id", id)
+        .single();
       const { data, error } = await supabase
         .from("group_members")
         .update({ status: "active" })
-        .eq("id", memberId)
+        .eq("id", id)
         .select()
         .single();
-
       if (error) throw error;
+      if (member) {
+        const { data: group } = await supabase
+          .from("groups")
+          .select("parent_group_id, whatsapp_link")
+          .eq("id", member.group_id)
+          .single();
+        if (group?.parent_group_id) {
+          await supabase
+            .from("group_members")
+            .upsert(
+              { group_id: group.parent_group_id, user_id: member.user_id, status: "active" },
+              { onConflict: "group_id,user_id" },
+            );
+        }
+        if (email && userId) {
+          const bodyText = `Hi ${applicantName},
+
+Congratulations! Your application to join ${groupName} has been approved.
+
+${
+  group?.whatsapp_link
+    ? `Please join our official WhatsApp group here to stay connected with the community: ${group.whatsapp_link}
+
+`
+    : ""
+}We look forward to seeing you inside!
+
+Best,
+YERH Team`;
+          await supabase
+            .from("email_outbox")
+            .insert({
+              user_id: userId,
+              recipient_email: email,
+              subject: `Application Approved: ${groupName}`,
+              body_text: bodyText,
+              status: "pending",
+            })
+            .catch(console.error);
+        }
+      }
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["group_members", "pending"] });
-      toast.success("Member approved.");
+      queryClient.invalidateQueries({ queryKey: ["group_members"] });
+      toast.success("Membership approved!");
     },
-    onError: (error: any) => {
-      toast.error(error.message);
+    onError: (error: any) => toast.error(error.message),
+  });
+
+  const rejectMember = useMutation({
+    mutationFn: async ({
+      id,
+      userId,
+      email,
+      applicantName,
+      groupName,
+      reason,
+      customMessage,
+    }: {
+      id: string;
+      userId: string;
+      email: string;
+      applicantName: string;
+      groupName: string;
+      reason: string;
+      customMessage: string;
+    }) => {
+      const { error: delError } = await supabase
+        .from("group_members")
+        .delete()
+        .eq("id", id)
+        .eq("status", "pending");
+      if (delError) throw delError;
+
+      const bodyText = `Hi ${applicantName},
+
+Your application to join ${groupName} was not approved at this time.
+
+Reason: ${reason}
+
+${
+  customMessage
+    ? `Additional note: ${customMessage}
+
+`
+    : ""
+}If you have any questions, feel free to contact us.
+
+Best,
+YERH Team`;
+
+      if (email && userId) {
+        const { error: emailError } = await supabase.from("email_outbox").insert({
+          user_id: userId,
+          recipient_email: email,
+          subject: `Update on your application to ${groupName}`,
+          body_text: bodyText,
+          status: "pending",
+        });
+        if (emailError) console.error("Failed to queue email:", emailError);
+      }
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["group_members"] });
+      toast.success("Application rejected and applicant notified.");
+    },
+    onError: (error: any) => toast.error(error.message),
   });
 
   return {
@@ -292,6 +424,8 @@ export const useGroups = () => {
     updateGroup,
     applyToGroup,
     approveMember,
+    cancelMembership,
+    rejectMember,
     addMember,
     removeMember,
     getCategories,

@@ -1016,7 +1016,8 @@ function PricingTab({
     }
   };
 
-  const handleSaveAndContinue = async () => {
+  const handleSaveAndContinue = async (e?: React.MouseEvent) => {
+      if (e) e.preventDefault();
     const ok = await save();
     if (ok && onNext) {
       onNext();
@@ -1542,7 +1543,8 @@ function DetailsTab({ course, onNext }: { course: CourseDetail; onNext?: () => v
     }
   };
 
-  const handleSaveAndContinue = async () => {
+  const handleSaveAndContinue = async (e?: React.MouseEvent) => {
+      if (e) e.preventDefault();
     const ok = await save();
     if (ok && onNext) {
       onNext();
@@ -2903,7 +2905,8 @@ function AssessmentTab({
     }
   };
 
-  const handleSaveAndContinue = async () => {
+  const handleSaveAndContinue = async (e?: React.MouseEvent) => {
+      if (e) e.preventDefault();
     if (questions.length === 0) {
       toast.error("Please add at least one question before continuing", {
         description: "Courses require a quiz assessment with questions.",
@@ -3204,7 +3207,8 @@ function PublishTab({
     }
   };
 
-  const handleSaveAndContinue = async () => {
+  const handleSaveAndContinue = async (e?: React.MouseEvent) => {
+      if (e) e.preventDefault();
     const ok = await save();
     if (ok && onNext) {
       onNext();

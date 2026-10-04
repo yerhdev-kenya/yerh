@@ -31,7 +31,8 @@ export function CourseTargetingTab({ course, onNext, onPrev }: { course: any, on
     toggleCourseGroup.mutate({ groupId, isLinked: checked });
   };
 
-  const handleAddRule = () => {
+  const handleAddRule = (e?: any) => {
+    if (e) e.preventDefault();
     if (!newRuleGroup) return toast.error("Select a group");
     const pct = parseInt(newRuleDiscount);
     if (isNaN(pct) || pct < 1 || pct > 100) return toast.error("Discount must be between 1 and 100");
@@ -73,7 +74,7 @@ export function CourseTargetingTab({ course, onNext, onPrev }: { course: any, on
                 return (
 
                 <div key={g.id} className={`flex items-center gap-3 p-3 border rounded-lg transition-colors ${isLinked ? 'bg-navy/5 border-navy' : 'bg-white'}`}>
-                  <Checkbox 
+                  <Checkbox disabled={toggleCourseGroup.isPending} 
                     id={`cg-${g.id}`} 
                     checked={isLinked} 
                     onCheckedChange={(checked) => handleToggleGroup(g.id, checked === true)} 
@@ -121,7 +122,7 @@ export function CourseTargetingTab({ course, onNext, onPrev }: { course: any, on
                 className="bg-white"
               />
             </div>
-            <Button onClick={handleAddRule} disabled={upsertPricingRule.isPending} className="bg-navy text-white hover:bg-navy/90">
+            <Button type="button" onClick={handleAddRule} disabled={upsertPricingRule.isPending} className="bg-navy text-white hover:bg-navy/90">
               <Save className="size-4 mr-2" /> Add Rule
             </Button>
           </div>
@@ -142,7 +143,7 @@ export function CourseTargetingTab({ course, onNext, onPrev }: { course: any, on
                     <div className="text-xs text-muted-foreground line-through">{currency} {listPrice}</div>
                     <div className="font-semibold text-emerald-600">{finalPrice === 0 ? "FREE" : `${currency} ${finalPrice}`}</div>
                   </div>
-                  <Button variant="ghost" size="sm" className="text-rose-500 hover:text-rose-600 hover:bg-rose-50" onClick={() => deletePricingRule.mutate(rule.id)}>
+                  <Button type="button" variant="ghost" size="sm" className="text-rose-500 hover:text-rose-600 hover:bg-rose-50" onClick={() => deletePricingRule.mutate(rule.id)}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
@@ -159,13 +160,13 @@ export function CourseTargetingTab({ course, onNext, onPrev }: { course: any, on
 
       <div className="flex items-center gap-2 pt-4 border-t border-border mt-8">
         {onPrev && (
-          <Button variant="ghost" size="sm" onClick={onPrev}>
+          <Button type="button" variant="ghost" size="sm" onClick={onPrev}>
             Back to Pricing
           </Button>
         )}
         <div className="flex-1" />
         {onNext && (
-          <Button size="sm" onClick={onNext} className="bg-navy text-white hover:bg-navy/90">
+          <Button type="button" size="sm" onClick={onNext} className="bg-navy text-white hover:bg-navy/90">
             Continue to Curriculum
           </Button>
         )}

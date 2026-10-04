@@ -7,6 +7,7 @@ import { useAnnouncementInbox } from "@/hooks/useAnnouncementInbox";
 import type { Notification } from "@/lib/rows";
 import { useApprovalQueue } from "@/hooks/useAdmin";
 import { useRoleApplicationQueue } from "@/hooks/useRoleApplications";
+import { useGroups } from "@/hooks/useGroups";
 
 export function useNotifications() {
   const { user } = useAuth();
@@ -113,6 +114,8 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
   const isAdmin = !!user?.canAccessAdminPortal;
   const { data: approvalItems = [] } = useApprovalQueue({ enabled: isAdmin });
   const { data: roleApps = [] } = useRoleApplicationQueue({ enabled: isAdmin });
+  const { getPendingApprovals } = useGroups();
+  const { data: groupApps = [] } = getPendingApprovals;
 
   const counts: Record<string, number> = {};
   const unread = notifications.filter((n) => !n.read_at);
@@ -131,13 +134,17 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
   const inboxTotal = unread.length + unseenAnnouncements;
   if (navPaths.includes("/inbox") && inboxTotal > 0) counts["/inbox"] = inboxTotal;
 
-  // Add the pending approvals count to the admin approvals nav item
+  // Separate the counts for Users vs Global Approvals
+  if (isAdmin && navPaths.includes("/admin/users")) {
+    if (groupApps.length > 0) {
+      counts["/admin/users"] = (counts["/admin/users"] ?? 0) + groupApps.length;
+    }
+  }
+  
   if (isAdmin && navPaths.includes("/admin/approvals")) {
-    const pendingCount =
-      approvalItems.filter((i) => i.status === "pending").length +
-      roleApps.filter((a) => a.status === "pending").length;
-    if (pendingCount > 0) {
-      counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + pendingCount;
+    const genericApprovals = approvalItems.filter((i) => i.status === "pending").length + roleApps.filter((a) => a.status === "pending").length;
+    if (genericApprovals > 0) {
+      counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + genericApprovals;
     }
   }
 
@@ -163,3 +170,4 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
 
   return counts;
 }
+
