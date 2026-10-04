@@ -48,6 +48,14 @@ function toNavItem(row: NavItemRow): NavItem {
   if (path === "/dashboard/events") {
     path = "/events";
   }
+  // Route entrepreneurs to the internal dashboard opportunities page rather
+  // than the public-facing /opportunities page or legacy /hub-opportunities.
+  if (
+    row.nav_group === "entrepreneur" &&
+    (path === "/opportunities" || path === "/hub-opportunities" || path === "/directory/opportunities")
+  ) {
+    path = "/dashboard/opportunities";
+  }
 
   return {
     to: path,
@@ -120,6 +128,33 @@ export function useNavItems(navGroup: NavGroup | null) {
             icon: "award",
             permission: null,
             order_index: 13,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      // Ensure entrepreneurs always have an Opportunities link pointing inward
+      const hasOpportunitiesLink = rows.some(
+        (r) =>
+          r.path === "/dashboard/opportunities" ||
+          r.path === "/opportunities" ||
+          r.path === "/hub-opportunities" ||
+          r.path === "/directory/opportunities"
+      );
+      if (navGroup === "entrepreneur" && !hasOpportunitiesLink) {
+        rows = [
+          ...rows,
+          {
+            id: "opportunities-fallback",
+            nav_group: "entrepreneur",
+            path: "/dashboard/opportunities",
+            label: "Opportunities",
+            icon: "briefcase",
+            permission: null,
+            order_index: 7,
             is_active: true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),

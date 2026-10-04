@@ -15,7 +15,27 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Edit2, Trash2, Eye, EyeOff, Loader2, Building2, Calendar } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Building2,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 
 export default function AdminOpportunitiesList() {
@@ -43,32 +63,95 @@ export default function AdminOpportunitiesList() {
     onSuccess: () => {
       toast.success("Opportunity deleted.");
       queryClient.invalidateQueries({ queryKey: ["admin_opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["public_opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["preview_published_opportunities"] });
       setDeletingOpp(null);
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to delete opportunity.");
       setDeletingOpp(null);
-    }
+    },
   });
 
-  const togglePublishMutation = useMutation({
-    mutationFn: async ({ id, currentStatus }: { id: string; currentStatus: string }) => {
-      const newStatus = currentStatus === "published" ? "draft" : "published";
+  // Dedicated mutation to change status to published, draft, or closed
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({
+      id,
+      newStatus,
+    }: {
+      id: string;
+      newStatus: "draft" | "published" | "closed";
+    }) => {
       const updates: any = { status: newStatus };
       if (newStatus === "published") {
         updates.published_at = new Date().toISOString();
+      } else if (newStatus === "closed") {
+        updates.closed_at = new Date().toISOString();
       }
+
       const { error } = await supabase.from("opportunities").update(updates).eq("id", id);
       if (error) throw error;
+
+      // Safe announcement sync — won't break the status update if announcement table RLS triggers
+      try {
+        const { data: opp } = await (supabase
+          .from("opportunities" as any)
+          .select("title, summary, deadline_at")
+          .eq("id", id)
+          .single() as any);
+
+        if (opp) {
+          const { data: existing } = await supabase
+            .from("announcements")
+            .select("id")
+            .eq("title", opp.title)
+            .maybeSingle();
+
+          if (newStatus === "published") {
+            const expiresObj = new Date();
+            if (opp.deadline_at) {
+              expiresObj.setTime(new Date(opp.deadline_at).getTime());
+            } else {
+              expiresObj.setDate(expiresObj.getDate() + 14);
+            }
+
+            if (existing) {
+              await supabase.from("announcements").update({
+                is_active: true,
+                body: opp.summary || opp.title,
+                expires_at: expiresObj.toISOString(),
+              }).eq("id", existing.id);
+            } else {
+              await supabase.from("announcements").insert({
+                title: opp.title,
+                body: opp.summary || opp.title,
+                audience: "all",
+                is_active: true,
+                expires_at: expiresObj.toISOString(),
+              });
+            }
+          } else if (existing) {
+            // Deactivate announcement when reverted to draft or closed
+            await supabase.from("announcements").update({ is_active: false }).eq("id", existing.id);
+          }
+        }
+      } catch (annErr) {
+        console.warn("Announcement sync warning (RLS or non-critical):", annErr);
+      }
+
       return newStatus;
     },
     onSuccess: (newStatus) => {
-      toast.success(newStatus === "published" ? "Opportunity published to the public directory!" : "Opportunity reverted to draft.");
+      toast.success(`Opportunity status updated to ${newStatus}.`);
       queryClient.invalidateQueries({ queryKey: ["admin_opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["public_opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["preview_published_opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "cms"] });
     },
     onError: (err: any) => {
-      toast.error(err.message || "Cannot publish. Ensure title and deadline (or rolling basis) are set.");
-    }
+      toast.error(err.message || "Failed to update opportunity status.");
+    },
   });
 
   return (
@@ -95,76 +178,156 @@ export default function AdminOpportunitiesList() {
             <div className="flex flex-col items-center">
               <Building2 className="size-8 text-muted-foreground mb-4" />
               <h3 className="text-lg font-semibold text-navy">No opportunities found</h3>
-              <p className="text-sm text-muted-foreground mt-2 text-center max-w-sm">Create your first opportunity to feature it on the public directory.</p>
+              <p className="text-sm text-muted-foreground mt-2 text-center max-w-sm">
+                Create your first opportunity to feature it on the public directory.
+              </p>
             </div>
           </EmptyHint>
         ) : (
           <div className="divide-y divide-border/60">
-            {opportunities.map((opp) => (
-              <div key={opp.id} className="py-4 flex flex-col md:flex-row gap-4 justify-between group">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-display font-semibold text-navy text-lg">{opp.title}</h3>
-                    {opp.status === "published" ? (
-                      <Pill tone="success" className="text-[10px]">Published</Pill>
-                    ) : opp.status === "closed" ? (
-                      <Pill tone="warning" className="text-[10px]">Closed</Pill>
-                    ) : (
-                      <Pill tone="default" className="text-[10px]">Draft</Pill>
-                    )}
-                    {opp.is_featured && <Pill tone="gold" className="text-[10px]">Featured</Pill>}
-                  </div>
-                  <div className="flex flex-wrap gap-4 text-xs text-muted-foreground mt-2">
-                    <span className="flex items-center gap-1">
-                      <Building2 className="size-3.5" />
-                      {opp.organizer_name}
-                    </span>
-                    {(opp.deadline_at || opp.is_rolling) && (
+            {opportunities.map((opp) => {
+              const isPastDeadline =
+                !opp.is_rolling && opp.deadline_at && new Date(opp.deadline_at) < new Date();
+              const isClosedOrPast = isPastDeadline || opp.status === "closed";
+
+              return (
+                <div
+                  key={opp.id}
+                  className={`py-4 px-3 rounded-xl flex flex-col md:flex-row gap-4 justify-between group transition-all duration-200 ${
+                    isClosedOrPast
+                      ? "bg-slate-100/70 border border-slate-200/90 opacity-70 grayscale-[20%]"
+                      : "hover:bg-slate-50/50"
+                  }`}
+                >
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                      <h3
+                        className={`font-display font-semibold text-lg ${
+                          isClosedOrPast ? "text-slate-700 line-through decoration-slate-400" : "text-navy"
+                        }`}
+                      >
+                        {opp.title}
+                      </h3>
+
+                      {/* Interactive Status Selector Dropdown */}
+                      <Select
+                        value={opp.status}
+                        onValueChange={(val: any) =>
+                          updateStatusMutation.mutate({ id: opp.id, newStatus: val })
+                        }
+                        disabled={updateStatusMutation.isPending}
+                      >
+                        <SelectTrigger className="h-6 w-28 text-[11px] font-semibold border-border bg-white shadow-2xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="published">
+                            <span className="flex items-center gap-1.5 text-emerald-600 font-semibold text-xs">
+                              <CheckCircle2 className="size-3" /> Published
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="draft">
+                            <span className="flex items-center gap-1.5 text-slate-600 font-semibold text-xs">
+                              <AlertCircle className="size-3" /> Draft
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="closed">
+                            <span className="flex items-center gap-1.5 text-rose-600 font-semibold text-xs">
+                              <XCircle className="size-3" /> Closed
+                            </span>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+
+                      {/* Past Deadline Badge */}
+                      {isPastDeadline && (
+                        <span className="bg-rose-100 text-rose-700 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
+                          <Clock className="size-3" /> Past Deadline
+                        </span>
+                      )}
+
+                      {opp.is_featured && <Pill tone="gold" className="text-[10px]">Featured</Pill>}
+                    </div>
+
+                    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground mt-2">
                       <span className="flex items-center gap-1">
-                        <Calendar className="size-3.5" />
-                        {opp.is_rolling ? "Rolling" : `Due ${new Date(opp.deadline_at).toLocaleDateString()}`}
+                        <Building2 className="size-3.5 text-muted-foreground/70" />
+                        {opp.organizer_name}
                       </span>
-                    )}
+                      {(opp.deadline_at || opp.is_rolling) && (
+                        <span
+                          className={`flex items-center gap-1 font-medium ${
+                            isPastDeadline ? "text-rose-600 font-semibold" : ""
+                          }`}
+                        >
+                          <Calendar className="size-3.5" />
+                          {opp.is_rolling
+                            ? "Rolling"
+                            : `Due ${new Date(opp.deadline_at).toLocaleDateString()}${
+                                isPastDeadline ? " (Expired)" : ""
+                              }`}
+                        </span>
+                      )}
+                      {opp.category && (
+                        <span className="bg-navy/5 text-navy px-2 py-0.5 rounded text-[10px] font-medium">
+                          {opp.category}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {/* Quick Toggle Button: Publish / Unpublish */}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        updateStatusMutation.mutate({
+                          id: opp.id,
+                          newStatus: opp.status === "published" ? "draft" : "published",
+                        })
+                      }
+                      className="h-9 px-3 text-xs"
+                      disabled={updateStatusMutation.isPending}
+                      title={
+                        opp.status === "published"
+                          ? "Revert to draft"
+                          : "Publish to public directory"
+                      }
+                    >
+                      {opp.status === "published" ? (
+                        <>
+                          <EyeOff className="size-4 text-amber-600 mr-1.5" /> Unpublish
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="size-4 text-emerald-600 mr-1.5" /> Publish
+                        </>
+                      )}
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => navigate(`/admin/opportunities/${opp.id}`)}
+                      className="h-9 px-3 text-xs"
+                    >
+                      <Edit2 className="size-4 mr-1.5" /> Edit
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeletingOpp(opp)}
+                      className="h-9 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      title="Delete opportunity"
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
                   </div>
                 </div>
-                
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => togglePublishMutation.mutate({ id: opp.id, currentStatus: opp.status })}
-                    className="h-9 px-3 text-xs"
-                    disabled={togglePublishMutation.isPending}
-                  >
-                    {opp.status === "published" ? (
-                      <>
-                        <EyeOff className="size-4 text-amber-600 mr-2" /> Unpublish
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="size-4 text-emerald-600 mr-2" /> Publish
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => navigate(`/admin/opportunities/${opp.id}`)}
-                    className="h-9 px-3 text-xs"
-                  >
-                    <Edit2 className="size-4 mr-2" /> Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDeletingOpp(opp)}
-                    className="h-9 px-3 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -174,7 +337,8 @@ export default function AdminOpportunitiesList() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Opportunity?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &ldquo;{deletingOpp?.title}&rdquo;? This will permanently remove it and all related interests and campaign data.
+              Are you sure you want to delete &ldquo;{deletingOpp?.title}&rdquo;? This will permanently
+              remove it and all related interests and campaign data.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

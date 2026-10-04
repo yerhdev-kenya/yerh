@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
@@ -63,6 +63,12 @@ export default function AdminOpportunityEditor() {
 
       payload.description = payload.description_md || "";
 
+      if (payload.status === "published" && !payload.published_at) {
+        payload.published_at = new Date().toISOString();
+      } else if (payload.status === "closed" && !payload.closed_at) {
+        payload.closed_at = new Date().toISOString();
+      }
+
       if (isNew) {
         if (!payload.slug) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
         const { error } = await supabase.from("opportunities").insert([payload]);
@@ -73,16 +79,39 @@ export default function AdminOpportunityEditor() {
       }
 
       if (createAnnouncement) {
-        const expiresObj = new Date();
-        expiresObj.setDate(expiresObj.getDate() + 3);
-        const { error: annError } = await supabase.from("announcements").insert({
-          title: payload.title,
-          body: payload.summary || payload.title,
-          audience: "all",
-          created_by: user?.id,
-          expires_at: expiresObj.toISOString()
-        });
-        if (annError) throw annError;
+        try {
+          const expiresObj = new Date();
+          if (payload.deadline_at) {
+            expiresObj.setTime(new Date(payload.deadline_at).getTime());
+          } else {
+            expiresObj.setDate(expiresObj.getDate() + 7);
+          }
+
+          const { data: existing } = await supabase
+            .from("announcements")
+            .select("id")
+            .eq("title", payload.title)
+            .maybeSingle();
+
+          if (existing) {
+            await supabase.from("announcements").update({
+              body: payload.summary || payload.title,
+              is_active: payload.status === "published",
+              expires_at: expiresObj.toISOString(),
+            }).eq("id", existing.id);
+          } else if (payload.status === "published") {
+            await supabase.from("announcements").insert({
+              title: payload.title,
+              body: payload.summary || payload.title,
+              audience: "all",
+              created_by: user?.id,
+              is_active: true,
+              expires_at: expiresObj.toISOString(),
+            });
+          }
+        } catch (annErr) {
+          console.warn("Announcement creation note:", annErr);
+        }
       }
     },
     onSuccess: () => {
@@ -175,6 +204,15 @@ export default function AdminOpportunityEditor() {
               <div className="space-y-2 md:col-span-2">
                 <Label>External URL / Application Link</Label>
                 <Input name="external_url" value={formData.external_url || ""} onChange={handleChange} placeholder="https://..." />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <select name="status" value={formData.status} onChange={handleChange} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="draft">Draft (Private / Not visible publicly)</option>
+                  <option value="published">Published (Live in public directory)</option>
+                  <option value="closed">Closed (Applications ended)</option>
+                </select>
               </div>
 
               <div className="space-y-2">
