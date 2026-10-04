@@ -53,6 +53,7 @@ function SmartCommunity() {
   return <Community />;
 }
 import OpportunitiesDirectory from "@/pages/opportunities/OpportunitiesDirectory";
+import Affiliations from "@/pages/dashboard/Affiliations";
 import VentureDiscovery from "@/pages/opportunities/VentureDiscovery";
 import PublicOpportunities from "@/pages/PublicOpportunities";
 import Community from "@/pages/Community";
@@ -113,6 +114,7 @@ export const platformRoutes: RouteObject[] = [
   },
 
   { path: "/community", element: <SmartCommunity /> },
+    { path: "/affiliations", element: <Affiliations /> },
   { path: "/projects", element: <Projects /> },
   { path: "/projects/:id", element: <ProjectDetail /> },
 

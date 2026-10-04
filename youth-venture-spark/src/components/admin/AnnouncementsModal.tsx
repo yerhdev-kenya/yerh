@@ -1,261 +1,196 @@
-import { useState } from "react";
+﻿import { useState, useEffect } from "react";
+import { useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from "@/hooks/useCms";
+import { useGroups } from "@/hooks/useGroups";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Megaphone, Pencil, Trash, X } from "lucide-react";
+import { Trash2, Plus, Megaphone, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement, useAdminCms } from "@/hooks/useCms";
-import { Link } from "react-router-dom";
-import { LivePreview } from "@/components/admin/LivePreview";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export function AnnouncementsModal() {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [scheduledAt, setScheduledAt] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-
-  const { data: cms } = useAdminCms();
+export function AnnouncementsModal(props: any) {
+  const [isOpen, setIsOpen] = useState(false);
+  
+  const { data: announcements = [] } = useAnnouncements();
   const createAnnouncement = useCreateAnnouncement();
   const updateAnnouncement = useUpdateAnnouncement();
   const deleteAnnouncement = useDeleteAnnouncement();
+  
+  const { getGroups } = useGroups();
+  const { data: allGroups = [] } = getGroups;
 
-  function saveAnnouncement() {
-    if (!title.trim() || !body.trim()) return toast.error("Title and message are required.");
-    const dateObj = scheduledAt ? new Date(scheduledAt) : undefined;
-    const expiresObj = expiresAt ? new Date(expiresAt) : undefined;
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [targetGroupId, setTargetGroupId] = useState<string>("all");
+  const [expiresInDays, setExpiresInDays] = useState("3");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
-    if (dateObj && expiresObj && expiresObj <= dateObj) {
-      return toast.error("Expiration time must be after the start time.");
-    }
+  const activeAnnouncements = announcements?.filter(a => a.is_active) || [];
 
-    const resetForm = () => {
-      setTitle("");
-      setBody("");
-      setScheduledAt("");
-      setExpiresAt("");
-      setEditingId(null);
-    };
+  const handleSave = () => {
+    if (!title || !body) return toast.error("Title and body are required");
+    
+    const days = parseInt(expiresInDays);
+    if (isNaN(days) || days < 1) return toast.error("Invalid expiration days");
+
+    const dateObj = new Date();
+    const expiresObj = new Date();
+    expiresObj.setDate(expiresObj.getDate() + days);
+
+    const audience = targetGroupId === "all" ? "all" : "group";
+    const finalGroupId = targetGroupId === "all" ? null : targetGroupId;
 
     if (editingId) {
       updateAnnouncement.mutate(
-        { 
-          id: editingId, 
-          patch: { 
-            title, 
-            body, 
-            created_at: dateObj ? dateObj.toISOString() : undefined,
-            expires_at: expiresObj ? expiresObj.toISOString() : null 
-          } 
-        },
+        { id: editingId, patch: { title, body, audience, target_group_id: finalGroupId, expires_at: expiresObj.toISOString() } },
         {
           onSuccess: () => {
             toast.success("Announcement updated!");
             resetForm();
-          },
-          onError: (err) => toast.error("Could not update", { description: err.message }),
+          }
         }
       );
     } else {
       createAnnouncement.mutate(
-        { title, body, audience: "all", scheduledAt: dateObj, expiresAt: expiresObj },
+        { title, body, audience, target_group_id: finalGroupId, scheduledAt: dateObj, expiresAt: expiresObj },
         {
           onSuccess: () => {
             toast.success("Announcement posted!");
             resetForm();
-          },
-          onError: (err) => toast.error("Could not post", { description: err.message }),
+          }
         }
       );
     }
-  }
+  };
+
+  const resetForm = () => {
+    setTitle("");
+    setBody("");
+    setTargetGroupId("all");
+    setExpiresInDays("3");
+    setEditingId(null);
+  };
+
+  const handleEdit = (a: any) => {
+    setEditingId(a.id);
+    setTitle(a.title);
+    setBody(a.body);
+    setTargetGroupId(a.target_group_id || "all");
+    
+    if (a.expires_at) {
+      const diff = new Date(a.expires_at).getTime() - new Date().getTime();
+      const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+      setExpiresInDays(Math.max(1, days).toString());
+    } else {
+      setExpiresInDays("3");
+    }
+  };
+
+  const isPending = createAnnouncement.isPending || updateAnnouncement.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <Megaphone className="size-4" /> Manage Announcements
+        <Button variant="outline" className="h-24 w-full sm:w-64 flex-col gap-2 relative">
+          <Megaphone className="size-6 text-navy" />
+          <span className="font-semibold text-navy">Manage Announcements</span>
+          <span className="text-xs text-muted-foreground">{activeAnnouncements.length} active now</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Announcements</DialogTitle>
-          <DialogDescription>Post a new announcement or manage existing ones.</DialogDescription>
+          <DialogTitle>Platform Announcements</DialogTitle>
+          <DialogDescription>
+            Broadcast messages to the landing page and specific user dashboards.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="card-soft mb-4 space-y-3 p-4">
-          <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <Textarea
-            placeholder="Message"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={2}
-          />
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
-                Start time (optional)
-              </label>
-              <DateTimePicker
-                value={scheduledAt}
-                onChange={setScheduledAt}
-                placeholder="Select start date & time..."
+        <div className="grid md:grid-cols-2 gap-8 mt-4">
+          <div className="space-y-4">
+            <h3 className="font-semibold text-sm">
+              {editingId ? "Edit Announcement" : "Post New Announcement"}
+            </h3>
+            
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Title</label>
+              <Input placeholder="e.g., Scheduled Maintenance" value={title} onChange={e => setTitle(e.target.value)} />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Message Body</label>
+              <Textarea 
+                placeholder="Details about the announcement..." 
+                className="resize-none h-24"
+                value={body} 
+                onChange={e => setBody(e.target.value)} 
               />
             </div>
-            <div className="flex-1">
-              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
-                End time (optional)
-              </label>
-              <DateTimePicker
-                value={expiresAt}
-                onChange={setExpiresAt}
-                placeholder="Select end date & time..."
-              />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground">Target Audience</label>
+                <Select value={targetGroupId} onValueChange={setTargetGroupId}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Global (All Users & Landing Page)</SelectItem>
+                    {allGroups.map((g: any) => (
+                      <SelectItem key={g.id} value={g.id}>Only {g.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground">Duration (Days)</label>
+                <Input type="number" min="1" value={expiresInDays} onChange={e => setExpiresInDays(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button onClick={handleSave} disabled={isPending} className="flex-1 bg-navy text-white hover:bg-navy/90">
+                {isPending ? <Loader2 className="size-4 animate-spin" /> : (editingId ? "Save Changes" : "Post Announcement")}
+              </Button>
+              {editingId && (
+                <Button variant="outline" onClick={resetForm}>Cancel</Button>
+              )}
             </div>
           </div>
 
-          <LivePreview
-            description="the dashboard announcement bar"
-            devices={["desktop"]}
-            contentHeight={120}
-          >
-            <AnnouncementPreview title={title} body={body} />
-          </LivePreview>
-
-          <Button
-            onClick={saveAnnouncement}
-            disabled={createAnnouncement.isPending || updateAnnouncement.isPending}
-            className="bg-navy text-navy-foreground hover:bg-navy/90 w-full"
-          >
-            <Megaphone className="size-4 mr-2" /> {editingId ? "Update" : scheduledAt ? "Schedule" : "Post"} announcement
-          </Button>
-          {editingId && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setTitle("");
-                setBody("");
-                setScheduledAt("");
-                setExpiresAt("");
-                setEditingId(null);
-              }}
-              className="w-full text-muted-foreground hover:text-navy"
-            >
-              Cancel Edit
-            </Button>
-          )}
-        </div>
-
-        <div className="space-y-2 mt-4">
-          <h3 className="font-semibold text-navy text-sm">Past & Scheduled Announcements</h3>
-          {(cms?.announcements ?? []).map((a) => (
-            <div key={a.id} className="card-soft p-3 flex items-start justify-between gap-4">
-              <div>
-                <div className="text-sm font-medium text-navy">{a.title}</div>
-                <p className="text-xs text-muted-foreground">{a.body}</p>
-                <div className="flex gap-2 items-center mt-1">
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    {new Date(a.expires_at || "").getTime() > Date.now()
-                      ? new Date(a.created_at).getTime() > Date.now()
-                        ? "Scheduled"
-                        : "Active"
-                      : "Expired"}
-                  </p>
-                  {a.created_at && (
-                    <p className="text-[10px] text-gold uppercase">
-                      From: {new Date(a.created_at).toLocaleString()}
-                    </p>
-                  )}
-                  {a.expires_at && (
-                    <p className="text-[10px] text-red-400 uppercase">
-                      To: {new Date(a.expires_at).toLocaleString()}
-                    </p>
-                  )}
-                </div>
+          <div className="space-y-4 border-t md:border-t-0 md:border-l pt-6 md:pt-0 md:pl-6">
+            <h3 className="font-semibold text-sm">Active Announcements</h3>
+            {activeAnnouncements.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic">No active announcements.</p>
+            ) : (
+              <div className="space-y-3">
+                {activeAnnouncements.map((a: any) => (
+                  <div key={a.id} className="p-3 border rounded-lg bg-slate-50 relative group">
+                    <h4 className="font-semibold text-sm text-navy pr-12">{a.title}</h4>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{a.body}</p>
+                    
+                    {a.target_group_id && (
+                      <span className="inline-block mt-2 px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-full text-[10px] font-medium">
+                        Targeted Group
+                      </span>
+                    )}
+                    
+                    <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-500 hover:text-navy" onClick={() => handleEdit(a)}>
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-rose-500 hover:text-rose-600 hover:bg-rose-50" onClick={() => deleteAnnouncement.mutate(a.id)}>
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-7 text-muted-foreground hover:text-gold"
-                  title="Edit announcement"
-                  onClick={() => {
-                    setTitle(a.title);
-                    setBody(a.body);
-                    setScheduledAt(a.created_at ? new Date(a.created_at).toISOString().slice(0, 16) : "");
-                    setExpiresAt(a.expires_at ? new Date(a.expires_at).toISOString().slice(0, 16) : "");
-                    setEditingId(a.id);
-                  }}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-7 text-muted-foreground hover:text-red-500"
-                  onClick={() => {
-                    if (confirm("Delete this announcement?")) {
-                      deleteAnnouncement.mutate(a.id, {
-                        onSuccess: () => toast.success("Announcement deleted"),
-                        onError: (err) =>
-                          toast.error("Error deleting", { description: err.message }),
-                      });
-                    }
-                  }}
-                >
-                  <Trash className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-          ))}
-          {(cms?.announcements ?? []).length === 0 && (
-            <div className="text-sm text-muted-foreground">No announcements yet.</div>
-          )}
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** Mirrors the dashboard announcement bar exactly. */
-function AnnouncementPreview({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex h-full w-full bg-white relative">
-      <div className="bg-gold text-navy px-4 py-2 flex items-center justify-between shadow-md relative z-40 overflow-hidden group w-full absolute top-0 left-0 right-0">
-        <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-32 h-32 bg-white/20 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="flex-1 min-w-0 flex items-center gap-3">
-          <div className="bg-navy/10 p-1.5 rounded-full shrink-0">
-            <Megaphone className="size-4 text-navy" />
-          </div>
-          <div className="flex items-center gap-2 truncate">
-            <span className="font-bold text-sm shrink-0">Announcement:</span>
-            <span className="text-sm font-medium truncate">
-              {title.trim() || "Announcement title"}
-            </span>
-            <span className="text-navy/70 text-sm truncate hidden sm:inline-block">
-              � {body.trim() || "Your message appears here."}
-            </span>
-            <span className="text-xs font-bold underline shrink-0 hover:text-white transition-colors ml-2 cursor-pointer">
-              Read more
-            </span>
-          </div>
-        </div>
-
-        <button className="shrink-0 ml-4 p-1 rounded-full hover:bg-navy/10 transition-colors pointer-events-none">
-          <X className="size-4" />
-        </button>
-      </div>
-    </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
+import { useCourseAccess } from "@/hooks/useCourseAccess";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, Progress } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -118,6 +119,9 @@ export default function CourseDetail() {
   const { user } = useAuth();
 
   const { data: course, isLoading } = useCourse(id);
+  const listPrice = Number(course?.price_amount ?? 0);
+  const baseEffectivePrice = courseEffectivePrice(course);
+  const { data: access } = useCourseAccess(id, listPrice, baseEffectivePrice);
   const { data: enrollment } = useEnrollment(id);
   const { data: completions = [] } = useLessonCompletions();
   const { data: certificates = [] } = useMyCertificates();
@@ -347,7 +351,7 @@ export default function CourseDetail() {
       navigate(`/mentorship?mentor=${course.created_by}`);
       return;
     }
-    if (courseEffectivePrice(course) > 0) {
+    if ((access?.effectivePrice ?? baseEffectivePrice) > 0) {
       setPaymentNoticeOpen(true);
       return;
     }
@@ -381,6 +385,10 @@ export default function CourseDetail() {
   };
 
   const beginEnrollment = () => {
+    if (access && !access.hasAccess) {
+      toast.error("Restricted Access", { description: "This course is restricted to specific cohorts or organizations." });
+      return;
+    }
     if (!requireAuth(`/courses/${id}`)) return;
     if (course?.pricing_type === "paid") {
       setPaymentNoticeOpen(true);
@@ -929,7 +937,7 @@ export default function CourseDetail() {
   // =========================================================================
   // VIEW MODE 2: COURSE OVERVIEW & SYLLABUS (For Unenrolled or Overview Toggle)
   // =========================================================================
-  const primaryLabel = !isEnrolled
+  const primaryLabel = (access && !access.hasAccess) ? "Access Restricted" : !isEnrolled
     ? "Enroll now"
     : isCompleted
       ? "Course complete"
@@ -1015,7 +1023,7 @@ export default function CourseDetail() {
       <PaymentModal
         isOpen={paymentNoticeOpen}
         onCancel={() => setPaymentNoticeOpen(false)}
-        amount={courseEffectivePrice(course)}
+        amount={access?.effectivePrice ?? baseEffectivePrice}
         description={`Unlock ${course.title} to start learning.`}
         title="Programme Enrollment"
         onSuccess={handlePaymentSuccess}

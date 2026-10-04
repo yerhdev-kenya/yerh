@@ -18,7 +18,7 @@ import { useSubmitRoleApplication } from "@/hooks/useRoleApplications";
 import { useGroups } from "@/hooks/useGroups";
 import { APPLICATION_CONFIG, type ApplicationType } from "@/config/roles";
 import { APPLY_CONTENT } from "@/config/apply-content";
-import { ArrowLeft, Send, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Send, CheckCircle2, ChevronDown } from "lucide-react";
 import { FakePaymentModal } from "@/components/yerh/FakePaymentModal";
 import { toast } from "sonner";
 
@@ -34,10 +34,16 @@ export default function ApplyForm() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const submit = useSubmitRoleApplication();
-  const { getOpenGroups, applyToGroup } = useGroups();
-  const { data: openGroups } = getOpenGroups;
+  const { getOpenGroups, getCategories, applyToGroup } = useGroups();
+  const { data: openGroups = [] } = getOpenGroups;
+  const { data: categories = [] } = getCategories;
 
-  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
+  const [selectedParentId, setSelectedParentId] = useState<string>("");
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+
+  const finalGroupId = selectedChildId || selectedParentId || undefined;
+
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
@@ -83,7 +89,7 @@ export default function ApplyForm() {
     return <Navigate to="/login" state={{ from: `/apply/${type}/form` }} replace />;
   }
 
-  if (user.role !== "guest_public") {
+  if (user.role !== "guest_public" && !user.isPlatformAdmin) {
     return <Navigate to={`/apply/${type}`} replace />;
   }
 
@@ -103,8 +109,8 @@ export default function ApplyForm() {
 
   const doSubmit = async (extraAnswers?: Record<string, unknown>) => {
     try {
-      if (selectedGroupId && selectedGroupId !== "none" && user) {
-        await applyToGroup.mutateAsync({ groupId: selectedGroupId, userId: user.id });
+      if (finalGroupId && user) {
+        await applyToGroup.mutateAsync({ groupId: finalGroupId, userId: user.id });
       }
       const finalAnswers = extraAnswers ? { ...answers, ...extraAnswers } : answers;
       await submit.mutateAsync({ type: applicationType, answers: finalAnswers });
@@ -180,20 +186,90 @@ export default function ApplyForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="card-soft mt-8 space-y-5 p-6">
-          {openGroups && openGroups.length > 0 && (
-            <div className="space-y-2 mb-6 border-b border-border pb-6">
-              <Label className="text-navy font-bold">Applying for a specific Cohort/Club? (Optional)</Label>
-              <Select value={selectedGroupId} onValueChange={setSelectedGroupId}>
-                <SelectTrigger className="w-full bg-white border-border focus:ring-navy h-10 mt-1.5">
-                  <SelectValue placeholder="Select a cohort or group (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {openGroups.map((g) => (
-                    <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {applicationType === "founder" && (
+            <div className="space-y-4 mb-6 border-b border-border pb-6">
+              <Label className="text-navy font-bold text-base">
+                Applying for a specific Institution or Cohort? (Optional)
+              </Label>
+
+              <div className="space-y-2">
+                <Label className="text-xs">Category</Label>
+                <div className="relative">
+                  <select
+                    className="w-full appearance-none rounded-md border border-input bg-white px-3 py-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    value={selectedCategoryId}
+                    onChange={(e) => {
+                      setSelectedCategoryId(e.target.value);
+                      setSelectedParentId("");
+                      setSelectedChildId("");
+                    }}
+                  >
+                    <option value="">None (Independent)</option>
+                    {categories.map((c: any) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3 top-3.5 size-4 text-muted-foreground pointer-events-none" />
+                </div>
+              </div>
+
+              {selectedCategoryId &&
+                openGroups.filter(
+                  (g: any) => g.category_id === selectedCategoryId && !g.parent_group_id,
+                ).length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-xs">Institution / Hub</Label>
+                    <div className="relative">
+                      <select
+                        className="w-full appearance-none rounded-md border border-input bg-white px-3 py-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        value={selectedParentId}
+                        onChange={(e) => {
+                          setSelectedParentId(e.target.value);
+                          setSelectedChildId("");
+                        }}
+                      >
+                        <option value="">Select...</option>
+                        {openGroups
+                          .filter(
+                            (g: any) => g.category_id === selectedCategoryId && !g.parent_group_id,
+                          )
+                          .map((g: any) => (
+                            <option key={g.id} value={g.id}>
+                              {g.name}
+                            </option>
+                          ))}
+                      </select>
+                      <ChevronDown className="absolute right-3 top-3.5 size-4 text-muted-foreground pointer-events-none" />
+                    </div>
+                  </div>
+                )}
+
+              {selectedParentId &&
+                openGroups.filter((g: any) => g.parent_group_id === selectedParentId).length >
+                  0 && (
+                  <div className="space-y-2">
+                    <Label className="text-xs">Specific Club (Optional)</Label>
+                    <div className="relative">
+                      <select
+                        className="w-full appearance-none rounded-md border border-input bg-white px-3 py-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        value={selectedChildId}
+                        onChange={(e) => setSelectedChildId(e.target.value)}
+                      >
+                        <option value="">No specific club</option>
+                        {openGroups
+                          .filter((g: any) => g.parent_group_id === selectedParentId)
+                          .map((g: any) => (
+                            <option key={g.id} value={g.id}>
+                              {g.name}
+                            </option>
+                          ))}
+                      </select>
+                      <ChevronDown className="absolute right-3 top-3.5 size-4 text-muted-foreground pointer-events-none" />
+                    </div>
+                  </div>
+                )}
             </div>
           )}
           {content.fields.map((field) => (

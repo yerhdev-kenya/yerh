@@ -123,19 +123,20 @@ export function useEnrollInCourse() {
   return useMutation({
     mutationFn: async (courseId: string) => {
       if (!user) throw new Error("Sign in to enroll.");
-      const { data, error } = await supabase
-        .from("course_enrollments")
-        .insert({ user_id: user.id, course_id: courseId })
-        .select("*")
-        .single();
+      const { data, error } = await supabase.functions.invoke("process-enrollment", {
+        body: { course_id: courseId }
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["course_enrollments"] });
+    onSuccess: (_, courseId) => {
+      queryClient.invalidateQueries({ queryKey: ["enrollment", courseId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_courses"] });
     },
   });
 }
+
 
 /*
  * There is deliberately no "update my progress" mutation.
@@ -628,8 +629,8 @@ export function useUpdateCourse() {
         delete (safePatch as any).price_currency;
         delete (safePatch as any).certificate_fee_amount;
         delete (safePatch as any).materials;
-          delete (safePatch as any).discount_percent;
-          delete (safePatch as any).discount_ends_at;
+          
+          
 
         const { data: retryData, error: retryError } = await supabase
           .from("courses")
@@ -1146,4 +1147,5 @@ export function useCourseFeedbackReport(courseId: string | undefined) {
     },
   });
 }
+
 

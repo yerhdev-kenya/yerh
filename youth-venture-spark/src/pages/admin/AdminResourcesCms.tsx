@@ -646,7 +646,7 @@ export default function AdminResourcesCms() {
       </AlertDialog>
 
       <section className="mt-12 flex flex-wrap gap-4">
-        <AnnouncementsModal />
+        <AnnouncementsModal isOpen={false} onClose={() => {}} />
         <FaqsModal />
       </section>
     </AppShell>

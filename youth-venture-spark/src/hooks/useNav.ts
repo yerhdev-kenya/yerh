@@ -262,7 +262,7 @@ export function useNavItems(navGroup: NavGroup | null) {
 
       return rows
         .filter((row) => {
-          if (row.nav_group === "entrepreneur" && row.path === "/community") return false;
+          
 
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
 
@@ -300,17 +300,7 @@ export function useAllNavItems() {
     queryFn: async (): Promise<NavItemRow[]> => {
       const { data, error } = await navItems().select("*").order("nav_group").order("order_index");
       if (error) throw error;
-      return ((data ?? []) as NavItemRow[])
-        .filter((row) => {
-          if (
-            row.nav_group === "entrepreneur" &&
-            (row.path === "/community" || row.path === "/events/mine")
-          )
-            return false;
-          if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
-          return true;
-        })
-        .map(mapLabels);
+      return ((data ?? []) as NavItemRow[]).map(mapLabels);
     },
   });
 }
@@ -412,3 +402,4 @@ export function usePermissionNames() {
     },
   });
 }
+

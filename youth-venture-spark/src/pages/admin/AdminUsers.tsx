@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 
 import { useGroups } from "@/hooks/useGroups";
 
-function ManageGroupsModal({ user, onClose }: { user: any, onClose: () => void }) {
+function ManageGroupsModal({ user, onClose }: { user: any; onClose: () => void }) {
   const { getGroups, getUserGroups, addMember, removeMember } = useGroups();
   const { data: allGroups } = getGroups;
   const { data: userGroups, isLoading } = getUserGroups(user.id);
-  const userGroupIds = new Set(userGroups?.filter((g:any) => g.status === "active").map((g:any) => g.group_id) ?? []);
+  const userGroupIds = new Set(
+    userGroups?.filter((g: any) => g.status === "active").map((g: any) => g.group_id) ?? [],
+  );
 
   const toggleGroup = async (groupId: string, isMember: boolean) => {
     if (isMember) {
@@ -21,22 +23,31 @@ function ManageGroupsModal({ user, onClose }: { user: any, onClose: () => void }
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Manage Groups for {user.full_name}</DialogTitle>
-          <DialogDescription>Assign or remove this user from specific groups and cohorts.</DialogDescription>
+          <DialogDescription>
+            Assign or remove this user from specific groups and cohorts.
+          </DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-4">
-          {isLoading ? <Skeleton className="h-32 w-full" /> : (
+          {isLoading ? (
+            <Skeleton className="h-32 w-full" />
+          ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {allGroups?.map((g: any) => {
                 const isMember = userGroupIds.has(g.id);
                 return (
-                  <div key={g.id} className="flex items-center justify-between border p-3 rounded-md">
+                  <div
+                    key={g.id}
+                    className="flex items-center justify-between border p-3 rounded-md"
+                  >
                     <div>
                       <div className="font-bold text-sm text-navy">{g.name}</div>
-                      <div className="text-xs text-muted-foreground">{g.group_categories?.name || "Uncategorized"}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {g.group_categories?.name || "Uncategorized"}
+                      </div>
                     </div>
-                    <Button 
-                      size="sm" 
-                      variant={isMember ? "destructive" : "outline"} 
+                    <Button
+                      size="sm"
+                      variant={isMember ? "destructive" : "outline"}
                       onClick={() => toggleGroup(g.id, isMember)}
                       disabled={addMember.isPending || removeMember.isPending}
                     >
@@ -107,7 +118,7 @@ function AdminUsersList() {
   const rows = users.filter(
     (u) =>
       (tab === "All" || u.role_name === tab) &&
-      ((u.full_name ?? "") + " " + (u.email ?? "")).toLowerCase().includes(q.toLowerCase())
+      ((u.full_name ?? "") + " " + (u.email ?? "")).toLowerCase().includes(q.toLowerCase()),
   );
 
   const handleRoleChange = (userId: string, roleIdStr: string) => {
@@ -133,6 +144,39 @@ function AdminUsersList() {
     XLSX.writeFile(wb, "yerh_user_consent_${new Date().toISOString().slice(0, 10)}.xlsx");
   };
 
+  const handleExportUsers = () => {
+    const data = rows.map((u) => ({
+      "Full Name": u.full_name ?? "Unnamed",
+      Email: u.email ?? "",
+      Role: u.role_name ?? "User",
+      Status: u.is_active ? "Active" : "Suspended",
+      "Email Confirmed": u.email_confirmed_at ? "Yes" : "No",
+      "Groups Count": (u as any).group_members?.length || 0,
+      "Joined Date": u.created_at
+        ? new Date(u.created_at).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "numeric",
+            minute: "numeric",
+            hour12: true,
+          })
+        : "",
+      "Data Consent": u.data_consent ? "Yes" : "No",
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      wb,
+      ws,
+      tab === "All" ? "All Users" : `${tab} Users`.substring(0, 31),
+    );
+    XLSX.writeFile(
+      wb,
+      `yerh_users_${tab.replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    );
+  };
+
   const handleToggleStatus = (userId: string, active: boolean) => {
     setStatus.mutate(
       { userId, active },
@@ -156,6 +200,14 @@ function AdminUsersList() {
               className="pl-9"
             />
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportUsers}
+            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white hover:text-white border-none"
+          >
+            <Download className="w-4 h-4" /> Export Excel
+          </Button>
           <div className="flex flex-wrap gap-1.5">
             {tabs.map((t) => (
               <button
@@ -260,7 +312,11 @@ function AdminUsersList() {
                         )}
                       </td>
                       <td className="px-4 py-4">
-                        <Button variant="outline" size="sm" onClick={() => setManagingGroupsUser(u)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setManagingGroupsUser(u)}
+                        >
                           Manage Groups
                         </Button>
                       </td>
@@ -312,9 +368,13 @@ function AdminUsersList() {
                 <div>
                   <span className="text-muted-foreground block mb-1">Joined</span>
                   <span className="font-medium text-navy">
-                    {new Date(selectedUser.created_at).toLocaleDateString("en-US", {
+                    {new Date(selectedUser.created_at).toLocaleString("en-US", {
                       month: "short",
+                      day: "numeric",
                       year: "numeric",
+                      hour: "numeric",
+                      minute: "numeric",
+                      hour12: true,
                     })}
                   </span>
                 </div>
@@ -371,6 +431,10 @@ function AdminUsersList() {
 }
 
 export default function AdminUsers() {
+  const { getPendingApprovals } = useGroups();
+  const { data: pending } = getPendingApprovals;
+  const pendingCount = pending?.length || 0;
+
   return (
     <AppShell title="USERS" subtitle="Manage entrepreneurs, mentors and partners.">
       <Tabs defaultValue="users" className="space-y-4">
@@ -378,7 +442,14 @@ export default function AdminUsers() {
           <TabsTrigger value="users">All Users</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
           <TabsTrigger value="groups">Groups</TabsTrigger>
-          <TabsTrigger value="approvals">Pending Approvals</TabsTrigger>
+          <TabsTrigger value="approvals" className="relative">
+            Pending Approvals
+            {pendingCount > 0 && (
+              <span className="absolute -top-1 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+                {pendingCount}
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="users">
           <AdminUsersList />
@@ -390,11 +461,12 @@ export default function AdminUsers() {
           <AdminGroupsTab />
         </TabsContent>
         <TabsContent value="approvals">
-          <ErrorBoundary><AdminApprovalsTab /></ErrorBoundary>
+          <ErrorBoundary>
+            <AdminApprovalsTab />
+          </ErrorBoundary>
         </TabsContent>
       </Tabs>
     </AppShell>
   );
 }
-
 
