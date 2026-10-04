@@ -15,10 +15,12 @@ export function normalizeExternalUrl(raw?: string | null): string | null {
  * Resolves the effective website URL for a marketplace listing.
  * Checks the listing's specific redirect URL first, then falls back to the parent venture's website.
  */
-export function getEffectiveWebsiteUrl(listing?: {
-  external_redirect_url?: string | null;
-  ventures?: { website_url?: string | null } | null;
-} | null): string | null {
+export function getEffectiveWebsiteUrl(
+  listing?: {
+    external_redirect_url?: string | null;
+    ventures?: { website_url?: string | null } | null;
+  } | null,
+): string | null {
   if (!listing) return null;
   const direct = normalizeExternalUrl(listing.external_redirect_url);
   if (direct) return direct;

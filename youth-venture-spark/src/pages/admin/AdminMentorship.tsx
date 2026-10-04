@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { Pill, EmptyHint, SectionTitle, ReloadButton, Progress } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,6 @@ import {
   useIncubationRollup,
   type IncubationCohortRow,
 } from "@/hooks/useIncubation";
-import { Link } from "react-router-dom";
 import {
   Plus,
   Users,
@@ -63,6 +63,8 @@ import {
   Phone,
   Briefcase,
   ChevronDown,
+  Layers,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/client";
@@ -108,7 +110,11 @@ function findBestMentorMatch(
 
   const ventureSector = request.ventures?.sector?.toLowerCase() ?? "";
   const ventureStage = request.ventures?.stage?.toLowerCase() ?? "";
-  const ventureLocation = (request.ventures?.location ?? request.mentee?.county_location ?? "").toLowerCase();
+  const ventureLocation = (
+    request.ventures?.location ??
+    request.mentee?.county_location ??
+    ""
+  ).toLowerCase();
 
   const scored = approvedMentors.map((m) => {
     let score = 45; // baseline starting score
@@ -229,9 +235,11 @@ export default function AdminMentorship() {
   const [stageName, setStageName] = useState("");
   const [stageDesc, setStageDesc] = useState("");
 
-  // Calculate pending matchmaking requests (pathway is virtual_incubation, and status is pending or no mentor_id)
+  // Calculate pending matchmaking requests (pathway is virtual_incubation, and status is pending, declined, or no mentor_id)
   const pendingMatchQueue = useMemo(() => {
-    return cohort.filter((c) => c.status === "pending" || !c.mentor_id);
+    return cohort.filter(
+      (c) => c.status === "pending" || c.status === "declined" || !c.mentor_id,
+    );
   }, [cohort]);
 
   // Calculate assigned pairings (has assigned mentor)
@@ -265,13 +273,17 @@ export default function AdminMentorship() {
   };
 
   const handleAddMilestone = async () => {
-    if (!program) return;
+    if (!stageName.trim()) {
+      toast.error("Please enter a stage name.");
+      return;
+    }
     try {
       await addMilestone.mutateAsync({
-        program_id: program.id,
+        program_id: program?.id || "a0000000-0000-4000-8000-000000000001",
         stage_number: milestones.length + 1,
-        stage_name: stageName,
-        required_output_description: stageDesc,
+        stage_name: stageName.trim(),
+        required_output_description:
+          stageDesc.trim() || "Milestone deliverables and progress requirements.",
       });
       toast.success("Stage added");
       setMilestoneDialogOpen(false);
@@ -288,6 +300,11 @@ export default function AdminMentorship() {
       subtitle="Intelligent mentor matchmaking, cohort management, curriculum, and escalations."
       actions={
         <div className="flex items-center gap-2">
+          <Link to="/admin/pathway">
+            <Button size="sm" variant="outline" className="font-semibold text-navy hover:bg-gold/10">
+              <Layers className="mr-1.5 size-4 text-gold" /> Pathway CMS
+            </Button>
+          </Link>
           <ReloadButton
             queryKeys={[
               ["incubation_cohort"],
@@ -413,10 +430,39 @@ export default function AdminMentorship() {
                             {req.ventures?.business_name ?? "Untitled Venture"}
                           </h3>
                         </div>
-                        <Pill tone="gold" className="text-xs uppercase font-bold">
-                          Pending Match
-                        </Pill>
+                        {req.status === "declined" ? (
+                          <Pill tone="danger" className="text-xs uppercase font-bold">
+                            Declined — Reassign
+                          </Pill>
+                        ) : (
+                          <Pill tone="gold" className="text-xs uppercase font-bold">
+                            Pending Match
+                          </Pill>
+                        )}
                       </div>
+
+                      {(req as any).declined_reason && (
+                        <div className="rounded-md border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
+                          <span className="font-semibold">Mentor Declined: </span>
+                          {(req as any).declined_reason}
+                        </div>
+                      )}
+
+                      {(req as any).source === "direct_incubation" && (
+                        <div className="flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 font-medium">
+                          <Sparkles className="size-3.5 text-amber-600" />
+                          <span>Direct Request from Public Directory</span>
+                        </div>
+                      )}
+
+                      {req.mentor_id && req.status !== "active" && (
+                        <div className="text-xs text-navy font-medium bg-muted/40 px-2.5 py-1 rounded">
+                          Preferred Mentor:{" "}
+                          <span className="text-muted-foreground font-normal">
+                            {mentors.find((m) => m.user_id === req.mentor_id)?.profiles?.full_name ?? "Selected Mentor"}
+                          </span>
+                        </div>
+                      )}
 
                       <div className="flex flex-wrap gap-2 text-xs">
                         <Pill tone="navy">{req.ventures?.sector ?? "Technology"}</Pill>
@@ -597,15 +643,22 @@ export default function AdminMentorship() {
             title="Incubation curriculum"
             subtitle="The 8 milestones and required deliverables that guide entrepreneurs to graduation."
             action={
-              program ? (
-                <Button size="sm" variant="outline" onClick={() => setMilestoneDialogOpen(true)}>
-                  <Plus className="size-3.5 mr-1" /> Add stage
-                </Button>
-              ) : (
-                <Button size="sm" onClick={() => setProgramDialogOpen(true)}>
-                  <Plus className="size-3.5 mr-1" /> Create programme
-                </Button>
-              )
+              <div className="flex items-center gap-2">
+                <Link to="/admin/pathway">
+                  <Button size="sm" variant="outline" className="font-semibold text-navy hover:bg-gold/10">
+                    <Layers className="size-3.5 mr-1 text-gold" /> Visual Pathway Builder
+                  </Button>
+                </Link>
+                {program ? (
+                  <Button size="sm" variant="outline" onClick={() => setMilestoneDialogOpen(true)}>
+                    <Plus className="size-3.5 mr-1" /> Add stage
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => setProgramDialogOpen(true)}>
+                    <Plus className="size-3.5 mr-1" /> Create programme
+                  </Button>
+                )}
+              </div>
             }
           />
           {!program ? (
@@ -713,11 +766,19 @@ export default function AdminMentorship() {
           </div>
           <DialogFooter>
             <Button
+              type="button"
               onClick={handleAddMilestone}
               disabled={!stageName.trim() || addMilestone.isPending}
               className="bg-navy text-navy-foreground hover:bg-navy/90"
             >
-              Add stage
+              {addMilestone.isPending ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Adding stage…
+                </>
+              ) : (
+                "Add stage"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -810,7 +871,9 @@ function AutoMatchDialog({
 
       const updatePayload: Record<string, any> = {
         mentor_id: selectedMentorId,
-        status: "active",
+        status: "assigned",
+        assigned_at: new Date().toISOString(),
+        declined_reason: null,
       };
       if (ventureId) {
         updatePayload.venture_id = ventureId;
@@ -823,6 +886,19 @@ function AutoMatchDialog({
         .eq("id", request.id);
       if (updateError) throw updateError;
 
+      // Log status transition to match_status_history
+      try {
+        await (supabase as any).from("match_status_history").insert({
+          match_id: request.id,
+          from_status: request.status || "pending",
+          to_status: "assigned",
+          reason: "Admin mentor assignment",
+          source: "admin",
+        } as any);
+      } catch (histErr) {
+        console.warn("Could not write status history:", histErr);
+      }
+
       // 2. Fetch mentor name for notifications
       const assignedMentor = mentors.find((m) => m.user_id === selectedMentorId);
       const mentorName = assignedMentor?.profiles?.full_name ?? "Expert Mentor";
@@ -833,7 +909,7 @@ function AutoMatchDialog({
       await supabase.from("notifications").insert({
         user_id: request.mentee_id,
         title: "Mentor Match Assigned!",
-        message: `Congratulations! You have been matched with mentor ${mentorName} for the 8-Stage Incubation Pathway. Stage 1 review is now accessible.`,
+        message: `You have been paired with mentor ${mentorName} for the 8-Stage Incubation Pathway. We are awaiting the mentor's confirmation to unlock your workspace.`,
         link_path: "/incubation",
         type: "mentorship",
       } as any);
@@ -841,14 +917,14 @@ function AutoMatchDialog({
       // 4. Notify Mentor
       await supabase.from("notifications").insert({
         user_id: selectedMentorId,
-        title: "New Incubation Mentee Assigned",
-        message: `You have been matched to guide ${founderName} (${ventureName}) through their 8-stage incubation journey. Check their Stage 1 deliverables in your dashboard.`,
+        title: "New Incubation Mentee Assigned — Action Required",
+        message: `You have been matched to guide ${founderName} (${ventureName}) through their 8-stage incubation journey. Please review and confirm acceptance in your dashboard.`,
         link_path: "/mentor",
         type: "mentorship",
       } as any);
 
-      toast.success(`Mentor matched successfully!`, {
-        description: `${mentorName} is now paired with ${founderName}. Both parties have been notified.`,
+      toast.success(`Mentor matched!`, {
+        description: `${mentorName} has been assigned to ${founderName}. Pending mentor confirmation.`,
       });
 
       // Refetch
@@ -897,8 +973,10 @@ function AutoMatchDialog({
 
             <div className="space-y-2">
               <h4 className="font-display text-lg font-bold text-navy animate-pulse">
-                {animationStep === "analyzing" && "Analyzing venture profile & stage requirements..."}
-                {animationStep === "scanning" && "Scanning verified mentors for sector alignment..."}
+                {animationStep === "analyzing" &&
+                  "Analyzing venture profile & stage requirements..."}
+                {animationStep === "scanning" &&
+                  "Scanning verified mentors for sector alignment..."}
                 {animationStep === "evaluating" && "Evaluating capacity headroom and domain fit..."}
               </h4>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -1040,8 +1118,17 @@ function AutoMatchDialog({
             disabled={!selectedMentorId || isAssigning || animationStep !== "ready"}
             className="bg-navy text-white hover:bg-navy/90 font-semibold gap-1.5"
           >
-            <UserCheck className="size-4" />
-            {isAssigning ? "Assigning & Notifying..." : "Confirm & Assign Mentor"}
+            {isAssigning ? (
+              <>
+                <Loader2 className="size-4 animate-spin mr-1" />
+                Assigning &amp; Notifying...
+              </>
+            ) : (
+              <>
+                <UserCheck className="size-4 mr-1" />
+                Confirm &amp; Assign Mentor
+              </>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1297,7 +1384,8 @@ function AssignedPairingsSection({
   }, [filteredList, mentors]);
 
   const uniqueMentorsCount = new Set(assignedList.map((c) => c.mentor_id).filter(Boolean)).size;
-  const avgLoad = uniqueMentorsCount > 0 ? (assignedList.length / uniqueMentorsCount).toFixed(1) : "0";
+  const avgLoad =
+    uniqueMentorsCount > 0 ? (assignedList.length / uniqueMentorsCount).toFixed(1) : "0";
 
   return (
     <section className="space-y-6">
@@ -1341,7 +1429,9 @@ function AssignedPairingsSection({
             <Users className="size-4 text-navy" />
             Total Active Pairings
           </div>
-          <div className="mt-2 text-2xl font-bold font-display text-navy">{assignedList.length}</div>
+          <div className="mt-2 text-2xl font-bold font-display text-navy">
+            {assignedList.length}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">Matched entrepreneurs</div>
         </div>
         <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
@@ -1349,7 +1439,9 @@ function AssignedPairingsSection({
             <UserCheck className="size-4 text-emerald-600" />
             Active Mentors
           </div>
-          <div className="mt-2 text-2xl font-bold font-display text-emerald-700">{uniqueMentorsCount}</div>
+          <div className="mt-2 text-2xl font-bold font-display text-emerald-700">
+            {uniqueMentorsCount}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">Guiding ventures</div>
         </div>
         <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
@@ -1391,7 +1483,9 @@ function AssignedPairingsSection({
               variant={statusFilter === s ? "default" : "outline"}
               onClick={() => setStatusFilter(s)}
               className={`capitalize text-xs h-8 ${
-                statusFilter === s ? "bg-navy text-white" : "border-border text-navy hover:bg-muted/50"
+                statusFilter === s
+                  ? "bg-navy text-white"
+                  : "border-border text-navy hover:bg-muted/50"
               }`}
             >
               {s === "all" ? "All Statuses" : s}
@@ -1418,7 +1512,9 @@ function AssignedPairingsSection({
           <div className="grid size-12 place-items-center rounded-full bg-amber-50 text-amber-600 mx-auto mb-3">
             <Users className="size-6" />
           </div>
-          <h3 className="font-display font-semibold text-navy text-lg">No Mentor Pairings Assigned Yet</h3>
+          <h3 className="font-display font-semibold text-navy text-lg">
+            No Mentor Pairings Assigned Yet
+          </h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
             When entrepreneurs initiate the incubation pathway and are matched with mentors in the
             Matchmaking Queue, their active pairings will appear here.
@@ -1446,12 +1542,15 @@ function AssignedPairingsSection({
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground px-1 pb-1">
             <span className="font-medium">
-              {groupedByMentor.length} mentor{groupedByMentor.length === 1 ? "" : "s"} with active assignments &bull; Click any card to expand/collapse
+              {groupedByMentor.length} mentor{groupedByMentor.length === 1 ? "" : "s"} with active
+              assignments &bull; Click any card to expand/collapse
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setExpandedMentorIds(new Set(groupedByMentor.map((g) => g.mentor.user_id)))}
+                onClick={() =>
+                  setExpandedMentorIds(new Set(groupedByMentor.map((g) => g.mentor.user_id)))
+                }
                 className="text-xs font-semibold text-navy hover:underline"
               >
                 Expand all
@@ -1683,7 +1782,9 @@ function AssignedPairingsSection({
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-bold text-navy">{pair.ventures?.business_name ?? "—"}</div>
+                      <div className="font-bold text-navy">
+                        {pair.ventures?.business_name ?? "—"}
+                      </div>
                       <div className="text-xs text-muted-foreground capitalize">
                         {pair.ventures?.stage?.replace("_", " ") ?? "Idea"}
                       </div>
@@ -1977,8 +2078,19 @@ function AdmissionDecisionDialog({
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={decide.isPending}>
-            {decide.isPending ? "Saving..." : "Save decision"}
+          <Button
+            onClick={handleSubmit}
+            disabled={decide.isPending}
+            className="bg-navy text-white hover:bg-navy/90 font-semibold"
+          >
+            {decide.isPending ? (
+              <>
+                <Loader2 className="size-4 mr-1.5 animate-spin" />
+                Saving decision...
+              </>
+            ) : (
+              "Save decision"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

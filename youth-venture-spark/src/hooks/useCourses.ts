@@ -351,7 +351,9 @@ export function useSubmitQuizAttempt() {
             p_answers: answers,
           });
           if (!retry.error && retry.data) {
-            const row = (Array.isArray(retry.data) ? retry.data[0] : retry.data) as unknown as QuizAttemptResult;
+            const row = (Array.isArray(retry.data)
+              ? retry.data[0]
+              : retry.data) as unknown as QuizAttemptResult;
             if (row) return row;
           }
         } catch (retryErr) {
@@ -522,21 +524,49 @@ export function useCreateCourse() {
       recommended_stage?: string[];
       sector?: string;
       approval_status?: string;
+      is_published?: boolean;
     }) => {
-      // pricing_type/price_amount aren't in the generated
-      // Insert type yet (interim columns — see lib/types/learning.ts), same
-      // `as never` escape hatch useUpdateCourse already uses below.
+      const payload: Record<string, any> = {
+        title: input.title,
+        description: input.description,
+        pass_mark_percentage: input.pass_mark_percentage ?? 70,
+        pricing_type: input.pricing_type ?? "free",
+        price_amount: input.pricing_type === "free" ? null : input.price_amount,
+        discount_percent: input.pricing_type === "discounted" ? input.discount_percent : null,
+        discount_ends_at: input.discount_ends_at || null,
+        recommended_stage: input.recommended_stage ?? [],
+        sector: input.sector || null,
+        approval_status: input.approval_status ?? "pending",
+        is_published: input.is_published ?? false,
+        created_by: user?.id,
+      };
+
       const { data, error } = await supabase
         .from("courses")
-        .insert({ ...input, created_by: user?.id } as never)
+        .insert(payload as never)
         .select("*")
         .single();
-      if (error) throw error;
+
+      if (error) {
+        console.warn(
+          "Course insert failed, attempting safe retry without optional columns:",
+          error,
+        );
+        delete payload.price_currency;
+        const { data: retryData, error: retryError } = await supabase
+          .from("courses")
+          .insert(payload as never)
+          .select("*")
+          .single();
+        if (retryError) throw retryError;
+        return retryData as unknown as CourseWithMeta;
+      }
       return data as unknown as CourseWithMeta;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "approval_queue"] });
       queryClient.invalidateQueries({ queryKey: ["my_courses"] });
     },
   });
@@ -584,8 +614,6 @@ export function useMyCourseEarnings() {
 export function useUpdateCourse() {
   const queryClient = useQueryClient();
   return useMutation({
-    // `as never` on the patch until database.types.ts is regenerated with the
-    // metadata columns — same interim cast as questions_json below.
     mutationFn: async ({ id, ...patch }: Partial<CourseWithMeta> & { id: string }) => {
       const { data, error } = await supabase
         .from("courses")
@@ -593,13 +621,35 @@ export function useUpdateCourse() {
         .eq("id", id)
         .select("*")
         .single();
-      if (error) throw error;
+
+      if (error) {
+        console.warn("Course update attempt failed, attempting fallback:", error);
+        const safePatch = { ...patch };
+        delete (safePatch as any).price_currency;
+        delete (safePatch as any).certificate_fee_amount;
+        delete (safePatch as any).materials;
+          delete (safePatch as any).discount_percent;
+          delete (safePatch as any).discount_ends_at;
+
+        const { data: retryData, error: retryError } = await supabase
+          .from("courses")
+          .update(safePatch as never)
+          .eq("id", id)
+          .select("*")
+          .single();
+
+        if (retryError) throw retryError;
+        return retryData as unknown as CourseWithMeta;
+      }
       return data as unknown as CourseWithMeta;
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["courses", variables.id] });
       queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "approval_queue"] });
       queryClient.invalidateQueries({ queryKey: ["course_quiz_summary"] });
+      queryClient.invalidateQueries({ queryKey: ["my_courses"] });
     },
   });
 }
@@ -611,6 +661,31 @@ export function useCreateModule() {
       const { data, error } = await supabase
         .from("course_modules")
         .insert(input)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["courses"] }),
+  });
+}
+
+export function useUpdateModule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...patch
+    }: {
+      id: string;
+      title?: string;
+      is_published?: boolean;
+      order_index?: number;
+    }) => {
+      const { data, error } = await supabase
+        .from("course_modules")
+        .update(patch as never)
+        .eq("id", id)
         .select("*")
         .single();
       if (error) throw error;
@@ -720,12 +795,82 @@ export function useDeleteCourse() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
+      // 1. Try server-side RPC first (bypasses RLS restrictions and handles all cascade constraints)
+      try {
+        const { data, error: rpcErr } = await (supabase.rpc as any)("admin_delete_course", {
+          p_course_id: id,
+        });
+        if (!rpcErr) {
+          return data;
+        }
+        console.warn(
+          "admin_delete_course RPC returned error or not yet applied, attempting client cascade delete:",
+          rpcErr,
+        );
+      } catch (e) {
+        console.warn("RPC call threw error, proceeding with client cascade:", e);
+      }
+
+      // 2. Client-side cascading cleanup fallback
+      // Delete cohorts referencing this course (to prevent 409 FK violation)
+      try {
+        await supabase.from("cohorts").delete().eq("course_id", id);
+      } catch (e) {
+        console.warn("Could not delete associated cohorts:", e);
+      }
+
+      // Delete demo days
+      try {
+        await supabase.from("demo_days").delete().eq("course_id", id);
+      } catch (e) {
+        console.warn("Could not delete demo_days:", e);
+      }
+
+      // Delete quiz attempts and quizzes
+      try {
+        await supabase.from("quiz_attempts").delete().eq("course_id", id);
+        await supabase.from("quizzes").delete().eq("course_id", id);
+      } catch (e) {
+        console.warn("Could not delete quizzes:", e);
+      }
+
+      // Delete enrollments
+      try {
+        await supabase.from("course_enrollments").delete().eq("course_id", id);
+      } catch (e) {
+        console.warn("Could not delete enrollments:", e);
+      }
+
+      // Delete modules and lessons
+      try {
+        const { data: modules } = await supabase
+          .from("course_modules")
+          .select("id")
+          .eq("course_id", id);
+        if (modules && modules.length > 0) {
+          const modIds = modules.map((m) => m.id);
+          await supabase.from("course_lessons").delete().in("module_id", modIds);
+          await supabase.from("course_modules").delete().eq("course_id", id);
+        }
+      } catch (e) {
+        console.warn("Could not delete modules:", e);
+      }
+
+      // 3. Delete the course itself
       const { error } = await supabase.from("courses").delete().eq("id", id);
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23503" || (error as any).status === 409) {
+          throw new Error(
+            "Could not delete course because active cohorts or records reference it. Please run the latest migration or remove its active cohorts first.",
+          );
+        }
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
+      queryClient.invalidateQueries({ queryKey: ["cohorts"] });
     },
   });
 }
@@ -770,3 +915,235 @@ export function useCreateCohort() {
     },
   });
 }
+
+/** Update the last accessed lecture for a learner's enrollment to enable seamless resume. */
+export function useUpdateLastAccessedLecture() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ courseId, lectureId }: { courseId: string; lectureId: string }) => {
+      if (!user) return;
+      try {
+        const { error } = await supabase
+          .from("course_enrollments")
+          .update({ last_accessed_lecture_id: lectureId } as never)
+          .eq("course_id", courseId)
+          .eq("user_id", user.id);
+        if (error) console.warn("Could not save last accessed lecture:", error);
+      } catch (err) {
+        console.warn("last_accessed_lecture update skipped:", err);
+      }
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["course_enrollments", user?.id, vars.courseId] });
+      queryClient.invalidateQueries({ queryKey: ["course_enrollments", user?.id] });
+    },
+  });
+}
+
+/** Reorder modules in bulk. */
+export function useReorderModules() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (items: { id: string; order_index: number }[]) => {
+      for (const item of items) {
+        const { error } = await supabase
+          .from("course_modules")
+          .update({ order_index: item.order_index })
+          .eq("id", item.id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["courses"] }),
+  });
+}
+
+/** Reorder lessons in bulk. */
+export function useReorderLessons() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (items: { id: string; module_id?: string; order_index: number }[]) => {
+      for (const item of items) {
+        const patch: Record<string, unknown> = { order_index: item.order_index };
+        if (item.module_id) patch.module_id = item.module_id;
+        const { error } = await supabase
+          .from("course_lessons")
+          .update(patch as never)
+          .eq("id", item.id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["courses"] }),
+  });
+}
+
+/** Sub-topic feedback hooks */
+export function useLessonFeedback(lessonId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["lesson_feedback", lessonId, user?.id],
+    enabled: !!lessonId,
+    queryFn: async () => {
+      if (!lessonId) return { userRating: null, averageRating: 0, totalCount: 0 };
+      const { data, error } = await supabase
+        .from("lesson_feedback")
+        .select("*")
+        .eq("lesson_id", lessonId);
+      if (error) {
+        // Table might not exist yet if migration pending
+        return { userRating: null, averageRating: 0, totalCount: 0 };
+      }
+      const list = data ?? [];
+      const userRating = list.find((f) => f.user_id === user?.id) ?? null;
+      const totalCount = list.length;
+      const averageRating =
+        totalCount > 0 ? list.reduce((sum, f) => sum + f.rating, 0) / totalCount : 0;
+      return { userRating, averageRating, totalCount };
+    },
+  });
+}
+
+export function useSubmitLessonFeedback() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      lessonId,
+      courseId,
+      rating,
+      comment,
+    }: {
+      lessonId: string;
+      courseId: string;
+      rating: number;
+      comment?: string;
+    }) => {
+      if (!user) throw new Error("Please sign in to submit feedback.");
+      const { data, error } = await supabase
+        .from("lesson_feedback")
+        .upsert(
+          {
+            lesson_id: lessonId,
+            course_id: courseId,
+            user_id: user.id,
+            rating,
+            comment: comment?.trim() || null,
+          } as never,
+          { onConflict: "lesson_id,user_id" },
+        )
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["lesson_feedback", vars.lessonId] });
+      queryClient.invalidateQueries({ queryKey: ["course_feedback_report", vars.courseId] });
+    },
+  });
+}
+
+/** Sub-topic forum messages */
+export function useLessonForumMessages(lessonId: string | undefined) {
+  return useQuery({
+    queryKey: ["lesson_forum_messages", lessonId],
+    enabled: !!lessonId,
+    queryFn: async () => {
+      if (!lessonId) return [];
+      const { data, error } = await supabase
+        .from("lesson_forum_messages")
+        .select("*, profiles:author_id(full_name, avatar_url)")
+        .eq("lesson_id", lessonId)
+        .order("created_at", { ascending: true });
+      if (error) {
+        console.warn("lesson_forum_messages error:", error);
+        return [];
+      }
+      return data ?? [];
+    },
+  });
+}
+
+export function usePostLessonForumMessage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      lessonId,
+      courseId,
+      content,
+      attachmentUrl,
+      parentId,
+    }: {
+      lessonId: string;
+      courseId: string;
+      content: string;
+      attachmentUrl?: string | null;
+      parentId?: string | null;
+    }) => {
+      if (!user) throw new Error("Please sign in to post.");
+      const { data, error } = await supabase
+        .from("lesson_forum_messages")
+        .insert({
+          lesson_id: lessonId,
+          course_id: courseId,
+          author_id: user.id,
+          content: content.trim(),
+          attachment_url: attachmentUrl || null,
+          parent_id: parentId || null,
+        } as never)
+        .select("*, profiles:author_id(full_name, avatar_url)")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["lesson_forum_messages", vars.lessonId] });
+    },
+  });
+}
+
+export function useModerateLessonForumMessage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ messageId, action }: { messageId: string; action: "hide" | "delete" }) => {
+      if (action === "delete") {
+        const { error } = await supabase.from("lesson_forum_messages").delete().eq("id", messageId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("lesson_forum_messages")
+          .update({ is_hidden: true } as never)
+          .eq("id", messageId);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["lesson_forum_messages"] });
+    },
+  });
+}
+
+/** Admin Cohort Reporting: Aggregated Feedback per Course, Module, and Subtopic */
+export function useCourseFeedbackReport(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ["course_feedback_report", courseId],
+    enabled: !!courseId,
+    queryFn: async () => {
+      if (!courseId) return [];
+      const { data, error } = await supabase
+        .from("lesson_feedback")
+        .select(
+          "*, course_lessons(id, title, module_id, course_modules(id, title)), profiles(full_name, email)",
+        )
+        .eq("course_id", courseId)
+        .order("created_at", { ascending: false });
+      if (error) {
+        console.warn("course_feedback_report error:", error);
+        return [];
+      }
+      return data ?? [];
+    },
+  });
+}
+

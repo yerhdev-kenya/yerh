@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useLocation, Navigate } from "react-router-dom";
+import { useNavigate, useLocation, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth, GOOGLE_NO_ACCOUNT_KEY } from "@/app/auth-context";
 import { ROLE_HOME } from "@/config/roles";
@@ -8,7 +8,6 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { RegisterForm, type RegisterFormData } from "@/components/auth/RegisterForm";
 import { AuthSideNav } from "@/components/auth/AuthSideNav";
 import { AuthQuickNav, AuthMobileNav } from "@/components/auth/AuthQuickNav";
-import { Logo } from "@/components/yerh/Logo";
 
 export default function AuthScreen() {
   const location = useLocation();
@@ -97,13 +96,8 @@ export default function AuthScreen() {
 
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-3 lg:p-4 font-sans">
-      {/* Mobile header: brand + full nav breadth in a scrollable chip strip */}
+      {/* Mobile header with an expandable navigation menu */}
       <div className="w-full max-w-[520px] mb-3 z-50 lg:hidden">
-        <div className="flex items-center justify-between px-1 mb-2">
-          <Link to="/" className="text-navy hover:scale-105 transition-transform">
-            <Logo size={36} withWordmark={true} />
-          </Link>
-        </div>
         <AuthMobileNav />
       </div>
 

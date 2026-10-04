@@ -75,7 +75,10 @@ export function ReloadButton({
       className={cn("gap-1.5 transition-all", className)}
     >
       <RotateCw
-        className={cn("size-3.5 shrink-0 transition-transform", isReloading && "animate-spin text-gold")}
+        className={cn(
+          "size-3.5 shrink-0 transition-transform",
+          isReloading && "animate-spin text-gold",
+        )}
       />
       {showLabel && <span>{isReloading ? "Refreshing..." : label}</span>}
     </Button>

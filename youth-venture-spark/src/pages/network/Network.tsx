@@ -10,7 +10,7 @@ import { GeneralDiscussion } from "./GeneralDiscussion";
 import { MarketplaceChat } from "./MarketplaceChat";
 import { MentorshipCircle } from "./MentorshipCircle";
 import { AdminNetworkingHub } from "./AdminNetworkingHub";
-import { ReloadButton } from "@/components/shared";
+
 
 export default function Network() {
   const { user } = useAuth();
@@ -57,7 +57,14 @@ export default function Network() {
     if (activeTab === "general" && !canSeeGeneral) setActiveTab(defaultTab);
     if (activeTab === "marketplace" && !canSeeMarketplace) setActiveTab(defaultTab);
     if (activeTab === "mentorship" && !canSeeMentorship) setActiveTab(defaultTab);
-  }, [activeTab, canSeeDirectChats, canSeeGeneral, canSeeMarketplace, canSeeMentorship, defaultTab]);
+  }, [
+    activeTab,
+    canSeeDirectChats,
+    canSeeGeneral,
+    canSeeMarketplace,
+    canSeeMentorship,
+    defaultTab,
+  ]);
 
   const visibleTabsCount = [
     canSeeDirectChats,
@@ -111,20 +118,7 @@ export default function Network() {
             </TabsList>
           )}
           <div className="ml-auto">
-            <ReloadButton
-              queryKeys={[
-                ["forums"],
-                ["forum_posts"],
-                ["forum_topics"],
-                ["ventures"],
-                ["mentorship_matches"],
-                ["connections"],
-                ["admin_networking_mentors"],
-                ["admin_networking_complementors"],
-                ["admin_networking_ventures"],
-              ]}
-              showLabel
-            />
+            
           </div>
         </div>
 
@@ -169,19 +163,7 @@ export default function Network() {
     <AppShell
       title="Networking"
       subtitle="Connect, collaborate, and grow with peers, mentors, and partners"
-      actions={
-        <ReloadButton
-          queryKeys={[
-            ["forums"],
-            ["forum_posts"],
-            ["forum_topics"],
-            ["ventures"],
-            ["mentorship_matches"],
-            ["connections"],
-          ]}
-          showLabel
-        />
-      }
+      
     >
       {PageContent}
     </AppShell>

@@ -1,4 +1,4 @@
-﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -33,6 +33,173 @@ export type Database = {
   };
   public: {
     Tables: {
+      group_categories: {
+        Row: {
+          id: string;
+          name: string;
+          description: string | null;
+          created_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          description?: string | null;
+          created_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          description?: string | null;
+          created_at?: string | null;
+        };
+        Relationships: [];
+      };
+      groups: {
+        Row: {
+          id: string;
+          name: string;
+          category_id: string;
+          description: string | null;
+          is_open_for_applications: boolean | null;
+          parent_group_id: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category_id: string;
+          description?: string | null;
+          is_open_for_applications?: boolean | null;
+          parent_group_id?: string | null;
+          created_at?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category_id?: string;
+          description?: string | null;
+          is_open_for_applications?: boolean | null;
+          parent_group_id?: string | null;
+          created_at?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "groups_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "group_categories";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      group_members: {
+        Row: {
+          id: string;
+          group_id: string;
+          user_id: string;
+          role: string;
+          status: string;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          group_id: string;
+          user_id: string;
+          role?: string;
+          status?: string;
+          created_at?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          group_id?: string;
+          user_id?: string;
+          role?: string;
+          status?: string;
+          created_at?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "group_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      event_groups: {
+        Row: {
+          event_id: string;
+          group_id: string;
+        };
+        Insert: {
+          event_id: string;
+          group_id: string;
+        };
+        Update: {
+          event_id?: string;
+          group_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_groups_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_groups_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      course_groups: {
+        Row: {
+          course_id: string;
+          group_id: string;
+        };
+        Insert: {
+          course_id: string;
+          group_id: string;
+        };
+        Update: {
+          course_id?: string;
+          group_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_groups_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_groups_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
       announcements: {
         Row: {
           audience: string;
@@ -1050,6 +1217,9 @@ export type Database = {
           title: string;
           venue_address: string | null;
           venue_name: string | null;
+          status: string | null;
+          check_in_code: string | null;
+          rescheduled_date: string | null;
         };
         Insert: {
           bank_instructions?: string | null;
@@ -1079,6 +1249,9 @@ export type Database = {
           title: string;
           venue_address?: string | null;
           venue_name?: string | null;
+          status?: string | null;
+          check_in_code?: string | null;
+          rescheduled_date?: string | null;
         };
         Update: {
           bank_instructions?: string | null;
@@ -1108,6 +1281,9 @@ export type Database = {
           title?: string;
           venue_address?: string | null;
           venue_name?: string | null;
+          status?: string | null;
+          check_in_code?: string | null;
+          rescheduled_date?: string | null;
         };
         Relationships: [
           {
@@ -1115,6 +1291,79 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_stakeholders: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          id: string;
+          logo_url: string | null;
+          name: string;
+          sort_order: number;
+          type: string;
+          website_url: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          id?: string;
+          logo_url?: string | null;
+          name: string;
+          sort_order?: number;
+          type?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          logo_url?: string | null;
+          name?: string;
+          sort_order?: number;
+          type?: string;
+          website_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_stakeholders_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_reminders_sent: {
+        Row: {
+          event_id: string;
+          id: string;
+          reminder_type: string;
+          sent_at: string;
+          user_id: string;
+        };
+        Insert: {
+          event_id: string;
+          id?: string;
+          reminder_type: string;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          event_id?: string;
+          id?: string;
+          reminder_type?: string;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_reminders_sent_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
         ];

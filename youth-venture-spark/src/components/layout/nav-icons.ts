@@ -20,13 +20,15 @@ import {
   Newspaper,
   MessagesSquare,
   MessageSquareQuote,
+  Briefcase,
+  CreditCard,
   Circle,
   type LucideIcon,
 } from "lucide-react";
 
 // Nav items are stored as data (nav_items table) rather than code, so an icon
 // column can only carry a name, not a component reference. This is the fixed
-// vocabulary of names an admin can pick from — adding a genuinely new icon
+// vocabulary of names an admin can pick from - adding a genuinely new icon
 // still needs a developer, but relabeling, reordering, adding or removing a
 // nav entry with an existing icon does not.
 export const NAV_ICONS = {
@@ -51,6 +53,8 @@ export const NAV_ICONS = {
   newspaper: Newspaper,
   "messages-square": MessagesSquare,
   "message-square-quote": MessageSquareQuote,
+  briefcase: Briefcase,
+  "credit-card": CreditCard,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof NAV_ICONS;

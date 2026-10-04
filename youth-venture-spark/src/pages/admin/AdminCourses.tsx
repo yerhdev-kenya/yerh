@@ -4,10 +4,35 @@ import { supabase } from "@/lib/client";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { Pill, EmptyHint, ImageUploadField, DocumentUploadField } from "@/components/shared";
+import {
+  Pill,
+  EmptyHint,
+  ImageUploadField,
+  DocumentUploadField,
+  VideoUploadField,
+} from "@/components/shared";
 import { ContentTabList } from "@/components/shared/ContentTabList";
 import { LivePreview } from "@/components/admin/LivePreview";
 import { Button } from "@/components/ui/button";
+import { CourseTargetingTab } from "./CourseTargetingTab";
+
+import React from "react";
+class TabErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return <div className="p-8 text-red-500 font-bold border border-red-500 rounded-lg">TAB CRASHED: {String(this.state.error)}</div>;
+    }
+    return this.props.children;
+  }
+}
+
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   useIncubationPrograms,
@@ -34,6 +59,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
@@ -53,16 +79,20 @@ import {
   useDeleteCourse,
   useCourse,
   useCreateModule,
+  useUpdateModule,
   useDeleteModule,
   useCreateLesson,
   useUpdateLesson,
   useDeleteLesson,
+  useReorderModules,
+  useReorderLessons,
   useUpsertQuiz,
   useActiveCohorts,
   useCreateCohort,
   type CourseDetail,
 } from "@/hooks/useCourses";
 import type { CourseLesson } from "@/lib/rows";
+import type { CourseMaterial } from "@/lib/rows.learning";
 import {
   COURSE_LEVELS,
   COURSE_PRICING_TYPES,
@@ -86,6 +116,19 @@ import {
   GraduationCap,
   Award,
   BookOpen,
+  ArrowUp,
+  ArrowDown,
+  FolderArchive,
+  Download,
+  Eye,
+  EyeOff,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  FileEdit,
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { LESSON_SUBMISSION_TYPES } from "@/lib/types/learning";
@@ -104,10 +147,11 @@ const COURSE_STAGE_OPTIONS: { value: string; label: string }[] = [
 const EDITOR_TABS = [
   { id: "details", label: "Details" },
   { id: "pricing", label: "Pricing" },
+  { id: "audience", label: "Audience & Cohorts" },
   { id: "curriculum", label: "Curriculum" },
+  { id: "materials", label: "Materials" },
   { id: "assessment", label: "Assessment" },
   { id: "publish", label: "Publish" },
-  { id: "cohorts", label: "Cohorts" },
 ];
 
 const parseMilestoneDesc = (desc: string) => {
@@ -349,7 +393,15 @@ function AdminIncubationSection() {
           disabled={!newStageName || addMilestone.isPending}
           className="mt-4 bg-navy text-white hover:bg-navy/90"
         >
-          <Plus className="size-4 mr-2" /> Add Stage
+          {addMilestone.isPending ? (
+            <>
+              <Loader2 className="size-4 mr-2 animate-spin" /> Adding Stage…
+            </>
+          ) : (
+            <>
+              <Plus className="size-4 mr-2" /> Add Stage
+            </>
+          )}
         </Button>
       </div>
     </div>
@@ -386,13 +438,17 @@ export default function AdminCourses() {
       await deleteCourse.mutateAsync(courseToDelete.id);
 
       if (courseToDelete.created_by) {
-        await supabase.rpc("notify", {
-          p_user_id: courseToDelete.created_by,
-          p_type: "course_deleted",
-          p_title: "Course Removed",
-          p_body: `Your course "${courseToDelete.title}" was removed by an admin. Reason: ${deleteReason}`,
-          p_link_path: "/dashboard/courses",
-        });
+        try {
+          await supabase.rpc("notify", {
+            p_user_id: courseToDelete.created_by,
+            p_type: "course_deleted",
+            p_title: "Course Removed",
+            p_body: `Your course "${courseToDelete.title}" was removed by an admin. Reason: ${deleteReason}`,
+            p_link_path: "/dashboard/courses",
+          });
+        } catch (notifyErr) {
+          console.warn("Could not send deletion notification:", notifyErr);
+        }
       }
 
       toast.success("Course deleted and mentor notified.");
@@ -482,7 +538,18 @@ export default function AdminCourses() {
         <Button variant="outline" size="sm" className="mb-4" onClick={() => setEditingCourse(null)}>
           Back to courses
         </Button>
-        <CourseEditor courseId={editingCourse} />
+        <CourseEditor
+          courseId={editingCourse}
+          onFinish={() => setEditingCourse(null)}
+          onRequestDelete={(c) => {
+            setEditingCourse(null);
+            setCourseToDelete({
+              id: c.id,
+              title: c.title,
+              created_by: c.created_by || "",
+            });
+          }}
+        />
       </AppShell>
     );
   }
@@ -670,12 +737,12 @@ export default function AdminCourses() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Course</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <p className="text-sm text-muted-foreground">
+            <DialogDescription>
               You are about to delete <strong>{courseToDelete?.title}</strong>. Please provide a
               reason to notify the mentor.
-            </p>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
             <Textarea
               placeholder="Reason for deletion..."
               value={deleteReason}
@@ -706,17 +773,38 @@ export default function AdminCourses() {
 export function CourseEditor({
   courseId,
   onRequestDelete,
+  onFinish,
 }: {
   courseId: string;
   onRequestDelete?: (c: CourseDetail) => void;
+  onFinish?: () => void;
 }) {
   const { data: course, isLoading } = useCourse(courseId);
   const [tab, setTab] = useState("details");
 
   if (isLoading || !course) return <Skeleton className="h-96 rounded-xl" />;
 
+  const currentStepIndex = EDITOR_TABS.findIndex((t) => t.id === tab);
+  const nextTab =
+    currentStepIndex < EDITOR_TABS.length - 1 ? EDITOR_TABS[currentStepIndex + 1].id : null;
+  const prevTab = currentStepIndex > 0 ? EDITOR_TABS[currentStepIndex - 1].id : null;
+
+  const goToNext = () => { alert("goToNext called! nextTab is: " + nextTab);
+    console.log("goToNext called", { nextTab });
+    if (nextTab) {
+      setTab(nextTab);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+  const goToPrev = () => {
+    if (prevTab) {
+      setTab(prevTab);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   return (
-    <div className="card-soft p-4 lg:p-5">
+    <div className="card-soft p-4 lg:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate font-display text-lg font-semibold text-navy">{course.title}</h2>
@@ -737,17 +825,83 @@ export function CourseEditor({
         )}
       </div>
 
-      <div className="mt-4">
-        <ContentTabList tabs={EDITOR_TABS} activeTab={tab} onChange={setTab} />
+      {/* Progressive Stepper Header - Maintains top navigation to all sections */}
+      <div className="border-b border-border/80 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gold">
+              Course Setup Flow
+            </span>
+            <span className="text-xs text-muted-foreground font-medium">
+              (Section {currentStepIndex + 1} of {EDITOR_TABS.length}:{" "}
+              {EDITOR_TABS[currentStepIndex]?.label})
+            </span>
+          </div>
+          <span className="text-[11px] text-muted-foreground hidden sm:inline">
+            Click any section below to navigate freely
+          </span>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="h-1.5 w-full rounded-full bg-muted/60 overflow-hidden mb-3">
+          <div
+            className="h-full bg-gradient-to-r from-gold to-navy transition-all duration-300"
+            style={{ width: `${((currentStepIndex + 1) / EDITOR_TABS.length) * 100}%` }}
+          />
+        </div>
+
+        {/* Stepper Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {EDITOR_TABS.map((item, idx) => {
+            const isActive = tab === item.id;
+            const isCompleted = idx < currentStepIndex;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border ${
+                  isActive
+                    ? "bg-navy text-white border-navy shadow-xs ring-1 ring-gold/40"
+                    : isCompleted
+                      ? "bg-gold/10 text-navy border-gold/30 hover:bg-gold/20"
+                      : "bg-background text-muted-foreground border-border/80 hover:text-navy hover:border-navy/30"
+                }`}
+                title={`Switch to section ${idx + 1}: ${item.label}`}
+              >
+                <span
+                  className={`grid size-4 place-items-center rounded-full text-[10px] font-bold ${
+                    isActive
+                      ? "bg-gold text-navy"
+                      : isCompleted
+                        ? "bg-navy text-gold"
+                        : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {isCompleted ? "✓" : idx + 1}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="mt-5">
-        {tab === "details" && <DetailsTab course={course} />}
-        {tab === "pricing" && <PricingTab course={course} />}
-        {tab === "curriculum" && <CurriculumTab course={course} />}
-        {tab === "assessment" && <AssessmentTab course={course} />}
-        {tab === "publish" && <PublishTab course={course} />}
-        {tab === "cohorts" && <CohortsTab course={course} />}
+      <div className="pt-1">
+        {tab === "details" && <DetailsTab course={course} onNext={goToNext} />}
+        {tab === "pricing" && <PricingTab course={course} onNext={goToNext} onPrev={goToPrev} />}
+        {tab === "targeting" && <CourseTargetingTab courseId={course.id} />}
+        {tab === "curriculum" && (
+          <CurriculumTab course={course} onNext={goToNext} onPrev={goToPrev} />
+        )}
+        {tab === "materials" && (
+          <MaterialsTab course={course} onNext={goToNext} onPrev={goToPrev} />
+        )}
+        {tab === "assessment" && (
+          <AssessmentTab course={course} onNext={goToNext} onPrev={goToPrev} />
+        )}
+        {tab === "publish" && <PublishTab course={course} onNext={goToNext} onPrev={goToPrev} />}
+        {tab === "audience" && <TabErrorBoundary><CourseTargetingTab course={course} onNext={goToNext} onPrev={goToPrev} /></TabErrorBoundary>}
       </div>
     </div>
   );
@@ -779,7 +933,15 @@ export function CoursePriceTag({ course }: { course: Partial<CourseWithMeta> }) 
  * Pricing controls. A course is free, paid, or discounted; the database
  * recomputes the effective price, so this form only ever writes the inputs.
  */
-function PricingTab({ course }: { course: CourseDetail }) {
+function PricingTab({
+  course,
+  onNext,
+  onPrev,
+}: {
+  course: CourseDetail;
+  onNext?: () => void;
+  onPrev?: () => void;
+}) {
   const updateCourse = useUpdateCourse();
   const c = course as unknown as CourseWithMeta;
 
@@ -794,6 +956,10 @@ function PricingTab({ course }: { course: CourseDetail }) {
   const [discountEndsAt, setDiscountEndsAt] = useState(
     c.discount_ends_at ? String(c.discount_ends_at).slice(0, 10) : "",
   );
+  const [certFeeAmount, setCertFeeAmount] = useState(
+    c.certificate_fee_amount != null ? String(c.certificate_fee_amount) : "500",
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const list = Number(priceAmount) || 0;
   const pct = Number(discountPercent) || 0;
@@ -804,15 +970,33 @@ function PricingTab({ course }: { course: CourseDetail }) {
         ? Math.round(list * (100 - pct)) / 100
         : list;
 
-  const save = async () => {
+  const clearFieldError = (key: string) => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
+  const save = async (): Promise<boolean> => {
+    const newErrors: Record<string, string> = {};
     if (pricingType !== "free" && list <= 0) {
-      toast.error("Set a price above zero for a paid or discounted course");
-      return;
+      newErrors.priceAmount = "Set a price above zero for a paid or discounted course.";
     }
     if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
-      toast.error("Discount must be between 1% and 99%");
-      return;
+      newErrors.discountPercent = "Discount must be between 1% and 99%.";
     }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      toast.error("Please resolve pricing errors before saving", {
+        description: Object.values(newErrors)[0],
+      });
+      return false;
+    }
+
     try {
       await updateCourse.mutateAsync({
         id: course.id,
@@ -820,14 +1004,22 @@ function PricingTab({ course }: { course: CourseDetail }) {
         price_amount: pricingType === "free" ? null : list,
         price_currency: currency,
         discount_percent: pricingType === "discounted" ? pct : null,
-        discount_ends_at:
-          pricingType === "discounted" && discountEndsAt
-            ? new Date(`${discountEndsAt}T23:59:59Z`).toISOString()
-            : null,
+        discount_ends_at: pricingType === "discounted" && discountEndsAt ? (() => { const d = new Date(discountEndsAt); if (isNaN(d.getTime())) return null; d.setUTCHours(23, 59, 59, 999); return d.toISOString(); })() : null,
+        certificate_fee_amount: Number(certFeeAmount) >= 0 ? Number(certFeeAmount) : 500,
       } as never);
-      toast.success("Pricing saved");
+      setErrors({});
+      toast.success("Pricing saved successfully");
+      return true;
     } catch (err) {
       toast.error("Couldn't save pricing", { description: (err as Error).message });
+      return false;
+    }
+  };
+
+  const handleSaveAndContinue = async () => {
+    const ok = await save();
+    if (ok && onNext) {
+      onNext();
     }
   };
 
@@ -835,7 +1027,14 @@ function PricingTab({ course }: { course: CourseDetail }) {
     <div className="max-w-xl space-y-5">
       <div className="space-y-2">
         <Label>Pricing model</Label>
-        <Select value={pricingType} onValueChange={(v) => setPricingType(v as CoursePricingType)}>
+        <Select
+          value={pricingType}
+          onValueChange={(v) => {
+            setPricingType(v as CoursePricingType);
+            clearFieldError("priceAmount");
+            clearFieldError("discountPercent");
+          }}
+        >
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
@@ -867,14 +1066,26 @@ function PricingTab({ course }: { course: CourseDetail }) {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>{pricingType === "discounted" ? "List price" : "Price"}</Label>
+            <Label className="flex items-center gap-1 font-medium">
+              {pricingType === "discounted" ? "List price" : "Price"}{" "}
+              <span className="text-rose-500">*</span>
+            </Label>
             <Input
               type="number"
               min={0}
               value={priceAmount}
-              onChange={(e) => setPriceAmount(e.target.value)}
+              onChange={(e) => {
+                setPriceAmount(e.target.value);
+                clearFieldError("priceAmount");
+              }}
               placeholder="2500"
+              className={errors.priceAmount ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
             />
+            {errors.priceAmount && (
+              <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="size-3.5 shrink-0" /> {errors.priceAmount}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -882,15 +1093,26 @@ function PricingTab({ course }: { course: CourseDetail }) {
       {pricingType === "discounted" && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
-            <Label>Discount %</Label>
+            <Label className="flex items-center gap-1 font-medium">
+              Discount % <span className="text-rose-500">*</span>
+            </Label>
             <Input
               type="number"
               min={1}
               max={99}
               value={discountPercent}
-              onChange={(e) => setDiscountPercent(e.target.value)}
+              onChange={(e) => {
+                setDiscountPercent(e.target.value);
+                clearFieldError("discountPercent");
+              }}
               placeholder="20"
+              className={errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
             />
+            {errors.discountPercent && (
+              <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="size-3.5 shrink-0" /> {errors.discountPercent}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label>Offer ends (optional)</Label>
@@ -902,6 +1124,21 @@ function PricingTab({ course }: { course: CourseDetail }) {
           </div>
         </div>
       )}
+
+      <div className="space-y-2 border-t border-border pt-4">
+        <Label>Certificate Authentication &amp; Issuance Fee (KES)</Label>
+        <Input
+          type="number"
+          min={0}
+          value={certFeeAmount}
+          onChange={(e) => setCertFeeAmount(e.target.value)}
+          placeholder="500"
+        />
+        <p className="text-xs text-muted-foreground">
+          Amount learners pay to claim their official verified certificate upon course completion.
+          Enter 0 for free certificate.
+        </p>
+      </div>
 
       <div className="rounded-xl border border-border/60 bg-muted/40 p-4 text-sm">
         <span className="text-muted-foreground">Learners pay </span>
@@ -920,9 +1157,28 @@ function PricingTab({ course }: { course: CourseDetail }) {
         )}
       </div>
 
-      <Button onClick={save} disabled={updateCourse.isPending}>
-        {updateCourse.isPending ? "Saving..." : "Save pricing"}
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
+        {onPrev && (
+          <Button type="button" variant="outline" size="sm" onClick={onPrev}>
+            <ChevronLeft className="size-4 mr-1" /> Back to Details
+          </Button>
+        )}
+        <div className="flex items-center gap-2 ml-auto">
+          <Button variant="ghost" size="sm" onClick={save} disabled={updateCourse.isPending}>
+            {updateCourse.isPending ? "Saving..." : "Save pricing"}
+          </Button>
+          {onNext && (
+            <Button
+              size="sm"
+              onClick={handleSaveAndContinue}
+              disabled={updateCourse.isPending}
+              className="bg-navy text-white hover:bg-navy/90 font-medium"
+            >
+              Save &amp; Continue to Audience &amp; Cohorts <ChevronRight className="size-4 ml-1" />
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -938,27 +1194,104 @@ function AdminCreateCourseDialog({
   onCreated: (id: string) => void;
 }) {
   const createCourse = useCreateCourse();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [pricingType, setPricingType] = useState<CoursePricingType>("free");
-  const [priceAmount, setPriceAmount] = useState("");
-  const [discountPercent, setDiscountPercent] = useState("");
+  const [title, setTitle] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_admin_draft_title") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [description, setDescription] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_admin_draft_desc") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [pricingType, setPricingType] = useState<CoursePricingType>(() => {
+    try {
+      return (sessionStorage.getItem("yerh_admin_draft_pricing") as CoursePricingType) || "free";
+    } catch {
+      return "free";
+    }
+  });
+  const [priceAmount, setPriceAmount] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_admin_draft_price") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [discountPercent, setDiscountPercent] = useState(() => {
+    try {
+      return sessionStorage.getItem("yerh_admin_draft_discount") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("yerh_admin_draft_title", title);
+      sessionStorage.setItem("yerh_admin_draft_desc", description);
+      sessionStorage.setItem("yerh_admin_draft_pricing", pricingType);
+      sessionStorage.setItem("yerh_admin_draft_price", priceAmount);
+      sessionStorage.setItem("yerh_admin_draft_discount", discountPercent);
+    } catch {}
+  }, [title, description, pricingType, priceAmount, discountPercent]);
+
+  const clearFieldError = (key: string) => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
+  const clearDraft = () => {
+    setTitle("");
+    setDescription("");
+    setPricingType("free");
+    setPriceAmount("");
+    setDiscountPercent("");
+    setErrors({});
+    try {
+      sessionStorage.removeItem("yerh_admin_draft_title");
+      sessionStorage.removeItem("yerh_admin_draft_desc");
+      sessionStorage.removeItem("yerh_admin_draft_pricing");
+      sessionStorage.removeItem("yerh_admin_draft_price");
+      sessionStorage.removeItem("yerh_admin_draft_discount");
+    } catch {}
+  };
 
   const submit = async () => {
     const list = Number(priceAmount) || 0;
     const pct = Number(discountPercent) || 0;
-    if (!title.trim() || !description.trim()) {
-      toast.error("Add a title and description");
-      return;
+    const newErrors: Record<string, string> = {};
+
+    if (!title.trim()) {
+      newErrors.title = "Course title is required.";
+    }
+    if (!description.trim()) {
+      newErrors.description = "Course description is required.";
     }
     if (pricingType !== "free" && list <= 0) {
-      toast.error("Set a price above zero");
-      return;
+      newErrors.priceAmount = "Please set a price above zero.";
     }
     if (pricingType === "discounted" && (pct <= 0 || pct >= 100)) {
-      toast.error("Discount must be between 1% and 99%");
+      newErrors.discountPercent = "Discount percentage must be between 1% and 99%.";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      const firstMsg = Object.values(newErrors)[0];
+      toast.error("Please fill in missing required fields", { description: firstMsg });
       return;
     }
+
     try {
       const created = await createCourse.mutateAsync({
         title: title.trim(),
@@ -967,14 +1300,12 @@ function AdminCreateCourseDialog({
         pricing_type: pricingType,
         price_amount: pricingType === "free" ? null : list,
         discount_percent: pricingType === "discounted" ? pct : null,
-        approval_status: "approved",
+        approval_status: "pending",
+        is_published: false,
       });
-      toast.success("Course created");
-      setTitle("");
-      setDescription("");
-      setPricingType("free");
-      setPriceAmount("");
-      setDiscountPercent("");
+      toast.success("Course created and submitted for admin approval");
+      clearDraft();
+      onOpenChange(false);
       onCreated((created as { id: string }).id);
     } catch (err) {
       console.error("Course creation error:", err);
@@ -984,28 +1315,63 @@ function AdminCreateCourseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>New course</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            Fill in the basics to create a new course draft. Your draft is automatically saved as
+            you type. Submissions undergo administrator review before publishing.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="space-y-1">
+            <Label className="flex items-center gap-1 font-medium">
+              Title <span className="text-rose-500">*</span>
+            </Label>
+            <Input
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                clearFieldError("title");
+              }}
+              placeholder="e.g. Building an Investor-Ready Pitch Deck"
+              className={errors.title ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+            />
+            {errors.title && (
+              <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="size-3.5 shrink-0" /> {errors.title}
+              </p>
+            )}
           </div>
-          <div className="space-y-2">
-            <Label>Description</Label>
+          <div className="space-y-1">
+            <Label className="flex items-center gap-1 font-medium">
+              Description <span className="text-rose-500">*</span>
+            </Label>
             <Textarea
               rows={3}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                clearFieldError("description");
+              }}
+              placeholder="A comprehensive overview of what founders will master..."
+              className={errors.description ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
             />
+            {errors.description && (
+              <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="size-3.5 shrink-0" /> {errors.description}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label>Pricing model</Label>
             <Select
               value={pricingType}
-              onValueChange={(v) => setPricingType(v as CoursePricingType)}
+              onValueChange={(v) => {
+                setPricingType(v as CoursePricingType);
+                clearFieldError("priceAmount");
+                clearFieldError("discountPercent");
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -1021,34 +1387,79 @@ function AdminCreateCourseDialog({
           </div>
           {pricingType !== "free" && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>{pricingType === "discounted" ? "List price" : "Price"}</Label>
+              <div className="space-y-1">
+                <Label className="flex items-center gap-1 font-medium">
+                  {pricingType === "discounted" ? "List price (KES)" : "Price (KES)"}{" "}
+                  <span className="text-rose-500">*</span>
+                </Label>
                 <Input
                   type="number"
+                  min={1}
                   value={priceAmount}
-                  onChange={(e) => setPriceAmount(e.target.value)}
+                  onChange={(e) => {
+                    setPriceAmount(e.target.value);
+                    clearFieldError("priceAmount");
+                  }}
+                  placeholder="2500"
+                  className={errors.priceAmount ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
                 />
+                {errors.priceAmount && (
+                  <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                    <AlertCircle className="size-3.5 shrink-0" /> {errors.priceAmount}
+                  </p>
+                )}
               </div>
               {pricingType === "discounted" && (
-                <div className="space-y-2">
-                  <Label>Discount %</Label>
+                <div className="space-y-1">
+                  <Label className="flex items-center gap-1 font-medium">
+                    Discount % <span className="text-rose-500">*</span>
+                  </Label>
                   <Input
                     type="number"
+                    min={1}
+                    max={99}
                     value={discountPercent}
-                    onChange={(e) => setDiscountPercent(e.target.value)}
+                    onChange={(e) => {
+                      setDiscountPercent(e.target.value);
+                      clearFieldError("discountPercent");
+                    }}
+                    placeholder="20"
+                    className={
+                      errors.discountPercent ? "border-rose-500 ring-1 ring-rose-500/30" : ""
+                    }
                   />
+                  {errors.discountPercent && (
+                    <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                      <AlertCircle className="size-3.5 shrink-0" /> {errors.discountPercent}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+        <DialogFooter className="flex items-center justify-between sm:justify-between w-full pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearDraft}
+            className="text-xs text-muted-foreground hover:text-navy"
+          >
+            Clear draft
           </Button>
-          <Button onClick={submit} disabled={createCourse.isPending}>
-            {createCourse.isPending ? "Creating..." : "Create course"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={submit}
+              disabled={createCourse.isPending}
+              className="bg-navy text-white hover:bg-navy/90 font-medium"
+            >
+              {createCourse.isPending ? "Creating..." : "Create course"}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1059,7 +1470,7 @@ function AdminCreateCourseDialog({
 /*  Details                                                                   */
 /* ------------------------------------------------------------------------- */
 
-function DetailsTab({ course }: { course: CourseDetail }) {
+function DetailsTab({ course, onNext }: { course: CourseDetail; onNext?: () => void }) {
   const updateCourse = useUpdateCourse();
 
   const [title, setTitle] = useState(course.title);
@@ -1077,14 +1488,41 @@ function DetailsTab({ course }: { course: CourseDetail }) {
   const [newOutcome, setNewOutcome] = useState("");
   const [prerequisites, setPrerequisites] = useState(course.prerequisites ?? "");
   const [cohortTag, setCohortTag] = useState(course.cohort_tag ?? "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const save = async () => {
+  const clearFieldError = (key: string) => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
+  const save = async (): Promise<boolean> => {
+    const newErrors: Record<string, string> = {};
+    if (!title.trim()) {
+      newErrors.title = "Course title is required.";
+    }
+    if (!description.trim()) {
+      newErrors.description = "Course description is required.";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      toast.error("Please fill in required course details", {
+        description: Object.values(newErrors)[0],
+      });
+      return false;
+    }
+
     try {
       await updateCourse.mutateAsync({
         id: course.id,
-        title,
+        title: title.trim(),
         summary: summary || null,
-        description,
+        description: description.trim(),
         cover_image_url: coverImageUrl,
         category: category || null,
         level: level || null,
@@ -1095,9 +1533,19 @@ function DetailsTab({ course }: { course: CourseDetail }) {
         prerequisites: prerequisites || null,
         cohort_tag: cohortTag || null,
       });
+      setErrors({});
       toast.success("Course details saved");
+      return true;
     } catch (err) {
       toast.error("Couldn't save", { description: (err as Error).message });
+      return false;
+    }
+  };
+
+  const handleSaveAndContinue = async () => {
+    const ok = await save();
+    if (ok && onNext) {
+      onNext();
     }
   };
 
@@ -1112,8 +1560,23 @@ function DetailsTab({ course }: { course: CourseDetail }) {
     <div className="grid gap-6 xl:grid-cols-2">
       <div className="space-y-4">
         <div>
-          <Label>Title</Label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Label className="flex items-center gap-1 font-medium">
+            Title <span className="text-rose-500">*</span>
+          </Label>
+          <Input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              clearFieldError("title");
+            }}
+            placeholder="Course title"
+            className={errors.title ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+          />
+          {errors.title && (
+            <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+              <AlertCircle className="size-3.5 shrink-0" /> {errors.title}
+            </p>
+          )}
         </div>
 
         <div>
@@ -1129,8 +1592,24 @@ function DetailsTab({ course }: { course: CourseDetail }) {
         </div>
 
         <div>
-          <Label>Description</Label>
-          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
+          <Label className="flex items-center gap-1 font-medium">
+            Description <span className="text-rose-500">*</span>
+          </Label>
+          <Textarea
+            value={description}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              clearFieldError("description");
+            }}
+            placeholder="Detailed course description..."
+            rows={4}
+            className={errors.description ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+          />
+          {errors.description && (
+            <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+              <AlertCircle className="size-3.5 shrink-0" /> {errors.description}
+            </p>
+          )}
         </div>
 
         <ImageUploadField
@@ -1263,14 +1742,29 @@ function DetailsTab({ course }: { course: CourseDetail }) {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          onClick={save}
-          disabled={updateCourse.isPending}
-          className="bg-navy text-navy-foreground hover:bg-navy/90"
-        >
-          {updateCourse.isPending ? "Saving…" : "Save details"}
-        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/60">
+          <Button
+            size="sm"
+            onClick={save}
+            disabled={updateCourse.isPending}
+            variant="outline"
+            className="border-navy/30 text-navy hover:bg-navy/5"
+          >
+            {updateCourse.isPending ? "Saving…" : "Save details"}
+          </Button>
+
+          {onNext && (
+            <Button
+              size="sm"
+              onClick={handleSaveAndContinue}
+              disabled={updateCourse.isPending}
+              className="bg-navy text-white hover:bg-navy/90 font-medium inline-flex items-center gap-1.5"
+            >
+              <span>Save & Continue to Pricing</span>
+              <ChevronRight className="size-4" />
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Live preview — the real catalogue card markup, so it cannot drift. */}
@@ -1344,27 +1838,77 @@ function DetailsTab({ course }: { course: CourseDetail }) {
 /*  Curriculum                                                                */
 /* ------------------------------------------------------------------------- */
 
-function CurriculumTab({ course }: { course: CourseDetail }) {
+function CurriculumTab({
+  course,
+  onNext,
+  onPrev,
+}: {
+  course: CourseDetail;
+  onNext?: () => void;
+  onPrev?: () => void;
+}) {
   const createModule = useCreateModule();
+  const updateModule = useUpdateModule();
   const deleteModule = useDeleteModule();
+  const reorderModules = useReorderModules();
   const createLesson = useCreateLesson();
   const updateLesson = useUpdateLesson();
   const deleteLesson = useDeleteLesson();
+  const reorderLessons = useReorderLessons();
 
   const [newModuleTitle, setNewModuleTitle] = useState("");
+  const [moduleTitleError, setModuleTitleError] = useState<string | null>(null);
   const [moduleToDelete, setModuleToDelete] = useState<{ id: string; title: string } | null>(null);
 
   const addModule = async () => {
-    if (!newModuleTitle.trim()) return;
+    if (!newModuleTitle.trim()) {
+      setModuleTitleError("Module title is required.");
+      toast.error("Please enter a module title before adding");
+      return;
+    }
     try {
       await createModule.mutateAsync({
         course_id: course.id,
-        title: newModuleTitle,
+        title: newModuleTitle.trim(),
         order_index: course.course_modules.length + 1,
       });
       setNewModuleTitle("");
+      setModuleTitleError(null);
+      toast.success("Module added");
     } catch (err) {
       toast.error("Couldn't add module", { description: (err as Error).message });
+    }
+  };
+
+  const handleMoveModule = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= course.course_modules.length) return;
+    const items = [...course.course_modules];
+    const temp = items[index];
+    items[index] = items[targetIndex];
+    items[targetIndex] = temp;
+    try {
+      await reorderModules.mutateAsync(items.map((m, i) => ({ id: m.id, order_index: i + 1 })));
+      toast.success("Module order updated");
+    } catch (err) {
+      toast.error("Failed to reorder modules", { description: (err as Error).message });
+    }
+  };
+
+  const handleMoveLesson = async (moduleId: string, lessonIndex: number, direction: -1 | 1) => {
+    const mod = course.course_modules.find((m) => m.id === moduleId);
+    if (!mod) return;
+    const targetIndex = lessonIndex + direction;
+    if (targetIndex < 0 || targetIndex >= mod.course_lessons.length) return;
+    const lessons = [...mod.course_lessons];
+    const temp = lessons[lessonIndex];
+    lessons[lessonIndex] = lessons[targetIndex];
+    lessons[targetIndex] = temp;
+    try {
+      await reorderLessons.mutateAsync(lessons.map((l, i) => ({ id: l.id, order_index: i + 1 })));
+      toast.success("Sub-topic order updated");
+    } catch (err) {
+      toast.error("Failed to reorder sub-topics", { description: (err as Error).message });
     }
   };
 
@@ -1387,71 +1931,141 @@ function CurriculumTab({ course }: { course: CourseDetail }) {
       <div className="flex items-center gap-2">
         <Layers className="size-4 text-gold" />
         <span className="text-xs font-semibold uppercase tracking-widest text-gold">
-          Modules &amp; lessons
+          Programme Modules &amp; Sub-topics
         </span>
       </div>
 
-      <div className="mt-3 flex gap-2">
-        <Input
-          value={newModuleTitle}
-          onChange={(e) => setNewModuleTitle(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addModule();
-            }
-          }}
-          placeholder="New module title"
-          className="h-9 max-w-sm text-sm"
-        />
-        <Button size="sm" variant="outline" onClick={addModule} disabled={createModule.isPending}>
-          <Plus className="size-3.5" /> Add module
-        </Button>
-      </div>
-
-      <div className="mt-4 space-y-4">
-        {course.course_modules.map((m) => (
-          <div key={m.id} className="rounded-md border border-border bg-muted/10 p-3">
-            <div className="flex items-center justify-between">
-              <div className="font-medium text-navy">{m.title}</div>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete module ${m.title}`}
-                onClick={() => setModuleToDelete({ id: m.id, title: m.title })}
-              >
-                <Trash2 className="size-3.5 text-rose-500" />
-              </Button>
-            </div>
-            <ul className="mt-2 space-y-2">
-              {m.course_lessons.map((l) => (
-                <LessonRow
-                  key={l.id}
-                  lesson={l}
-                  onUpdate={updateLesson}
-                  onDelete={() => deleteLesson.mutate(l.id)}
-                />
-              ))}
-            </ul>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="mt-2"
-              onClick={() => addLesson(m.id, m.course_lessons.length)}
-            >
-              <Plus className="size-3.5" /> Add lesson
-            </Button>
-          </div>
-        ))}
-        {course.course_modules.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            No modules yet Ã¢â‚¬â€ add the first one above.
+      <div className="mt-3 space-y-1">
+        <div className="flex gap-2">
+          <Input
+            value={newModuleTitle}
+            onChange={(e) => {
+              setNewModuleTitle(e.target.value);
+              if (moduleTitleError) setModuleTitleError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addModule();
+              }
+            }}
+            placeholder="New module title (e.g. Module 1: Market Validation)"
+            className={`h-9 max-w-sm text-sm ${moduleTitleError ? "border-rose-500 ring-1 ring-rose-500/30" : ""}`}
+          />
+          <Button size="sm" variant="outline" onClick={addModule} disabled={createModule.isPending}>
+            <Plus className="size-3.5" /> Add module
+          </Button>
+        </div>
+        {moduleTitleError && (
+          <p className="text-xs text-rose-500 flex items-center gap-1 font-medium">
+            <AlertCircle className="size-3.5 shrink-0" /> {moduleTitleError}
           </p>
         )}
       </div>
 
-      {/* Module delete used to fire immediately with no confirmation, taking
-          every lesson under it with no warning. */}
+      <div className="mt-4 space-y-4">
+        {course.course_modules.map((m, mIdx) => {
+          const modDurationSecs = (m.course_lessons || []).reduce(
+            (acc, l) => acc + (l.duration_seconds || 0),
+            0,
+          );
+          const isPublished = m.is_published ?? true;
+
+          return (
+            <div key={m.id} className="rounded-xl border border-border bg-muted/10 p-4 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={mIdx === 0}
+                      onClick={() => handleMoveModule(mIdx, -1)}
+                      title="Move module up"
+                    >
+                      <ArrowUp className="size-3.5 text-navy" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={mIdx === course.course_modules.length - 1}
+                      onClick={() => handleMoveModule(mIdx, 1)}
+                      title="Move module down"
+                    >
+                      <ArrowDown className="size-3.5 text-navy" />
+                    </Button>
+                  </div>
+                  <div className="grid size-6 place-items-center rounded-full bg-navy text-xs font-bold text-gold shrink-0">
+                    {mIdx + 1}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-navy text-sm truncate">{m.title}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {m.course_lessons.length} lectures ·{" "}
+                      {formatDuration(Math.round(modDurationSecs / 60)) || "0 min"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">
+                      {isPublished ? "Published" : "Draft"}
+                    </span>
+                    <Switch
+                      checked={isPublished}
+                      onCheckedChange={(checked) =>
+                        updateModule.mutate({ id: m.id, is_published: checked })
+                      }
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Delete module ${m.title}`}
+                    onClick={() => setModuleToDelete({ id: m.id, title: m.title })}
+                    className="text-rose-500 hover:text-rose-700 h-8 w-8 p-0"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              <ul className="mt-3 space-y-2">
+                {m.course_lessons.map((l, lIdx) => (
+                  <LessonRow
+                    key={l.id}
+                    lesson={l}
+                    lessonIndex={lIdx}
+                    totalLessons={m.course_lessons.length}
+                    courseQuizzes={course.quizzes ?? []}
+                    onMoveUp={() => handleMoveLesson(m.id, lIdx, -1)}
+                    onMoveDown={() => handleMoveLesson(m.id, lIdx, 1)}
+                    onUpdate={updateLesson}
+                    onDelete={() => deleteLesson.mutate(l.id)}
+                  />
+                ))}
+              </ul>
+
+              <Button
+                size="sm"
+                variant="ghost"
+                className="mt-3 text-xs text-navy hover:bg-gold/10"
+                onClick={() => addLesson(m.id, m.course_lessons.length)}
+              >
+                <Plus className="size-3.5 mr-1 text-gold" /> Add sub-topic
+              </Button>
+            </div>
+          );
+        })}
+
+        {course.course_modules.length === 0 && (
+          <p className="text-xs text-muted-foreground">No modules yet — add the first one above.</p>
+        )}
+      </div>
+
       <AlertDialog
         open={!!moduleToDelete}
         onOpenChange={(open) => !open && setModuleToDelete(null)}
@@ -1478,63 +2092,174 @@ function CurriculumTab({ course }: { course: CourseDetail }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Progressive Stepper Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-border/80">
+        <div>
+          {onPrev && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPrev}
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-navy border-border"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Back to Pricing</span>
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {onNext && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                if (course.course_modules.length === 0) {
+                  toast.error("Please add at least one module before continuing", {
+                    description: "Your curriculum needs at least one module with sub-topics.",
+                  });
+                  return;
+                }
+                onNext();
+              }}
+              className="bg-navy text-white hover:bg-navy/90 font-medium inline-flex items-center gap-1.5"
+            >
+              <span>Continue to Materials</span>
+              <ChevronRight className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
 function LessonRow({
   lesson,
+  lessonIndex,
+  totalLessons,
+  courseQuizzes,
+  onMoveUp,
+  onMoveDown,
   onUpdate,
   onDelete,
 }: {
   lesson: CourseLesson;
+  lessonIndex: number;
+  totalLessons: number;
+  courseQuizzes: any[];
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   onUpdate: ReturnType<typeof useUpdateLesson>;
   onDelete: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [title, setTitle] = useState(lesson.title);
   const [contentType, setContentType] = useState<CourseLesson["content_type"]>(lesson.content_type);
   const [contentBody, setContentBody] = useState(lesson.content_body ?? "");
   const [mediaUrl, setMediaUrl] = useState(lesson.media_url ?? "");
+  const [durationMinutes, setDurationMinutes] = useState(
+    lesson.duration_seconds ? String(Math.round(lesson.duration_seconds / 60)) : "10",
+  );
+  const [isPublished, setIsPublished] = useState(lesson.is_published ?? true);
+  const [quizId, setQuizId] = useState(lesson.quiz_id ?? "");
   const [submissionType, setSubmissionType] = useState<LessonSubmissionType>(
     lesson.submission_type ?? "any",
   );
   const [submissionGuidance, setSubmissionGuidance] = useState(lesson.submission_guidance ?? "");
 
-  // Resync when the row changes underneath us (refetch after a sibling edit).
-  // Previously this state was seeded once and silently went stale.
   useEffect(() => {
     setTitle(lesson.title);
     setContentType(lesson.content_type);
     setContentBody(lesson.content_body ?? "");
     setMediaUrl(lesson.media_url ?? "");
+    setDurationMinutes(
+      lesson.duration_seconds ? String(Math.round(lesson.duration_seconds / 60)) : "10",
+    );
+    setIsPublished(lesson.is_published ?? true);
+    setQuizId(lesson.quiz_id ?? "");
     setSubmissionType(lesson.submission_type ?? "any");
     setSubmissionGuidance(lesson.submission_guidance ?? "");
-  }, [lesson.id, lesson.title, lesson.content_type, lesson.content_body, lesson.media_url]);
+  }, [lesson]);
+
+  const [titleError, setTitleError] = useState<string | null>(null);
 
   const save = () => {
+    if (!title.trim()) {
+      setTitleError("Sub-topic title is required.");
+      toast.error("Sub-topic title is required");
+      return;
+    }
+    const mins = Number(durationMinutes) || 0;
     onUpdate.mutate(
       {
         id: lesson.id,
-        title,
+        title: title.trim(),
         content_type: contentType,
         content_body: contentBody,
         media_url: mediaUrl,
-        // Only meaningful for practicals; harmless nulls otherwise.
+        duration_seconds: mins * 60,
+        is_published: isPublished,
+        quiz_id: quizId || null,
         submission_type: contentType === "practical" ? submissionType : null,
         submission_guidance: contentType === "practical" ? submissionGuidance || null : null,
+      } as any,
+      {
+        onSuccess: () => {
+          setTitleError(null);
+          toast.success("Sub-topic saved successfully");
+        },
+        onError: (err: any) => {
+          toast.error("Failed to save sub-topic", { description: err?.message });
+        },
       },
-      { onSuccess: () => toast.success("Lesson saved") },
     );
   };
 
   return (
-    <li className="rounded-md border border-border bg-background p-2.5">
-      <div className="flex items-center gap-2">
-        <Input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="h-8 flex-1 text-sm"
-        />
+    <li className="rounded-lg border border-border/80 bg-background p-3 shadow-xs">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-6 w-6 p-0"
+            disabled={lessonIndex === 0}
+            onClick={onMoveUp}
+            title="Move sub-topic up"
+          >
+            <ArrowUp className="size-3 text-navy" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-6 w-6 p-0"
+            disabled={lessonIndex === totalLessons - 1}
+            onClick={onMoveDown}
+            title="Move sub-topic down"
+          >
+            <ArrowDown className="size-3 text-navy" />
+          </Button>
+        </div>
+
+        <div className="flex-1">
+          <Input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError) setTitleError(null);
+            }}
+            placeholder="Sub-topic title"
+            className={`h-8 text-sm font-medium ${titleError ? "border-rose-500 ring-1 ring-rose-500/30" : ""}`}
+          />
+          {titleError && (
+            <p className="text-[11px] text-rose-500 mt-0.5 font-medium flex items-center gap-1">
+              <AlertCircle className="size-3 shrink-0" /> {titleError}
+            </p>
+          )}
+        </div>
+
         <Select
           value={contentType}
           onValueChange={(v) => setContentType(v as CourseLesson["content_type"])}
@@ -1545,85 +2270,470 @@ function LessonRow({
           <SelectContent>
             <SelectItem value="reading">Reading</SelectItem>
             <SelectItem value="video">Video</SelectItem>
-            <SelectItem value="file">File</SelectItem>
+            <SelectItem value="file">File / Tool</SelectItem>
             <SelectItem value="practical">Practical execution</SelectItem>
             <SelectItem value="assessment">Assessment</SelectItem>
           </SelectContent>
         </Select>
-        <Button size="sm" variant="ghost" aria-label={`Delete lesson ${title}`} onClick={onDelete}>
-          <Trash2 className="size-3.5 text-rose-500" />
-        </Button>
-      </div>
-      <Textarea
-        value={contentBody}
-        onChange={(e) => setContentBody(e.target.value)}
-        placeholder={
-          contentType === "practical"
-            ? "Brief the learner: what to build/do, and what to submit as evidence."
-            : contentType === "assessment"
-              ? "Optional intro shown above the assessment questions."
-              : "Lesson content / notes"
-        }
-        rows={2}
-        className="mt-2 text-sm"
-      />
-      {contentType === "practical" && (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <Select
-            value={submissionType}
-            onValueChange={(v) => setSubmissionType(v as LessonSubmissionType)}
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Switch
+              checked={isPublished}
+              onCheckedChange={setIsPublished}
+              title={isPublished ? "Published" : "Draft"}
+            />
+          </div>
+
+          <Button
+            size="sm"
+            type="button"
+            variant={expanded ? "default" : "outline"}
+            className={`h-8 text-xs font-semibold px-3 transition-all ${
+              expanded
+                ? "bg-navy text-white hover:bg-navy/90 shadow-xs"
+                : "border-navy/30 text-navy bg-gold/15 hover:bg-gold/25 hover:border-navy/50"
+            }`}
+            onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? "Hide sub-topic content" : "Add or edit sub-topic content"}
           >
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Required evidence" />
-            </SelectTrigger>
-            <SelectContent>
-              {LESSON_SUBMISSION_TYPES.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            value={submissionGuidance}
-            onChange={(e) => setSubmissionGuidance(e.target.value)}
-            placeholder="Submission guidance (e.g. 300 words + a link)"
-            className="h-8 text-sm"
-          />
+            <FileEdit className="size-3.5 mr-1.5 text-gold shrink-0" />
+            <span>{expanded ? "Hide Content" : "Add / Edit Content"}</span>
+            {expanded ? (
+              <ChevronUp className="size-3.5 ml-1.5 opacity-70 shrink-0" />
+            ) : (
+              <ChevronDown className="size-3.5 ml-1.5 opacity-70 shrink-0" />
+            )}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={`Delete lesson ${title}`}
+            onClick={onDelete}
+            className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700"
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="mt-3 space-y-3 border-t border-border/50 pt-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Estimated duration (minutes)</Label>
+              <Input
+                type="number"
+                min={1}
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(e.target.value)}
+                placeholder="10"
+                className="h-8 text-sm"
+              />
+            </div>
+            {courseQuizzes.length > 0 && (
+              <div className="space-y-1">
+                <Label className="text-xs">Quiz after this lecture (optional)</Label>
+                <Select value={quizId} onValueChange={setQuizId}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="None" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">No quiz after this topic</SelectItem>
+                    {courseQuizzes.map((q) => (
+                      <SelectItem key={q.id} value={q.id}>
+                        {q.title || "Module Quiz"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold text-navy">
+              {contentType === "reading"
+                ? "Reading text / overview"
+                : contentType === "video"
+                  ? "Lecture summary & notes"
+                  : contentType === "practical"
+                    ? "Practical assignment brief"
+                    : "Sub-topic notes & instructions"}
+            </Label>
+            <Textarea
+              value={contentBody}
+              onChange={(e) => setContentBody(e.target.value)}
+              placeholder={
+                contentType === "reading"
+                  ? "Reading material text/markdown. If left blank, pages from uploaded PDF or default structure will be rendered."
+                  : contentType === "video"
+                    ? "Lecture summary or notes shown below the video player."
+                    : contentType === "practical"
+                      ? "Brief the learner: what to build/do, and what to submit as evidence."
+                      : "Lesson content / notes"
+              }
+              rows={3}
+              className="text-sm"
+            />
+          </div>
+
+          {contentType === "practical" && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Select
+                value={submissionType}
+                onValueChange={(v) => setSubmissionType(v as LessonSubmissionType)}
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Required evidence" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LESSON_SUBMISSION_TYPES.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                value={submissionGuidance}
+                onChange={(e) => setSubmissionGuidance(e.target.value)}
+                placeholder="Submission guidance (e.g. 300 words + a link)"
+                className="h-8 text-sm"
+              />
+            </div>
+          )}
+
+          {contentType === "assessment" && <LessonAssessmentEditor lessonId={lesson.id} />}
+
+          {contentType === "video" && (
+            <VideoUploadField
+              label="Upload Lecture Video File"
+              className="mt-2"
+              scope="cms"
+              value={
+                mediaUrl &&
+                !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com|player\.bafunde)/i.test(
+                  mediaUrl,
+                )
+                  ? mediaUrl
+                  : null
+              }
+              onChange={(url) => setMediaUrl(url ?? "")}
+              hint="Select an MP4, WebM, or MOV video file to upload, or paste a video URL below."
+            />
+          )}
+
+          {(contentType === "file" || contentType === "reading") && (
+            <DocumentUploadField
+              label={
+                contentType === "reading"
+                  ? "Upload Reading PDF (for 3D Book Reader)"
+                  : "Upload Material File"
+              }
+              className="mt-2"
+              scope="cms"
+              value={mediaUrl && !/^https?:\/\//i.test(mediaUrl) ? mediaUrl : null}
+              onChange={(path) => setMediaUrl(path ?? "")}
+              hint="Upload a PDF/document, or paste a public link below."
+            />
+          )}
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">
+              {contentType === "video"
+                ? "Video URL (YouTube, Vimeo, Bafunde embed, or direct MP4 link / uploaded above)"
+                : contentType === "reading"
+                  ? "PDF document link (or uploaded above)"
+                  : "Resource file URL"}
+            </Label>
+            <div className="flex items-center gap-2">
+              <Input
+                value={mediaUrl}
+                onChange={(e) => setMediaUrl(e.target.value)}
+                placeholder={
+                  contentType === "reading"
+                    ? "PDF URL (optional if uploaded above)"
+                    : contentType === "video"
+                      ? "https://www.youtube.com/... or uploaded file URL"
+                      : "Resource file URL"
+                }
+                className="h-8 flex-1 text-sm"
+              />
+              <Button
+                size="sm"
+                onClick={save}
+                disabled={onUpdate.isPending}
+                className="bg-navy text-white hover:bg-navy/90 font-medium"
+              >
+                Save Content
+              </Button>
+            </div>
+          </div>
         </div>
       )}
-
-      {contentType === "assessment" && <LessonAssessmentEditor lessonId={lesson.id} />}
-
-      {contentType === "file" ? (
-        <DocumentUploadField
-          label=""
-          className="mt-2"
-          scope="cms"
-          value={mediaUrl && !/^https?:\/\//i.test(mediaUrl) ? mediaUrl : null}
-          onChange={(path) => setMediaUrl(path ?? "")}
-          hint="Upload the lesson file, or paste a link below."
-        />
-      ) : null}
-
-      <div className="mt-2 flex items-center gap-2">
-        <Input
-          value={/^https?:\/\//i.test(mediaUrl) || contentType !== "file" ? mediaUrl : ""}
-          onChange={(e) => setMediaUrl(e.target.value)}
-          placeholder={
-            contentType === "reading"
-              ? "Optional link"
-              : contentType === "video"
-                ? "Video URL (YouTube, Vimeo, Drive…)"
-                : "…or paste a file link"
-          }
-          className="h-8 flex-1 text-sm"
-        />
-        <Button size="sm" variant="outline" onClick={save} disabled={onUpdate.isPending}>
-          Save
-        </Button>
-      </div>
     </li>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Materials                                                                 */
+/* ------------------------------------------------------------------------- */
+
+function MaterialsTab({
+  course,
+  onNext,
+  onPrev,
+}: {
+  course: CourseDetail;
+  onNext?: () => void;
+  onPrev?: () => void;
+}) {
+  const updateCourse = useUpdateCourse();
+  const [materials, setMaterials] = useState<CourseMaterial[]>(
+    ((course as any).materials as CourseMaterial[]) ?? [],
+  );
+  const [newTitle, setNewTitle] = useState("");
+  const [newUrl, setNewUrl] = useState("");
+  const [newType, setNewType] = useState("pdf");
+  const [newSize, setNewSize] = useState("");
+  const [errors, setErrors] = useState<{ title?: string; url?: string }>({});
+
+  const clearFieldError = (key: "title" | "url") => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
+  const addMaterial = async () => {
+    const errs: { title?: string; url?: string } = {};
+    if (!newTitle.trim()) {
+      errs.title = "Resource title is required.";
+    }
+    if (!newUrl.trim()) {
+      errs.url = "Please upload a file or paste a public URL.";
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      toast.error("Please fill in missing resource details", {
+        description: Object.values(errs)[0],
+      });
+      return;
+    }
+
+    const updated: CourseMaterial[] = [
+      ...materials,
+      {
+        id: crypto.randomUUID(),
+        title: newTitle.trim(),
+        url: newUrl.trim(),
+        file_type: newType,
+        file_size: newSize.trim() || undefined,
+      },
+    ];
+    try {
+      await updateCourse.mutateAsync({
+        id: course.id,
+        materials: updated,
+      } as never);
+      setMaterials(updated);
+      setNewTitle("");
+      setNewUrl("");
+      setNewSize("");
+      setErrors({});
+      toast.success("Programme material added");
+    } catch (err) {
+      toast.error("Failed to add material", { description: (err as Error).message });
+    }
+  };
+
+  const removeMaterial = async (id: string) => {
+    const updated = materials.filter((m) => m.id !== id);
+    try {
+      await updateCourse.mutateAsync({
+        id: course.id,
+        materials: updated,
+      } as never);
+      setMaterials(updated);
+      toast.success("Material removed");
+    } catch (err) {
+      toast.error("Failed to remove material", { description: (err as Error).message });
+    }
+  };
+
+  return (
+    <div className="max-w-2xl space-y-6">
+      <div className="flex items-center gap-2">
+        <FolderArchive className="size-4 text-gold" />
+        <span className="text-xs font-semibold uppercase tracking-widest text-gold">
+          Tools &amp; Programme Materials
+        </span>
+      </div>
+
+      <div className="rounded-lg border border-border bg-muted/10 p-4 space-y-3">
+        <h4 className="text-sm font-semibold text-navy">Add new downloadable resource</h4>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label className="text-xs flex items-center gap-1 font-medium">
+              Resource Title <span className="text-rose-500">*</span>
+            </Label>
+            <Input
+              value={newTitle}
+              onChange={(e) => {
+                setNewTitle(e.target.value);
+                clearFieldError("title");
+              }}
+              placeholder="e.g. Financial Model Template"
+              className={`h-8 text-sm ${errors.title ? "border-rose-500 ring-1 ring-rose-500/30" : ""}`}
+            />
+            {errors.title && (
+              <p className="text-[11px] text-rose-500 mt-0.5 font-medium flex items-center gap-1">
+                <AlertCircle className="size-3 shrink-0" /> {errors.title}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Resource Type</Label>
+            <Select value={newType} onValueChange={setNewType}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pdf">PDF Document</SelectItem>
+                <SelectItem value="xlsx">Excel / Spreadsheet</SelectItem>
+                <SelectItem value="zip">ZIP Archive / Toolkit</SelectItem>
+                <SelectItem value="docx">Word Document</SelectItem>
+                <SelectItem value="link">External Link / Tool</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1 font-medium">
+            Upload File or Paste URL <span className="text-rose-500">*</span>
+          </Label>
+          <DocumentUploadField
+            label=""
+            scope="cms"
+            value={newUrl && !/^https?:\/\//i.test(newUrl) ? newUrl : null}
+            onChange={(path) => {
+              setNewUrl(path ?? "");
+              clearFieldError("url");
+            }}
+            hint="Upload a file or paste a direct public link below."
+          />
+          <Input
+            value={newUrl}
+            onChange={(e) => {
+              setNewUrl(e.target.value);
+              clearFieldError("url");
+            }}
+            placeholder="https://... or uploaded storage path"
+            className={`h-8 text-sm mt-1 ${errors.url ? "border-rose-500 ring-1 ring-rose-500/30" : ""}`}
+          />
+          {errors.url && (
+            <p className="text-[11px] text-rose-500 mt-0.5 font-medium flex items-center gap-1">
+              <AlertCircle className="size-3 shrink-0" /> {errors.url}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Input
+            value={newSize}
+            onChange={(e) => setNewSize(e.target.value)}
+            placeholder="File size (optional, e.g. 2.4 MB)"
+            className="h-8 text-sm max-w-xs"
+          />
+          <Button
+            size="sm"
+            onClick={addMaterial}
+            disabled={updateCourse.isPending}
+            className="bg-navy text-white hover:bg-navy/90"
+          >
+            <Plus className="size-3.5 mr-1" /> Add Resource
+          </Button>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h4 className="text-sm font-semibold text-navy">Attached Resources ({materials.length})</h4>
+        {materials.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No materials uploaded yet. Learners can download resources from the learning player.
+          </p>
+        ) : (
+          <div className="grid gap-2">
+            {materials.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center justify-between rounded-lg border border-border/80 bg-background p-3"
+              >
+                <div className="min-w-0 pr-3">
+                  <div className="text-xs font-semibold text-navy truncate">{m.title}</div>
+                  <div className="text-[11px] text-muted-foreground uppercase">
+                    {m.file_type} {m.file_size ? `· ${m.file_size}` : ""}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a href={m.url} target="_blank" rel="noopener noreferrer">
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0">
+                      <Download className="size-3.5 text-navy" />
+                    </Button>
+                  </a>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => removeMaterial(m.id)}
+                    className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Progressive Stepper Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-border/80">
+        <div>
+          {onPrev && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPrev}
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-navy border-border"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Back to Curriculum</span>
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {onNext && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={onNext}
+              className="bg-navy text-white hover:bg-navy/90 font-medium inline-flex items-center gap-1.5"
+            >
+              <span>Continue to Assessment</span>
+              <ChevronRight className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1631,7 +2741,15 @@ function LessonRow({
 /*  Assessment                                                                */
 /* ------------------------------------------------------------------------- */
 
-function AssessmentTab({ course }: { course: CourseDetail }) {
+function AssessmentTab({
+  course,
+  onNext,
+  onPrev,
+}: {
+  course: CourseDetail;
+  onNext?: () => void;
+  onPrev?: () => void;
+}) {
   const upsertQuiz = useUpsertQuiz();
   const updateCourse = useUpdateCourse();
   const existing = course.quizzes?.[0];
@@ -1644,35 +2762,157 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
   const [questions, setQuestions] = useState<QuizQuestionDraft[]>(
     (existing?.questions_json as unknown as QuizQuestionDraft[] | undefined) ?? [],
   );
+  const [quizErrors, setQuizErrors] = useState<{
+    title?: string;
+    questions: Record<number, { question?: string; options?: string; answer?: string }>;
+  }>({ questions: {} });
+
+  const clearQuestionError = (qi: number, field: "question" | "options" | "answer") => {
+    if (quizErrors.questions[qi]?.[field]) {
+      setQuizErrors((prev) => {
+        const nextQ = { ...prev.questions };
+        if (nextQ[qi]) {
+          const updated = { ...nextQ[qi] };
+          delete updated[field];
+          if (Object.keys(updated).length === 0) {
+            delete nextQ[qi];
+          } else {
+            nextQ[qi] = updated;
+          }
+        }
+        return { ...prev, questions: nextQ };
+      });
+    }
+  };
 
   const addQuestion = () =>
-    setQuestions((q) => [...q, { question: "", options: ["", "", "", ""], answer: 0 }]);
-  const removeQuestion = (i: number) => setQuestions((q) => q.filter((_, qi) => qi !== i));
+    setQuestions((q) => [...q, { question: "", options: ["", ""], answer: 0 }]);
+  const removeQuestion = (i: number) => {
+    setQuestions((q) => q.filter((_, qi) => qi !== i));
+    setQuizErrors((prev) => {
+      const nextQ = { ...prev.questions };
+      delete nextQ[i];
+      return { ...prev, questions: nextQ };
+    });
+  };
 
-  const save = async () => {
+  const addOption = (questionIndex: number) => {
+    setQuestions((prev) =>
+      prev.map((q, i) =>
+        i === questionIndex && q.options.length < 6 ? { ...q, options: [...q.options, ""] } : q,
+      ),
+    );
+  };
+
+  const removeOption = (questionIndex: number, optionIndex: number) => {
+    setQuestions((prev) =>
+      prev.map((q, i) => {
+        if (i !== questionIndex || q.options.length <= 2) return q;
+        const newOpts = q.options.filter((_, idx) => idx !== optionIndex);
+        let newAnswer = q.answer;
+        if (q.answer === optionIndex) {
+          newAnswer = 0;
+        } else if (q.answer > optionIndex) {
+          newAnswer = q.answer - 1;
+        }
+        return {
+          ...q,
+          options: newOpts,
+          answer: Math.min(newAnswer, newOpts.length - 1),
+        };
+      }),
+    );
+  };
+
+  const save = async (): Promise<boolean> => {
+    const errs: {
+      title?: string;
+      questions: Record<number, { question?: string; options?: string; answer?: string }>;
+    } = { questions: {} };
+
+    if (!quizTitle.trim()) {
+      errs.title = "Quiz title is required.";
+    }
+
     if (questions.length === 0) {
       toast.error("Add at least one question before saving.");
-      return;
+      return false;
     }
-    if (questions.some((q) => !q.question.trim() || q.options.some((o) => !o.trim()))) {
-      toast.error("Fill in every question and all four options before saving.");
-      return;
+
+    let hasQuestionErrors = false;
+    for (let qi = 0; qi < questions.length; qi++) {
+      const q = questions[qi];
+      const qErr: { question?: string; options?: string; answer?: string } = {};
+
+      if (!q.question.trim()) {
+        qErr.question = "Question prompt is required.";
+        hasQuestionErrors = true;
+      }
+      const nonEmptyOptions = q.options.map((o) => o.trim()).filter(Boolean);
+      if (nonEmptyOptions.length < 2) {
+        qErr.options = "At least 2 choices must be filled in.";
+        hasQuestionErrors = true;
+      }
+      const selectedOptionText = q.options[q.answer]?.trim();
+      if (!selectedOptionText) {
+        qErr.answer = "Please select a valid filled choice as the correct answer.";
+        hasQuestionErrors = true;
+      }
+
+      if (Object.keys(qErr).length > 0) {
+        errs.questions[qi] = qErr;
+      }
     }
+
+    if (errs.title || hasQuestionErrors) {
+      setQuizErrors(errs);
+      toast.error("Please fill in missing question details highlighted below");
+      return false;
+    }
+
+    const cleanedQuestions: QuizQuestionDraft[] = questions.map((q) => {
+      const selectedOptionText = q.options[q.answer]?.trim();
+      const cleanedOptions = q.options.map((o) => o.trim()).filter(Boolean);
+      const newAnswerIndex = Math.max(0, cleanedOptions.indexOf(selectedOptionText));
+      return {
+        question: q.question.trim(),
+        options: cleanedOptions,
+        answer: newAnswerIndex,
+      };
+    });
+
     try {
       await upsertQuiz.mutateAsync({
         id: existing?.id,
         course_id: course.id,
-        title: quizTitle,
+        title: quizTitle.trim(),
         pass_mark: quizPassMark,
-        questions_json: questions,
+        questions_json: cleanedQuestions,
       });
       await updateCourse.mutateAsync({
         id: course.id,
         max_quiz_attempts: maxAttempts ? Number(maxAttempts) : null,
       });
-      toast.success("Quiz saved");
+      setQuestions(cleanedQuestions);
+      setQuizErrors({ questions: {} });
+      toast.success("Quiz saved successfully");
+      return true;
     } catch (err) {
       toast.error("Couldn't save quiz", { description: (err as Error).message });
+      return false;
+    }
+  };
+
+  const handleSaveAndContinue = async () => {
+    if (questions.length === 0) {
+      toast.error("Please add at least one question before continuing", {
+        description: "Courses require a quiz assessment with questions.",
+      });
+      return;
+    }
+    const ok = await save();
+    if (ok && onNext) {
+      onNext();
     }
   };
 
@@ -1687,14 +2927,30 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 
       <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
         Correct answers never leave the database. Learners are served the questions with the answer
-        key stripped, and every attempt is scored server-side and recorded Ã¢â‚¬â€ so a pass here is
-        the real basis for the certificate.
+        key stripped, and every attempt is scored server-side and recorded — so a pass here is the
+        real basis for the certificate.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div>
-          <Label>Quiz title</Label>
-          <Input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} />
+          <Label className="flex items-center gap-1 font-medium">
+            Quiz title <span className="text-rose-500">*</span>
+          </Label>
+          <Input
+            value={quizTitle}
+            onChange={(e) => {
+              setQuizTitle(e.target.value);
+              if (quizErrors.title) {
+                setQuizErrors((prev) => ({ ...prev, title: undefined }));
+              }
+            }}
+            className={quizErrors.title ? "border-rose-500 ring-1 ring-rose-500/30" : ""}
+          />
+          {quizErrors.title && (
+            <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+              <AlertCircle className="size-3.5 shrink-0" /> {quizErrors.title}
+            </p>
+          )}
         </div>
         <div>
           <Label>Pass mark %</Label>
@@ -1720,17 +2976,29 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 
       <div className="mt-4 space-y-3">
         {questions.map((q, qi) => (
-          <div key={qi} className="rounded-md border border-border p-3">
+          <div
+            key={qi}
+            className={`rounded-md border p-3 transition-colors ${
+              quizErrors.questions[qi]
+                ? "border-rose-500 ring-1 ring-rose-500/30 bg-rose-50/10"
+                : "border-border"
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <Input
                 value={q.question}
-                onChange={(e) =>
+                onChange={(e) => {
                   setQuestions((prev) =>
                     prev.map((p, i) => (i === qi ? { ...p, question: e.target.value } : p)),
-                  )
-                }
+                  );
+                  clearQuestionError(qi, "question");
+                }}
                 placeholder={`Question ${qi + 1}`}
-                className="flex-1"
+                className={`flex-1 ${
+                  quizErrors.questions[qi]?.question
+                    ? "border-rose-500 ring-1 ring-rose-500/30"
+                    : ""
+                }`}
               />
               <Button
                 size="sm"
@@ -1741,9 +3009,28 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
                 <Trash2 className="size-3.5 text-rose-500" />
               </Button>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              Select the radio button beside the correct option.
-            </p>
+            {quizErrors.questions[qi]?.question && (
+              <p className="text-xs text-rose-500 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="size-3.5 shrink-0" /> {quizErrors.questions[qi].question}
+              </p>
+            )}
+            <div className="mt-2 flex items-center justify-between">
+              <p className="text-[11px] text-muted-foreground">
+                Select the radio button beside the correct option (min 2 choices). Unfilled choices
+                are ignored.
+              </p>
+              {q.options.length < 6 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 text-xs text-navy hover:text-gold"
+                  onClick={() => addOption(qi)}
+                >
+                  <Plus className="size-3 mr-1" /> Add choice
+                </Button>
+              )}
+            </div>
             <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
               {q.options.map((opt, oi) => (
                 <div key={oi} className="flex items-center gap-2">
@@ -1751,33 +3038,57 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
                     type="radio"
                     name={`correct-${qi}`}
                     checked={q.answer === oi}
-                    onChange={() =>
+                    onChange={() => {
                       setQuestions((prev) =>
                         prev.map((p, i) => (i === qi ? { ...p, answer: oi } : p)),
-                      )
-                    }
+                      );
+                      clearQuestionError(qi, "answer");
+                    }}
                     aria-label={`Mark option ${oi + 1} correct for question ${qi + 1}`}
+                    className="accent-navy"
                   />
-                  <Input
-                    value={opt}
-                    onChange={(e) =>
-                      setQuestions((prev) =>
-                        prev.map((p, i) =>
-                          i === qi
-                            ? {
-                                ...p,
-                                options: p.options.map((o, oo) => (oo === oi ? e.target.value : o)),
-                              }
-                            : p,
-                        ),
-                      )
-                    }
-                    placeholder={`Option ${oi + 1}`}
-                    className="h-8 text-sm"
-                  />
+                  <div className="relative flex-1">
+                    <Input
+                      value={opt}
+                      onChange={(e) => {
+                        setQuestions((prev) =>
+                          prev.map((p, i) =>
+                            i === qi
+                              ? {
+                                  ...p,
+                                  options: p.options.map((o, oo) =>
+                                    oo === oi ? e.target.value : o,
+                                  ),
+                                }
+                              : p,
+                          ),
+                        );
+                        clearQuestionError(qi, "options");
+                        clearQuestionError(qi, "answer");
+                      }}
+                      placeholder={`Choice ${oi + 1} ${oi >= 2 ? "(optional)" : ""}`}
+                      className="h-8 text-sm pr-7"
+                    />
+                    {q.options.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => removeOption(qi, oi)}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-rose-500 p-0.5"
+                        title="Remove this choice"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
+            {(quizErrors.questions[qi]?.options || quizErrors.questions[qi]?.answer) && (
+              <p className="text-xs text-rose-500 mt-2 flex items-center gap-1 font-medium">
+                <AlertCircle className="size-3.5 shrink-0" />{" "}
+                {quizErrors.questions[qi]?.options || quizErrors.questions[qi]?.answer}
+              </p>
+            )}
           </div>
         ))}
         <Button size="sm" variant="outline" onClick={addQuestion}>
@@ -1785,14 +3096,47 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
         </Button>
       </div>
 
-      <Button
-        size="sm"
-        className="mt-4 bg-navy text-navy-foreground hover:bg-navy/90"
-        onClick={save}
-        disabled={upsertQuiz.isPending || updateCourse.isPending}
-      >
-        {upsertQuiz.isPending || updateCourse.isPending ? "Saving…" : "Save quiz"}
-      </Button>
+      {/* Progressive Stepper Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-border/80">
+        <div>
+          {onPrev && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPrev}
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-navy border-border"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Back to Materials</span>
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-navy/30 text-navy hover:bg-navy/5"
+            onClick={save}
+            disabled={upsertQuiz.isPending || updateCourse.isPending}
+          >
+            {upsertQuiz.isPending || updateCourse.isPending ? "Saving…" : "Save quiz"}
+          </Button>
+
+          {onNext && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSaveAndContinue}
+              disabled={upsertQuiz.isPending || updateCourse.isPending}
+              className="bg-navy text-white hover:bg-navy/90 font-medium inline-flex items-center gap-1.5"
+            >
+              <span>Save & Continue to Publish</span>
+              <ChevronRight className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -1801,14 +3145,25 @@ function AssessmentTab({ course }: { course: CourseDetail }) {
 /*  Publish                                                                   */
 /* ------------------------------------------------------------------------- */
 
-function PublishTab({ course }: { course: CourseDetail }) {
+function PublishTab({
+  course,
+  onNext,
+  onPrev,
+}: {
+  course: CourseDetail;
+  onNext?: () => void;
+  onPrev?: () => void;
+}) {
   const updateCourse = useUpdateCourse();
+  const setApproval = useSetApproval();
   const [isPublished, setIsPublished] = useState(course.is_published);
+  const [approvalStatus, setApprovalStatus] = useState(course.approval_status || "pending");
 
   const [passMark, setPassMark] = useState(course.pass_mark_percentage);
   const [recommendedStage, setRecommendedStage] = useState<string[]>(
     course.recommended_stage ?? [],
   );
+  const [stageError, setStageError] = useState(false);
 
   const lessonCount = course.course_modules.reduce((n, m) => n + m.course_lessons.length, 0);
   const questionCount =
@@ -1823,32 +3178,142 @@ function PublishTab({ course }: { course: CourseDetail }) {
   ];
   const blockers = checklist.filter((c) => !c.ok);
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     if (isPublished && recommendedStage.length === 0) {
+      setStageError(true);
       toast.error("Pick at least one business stage", {
         description:
           "Founders filter the Education Hub by stage. Without one, this course only appears under 'All stages'.",
       });
-      return;
+      return false;
     }
     try {
       await updateCourse.mutateAsync({
         id: course.id,
         is_published: isPublished,
+        approval_status: approvalStatus,
         pass_mark_percentage: passMark,
         recommended_stage: recommendedStage,
       } as any);
-      toast.success(isPublished ? "Course published" : "Course saved as draft");
+      setStageError(false);
+      toast.success(isPublished ? "Course published" : "Course saved");
+      return true;
     } catch (err) {
       toast.error("Couldn't save", { description: (err as Error).message });
+      return false;
+    }
+  };
+
+  const handleSaveAndContinue = async () => {
+    const ok = await save();
+    if (ok && onNext) {
+      onNext();
     }
   };
 
   return (
     <div className="max-w-2xl space-y-5">
-      <div className="rounded-md border border-border p-4 bg-muted/30">
-        <div className="text-xs font-semibold uppercase tracking-widest text-gold mb-3">
-          Admin Approval
+      <div className="rounded-md border border-border p-4 bg-muted/30 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold uppercase tracking-widest text-gold">
+            Admin Approval Status
+          </div>
+          <Pill
+            tone={
+              approvalStatus === "approved"
+                ? "green"
+                : approvalStatus === "rejected"
+                  ? "red"
+                  : "gold"
+            }
+          >
+            {approvalStatus.toUpperCase()}
+          </Pill>
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          {approvalStatus === "approved"
+            ? "This course is approved by admin and automatically published in the course & masterclass catalog."
+            : approvalStatus === "pending"
+              ? "This course is awaiting administrator review and approval before publication."
+              : "This course has been rejected or needs revision before publication."}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {approvalStatus !== "approved" ? (
+            <Button
+              type="button"
+              size="sm"
+              className="bg-emerald-600 text-white hover:bg-emerald-700 h-8 text-xs font-semibold"
+              onClick={async () => {
+                try {
+                  await setApproval.mutateAsync({
+                    entityType: "course",
+                    id: course.id,
+                    status: "approved",
+                  });
+                  setApprovalStatus("approved");
+                  setIsPublished(true);
+                  toast.success("Course approved and published automatically!");
+                } catch (err: any) {
+                  toast.error("Could not approve course", { description: err.message });
+                }
+              }}
+              disabled={setApproval.isPending}
+            >
+              <Check className="size-3.5 mr-1" /> Approve &amp; Publish Automatically
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="border-amber-400 text-amber-700 hover:bg-amber-50 h-8 text-xs font-semibold"
+              onClick={async () => {
+                try {
+                  await setApproval.mutateAsync({
+                    entityType: "course",
+                    id: course.id,
+                    status: "pending",
+                  });
+                  setApprovalStatus("pending");
+                  setIsPublished(false);
+                  toast.success("Course returned to pending review");
+                } catch (err: any) {
+                  toast.error("Could not update course", { description: err.message });
+                }
+              }}
+              disabled={setApproval.isPending}
+            >
+              Move back to Pending
+            </Button>
+          )}
+
+          {approvalStatus !== "rejected" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-rose-600 hover:bg-rose-50 h-8 text-xs"
+              onClick={async () => {
+                try {
+                  await setApproval.mutateAsync({
+                    entityType: "course",
+                    id: course.id,
+                    status: "rejected",
+                  });
+                  setApprovalStatus("rejected");
+                  setIsPublished(false);
+                  toast.success("Course rejected");
+                } catch (err: any) {
+                  toast.error("Could not reject course", { description: err.message });
+                }
+              }}
+              disabled={setApproval.isPending}
+            >
+              <X className="size-3.5 mr-1" /> Reject
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1868,8 +3333,8 @@ function PublishTab({ course }: { course: CourseDetail }) {
         </ul>
         {blockers.length > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            You can still publish with items outstanding Ã¢â‚¬â€ the checklist is guidance, except
-            the business stage, which is required.
+            You can still publish with items outstanding — the checklist is guidance, except the
+            business stage, which is required.
           </p>
         )}
       </div>
@@ -1882,7 +3347,11 @@ function PublishTab({ course }: { course: CourseDetail }) {
           Which stage is this course for? Founders filter the Education Hub by these, so a published
           course needs at least one. Pick as many as apply.
         </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div
+          className={`mt-2 flex flex-wrap gap-1.5 p-2.5 rounded-lg transition-colors ${
+            stageError ? "border border-rose-500 ring-1 ring-rose-500/30 bg-rose-50/20" : ""
+          }`}
+        >
           {COURSE_STAGE_OPTIONS.map((stage) => {
             const active = recommendedStage.includes(stage.value);
             return (
@@ -1890,14 +3359,15 @@ function PublishTab({ course }: { course: CourseDetail }) {
                 key={stage.value}
                 type="button"
                 aria-pressed={active}
-                onClick={() =>
+                onClick={() => {
                   setRecommendedStage((prev) =>
                     active ? prev.filter((s) => s !== stage.value) : [...prev, stage.value],
-                  )
-                }
+                  );
+                  setStageError(false);
+                }}
                 className={`rounded-full border px-3 py-1 text-xs transition ${
                   active
-                    ? "border-gold bg-gold/15 text-navy"
+                    ? "border-gold bg-gold/15 text-navy font-medium"
                     : "border-border text-muted-foreground hover:border-navy/30"
                 }`}
               >
@@ -1906,7 +3376,13 @@ function PublishTab({ course }: { course: CourseDetail }) {
             );
           })}
         </div>
-        {isPublished && recommendedStage.length === 0 && (
+        {stageError && (
+          <p className="mt-2 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+            <AlertCircle className="size-3.5 shrink-0" /> Please select at least one business stage
+            before publishing.
+          </p>
+        )}
+        {!stageError && isPublished && recommendedStage.length === 0 && (
           <p className="mt-2 text-xs font-medium text-rose-600">
             Required before this course can be published.
           </p>
@@ -1929,19 +3405,60 @@ function PublishTab({ course }: { course: CourseDetail }) {
         <Label htmlFor="published">Published (visible in the catalogue)</Label>
       </div>
 
-      <Button
-        size="sm"
-        onClick={save}
-        disabled={updateCourse.isPending}
-        className="bg-navy text-navy-foreground hover:bg-navy/90"
-      >
-        {updateCourse.isPending ? "Saving…" : "Save"}
-      </Button>
+      {/* Progressive Stepper Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-border/80">
+        <div>
+          {onPrev && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPrev}
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-navy border-border"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Back to Assessment</span>
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-navy/30 text-navy hover:bg-navy/5"
+            onClick={save}
+            disabled={updateCourse.isPending}
+          >
+            {updateCourse.isPending ? "Saving…" : "Save publish settings"}
+          </Button>
+
+          {onNext && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSaveAndContinue}
+              disabled={updateCourse.isPending}
+              className="bg-navy text-white hover:bg-navy/90 font-medium inline-flex items-center gap-1.5"
+            >
+              <span>Finish Setup</span>
+              <ChevronRight className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-function CohortsTab({ course }: { course: CourseDetail }) {
+function CohortsTab({
+  course,
+  onPrev,
+  onFinish,
+}: {
+  course: CourseDetail;
+  onPrev?: () => void;
+  onFinish?: () => void;
+}) {
   const { data: activeCohorts = [] } = useActiveCohorts();
   const createCohort = useCreateCohort();
   const [name, setName] = useState("");
@@ -2032,6 +3549,46 @@ function CohortsTab({ course }: { course: CourseDetail }) {
           ))
         )}
       </div>
+
+      {/* Progressive Stepper Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-border/80">
+        <div>
+          {onPrev && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPrev}
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-navy border-border"
+            >
+              <ChevronLeft className="size-4" />
+              <span>Back to Publish</span>
+            </Button>
+          )}
+        </div>
+        <div>
+          {onFinish ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={onFinish}
+              className="bg-gold text-navy hover:bg-gold/90 font-bold inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <span>Finish Course Setup</span>
+              <Check className="size-4" />
+            </Button>
+          ) : (
+            <div className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+              <Check className="size-4" /> Course setup completed
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
+
+
+
+
+

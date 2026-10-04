@@ -1,4 +1,66 @@
 import { useMemo, useState } from "react";
+
+import { useGroups } from "@/hooks/useGroups";
+
+function ManageGroupsModal({ user, onClose }: { user: any, onClose: () => void }) {
+  const { getGroups, getUserGroups, addMember, removeMember } = useGroups();
+  const { data: allGroups } = getGroups;
+  const { data: userGroups, isLoading } = getUserGroups(user.id);
+  const userGroupIds = new Set(userGroups?.filter((g:any) => g.status === "active").map((g:any) => g.group_id) ?? []);
+
+  const toggleGroup = async (groupId: string, isMember: boolean) => {
+    if (isMember) {
+      await removeMember.mutateAsync({ groupId, userId: user.id });
+    } else {
+      await addMember.mutateAsync({ groupId, userId: user.id });
+    }
+  };
+
+  return (
+    <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Manage Groups for {user.full_name}</DialogTitle>
+          <DialogDescription>Assign or remove this user from specific groups and cohorts.</DialogDescription>
+        </DialogHeader>
+        <div className="py-4 space-y-4">
+          {isLoading ? <Skeleton className="h-32 w-full" /> : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {allGroups?.map((g: any) => {
+                const isMember = userGroupIds.has(g.id);
+                return (
+                  <div key={g.id} className="flex items-center justify-between border p-3 rounded-md">
+                    <div>
+                      <div className="font-bold text-sm text-navy">{g.name}</div>
+                      <div className="text-xs text-muted-foreground">{g.group_categories?.name || "Uncategorized"}</div>
+                    </div>
+                    <Button 
+                      size="sm" 
+                      variant={isMember ? "destructive" : "outline"} 
+                      onClick={() => toggleGroup(g.id, isMember)}
+                      disabled={addMember.isPending || removeMember.isPending}
+                    >
+                      {isMember ? "Remove" : "Add"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+import { AppShell } from "@/components/layout/AppShell";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminGroupsTab } from "./AdminGroupsTab";
+import { AdminGroupCategoriesTab } from "./AdminGroupCategoriesTab";
+import { AdminApprovalsTab } from "./AdminApprovalsTab";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+
+// Original imports and code
 import {
   Dialog,
   DialogContent,
@@ -6,7 +68,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { AppShell } from "@/components/layout/AppShell";
 import { Pill } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +85,7 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { EmailRequestsView } from "./EmailRequestsView";
 
-export default function AdminUsers() {
+function AdminUsersList() {
   const { data: users = [], isLoading } = useAdminUsers();
   const { data: roles = [] } = useRoles();
   const setRole = useSetUserRole();
@@ -32,6 +93,7 @@ export default function AdminUsers() {
   const [tab, setTab] = useState("All");
   const [q, setQ] = useState("");
   const [selectedUser, setSelectedUser] = useState<(typeof users)[0] | null>(null);
+  const [managingGroupsUser, setManagingGroupsUser] = useState<any>(null);
 
   const tabs = useMemo(
     () => [
@@ -45,7 +107,7 @@ export default function AdminUsers() {
   const rows = users.filter(
     (u) =>
       (tab === "All" || u.role_name === tab) &&
-      ((u.full_name ?? "") + (u.email ?? "")).toLowerCase().includes(q.toLowerCase()),
+      ((u.full_name ?? "") + " " + (u.email ?? "")).toLowerCase().includes(q.toLowerCase())
   );
 
   const handleRoleChange = (userId: string, roleIdStr: string) => {
@@ -68,7 +130,7 @@ export default function AdminUsers() {
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Consent");
-    XLSX.writeFile(wb, `yerh_user_consent_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, "yerh_user_consent_${new Date().toISOString().slice(0, 10)}.xlsx");
   };
 
   const handleToggleStatus = (userId: string, active: boolean) => {
@@ -82,7 +144,7 @@ export default function AdminUsers() {
   };
 
   return (
-    <AppShell title="USERS" subtitle="Manage entrepreneurs, mentors and partners.">
+    <>
       <div className="card-soft p-3">
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
           <div className="relative flex-1 min-w-60">
@@ -90,7 +152,7 @@ export default function AdminUsers() {
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search users…"
+              placeholder="Search users..."
               className="pl-9"
             />
           </div>
@@ -99,15 +161,7 @@ export default function AdminUsers() {
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`rounded-full border px-3 py-1 text-xs transition ${
-                  tab === t
-                    ? t === "Email Requests"
-                      ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-bold"
-                      : "border-gold bg-gold/15 text-navy"
-                    : t === "Email Requests"
-                      ? "border-emerald-200 text-emerald-600 hover:border-emerald-400 font-medium"
-                      : "border-border text-muted-foreground hover:border-navy/30"
-                }`}
+                className={`rounded-full border px-3 py-1 text-xs transition ${tab === t ? (t === "Email Requests" ? "bg-red-500 text-white border-red-500" : "bg-navy text-white border-navy") : "bg-white text-navy hover:bg-muted"}`}
               >
                 {t === "Email Requests" ? "Email Change Requests" : t}
               </button>
@@ -135,6 +189,7 @@ export default function AdminUsers() {
                   <th className="px-4 py-3 text-left">Role</th>
                   <th className="px-4 py-3 text-left">Email confirmed</th>
                   <th className="px-4 py-3 text-left">Consent</th>
+                  <th className="px-4 py-3 text-left">Groups</th>
                   <th className="px-4 py-3 text-left">Joined</th>
                   <th className="px-4 py-3"></th>
                 </tr>
@@ -156,22 +211,22 @@ export default function AdminUsers() {
                   rows.map((u) => (
                     <tr
                       key={u.id}
-                      className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${u.is_active === false ? "bg-red-50/30" : ""}`}
+                      className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${selectedUser?.id === u.id ? "bg-muted/50" : ""}`}
                     >
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">
                           <div
-                            className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-navy-foreground"}`}
+                            className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-white"}`}
                           >
                             {(u.full_name ?? "?").charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <div
-                              className={`font-medium ${u.is_active === false ? "text-red-700/70 line-through" : "text-navy"}`}
+                              className={`font-medium ${u.is_active === false ? "text-muted-foreground line-through" : "text-foreground"}`}
                             >
                               {u.full_name ?? "Unnamed"}
                             </div>
-                            <div className="text-xs text-muted-foreground">{u.email ?? "—"}</div>
+                            <div className="text-xs text-muted-foreground">{u.email ?? ""}</div>
                           </div>
                         </div>
                       </td>
@@ -203,6 +258,11 @@ export default function AdminUsers() {
                             <CheckCircle className="size-3" /> Active
                           </div>
                         )}
+                      </td>
+                      <td className="px-4 py-4">
+                        <Button variant="outline" size="sm" onClick={() => setManagingGroupsUser(u)}>
+                          Manage Groups
+                        </Button>
                       </td>
                       <td className="px-4 py-4 text-right">
                         <div className="flex items-center justify-end gap-3">
@@ -262,7 +322,7 @@ export default function AdminUsers() {
                   <span className="text-muted-foreground block mb-1">Data Consent</span>
                   <span className="font-medium text-navy">
                     {selectedUser.data_consent
-                      ? `Given (${new Date(selectedUser.data_consent_at).toLocaleDateString()})`
+                      ? "Given (${new Date(selectedUser.data_consent_at).toLocaleDateString()})"
                       : "No"}
                   </span>
                 </div>
@@ -270,7 +330,7 @@ export default function AdminUsers() {
                   <span className="text-muted-foreground block mb-1">Story Consent</span>
                   <span className="font-medium text-navy">
                     {selectedUser.story_consent
-                      ? `Given (${new Date(selectedUser.story_consent_at).toLocaleDateString()})`
+                      ? "Given (${new Date(selectedUser.story_consent_at).toLocaleDateString()})"
                       : "No"}
                   </span>
                 </div>
@@ -306,6 +366,35 @@ export default function AdminUsers() {
           )}
         </DialogContent>
       </Dialog>
+    </>
+  );
+}
+
+export default function AdminUsers() {
+  return (
+    <AppShell title="USERS" subtitle="Manage entrepreneurs, mentors and partners.">
+      <Tabs defaultValue="users" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="users">All Users</TabsTrigger>
+          <TabsTrigger value="categories">Categories</TabsTrigger>
+          <TabsTrigger value="groups">Groups</TabsTrigger>
+          <TabsTrigger value="approvals">Pending Approvals</TabsTrigger>
+        </TabsList>
+        <TabsContent value="users">
+          <AdminUsersList />
+        </TabsContent>
+        <TabsContent value="categories">
+          <AdminGroupCategoriesTab />
+        </TabsContent>
+        <TabsContent value="groups">
+          <AdminGroupsTab />
+        </TabsContent>
+        <TabsContent value="approvals">
+          <ErrorBoundary><AdminApprovalsTab /></ErrorBoundary>
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 }
+
+

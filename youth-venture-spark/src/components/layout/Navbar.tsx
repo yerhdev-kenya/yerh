@@ -1,5 +1,25 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/lib/client";
 import { Link, useLocation } from "react-router-dom";
+
+function useHasNewOpportunities() {
+  const { data } = useQuery({
+    queryKey: ["has_new_opportunities"],
+    queryFn: async () => {
+      const threeDaysAgo = new Date();
+      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      const { data, error } = await supabase
+        .from("public_opportunities" as any)
+        .select("id")
+        .gte("published_at", threeDaysAgo.toISOString())
+        .limit(1);
+      if (error) return false;
+      return (data?.length ?? 0) > 0;
+    }
+  });
+  return data ?? false;
+}
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,14 +98,43 @@ export function Navbar() {
   const { user, signOut } = useAuth();
   const { contact, socials } = useSiteContact();
   const hasNewEvents = useHasNewEvents();
+  const hasNewOpportunities = useHasNewOpportunities();
   const location = useLocation();
+
+  // Feature flag for Opportunities navigation rollout
+  const opportunities_nav = true;
+
+  // Build the Resources dropdown dynamically based on the flag
+  const originalResources = NAV_DATA.find((entry) => entry.title === "Resources")!;
+  const dynamicResources = opportunities_nav
+    ? {
+        ...originalResources,
+        links: [
+          { label: "All resources", href: "/resources" },
+          { label: "Community", href: "/community" },
+          ...originalResources.links,
+        ],
+      }
+    : originalResources;
 
   const orderedTopNav = [
     { kind: "dropdown" as const, item: NAV_DATA.find((entry) => entry.title === "About Us")! },
     { kind: "link" as const, label: "Events", href: "/events" },
-    { kind: "link" as const, label: "Community", href: "/community" },
+    
+    ...(opportunities_nav ? [
+      { kind: "link" as const, label: "Opportunities", href: "/opportunities", isNew: hasNewOpportunities }
+    ] : []),
+    
+    ...(!opportunities_nav ? [
+      { kind: "link" as const, label: "Community", href: "/community" }
+    ] : []),
+    
+    ...(opportunities_nav ? [
+      { kind: "dropdown" as const, item: dynamicResources }
+    ] : []),
+
     { kind: "link" as const, label: "Marketplace", href: "/marketplace" },
-    ...NAV_DATA.filter((entry) => entry.title !== "About Us").map((item) => ({
+    ...NAV_DATA.filter((entry) => entry.title !== "About Us" && (!opportunities_nav || entry.title !== "Resources")).map((item) => ({
       kind: "dropdown" as const,
       item,
     })),
@@ -191,26 +240,37 @@ export function Navbar() {
         </a>
       </div>
 
-      <header className="sticky top-0 z-[60] bg-slate-100 border-b border-border/40 shadow-sm max-w-full overflow-x-hidden">
-        <div className="mx-auto flex h-20 w-full max-w-360 items-center justify-between px-4 lg:px-8">
-          <div className="flex shrink-0 mr-4">
+      <header className="sticky top-0 z-[60] bg-slate-100 border-b border-border/40 shadow-sm w-full max-w-[100vw]">
+        <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between px-2 lg:px-6">
+          <div className="flex shrink-0 mr-2 lg:mr-4">
             <Link to="/" className="group inline-block" onClick={() => setActiveMenu(null)}>
               <Logo size={40} />
             </Link>
           </div>
 
           {/* Desktop Nav - Techstars Style */}
-          <nav className="hidden lg:flex flex-1 items-center justify-center h-full">
-            <ul className="flex items-stretch h-full gap-2 xl:gap-6">
+          <nav className="hidden lg:flex flex-1 items-center justify-center h-full overflow-hidden">
+            <ul className="flex items-stretch h-full gap-1 lg:gap-2 xl:gap-4">
               {orderedTopNav.map((entry) => {
                 if (entry.kind === "link") {
                   return (
-                    <li key={entry.label} className="relative flex items-center h-full px-3 cursor-pointer group">
+                    <li
+                      key={entry.label}
+                      className="relative flex items-center h-full px-3 cursor-pointer group"
+                    >
                       <Link
                         to={entry.href}
-                        className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap"
+                        className="text-base font-bold text-navy hover:text-navy/80 transition-colors whitespace-nowrap flex flex-col items-center justify-center h-full relative"
                       >
-                        {entry.label}
+                        {entry.isNew && (
+                          <div className="relative flex items-center justify-center mb-0.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-sm bg-gold opacity-60"></span>
+                            <span className="relative inline-flex bg-gold text-navy text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm leading-none shadow-sm">
+                              New
+                            </span>
+                          </div>
+                        )}
+                        <span>{entry.label}</span>
                       </Link>
                       <div className="absolute bottom-0 left-0 w-full h-0.5 bg-gold transition-transform origin-left scale-x-0 group-hover:scale-x-100" />
                     </li>
@@ -238,7 +298,7 @@ export function Navbar() {
                     <div
                       className={`fixed left-0 top-32 w-full bg-slate-100 border-b border-border/40 shadow-xl transition-all duration-300 ease-in-out z-[70] ${activeMenu === item.title ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-2"}`}
                     >
-                      <div className="mx-auto max-w-360 px-8 py-12">
+                      <div className="mx-auto max-w-[1440px] px-8 py-12">
                         <div className="grid grid-cols-12 gap-8">
                           <div className="col-span-4 border-r border-border/40 pr-8">
                             <h3 className="text-3xl font-display font-bold text-navy mb-4">
@@ -262,7 +322,7 @@ export function Navbar() {
                                     className="group/link flex items-center justify-between p-4 rounded-xl hover:bg-slate-100 text-lg font-bold text-navy hover:text-gold transition-colors"
                                   >
                                     {link.label}
-                                    <div className="size-8 rounded-full bg-navy flex items-center justify-center text-white group-hover/link:bg-gold transition-colors">
+                                    <div className="size-8 rounded-none bg-navy flex items-center justify-center text-white group-hover/link:bg-gold transition-colors">
                                       <ArrowRight size={16} />
                                     </div>
                                   </Link>
@@ -284,7 +344,7 @@ export function Navbar() {
             <div className="relative group/phone cursor-pointer flex items-center h-full mr-1">
               <Link
                 to="/contact"
-                className="flex items-center justify-center size-11 rounded-full border border-transparent hover:border-gold/30 transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm"
+                className="flex items-center justify-center size-11 rounded-none transition-all text-navy hover:text-gold bg-navy/5 hover:bg-navy/10 overflow-hidden shadow-sm"
                 title="Contact Us"
               >
                 <Phone className="size-5 stroke-[1.5]" />
@@ -299,7 +359,7 @@ export function Navbar() {
                     className="flex flex-col items-center gap-1 group/wa"
                     title="WhatsApp"
                   >
-                    <div className="p-2.5 rounded-full text-white bg-[#25D366] group-hover/wa:bg-[#1DA851] transition-all">
+                    <div className="p-2.5 rounded-none text-white bg-[#25D366] group-hover/wa:bg-[#1DA851] transition-all">
                       <Phone className="size-5 text-current transition-colors" />
                     </div>
                     <span className="text-[10px] font-bold text-navy uppercase tracking-wider">
@@ -311,7 +371,7 @@ export function Navbar() {
                     className="flex flex-col items-center gap-1 group/email"
                     title="Email Us"
                   >
-                    <div className="p-2.5 rounded-full text-navy bg-navy/5 group-hover/email:bg-gold group-hover/email:text-white transition-all">
+                    <div className="p-2.5 rounded-none text-navy bg-navy/5 group-hover/email:bg-gold group-hover/email:text-white transition-all">
                       <Mail className="size-5" />
                     </div>
                     <span className="text-[10px] font-bold text-navy uppercase tracking-wider">
@@ -323,7 +383,7 @@ export function Navbar() {
                     className="flex flex-col items-center gap-1 group/sms"
                     title="SMS"
                   >
-                    <div className="p-2.5 rounded-full text-navy bg-navy/5 group-hover/sms:bg-blue-500 group-hover/sms:text-white transition-all">
+                    <div className="p-2.5 rounded-none text-navy bg-navy/5 group-hover/sms:bg-blue-500 group-hover/sms:text-white transition-all">
                       <MessageSquare className="size-5" />
                     </div>
                     <span className="text-[10px] font-bold text-navy uppercase tracking-wider">
@@ -346,7 +406,7 @@ export function Navbar() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger className="outline-none">
-                    <div className="flex items-center justify-center size-11 rounded-full border-[3px] border-gold text-white bg-navy shadow-md transition-all hover:scale-105 overflow-hidden">
+                    <div className="flex items-center justify-center size-11 rounded-none text-white bg-navy shadow-md transition-all hover:scale-105 overflow-hidden">
                       {user.profile.profile_photo_url ? (
                         <img
                           src={user.profile.profile_photo_url}
@@ -395,7 +455,7 @@ export function Navbar() {
               ) : (
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border-[3px] border-gold bg-navy text-white shadow-md transition-all hover:scale-[1.02] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-none bg-navy text-white shadow-md transition-all hover:scale-[1.02] whitespace-nowrap"
                 >
                   <UserCircle className="size-4 shrink-0" />
                   <span className="font-bold text-[11px] uppercase tracking-[0.14em] leading-none text-white">
@@ -409,7 +469,7 @@ export function Navbar() {
           {/* Mobile Menu Toggle */}
           <button
             type="button"
-            className="lg:hidden inline-flex shrink-0 items-center justify-center size-11 rounded-full border border-border/70 bg-white/90 text-navy shadow-sm transition-colors hover:bg-white"
+            className="lg:hidden inline-flex shrink-0 items-center justify-center size-11 rounded-none bg-white/90 text-navy shadow-sm transition-colors hover:bg-white"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
@@ -457,7 +517,7 @@ export function Navbar() {
             {user ? (
               <>
                 <div className="flex items-center gap-3">
-                  <div className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-gold bg-navy shadow-md overflow-hidden">
+                  <div className="grid size-12 shrink-0 place-items-center rounded-none border-[3px] border-gold bg-navy shadow-md overflow-hidden">
                     {user.profile.profile_photo_url ? (
                       <img
                         src={user.profile.profile_photo_url}
@@ -478,7 +538,7 @@ export function Navbar() {
                   </div>
                 </div>
 
-                <span className="mt-3 inline-block rounded-full bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
+                <span className="mt-3 inline-block rounded-none bg-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
                   {ROLE_LABEL[user.role]}
                 </span>
 
@@ -486,7 +546,7 @@ export function Navbar() {
                   <Link
                     to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-2 rounded-full bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90"
+                    className="flex items-center justify-center gap-2 rounded-none bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90"
                   >
                     <LayoutDashboard className="size-4" />
                     {user.hasDashboard ? "My Dashboard" : "Apply for access"}
@@ -496,14 +556,14 @@ export function Navbar() {
                     <Link
                       to="/profile"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/25 py-2.5 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-white/25 py-2.5 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
                     >
                       <UserCircle className="size-4" />
                       Profile
                     </Link>
                     <button
                       onClick={handleMobileSignOut}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-red-400/40 py-2.5 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-red-400/40 py-2.5 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200"
                     >
                       <LogOut className="size-4" />
                       Sign Out
@@ -519,7 +579,7 @@ export function Navbar() {
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-full border border-white/25 py-2.5 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
+                  className="flex items-center justify-center gap-2 rounded-none border border-white/25 py-2.5 text-sm font-bold text-white transition-colors hover:border-gold hover:text-gold"
                 >
                   <UserCircle className="size-4" />
                   Sign In
@@ -527,7 +587,7 @@ export function Navbar() {
                 <Link
                   to="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center rounded-full bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90"
+                  className="flex items-center justify-center rounded-none bg-gold py-2.5 text-sm font-bold text-navy transition-colors hover:bg-gold/90"
                 >
                   Join Today
                 </Link>
@@ -549,15 +609,36 @@ export function Navbar() {
                 )}
               </Link>
             </div>
-            <div className="border-b border-gold/30">
-              <Link
-                to="/community"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
-              >
-                Community
-              </Link>
-            </div>
+            {opportunities_nav && (
+              <div className="border-b border-gold/30">
+                <Link
+                  to="/opportunities"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+                >
+                  Opportunities
+                  {hasNewOpportunities && (
+                    <span className="relative flex items-center justify-center">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-sm bg-gold opacity-60"></span>
+                      <span className="relative inline-flex rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy">
+                        New
+                      </span>
+                    </span>
+                  )}
+                </Link>
+              </div>
+            )}
+            {!opportunities_nav && (
+              <div className="border-b border-gold/30">
+                <Link
+                  to="/community"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block py-4 font-display text-lg font-bold text-white transition-colors hover:text-gold"
+                >
+                  Community
+                </Link>
+              </div>
+            )}
             <div className="border-b border-gold/30">
               <Link
                 to="/marketplace"
@@ -567,7 +648,11 @@ export function Navbar() {
                 Marketplace
               </Link>
             </div>
-            {NAV_DATA.map((item) => (
+            {orderedTopNav
+              .filter((entry) => entry.kind === "dropdown")
+              .map((entry: any) => {
+                const item = entry.item;
+                return (
               <div key={item.title} className="border-b border-gold/30">
                 <button
                   className="flex justify-between items-center w-full py-4 text-left font-display font-bold text-white text-lg hover:text-gold transition-colors"
@@ -590,7 +675,7 @@ export function Navbar() {
                   }`}
                 >
                   <ul className="flex flex-col gap-3 pl-4 border-l-2 border-gold/50">
-                    {item.links.map((link) => (
+                    {item.links.map((link: any) => (
                       <li key={link.label}>
                         <Link
                           to={link.href}
@@ -604,11 +689,12 @@ export function Navbar() {
                   </ul>
                 </div>
               </div>
-            ))}
+            );
+          })}
 
             <div className="pt-8">
               <Link to="/apply" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="w-full bg-gold hover:bg-gold/90 text-navy font-bold h-12 rounded-full shadow-lg">
+                <Button className="w-full bg-gold hover:bg-gold/90 text-navy font-bold h-12 rounded-none shadow-lg">
                   Apply Today
                 </Button>
               </Link>
@@ -624,7 +710,7 @@ export function Navbar() {
                   className="flex flex-col items-center gap-2 group/wa"
                   title="WhatsApp"
                 >
-                  <div className="p-3 rounded-full text-white bg-[#25D366] group-hover/wa:bg-[#1DA851] transition-all">
+                  <div className="p-3 rounded-none text-white bg-[#25D366] group-hover/wa:bg-[#1DA851] transition-all">
                     <Phone className="size-6 text-current transition-colors" />
                   </div>
                   <span className="text-[10px] font-bold text-white uppercase tracking-wider">
@@ -636,7 +722,7 @@ export function Navbar() {
                   className="flex flex-col items-center gap-2 group/email"
                   title="Email Us"
                 >
-                  <div className="p-3 rounded-full text-navy bg-gold group-hover/email:bg-gold/80 transition-all">
+                  <div className="p-3 rounded-none text-navy bg-gold group-hover/email:bg-gold/80 transition-all">
                     <Mail className="size-6 text-current transition-colors" />
                   </div>
                   <span className="text-[10px] font-bold text-white uppercase tracking-wider">
@@ -648,7 +734,7 @@ export function Navbar() {
                   className="flex flex-col items-center gap-2 group/sms"
                   title="SMS"
                 >
-                  <div className="p-3 rounded-full text-white bg-blue-500 group-hover/sms:bg-blue-600 transition-all">
+                  <div className="p-3 rounded-none text-white bg-blue-500 group-hover/sms:bg-blue-600 transition-all">
                     <MessageSquare className="size-6 text-current transition-colors" />
                   </div>
                   <span className="text-[10px] font-bold text-white uppercase tracking-wider">

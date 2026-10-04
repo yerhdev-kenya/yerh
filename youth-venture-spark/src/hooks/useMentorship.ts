@@ -13,6 +13,7 @@ import type {
   MentorshipEscalationUpdate,
   Profile,
 } from "@/lib/rows";
+import type { MatchStatus } from "@/lib/database.types.interim";
 
 // mentorship_documents / mentorship_escalations aren't in the generated
 // Database type yet — see database.types.interim.ts. Isolated boundary
@@ -119,6 +120,7 @@ export function useUpdateMentorProfile() {
 export type MentorshipMatchWithProfiles = MentorshipMatch & {
   mentor: Profile | null;
   mentee: Profile | null;
+  ventures?: { id?: string; business_name?: string } | null;
 };
 
 /** Matches where the current user is either the mentor or the mentee. */
@@ -145,6 +147,26 @@ export function useMyMentorshipMatches() {
   });
 }
 
+/** Fetches a single mentorship match with mentor, mentee, and venture profiles by ID. */
+export function useMentorshipMatch(matchId: string | undefined) {
+  return useQuery({
+    queryKey: ["mentorship_matches", matchId],
+    queryFn: async () => {
+      if (!matchId) return null;
+      const { data, error } = await supabase
+        .from("mentorship_matches")
+        .select(
+          "*, mentor:profiles!mentorship_matches_mentor_id_fkey(*), mentee:profiles!mentorship_matches_mentee_id_fkey(*), ventures(*)",
+        )
+        .eq("id", matchId)
+        .maybeSingle();
+      if (error) throw error;
+      return data as MentorshipMatchWithProfiles | null;
+    },
+    enabled: !!matchId,
+  });
+}
+
 export function useRequestMentor() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -155,6 +177,23 @@ export function useRequestMentor() {
       pathway: "career_growth" | "virtual_incubation";
     }) => {
       if (!user) throw new Error("Sign in required.");
+
+      // Check if user already has an active or assigned mentor
+      const { data: existingActive } = await supabase
+        .from("mentorship_matches")
+        .select("id, status, mentor_id, mentor:profiles!mentorship_matches_mentor_id_fkey(full_name)")
+        .eq("mentee_id", user.id)
+        .in("status", ["active", "assigned"])
+        .maybeSingle();
+
+      if (existingActive) {
+        const mentorName = (existingActive as any)?.mentor?.full_name ?? "your assigned mentor";
+        throw new Error(
+          `You already have an assigned mentor (${mentorName}). You cannot request another mentor until you request to drop your current mentor.`,
+        );
+      }
+
+      const isDirectIncubation = input.pathway === "virtual_incubation";
       const { data, error } = await supabase
         .from("mentorship_matches")
         .insert({
@@ -163,48 +202,183 @@ export function useRequestMentor() {
           venture_id: input.ventureId ?? null,
           pathway: input.pathway,
           status: "pending",
-        })
+          source: isDirectIncubation ? "direct_incubation" : "entrepreneur_request",
+          requested_by: user.id,
+        } as any)
         .select("*")
         .single();
       if (error) throw error;
+
+      // If direct incubation request, notify admins immediately for programme review
+      if (isDirectIncubation) {
+        try {
+          const { data: adminRoles } = await supabase
+            .from("user_roles")
+            .select("user_id, roles!inner(name)")
+            .in("roles.name", ["admin", "super_admin", "platform_admin"]);
+
+          for (const adm of adminRoles ?? []) {
+            await supabase.from("notifications").insert({
+              user_id: adm.user_id,
+              type: "mentorship",
+              title: "Direct Incubation Request — Review Needed",
+              body: `A founder has requested a direct mentor match for the Virtual Incubation pathway. Please review and decide in the matchmaking queue.`,
+              link_path: "/admin/mentorship",
+            } as any);
+          }
+        } catch (notifErr) {
+          console.warn("Could not notify admin about direct incubation request:", notifErr);
+        }
+      }
+
       return data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] }),
   });
 }
 
-/** INC-003: mentee resubmits after being asked for more information. */
+/** INC-003: mentee resubmits after being asked for more information.
+ *  Calls the resubmit_incubation_application RPC which archives the current
+ *  admin_notes to admin_note_history before resetting status to pending.
+ */
 export function useResubmitIncubationApplication() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (matchId: string) => {
-      const { error } = await supabase
-        .from("mentorship_matches")
-        .update({ status: "pending" })
-        .eq("id", matchId);
+      const { error } = await (supabase as unknown as SupabaseClient).rpc(
+        "resubmit_incubation_application",
+        { p_match_id: matchId },
+      );
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_note_history"] });
+    },
+  });
+}
+
+/** Fetches the archived admin feedback history for a match.
+ *  Visible to the mentee (so they can reference past feedback) and admins.
+ *  Ordered newest-first so the most recently superseded note appears first.
+ */
+export function useAdminNoteHistory(matchId: string | undefined) {
+  return useQuery({
+    queryKey: ["admin_note_history", matchId],
+    queryFn: async () => {
+      if (!matchId) return [];
+      const { data, error } = await (supabase as unknown as SupabaseClient)
+        .from("admin_note_history")
+        .select("id, note, superseded_at, created_at")
+        .eq("match_id", matchId)
+        .order("superseded_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as { id: string; note: string; superseded_at: string; created_at: string }[];
+    },
+    enabled: !!matchId,
+  });
+}
+
+export function useTransitionMatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      matchId,
+      toStatus,
+      reason,
+    }: {
+      matchId: string;
+      toStatus: MatchStatus;
+      reason?: string;
+    }) => {
+      // 1. First attempt: call server-side transition_match RPC
+      const { data, error } = await (supabase as unknown as SupabaseClient).rpc(
+        "transition_match",
+        {
+          p_match_id: matchId,
+          p_to_status: toStatus,
+          p_reason: reason ?? null,
+        },
+      );
+      if (!error) return data;
+
+      console.warn("transition_match RPC not available, using robust client fallback:", error.message);
+
+      // 2. Safe mapping for pre-migration schemas where 'declined'/'assigned' may not be in CHECK constraint
+      let targetStatus: string = toStatus;
+      if (toStatus === "declined") targetStatus = "terminated";
+
+      // 3. Try update with extended fields
+      const extendedPayload: Record<string, any> = { status: targetStatus };
+      if (toStatus === "declined" && reason) {
+        extendedPayload.admin_notes = `Mentor declined: ${reason}`;
+      }
+
+      const { error: extendedErr } = await (supabase as unknown as SupabaseClient)
+        .from("mentorship_matches")
+        .update(extendedPayload)
+        .eq("id", matchId);
+
+      // 4. If extended update failed (e.g. unknown column), fallback to bare status update
+      if (extendedErr) {
+        console.warn("Extended fallback update failed, falling back to minimal status update:", extendedErr.message);
+        const { error: minimalErr } = await (supabase as unknown as SupabaseClient)
+          .from("mentorship_matches")
+          .update({ status: targetStatus })
+          .eq("id", matchId);
+        if (minimalErr) throw minimalErr;
+      }
+
+      return { success: true, match_id: matchId, status: targetStatus };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_cohort"] });
+      queryClient.invalidateQueries({ queryKey: ["match_status_history"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
   });
 }
 
 export function useUpdateMatchStatus() {
+  const transition = useTransitionMatch();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({
       matchId,
       status,
+      reason,
     }: {
       matchId: string;
-      status: MentorshipMatch["status"];
+      status: MatchStatus;
+      reason?: string;
     }) => {
-      const { error } = await supabase
-        .from("mentorship_matches")
-        .update({ status })
-        .eq("id", matchId);
-      if (error) throw error;
+      return transition.mutateAsync({ matchId, toStatus: status, reason });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
+      queryClient.invalidateQueries({ queryKey: ["incubation_cohort"] });
+    },
+  });
+}
+
+export function useMatchStatusHistory(matchId: string | undefined) {
+  return useQuery({
+    queryKey: ["match_status_history", matchId],
+    queryFn: async () => {
+      if (!matchId) return [];
+      const { data, error } = await (supabase as unknown as SupabaseClient)
+        .from("match_status_history")
+        .select("*, changed_by_profile:profiles!match_status_history_changed_by_fkey(*)")
+        .eq("match_id", matchId)
+        .order("created_at", { ascending: false });
+      if (error) {
+        // Non-blocking fallback if table not yet created
+        return [];
+      }
+      return (data ?? []) as any[];
+    },
+    enabled: !!matchId,
   });
 }
 

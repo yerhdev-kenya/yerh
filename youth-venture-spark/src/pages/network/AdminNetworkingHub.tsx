@@ -62,7 +62,9 @@ export function AdminNetworkingHub() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mentor_profiles")
-        .select("id, user_id, mentorship_capacity, expertise, approval_status, profiles:user_id(id, full_name, email, profile_photo_url, county_location)");
+        .select(
+          "id, user_id, mentorship_capacity, expertise, approval_status, profiles:user_id(id, full_name, email, profile_photo_url, county_location)",
+        );
       if (error) {
         console.warn("Could not load mentors:", error);
         return [];
@@ -77,7 +79,9 @@ export function AdminNetworkingHub() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("complementor_profiles")
-        .select("id, user_id, organization_name, org_type, sector_focus, approval_status, profiles:user_id(id, full_name, email, profile_photo_url, county_location)");
+        .select(
+          "id, user_id, organization_name, org_type, sector_focus, approval_status, profiles:user_id(id, full_name, email, profile_photo_url, county_location)",
+        );
       if (error) {
         console.warn("Could not load complementors:", error);
         return [];
@@ -92,7 +96,9 @@ export function AdminNetworkingHub() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("ventures")
-        .select("id, business_name, sector, stage, owner_id, profiles:owner_id(id, full_name, email, profile_photo_url, county_location)")
+        .select(
+          "id, business_name, sector, stage, owner_id, profiles:owner_id(id, full_name, email, profile_photo_url, county_location)",
+        )
         .not("owner_id", "is", null);
       if (error) {
         console.warn("Could not load ventures:", error);
@@ -228,14 +234,18 @@ export function AdminNetworkingHub() {
               </Pill>
             </div>
             <p className="text-xs text-white/75 max-w-2xl mt-1">
-              Start direct 1-on-1 conversations with verified Mentors, Investors, and Youth Entrepreneurs. All messages send real-time in-app dashboard notifications to the recipient.
+              Start direct 1-on-1 conversations with verified Mentors, Investors, and Youth
+              Entrepreneurs. All messages send real-time in-app dashboard notifications to the
+              recipient.
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <div className="text-right text-xs text-white/70 hidden md:block">
               <div>{counts.mentors} Mentors</div>
-              <div>{counts.investors} Investors · {counts.entrepreneurs} Founders</div>
+              <div>
+                {counts.investors} Investors · {counts.entrepreneurs} Founders
+              </div>
             </div>
           </div>
         </div>
@@ -466,11 +476,10 @@ export function AdminNetworkingHub() {
               <div className="size-14 rounded-full bg-navy/5 text-navy mx-auto grid place-items-center shadow-xs">
                 <MessageSquare className="size-7 text-gold" />
               </div>
-              <h3 className="font-display font-bold text-navy text-lg">
-                Select a Contact to Chat
-              </h3>
+              <h3 className="font-display font-bold text-navy text-lg">Select a Contact to Chat</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Choose a Mentor, Investor, or Founder from the directory on the left to start an official direct conversation.
+                Choose a Mentor, Investor, or Founder from the directory on the left to start an
+                official direct conversation.
               </p>
             </div>
           )}

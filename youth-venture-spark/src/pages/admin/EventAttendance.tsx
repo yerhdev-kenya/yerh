@@ -23,13 +23,14 @@ import { toast } from "sonner";
  * derived server-side from a per-event secret and the current 60-second
  * window, so nothing here is guessable and nothing needs storing.
  */
-function LiveCheckinPanel({ eventId }: { eventId: string }) {
+function LiveCheckinPanel({ eventId, eventCode }: { eventId: string; eventCode?: string | null }) {
   const [open, setOpen] = useState(false);
-  const { data: checkin, isLoading, error } = useEventCheckinCode(eventId, open);
+  const { data: checkin, isLoading, error } = useEventCheckinCode(eventId, open && !eventCode);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-  const checkinUrl = checkin
-    ? `${window.location.origin}/events/mine?checkin=${buildCheckinParam(eventId, checkin.code)}`
+  const effectiveCode = eventCode || checkin?.code;
+  const checkinUrl = effectiveCode
+    ? `${window.location.origin}/events/mine?checkin=${buildCheckinParam(eventId, effectiveCode)}`
     : null;
 
   useEffect(() => {
@@ -45,6 +46,63 @@ function LiveCheckinPanel({ eventId }: { eventId: string }) {
       active = false;
     };
   }, [checkinUrl]);
+
+  const openProjection = () => {
+    if (!qrDataUrl || !effectiveCode) return;
+    const win = window.open("", "_blank");
+    if (!win) return;
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Event Check-in</title>
+          <style>
+            body { 
+              margin: 0; 
+              display: flex; 
+              flex-direction: column; 
+              align-items: center; 
+              justify-content: center; 
+              height: 100vh; 
+              font-family: system-ui, -apple-system, sans-serif;
+              background-color: #f8fafc;
+              color: #0f172a;
+            }
+            .code-title {
+              font-size: 3rem;
+              text-transform: uppercase;
+              letter-spacing: 0.1em;
+              color: #64748b;
+              margin-bottom: 1rem;
+            }
+            .code {
+              font-size: 10rem;
+              font-weight: 800;
+              letter-spacing: 0.2em;
+              color: #0f172a;
+              margin-bottom: 2rem;
+              font-family: monospace;
+            }
+            img {
+              width: 500px;
+              height: 500px;
+              border-radius: 2rem;
+              box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+              padding: 1rem;
+              background: white;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="code-title">Event Check-in Code</div>
+          <div class="code">${effectiveCode}</div>
+          <img src="${qrDataUrl}" alt="QR Code" />
+        </body>
+      </html>
+    `);
+    win.document.close();
+  };
 
   return (
     <div className="card-soft mb-4 p-5">
@@ -66,13 +124,13 @@ function LiveCheckinPanel({ eventId }: { eventId: string }) {
       </div>
 
       {open && (
-        <div className="mt-4 flex flex-col items-center gap-4 rounded-xl border border-border bg-muted/20 p-6 sm:flex-row sm:justify-center">
-          {error ? (
+        <div className="mt-4 flex flex-col items-center gap-4 rounded-xl border border-border bg-muted/20 p-6 sm:flex-row sm:justify-center relative">
+          {error && !eventCode ? (
             <p className="text-sm text-rose-600">
               {(error as Error).message ||
                 "You do not have permission to run check-in for this event."}
             </p>
-          ) : isLoading || !checkin ? (
+          ) : !eventCode && (isLoading || !checkin) ? (
             <Skeleton className="size-56 rounded-xl" />
           ) : (
             <>
@@ -80,19 +138,26 @@ function LiveCheckinPanel({ eventId }: { eventId: string }) {
                 <img
                   src={qrDataUrl}
                   alt="Check-in QR code"
-                  className="size-56 rounded-xl bg-white p-2 shadow-sm"
+                  className="size-56 rounded-xl bg-white p-2 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={openProjection}
+                  title="Click to project full screen"
                 />
               )}
-              <div className="text-center sm:text-left">
+              <div className="text-center sm:text-left flex-1">
                 <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Or read this out
+                  {eventCode ? "Event Check-in Code" : "Or read this out"}
                 </div>
                 <div className="mt-1 font-mono text-5xl font-bold tracking-[0.2em] text-navy">
-                  {checkin.code}
+                  {effectiveCode}
                 </div>
-                <div className="mt-2 text-xs text-muted-foreground">
-                  Changes every minute · refreshes automatically
+                <div className="mt-2 text-xs text-muted-foreground mb-4">
+                  {eventCode
+                    ? "Attendees enter this code on the events page or scan the QR code"
+                    : "Changes every minute · refreshes automatically"}
                 </div>
+                <Button size="sm" variant="outline" onClick={openProjection}>
+                  Project Fullscreen
+                </Button>
               </div>
             </>
           )}
@@ -128,7 +193,9 @@ export default function EventAttendance() {
     );
   }
 
-  const registrants = roster ?? [];
+  const registrants = [...(roster ?? [])].sort(
+    (a, b) => new Date(b.registered_at).getTime() - new Date(a.registered_at).getTime(),
+  );
   const attendedCount = registrants.filter((r) => r.attended).length;
 
   const toggle = (registrationId: string, attended: boolean) => {
@@ -201,7 +268,7 @@ export default function EventAttendance() {
         </div>
       ) : (
         <>
-          {id && <LiveCheckinPanel eventId={id} />}
+          {id && <LiveCheckinPanel eventId={id} eventCode={event?.check_in_code} />}
 
           <div className="card-soft mb-4 flex flex-wrap items-center justify-between gap-4 p-5">
             <div className="flex items-center gap-4">

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
@@ -50,18 +51,67 @@ export function useEvent(id: string | undefined) {
  * avoids maintaining a database view just for a badge.
  */
 export function useEventCapacities() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("public:event_registrations")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "event_registrations" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["event_registrations", "counts", user.id] });
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, queryClient]);
+
   return useQuery({
-    queryKey: ["event_registrations", "counts"],
+    queryKey: ["event_registrations", "counts", user?.id],
     queryFn: async (): Promise<Record<string, number>> => {
-      const { data, error } = await supabase.from("event_registrations").select("event_id");
-      if (error) throw error;
-      const counts: Record<string, number> = {};
-      for (const row of data ?? []) {
-        counts[row.event_id] = (counts[row.event_id] ?? 0) + 1;
+      if (!user) return {};
+      try {
+        const { data, error } = await dbUntyped.rpc("get_event_capacities");
+        if (error) return {};
+        const counts: Record<string, number> = {};
+        for (const row of (data as { event_id: string; registered_count: number }[]) ?? []) {
+          counts[row.event_id] = Number(row.registered_count);
+        }
+        return counts;
+      } catch {
+        return {};
       }
-      return counts;
     },
     staleTime: 30_000,
+    retry: false,
+  });
+}
+
+export function useEventCheckinCounts() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["event_registrations", "checkin_counts", user?.id],
+    queryFn: async (): Promise<Record<string, number>> => {
+      if (!user) return {};
+      try {
+        const { data, error } = await dbUntyped.rpc("get_event_checkin_counts");
+        if (error) return {};
+        const counts: Record<string, number> = {};
+        for (const row of (data as { event_id: string; checkin_count: number }[]) ?? []) {
+          counts[row.event_id] = Number(row.checkin_count);
+        }
+        return counts;
+      } catch {
+        return {};
+      }
+    },
+    staleTime: 30_000,
+    retry: false,
   });
 }
 
@@ -70,14 +120,20 @@ export function useMyEventRegistrations() {
   return useQuery({
     queryKey: ["event_registrations", "mine", user?.id],
     queryFn: async (): Promise<(EventRegistration & { events: EventRow })[]> => {
-      const { data, error } = await supabase
-        .from("event_registrations")
-        .select("*, events(*)")
-        .order("registered_at", { ascending: false });
-      if (error) throw error;
-      return data as unknown as (EventRegistration & { events: EventRow })[];
+      if (!user) return [];
+      try {
+        const { data, error } = await supabase
+          .from("event_registrations")
+          .select("*, events(*)")
+          .order("registered_at", { ascending: false });
+        if (error) return [];
+        return (data ?? []) as unknown as (EventRegistration & { events: EventRow })[];
+      } catch {
+        return [];
+      }
     },
     enabled: !!user,
+    retry: false,
   });
 }
 
@@ -87,16 +143,21 @@ export function useEventRegistration(eventId: string | undefined) {
     queryKey: ["event_registrations", user?.id, eventId],
     queryFn: async (): Promise<EventRegistration | null> => {
       if (!user || !eventId) return null;
-      const { data, error } = await supabase
-        .from("event_registrations")
-        .select("*")
-        .eq("event_id", eventId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("event_registrations")
+          .select("*")
+          .eq("event_id", eventId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (error) return null;
+        return data;
+      } catch {
+        return null;
+      }
     },
     enabled: !!user && !!eventId,
+    retry: false,
   });
 }
 

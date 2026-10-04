@@ -66,11 +66,7 @@ export function LikeButton({
 
     const handleSyncEvent = (e: Event) => {
       const customEvent = e as CustomEvent<LikeSyncDetail>;
-      if (
-        customEvent.detail &&
-        customEvent.detail.id === id &&
-        customEvent.detail.type === type
-      ) {
+      if (customEvent.detail && customEvent.detail.id === id && customEvent.detail.type === type) {
         setLiked(customEvent.detail.liked);
         setCount(customEvent.detail.count);
       }
@@ -141,7 +137,9 @@ export function LikeButton({
           : "text-muted-foreground hover:text-rose-500 hover:bg-rose-50/80"
       } ${className}`}
     >
-      <Heart className={`size-4 transition-transform active:scale-125 ${liked ? "fill-current" : ""}`} />
+      <Heart
+        className={`size-4 transition-transform active:scale-125 ${liked ? "fill-current" : ""}`}
+      />
       {showCount && <span className="text-xs font-medium tabular-nums">{count}</span>}
     </Button>
   );

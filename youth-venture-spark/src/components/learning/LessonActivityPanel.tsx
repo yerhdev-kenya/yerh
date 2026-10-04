@@ -101,7 +101,8 @@ function PracticalPanel({ lesson, courseId }: { lesson: CourseLesson; courseId: 
       {existing && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <CheckCircle2 className="size-4 shrink-0" />
-          Submitted {new Date(existing.submitted_at).toLocaleDateString()} — you can revise it below.
+          Submitted {new Date(existing.submitted_at).toLocaleDateString()} — you can revise it
+          below.
         </div>
       )}
 
@@ -254,7 +255,8 @@ function AssessmentPanel({ lesson, courseId }: { lesson: CourseLesson; courseId:
             You have used every attempt on this assessment ({maxAttempts} of {maxAttempts}).
           </p>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            You can redo the entire course from the beginning to reset your progress and retake the lessons and assessments.
+            You can redo the entire course from the beginning to reset your progress and retake the
+            lessons and assessments.
           </p>
           <Button
             size="sm"
@@ -262,7 +264,9 @@ function AssessmentPanel({ lesson, courseId }: { lesson: CourseLesson; courseId:
             disabled={redoCourse.isPending}
             className="bg-navy text-white hover:bg-navy/90 mt-2"
           >
-            <RotateCcw className={`size-3.5 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+            <RotateCcw
+              className={`size-3.5 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`}
+            />
             {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
           </Button>
         </div>

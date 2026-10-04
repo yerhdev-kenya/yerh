@@ -75,9 +75,7 @@ export function InquiryChat({
       if (existing) {
         // Ensure current user is in forum_members
         try {
-          await supabase
-            .from("forum_members")
-            .insert({ forum_id: existing.id, user_id: user.id });
+          await supabase.from("forum_members").insert({ forum_id: existing.id, user_id: user.id });
         } catch {
           // ignore duplicate
         }
@@ -114,12 +112,10 @@ export function InquiryChat({
       // Register both in forum_members
       if (created?.id) {
         try {
-          await supabase
-            .from("forum_members")
-            .insert([
-              { forum_id: created.id, user_id: user.id },
-              { forum_id: created.id, user_id: otherUserId },
-            ] as any);
+          await supabase.from("forum_members").insert([
+            { forum_id: created.id, user_id: user.id },
+            { forum_id: created.id, user_id: otherUserId },
+          ] as any);
         } catch {
           // ignore
         }
@@ -249,7 +245,8 @@ export function InquiryChat({
               Start a conversation with {otherProfile?.full_name || "this user"}
             </h4>
             <p className="text-xs text-muted-foreground">
-              Send a message about {venture?.business_name ?? "their venture"} or collaboration opportunities.
+              Send a message about {venture?.business_name ?? "their venture"} or collaboration
+              opportunities.
             </p>
           </div>
         ) : (

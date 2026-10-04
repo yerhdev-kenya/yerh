@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
+import { createClient } from "@supabase/supabase-js";
+import dotenv from "dotenv";
 
 dotenv.config();
 
@@ -10,9 +10,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function run() {
   console.log("Checking incubation_submissions...");
-  const { data: subs, error } = await supabase
-    .from('incubation_submissions')
-    .select('*');
+  const { data: subs, error } = await supabase.from("incubation_submissions").select("*");
 
   if (error) {
     console.error("Error fetching subs:", error);
@@ -20,12 +18,15 @@ async function run() {
   }
 
   console.log(`Found ${subs.length} submissions.`);
-  
+
   let deletedCount = 0;
   for (const sub of subs) {
-    if (!sub.venture_id || sub.venture_id === 'unknown') {
+    if (!sub.venture_id || sub.venture_id === "unknown") {
       console.log(`Found orphaned submission: ${sub.id}`);
-      const { error: delErr } = await supabase.from('incubation_submissions').delete().eq('id', sub.id);
+      const { error: delErr } = await supabase
+        .from("incubation_submissions")
+        .delete()
+        .eq("id", sub.id);
       if (!delErr) deletedCount++;
     }
   }

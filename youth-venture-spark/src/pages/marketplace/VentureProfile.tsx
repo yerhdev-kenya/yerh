@@ -320,53 +320,61 @@ export default function VentureProfile() {
                   {approvedListings.map((p) => {
                     const websiteUrl = getEffectiveWebsiteUrl({ ...p, ventures: venture });
                     return (
-                    <PremiumCard key={p.id} className="p-0 flex flex-col h-full">
-                      {p.image_urls?.[0] ? (
-                        <img
-                          src={p.image_urls[0]}
-                          alt={p.title}
-                          className="aspect-[4/3] w-full object-cover"
-                        />
-                      ) : (
-                        <div className="aspect-[4/3] bg-gradient-to-br from-navy to-navy/70" />
-                      )}
-                      <div className="p-5 flex flex-col flex-1">
-                        <Pill tone="gold" className="w-fit mb-3">
-                          {p.category}
-                        </Pill>
-                        <h3 className="font-display font-semibold text-lg text-navy leading-tight">
-                          {p.title}
-                        </h3>
-                        {p.description && (
-                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                            {p.description}
-                          </p>
+                      <PremiumCard key={p.id} className="p-0 flex flex-col h-full">
+                        {p.image_urls?.[0] ? (
+                          <img
+                            src={p.image_urls[0]}
+                            alt={p.title}
+                            className="aspect-[4/3] w-full object-cover"
+                          />
+                        ) : (
+                          <div className="aspect-[4/3] bg-gradient-to-br from-navy to-navy/70" />
                         )}
-                        <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border mt-4">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-gold-foreground text-sm">
-                              {p.price_indicator || "Price on request"}
-                            </span>
-                            <LikeButton id={p.id} type="product" />
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {websiteUrl && (
-                              <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
-                                <DynamicActionButton size="sm" variant="outline" className="text-xs">
-                                  <ExternalLink className="mr-1 size-3" /> Website
+                        <div className="p-5 flex flex-col flex-1">
+                          <Pill tone="gold" className="w-fit mb-3">
+                            {p.category}
+                          </Pill>
+                          <h3 className="font-display font-semibold text-lg text-navy leading-tight">
+                            {p.title}
+                          </h3>
+                          {p.description && (
+                            <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+                              {p.description}
+                            </p>
+                          )}
+                          <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border mt-4">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-gold-foreground text-sm">
+                                {p.price_indicator || "Price on request"}
+                              </span>
+                              <LikeButton id={p.id} type="product" />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {websiteUrl && (
+                                <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                                  <DynamicActionButton
+                                    size="sm"
+                                    variant="outline"
+                                    className="text-xs"
+                                  >
+                                    <ExternalLink className="mr-1 size-3" /> Website
+                                  </DynamicActionButton>
+                                </a>
+                              )}
+                              <Link to={`/marketplace/product/${p.id}`}>
+                                <DynamicActionButton
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-xs"
+                                >
+                                  Details
                                 </DynamicActionButton>
-                              </a>
-                            )}
-                            <Link to={`/marketplace/product/${p.id}`}>
-                              <DynamicActionButton size="sm" variant="outline" className="text-xs">
-                                Details
-                              </DynamicActionButton>
-                            </Link>
+                              </Link>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </PremiumCard>
-                  );
+                      </PremiumCard>
+                    );
                   })}
                 </div>
               ) : (

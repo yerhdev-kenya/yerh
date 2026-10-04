@@ -25,7 +25,15 @@ function mapLabels(row: NavItemRow): NavItemRow {
   if (newRow.label.toLowerCase() === "mentor hub") newRow.label = "Hub";
   if (newRow.nav_group === "entrepreneur" && newRow.label.toLowerCase().includes("venture"))
     newRow.label = "Venture";
-  if (newRow.nav_group === "entrepreneur" && newRow.path === "/events") newRow.label = "Events";
+  if (
+    newRow.nav_group === "entrepreneur" &&
+    (newRow.path === "/events" || newRow.path === "/dashboard/events")
+  )
+    newRow.label = "Events";
+  if (newRow.path === "/certificates" || newRow.label.toLowerCase() === "certificates")
+    newRow.label = "My Certificates";
+  if (newRow.path === "/marketplace") newRow.label = "Marketplace";
+  if (newRow.path === "/courses") newRow.label = "Courses";
 
   return newRow;
 }
@@ -37,6 +45,9 @@ function toNavItem(row: NavItemRow): NavItem {
   if (row.nav_group === "entrepreneur" && path === "/marketplace") {
     path = "/marketplace";
   }
+  if (path === "/dashboard/events") {
+    path = "/events";
+  }
 
   return {
     to: path,
@@ -46,7 +57,7 @@ function toNavItem(row: NavItemRow): NavItem {
   };
 }
 
-/** Active nav items for one sidebar, in display order ?" what AppSidebar renders. */
+/** Active nav items for one sidebar, in display order — what AppSidebar renders. */
 export function useNavItems(navGroup: NavGroup | null) {
   const { user } = useAuth();
   return useQuery({
@@ -59,6 +70,64 @@ export function useNavItems(navGroup: NavGroup | null) {
         .eq("is_active", true)
         .order("order_index");
       let rows = (data ?? []) as NavItemRow[];
+
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/courses")) {
+        rows = [
+          ...rows,
+          {
+            id: "courses-fallback",
+            nav_group: "entrepreneur",
+            path: "/courses",
+            label: "Courses",
+            icon: "graduation-cap",
+            permission: null,
+            order_index: 3,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/marketplace")) {
+        rows = [
+          ...rows,
+          {
+            id: "marketplace-fallback",
+            nav_group: "entrepreneur",
+            path: "/marketplace",
+            label: "Marketplace",
+            icon: "shopping-bag",
+            permission: null,
+            order_index: 5,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/certificates")) {
+        rows = [
+          ...rows,
+          {
+            id: "certificates-fallback",
+            nav_group: "entrepreneur",
+            path: "/certificates",
+            label: "My Certificates",
+            icon: "award",
+            permission: null,
+            order_index: 13,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
       if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/dashboard/inquiries")) {
         rows = [
           ...rows,
@@ -67,7 +136,7 @@ export function useNavItems(navGroup: NavGroup | null) {
             nav_group: "entrepreneur",
             path: "/dashboard/inquiries",
             label: "Inquiries",
-            icon: "MailOpen",
+            icon: "inbox",
             permission: null,
             order_index: 15,
             is_active: true,
@@ -77,7 +146,7 @@ export function useNavItems(navGroup: NavGroup | null) {
           },
         ];
       }
-      if (navGroup === "admin" && !rows.some((r) => r.path === "/network")) {
+      if (navGroup === "admin" && !rows.some((r) => r.path === "/admin/network")) {
         rows = [
           ...rows,
           {
@@ -95,14 +164,106 @@ export function useNavItems(navGroup: NavGroup | null) {
           },
         ];
       }
+      
+      if ((navGroup === "admin" || navGroup === "content_manager") && !rows.some((r) => r.path === "/admin/opportunities")) {
+        rows = [
+          ...rows,
+          {
+            id: "admin-opportunities-fallback",
+            nav_group: navGroup,
+            path: "/admin/opportunities",
+            label: "Opportunities",
+            icon: "briefcase",
+            permission: "opportunities.manage",
+            order_index: 5,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      if (navGroup === "admin" && !rows.some((r) => r.path === "/admin/payments")) {
+        rows = [
+          ...rows,
+          {
+            id: "admin-payments-fallback",
+            nav_group: "admin",
+            path: "/admin/payments",
+            label: "Payments",
+            icon: "credit-card",
+            permission: "cms:manage",
+            order_index: 26,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      if (
+        navGroup === "entrepreneur" &&
+        !rows.some((r) => r.path === "/events" || r.path === "/dashboard/events")
+      ) {
+        rows = [
+          ...rows,
+          {
+            id: "events-fallback",
+            nav_group: "entrepreneur",
+            path: "/events",
+            label: "Events",
+            icon: "calendar-days",
+            permission: null,
+            order_index: 6,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      if (navGroup === "entrepreneur" && !rows.some((r) => r.path === "/events/mine")) {
+        rows = [
+          ...rows,
+          {
+            id: "events-mine-fallback",
+            nav_group: "entrepreneur",
+            path: "/events/mine",
+            label: "My Events",
+            icon: "calendar-check",
+            permission: null,
+            order_index: 12,
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            updated_by: null,
+          },
+        ];
+      }
+
+      // Normalize path aliases like /dashboard/events to /events
+      rows = rows.map((r) => {
+        if (r.path === "/dashboard/events") {
+          return { ...r, path: "/events" };
+        }
+        return r;
+      });
+
+      // Deduplicate by path so duplicate items in DB or fallback don't produce duplicate React keys
+      const seenPaths = new Set<string>();
+      rows = rows.filter((r) => {
+        if (seenPaths.has(r.path)) return false;
+        seenPaths.add(r.path);
+        return true;
+      });
 
       return rows
         .filter((row) => {
-          if (
-            row.nav_group === "entrepreneur" &&
-            (row.path === "/community" || row.path === "/events/mine")
-          )
-            return false;
+          if (row.nav_group === "entrepreneur" && row.path === "/community") return false;
+
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
 
           if (user?.role === "guest_public") {
@@ -110,6 +271,7 @@ export function useNavItems(navGroup: NavGroup | null) {
               "/dashboard",
               "/courses",
               "/events",
+              "/events/mine",
               "/marketplace",
               "/certificates",
             ];
@@ -117,6 +279,13 @@ export function useNavItems(navGroup: NavGroup | null) {
           }
 
           return true;
+        })
+        .map((row) => {
+          if (user?.role === "guest_public") {
+            // Guests must not be blocked by administrative permissions on learner/public nav items
+            return { ...row, permission: null };
+          }
+          return row;
         })
         .map(mapLabels)
         .map(toNavItem);

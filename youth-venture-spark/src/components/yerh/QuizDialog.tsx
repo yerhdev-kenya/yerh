@@ -182,7 +182,9 @@ export function QuizDialog({
                       disabled={redoCourse.isPending}
                       className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
                     >
-                      <RotateCcw className={`size-4 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+                      <RotateCcw
+                        className={`size-4 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`}
+                      />
                       {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
                     </Button>
                   )}
@@ -193,11 +195,10 @@ export function QuizDialog({
         ) : outOfAttempts ? (
           <div className="py-8 text-center space-y-4">
             <XCircle className="mx-auto size-12 text-rose-500" />
-            <h2 className="font-display text-xl font-bold text-navy">
-              No Quiz Attempts Left
-            </h2>
+            <h2 className="font-display text-xl font-bold text-navy">No Quiz Attempts Left</h2>
             <p className="max-w-md mx-auto text-sm text-muted-foreground">
-              You've used all {maxAttempts} attempts for this quiz. Redo the entire course from the beginning to refresh your knowledge and unlock new attempts.
+              You've used all {maxAttempts} attempts for this quiz. Redo the entire course from the
+              beginning to refresh your knowledge and unlock new attempts.
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
               <Button
@@ -212,7 +213,9 @@ export function QuizDialog({
                 disabled={redoCourse.isPending}
                 className="w-full bg-navy text-navy-foreground hover:bg-navy/90 sm:w-auto"
               >
-                <RotateCcw className={`size-4 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`} />
+                <RotateCcw
+                  className={`size-4 mr-1.5 ${redoCourse.isPending ? "animate-spin" : ""}`}
+                />
                 {redoCourse.isPending ? "Resetting Course..." : "Redo Whole Course"}
               </Button>
             </div>

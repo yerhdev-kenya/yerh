@@ -35,16 +35,132 @@ export function useAdminResources() {
   });
 }
 
+export interface CreateResourceInput {
+  title: string;
+  category: string;
+  file_url: string;
+  uploaded_by?: string | null;
+  description?: string | null;
+  file_type?: string | null;
+  file_size_bytes?: number | null;
+  sdg_tags?: string[] | null;
+  sector_tags?: string[] | null;
+  is_published?: boolean;
+}
+
 export function useCreateResource() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      title: string;
-      category: string;
-      file_url: string;
-      uploaded_by: string;
+    mutationFn: async (input: CreateResourceInput) => {
+      let payload = { ...input };
+      if (!payload.uploaded_by) {
+        const { data: authData } = await supabase.auth.getUser();
+        if (authData?.user?.id) {
+          payload.uploaded_by = authData.user.id;
+        }
+      }
+
+      // 1. Try insert with full schema payload
+      let { data, error } = await supabase
+        .from("resources")
+        .insert(payload as any)
+        .select("*")
+        .single();
+
+      // 2. Fallback: if database table is missing new metadata columns (description, file_type, file_size_bytes)
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.message?.toLowerCase().includes("does not exist") ||
+          (error as any).code === "PGRST204")
+      ) {
+        const { description, file_type, file_size_bytes, ...legacyPayload } = payload;
+        const retry = await supabase
+          .from("resources")
+          .insert(legacyPayload as any)
+          .select("*")
+          .single();
+        if (retry.error) throw retry.error;
+        return retry.data;
+      }
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+    },
+  });
+}
+
+export function useUpdateResource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<CreateResourceInput>;
     }) => {
-      const { error } = await supabase.from("resources").insert(input as any);
+      let { data, error } = await supabase
+        .from("resources")
+        .update(patch as any)
+        .eq("id", id)
+        .select("*")
+        .single();
+
+      // Fallback: if database table is missing new metadata columns
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.message?.toLowerCase().includes("does not exist") ||
+          (error as any).code === "PGRST204")
+      ) {
+        const { description, file_type, file_size_bytes, ...legacyPatch } = patch;
+        const retry = await supabase
+          .from("resources")
+          .update(legacyPatch as any)
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (retry.error) throw retry.error;
+        return retry.data;
+      }
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+    },
+  });
+}
+
+export function useDeleteResource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("resources").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+    },
+  });
+}
+
+export function useToggleResourcePublished() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, is_published }: { id: string; is_published: boolean }) => {
+      const { error } = await supabase
+        .from("resources")
+        .update({ is_published } as any)
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {

@@ -24,6 +24,7 @@ import Projects from "@/pages/projects/Projects";
 import ProjectDetail from "@/pages/projects/ProjectDetail";
 import Mentorship from "@/pages/mentorship/Mentorship";
 import MentorDetail from "@/pages/mentorship/MentorDetail";
+import MentorshipWorkspacePage from "@/pages/mentorship/MentorshipWorkspacePage";
 import Marketplace from "@/pages/marketplace/Marketplace";
 import VentureProfile from "@/pages/marketplace/VentureProfile";
 import ProductDetail from "@/pages/marketplace/ProductDetail";
@@ -60,12 +61,14 @@ import AdminUsers from "@/pages/admin/AdminUsers";
 import AdminMarketplace from "@/pages/admin/AdminMarketplace";
 import AdminApprovals from "@/pages/admin/AdminApprovals";
 import AdminMentorship from "@/pages/admin/AdminMentorship";
+import AdminPathwayBuilder from "@/pages/admin/AdminPathwayBuilder";
 import AdminComplementors from "@/pages/admin/AdminComplementors";
 import AdminModeration from "@/pages/admin/AdminModeration";
 import AdminAuditLog from "@/pages/admin/AdminAuditLog";
 import AdminBlogCms from "@/pages/admin/AdminBlogCms";
 import AdminSiteContent from "@/pages/admin/AdminSiteContent";
 import AdminNavigation from "@/pages/admin/AdminNavigation";
+import AdminPayments from "@/pages/admin/AdminPayments";
 
 export const platformRoutes: RouteObject[] = [
   {
@@ -116,6 +119,22 @@ export const platformRoutes: RouteObject[] = [
   { path: "/mentorship", element: <Mentorship /> },
   { path: "/mentorship/mentor/:id", element: <MentorDetail /> },
   {
+    path: "/mentorship/workspace/:matchId",
+    element: (
+      <ProtectedRoute roles={["youth_entrepreneur", "mentor", "admin", "super_admin"]}>
+        <MentorshipWorkspacePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/workspace/:matchId",
+    element: (
+      <ProtectedRoute roles={["youth_entrepreneur", "mentor", "admin", "super_admin"]}>
+        <MentorshipWorkspacePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: "/dashboard/mentor/courses/:id/edit",
     element: (
       <ProtectedRoute roles={["mentor"]}>
@@ -129,7 +148,7 @@ export const platformRoutes: RouteObject[] = [
 
   { path: "/network", element: <Network /> },
   { path: "/showcase", element: <Showcase /> },
-  { path: "/opportunities", element: <OpportunitiesDirectory /> },
+  { path: "/directory/opportunities", element: <OpportunitiesDirectory /> },
   { path: "/venture-discovery", element: <VentureDiscovery /> },
   { path: "/hub-opportunities", element: <PublicOpportunities /> },
 
@@ -162,6 +181,14 @@ export const platformRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="inc:program_manage">
         <AdminMentorship />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/pathway",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="inc:program_manage">
+        <AdminPathwayBuilder />
       </ProtectedRoute>
     ),
   },
@@ -210,6 +237,14 @@ export const platformRoutes: RouteObject[] = [
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
         <AdminNavigation />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/payments",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="cms:manage">
+        <AdminPayments />
       </ProtectedRoute>
     ),
   },

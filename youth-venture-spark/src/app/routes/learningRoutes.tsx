@@ -18,6 +18,9 @@ import Resources from "@/pages/resources/Resources";
 import AdminCourses from "@/pages/admin/AdminCourses";
 import AdminEvents from "@/pages/admin/AdminEvents";
 import EventAttendance from "@/pages/admin/EventAttendance";
+import AdminOpportunitiesList from "@/pages/admin/AdminOpportunitiesList";
+import AdminOpportunityEditor from "@/pages/admin/AdminOpportunityEditor";
+import EventAnalytics from "@/pages/admin/EventAnalytics";
 import Reports from "@/pages/admin/Reports";
 import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 import AdminResourcesCms from "@/pages/admin/AdminResourcesCms";
@@ -39,6 +42,7 @@ export const learningRoutes: RouteObject[] = [
   { path: "/courses/:id/quiz", element: <CourseQuiz /> },
 
   { path: "/events", element: <SmartEvents /> },
+  { path: "/dashboard/events", element: <Navigate to="/events" replace /> },
   { path: "/events/mine", element: <MyEvents /> },
 
   { path: "/certificates", element: <MyCertificates /> },
@@ -79,10 +83,34 @@ export const learningRoutes: RouteObject[] = [
     ),
   },
   {
+    path: "/admin/events/:id/analytics",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="evt:event_manage">
+        <EventAnalytics />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: "/admin/resources",
     element: (
       <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="res:library_manage">
         <AdminResourcesCms />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/opportunities",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="opportunities.manage">
+        <AdminOpportunitiesList />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/admin/opportunities/:id",
+    element: (
+      <ProtectedRoute roles={[...ADMIN_PORTAL_ROLES]} permission="opportunities.manage">
+        <AdminOpportunityEditor />
       </ProtectedRoute>
     ),
   },
