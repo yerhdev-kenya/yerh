@@ -57,8 +57,13 @@ export default function AdminOpportunitiesList() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("opportunities").delete().eq("id", id);
-      if (error) throw error;
+      const { error } = await (supabase.from("opportunities" as any).delete().eq("id", id) as any);
+      if (error) {
+        if (error.message?.includes("row-level security")) {
+          throw new Error("Permission denied. Your account may not have the required admin role.");
+        }
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success("Opportunity deleted.");
@@ -82,6 +87,35 @@ export default function AdminOpportunitiesList() {
       id: string;
       newStatus: "draft" | "published" | "closed";
     }) => {
+      // Pre-publish validation: fetch the opportunity to check required fields
+      if (newStatus === "published") {
+        const { data: check, error: checkErr } = await (supabase
+          .from("opportunities" as any)
+          .select("title, deadline_at, is_rolling, opportunity_type, external_url, application_method, application_email, complementor_id")
+          .eq("id", id)
+          .single() as any);
+
+        if (checkErr) throw new Error("Could not read opportunity details. You may not have permission.");
+
+        // opp_published_check: title IS NOT NULL AND (deadline_at IS NOT NULL OR is_rolling = true)
+        if (!check.title) {
+          throw new Error("Cannot publish: The opportunity must have a title.");
+        }
+        if (!check.deadline_at && !check.is_rolling) {
+          throw new Error("Cannot publish: Set a deadline or mark as 'Rolling Basis' before publishing.");
+        }
+
+        // opp_external_check: for external opportunities, need external_url or email method or complementor_id
+        if (check.opportunity_type === "external") {
+          const hasUrl = !!check.external_url;
+          const hasEmail = check.application_method === "email" && !!check.application_email;
+          const hasComplementor = !!check.complementor_id;
+          if (!hasUrl && !hasEmail && !hasComplementor) {
+            throw new Error("Cannot publish: External opportunities need an Application Link (URL) or application email. Edit the opportunity to add one.");
+          }
+        }
+      }
+
       const updates: any = { status: newStatus };
       if (newStatus === "published") {
         updates.published_at = new Date().toISOString();
@@ -89,8 +123,24 @@ export default function AdminOpportunitiesList() {
         updates.closed_at = new Date().toISOString();
       }
 
-      const { error } = await supabase.from("opportunities").update(updates).eq("id", id);
-      if (error) throw error;
+      const { error } = await (supabase
+        .from("opportunities" as any)
+        .update(updates)
+        .eq("id", id) as any);
+      if (error) {
+        // Translate common Postgres constraint errors
+        const msg = error.message || "";
+        if (msg.includes("row-level security")) {
+          throw new Error("Permission denied. Your account may not have the 'platform_admin' or 'content_manager' role assigned.");
+        }
+        if (msg.includes("opp_published_check")) {
+          throw new Error("Cannot publish: Set a deadline or mark as 'Rolling Basis' first.");
+        }
+        if (msg.includes("opp_external_check")) {
+          throw new Error("Cannot publish: External opportunities need an Application Link (URL).");
+        }
+        throw error;
+      }
 
       // Safe announcement sync — won't break the status update if announcement table RLS triggers
       try {

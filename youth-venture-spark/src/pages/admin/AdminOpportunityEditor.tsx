@@ -71,11 +71,21 @@ export default function AdminOpportunityEditor() {
 
       if (isNew) {
         if (!payload.slug) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const { error } = await supabase.from("opportunities").insert([payload]);
-        if (error) throw error;
+        const { error } = await (supabase.from("opportunities" as any).insert([payload]) as any);
+        if (error) {
+          if (error.message?.includes("row-level security")) {
+            throw new Error("Permission denied. Your account may not have the required admin role to create opportunities.");
+          }
+          throw error;
+        }
       } else {
-        const { error } = await supabase.from("opportunities").update(payload).eq("id", id as string);
-        if (error) throw error;
+        const { error } = await (supabase.from("opportunities" as any).update(payload).eq("id", id as string) as any);
+        if (error) {
+          if (error.message?.includes("row-level security")) {
+            throw new Error("Permission denied. Your account may not have the required admin role to edit opportunities.");
+          }
+          throw error;
+        }
       }
 
       if (createAnnouncement) {

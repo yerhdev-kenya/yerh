@@ -64,11 +64,12 @@ export default function DashboardOpportunityDetail() {
     queryKey: ["opportunity_detail", slug],
     enabled: !!slug,
     queryFn: async () => {
-      const { data, error } = await (supabase
-        .from("public_opportunities" as any)
-        .select("*")
-        .eq("slug", slug)
-        .single() as any);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug || "");
+      const query = supabase.from("public_opportunities" as any).select("*");
+      const { data, error } = await (isUuid
+        ? query.or(`id.eq.${slug},slug.eq.${slug}`)
+        : query.eq("slug", slug)
+      ).maybeSingle() as any;
       if (error) throw error;
       return data as PublicOpportunity;
     },
@@ -144,10 +145,11 @@ export default function DashboardOpportunityDetail() {
     (!opp.is_rolling && opp.deadline_at && new Date(opp.deadline_at) <= new Date());
 
   const handleApply = () => {
-    if (opp.capture_mode !== "none") {
+    if (isClosed) return;
+    if (opp.capture_mode !== "none" || !opp.external_url) {
       setIsCaptureOpen(true);
     } else {
-      window.open(opp.external_url || "#", "_blank");
+      window.open(opp.external_url, "_blank", "noopener,noreferrer");
     }
   };
 
