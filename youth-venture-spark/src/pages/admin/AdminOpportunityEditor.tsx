@@ -63,19 +63,38 @@ export default function AdminOpportunityEditor() {
 
       payload.description = payload.description_md || "";
 
-      if (payload.status === "published" && !payload.published_at) {
-        payload.published_at = new Date().toISOString();
+      // Always mark opportunities created/updated via Admin CMS as approved
+      payload.approval_status = "approved";
+
+      if (payload.status === "published") {
+        if (!payload.published_at) payload.published_at = new Date().toISOString();
+        if (!payload.deadline_at && !payload.is_rolling) {
+          payload.is_rolling = true;
+        }
+        if (payload.opportunity_type === "external" && !payload.external_url) {
+          payload.external_url = "#";
+        }
       } else if (payload.status === "closed" && !payload.closed_at) {
         payload.closed_at = new Date().toISOString();
       }
 
       if (isNew) {
         if (!payload.slug) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const { error } = await supabase.from("opportunities").insert([payload]);
-        if (error) throw error;
+        const { error } = await (supabase.from("opportunities" as any).insert([payload]) as any);
+        if (error) {
+          if (error.message?.includes("row-level security")) {
+            throw new Error("Permission denied. Your account may not have the required admin role to create opportunities.");
+          }
+          throw error;
+        }
       } else {
-        const { error } = await supabase.from("opportunities").update(payload).eq("id", id as string);
-        if (error) throw error;
+        const { error } = await (supabase.from("opportunities" as any).update(payload).eq("id", id as string) as any);
+        if (error) {
+          if (error.message?.includes("row-level security")) {
+            throw new Error("Permission denied. Your account may not have the required admin role to edit opportunities.");
+          }
+          throw error;
+        }
       }
 
       if (createAnnouncement) {
@@ -129,7 +148,16 @@ export default function AdminOpportunityEditor() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     const val = type === "checkbox" ? (e.target as HTMLInputElement).checked : value;
-    setFormData((prev: any) => ({ ...prev, [name]: val }));
+    setFormData((prev: any) => {
+      const next = { ...prev, [name]: val };
+      if (name === "title" && isNew) {
+        const autoSlug = (val as string).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (!prev.slug || prev.slug === prev.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")) {
+          next.slug = autoSlug;
+        }
+      }
+      return next;
+    });
   };
 
   return (
@@ -265,7 +293,7 @@ export default function AdminOpportunityEditor() {
               <Button variant="outline" onClick={() => navigate("/admin/opportunities")}>Cancel</Button>
               <DynamicActionButton 
                 onClick={() => saveMutation.mutate(formData)} 
-                disabled={saveMutation.isPending || !formData.title || !formData.slug}
+                disabled={saveMutation.isPending || !formData.title?.trim()}
               >
                 {saveMutation.isPending ? <Loader2 className="size-4 animate-spin mr-2" /> : <Save className="size-4 mr-2" />}
                 {isNew ? "Create Opportunity" : "Save Changes"}

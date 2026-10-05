@@ -71,7 +71,7 @@ function OppCard({
 
   return (
     <div
-      onClick={() => nav(`/dashboard/opportunities/${opp.slug}`)}
+      onClick={() => nav(`/dashboard/opportunities/${opp.slug || opp.id}`)}
       className={`group flex flex-col rounded-xl overflow-hidden border transition-all duration-300 text-left w-full cursor-pointer relative ${
         _isClosed
           ? "bg-slate-50/80 border-slate-200 opacity-65 grayscale-[30%] hover:opacity-90 shadow-none"

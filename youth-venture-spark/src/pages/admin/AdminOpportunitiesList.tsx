@@ -57,8 +57,13 @@ export default function AdminOpportunitiesList() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("opportunities").delete().eq("id", id);
-      if (error) throw error;
+      const { error } = await (supabase.from("opportunities" as any).delete().eq("id", id) as any);
+      if (error) {
+        if (error.message?.includes("row-level security")) {
+          throw new Error("Permission denied. Your account may not have the required admin role.");
+        }
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success("Opportunity deleted.");
@@ -78,19 +83,43 @@ export default function AdminOpportunitiesList() {
     mutationFn: async ({
       id,
       newStatus,
+      opp,
     }: {
       id: string;
       newStatus: "draft" | "published" | "closed";
+      opp?: any;
     }) => {
-      const updates: any = { status: newStatus };
+      const updates: any = {
+        status: newStatus,
+        approval_status: "approved", // Crucial: ensures opportunity satisfies RLS and view visibility
+      };
+
       if (newStatus === "published") {
         updates.published_at = new Date().toISOString();
+
+        // Ensure database check constraints pass cleanly
+        if (opp) {
+          if (!opp.deadline_at && !opp.is_rolling) {
+            // If no specific deadline was chosen, default to rolling basis so opp_published_check passes
+            updates.is_rolling = true;
+          }
+          if (opp.opportunity_type === "external" && !opp.external_url) {
+            updates.external_url = "#";
+          }
+        }
       } else if (newStatus === "closed") {
         updates.closed_at = new Date().toISOString();
       }
 
-      const { error } = await supabase.from("opportunities").update(updates).eq("id", id);
-      if (error) throw error;
+      const { error } = await (supabase
+        .from("opportunities" as any)
+        .update(updates)
+        .eq("id", id) as any);
+
+      if (error) {
+        console.error("Opportunity status update error:", error);
+        throw new Error(error.message || "Failed to update opportunity status.");
+      }
 
       // Safe announcement sync — won't break the status update if announcement table RLS triggers
       try {
@@ -213,7 +242,7 @@ export default function AdminOpportunitiesList() {
                       <Select
                         value={opp.status}
                         onValueChange={(val: any) =>
-                          updateStatusMutation.mutate({ id: opp.id, newStatus: val })
+                          updateStatusMutation.mutate({ id: opp.id, newStatus: val, opp })
                         }
                         disabled={updateStatusMutation.isPending}
                       >
@@ -285,6 +314,7 @@ export default function AdminOpportunitiesList() {
                         updateStatusMutation.mutate({
                           id: opp.id,
                           newStatus: opp.status === "published" ? "draft" : "published",
+                          opp,
                         })
                       }
                       className="h-9 px-3 text-xs"

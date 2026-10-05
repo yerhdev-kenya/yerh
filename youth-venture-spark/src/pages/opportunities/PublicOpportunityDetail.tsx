@@ -23,11 +23,13 @@ export default function PublicOpportunityDetail() {
   const { data: opp, isLoading, isError } = useQuery<PublicOpportunity>({
     queryKey: ["opportunity_detail", slug],
     queryFn: async () => {
-      const { data, error } = await (supabase
-        .from("public_opportunities" as any)
-        .select("*")
-        .eq("slug", slug)
-        .single() as any);
+      // Support lookup by either slug or id for resilience across routes
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug || "");
+      const query = supabase.from("public_opportunities" as any).select("*");
+      const { data, error } = await (isUuid
+        ? query.or(`id.eq.${slug},slug.eq.${slug}`)
+        : query.eq("slug", slug)
+      ).maybeSingle() as any;
       
       if (error) throw error;
       return data as PublicOpportunity;
@@ -63,13 +65,15 @@ export default function PublicOpportunityDetail() {
     );
   }
 
+  const isPastDeadline = !opp.is_rolling && opp.deadline_at && new Date(opp.deadline_at) < new Date();
+  const isOpportunityClosed = opp.status === 'closed' || isPastDeadline;
+
   const handleApplyClick = () => {
-    // If it requires capture, open dialog. If none, just go.
-    // For now we just open capture dialog if capture mode is not none.
-    if (opp.capture_mode !== 'none') {
+    if (isOpportunityClosed) return;
+    if (opp.capture_mode !== 'none' || !opp.external_url) {
       setIsCaptureOpen(true);
     } else {
-      window.open(opp.external_url || '#', '_blank');
+      window.open(opp.external_url, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -166,7 +170,7 @@ export default function PublicOpportunityDetail() {
             {/* Action Card */}
             <div className="bg-white border border-border p-6 rounded-2xl shadow-sm">
               <h3 className="font-display text-xl font-bold text-navy mb-4">Interested?</h3>
-              {opp.status === 'closed' ? (
+              {isOpportunityClosed ? (
                 <Button disabled className="w-full h-12 text-base font-bold bg-muted text-muted-foreground">
                   Opportunity Closed
                 </Button>
