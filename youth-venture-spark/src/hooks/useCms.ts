@@ -22,24 +22,41 @@ export function useBanners(placement: Banner["placement"] = "homepage_hero") {
 export function useAnnouncements() {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["announcements", user?.role],
+    queryKey: ["announcements", user?.id],
     queryFn: async (): Promise<Announcement[]> => {
-      const { data, error } = await supabase
+      // Get all active announcements
+      const { data: allAnnouncements, error } = await supabase
         .from("announcements")
         .select("*")
         .eq("is_active", true)
         .order("created_at", { ascending: false });
+
       if (error) throw error;
-      const now = Date.now();
-      return (data ?? []).filter(
-        (a) =>
-          (a.audience === "all" || a.audience === user?.role) &&
-          (!a.expires_at || new Date(a.expires_at).getTime() > now) &&
-          new Date(a.created_at).getTime() <= now,
-      );
+      if (!allAnnouncements) return [];
+
+      const targetSpecific = allAnnouncements.filter(a => a.target_group_id);
+      
+      if (targetSpecific.length === 0 || !user) {
+        return allAnnouncements.filter(a => !a.target_group_id);
+      }
+
+      // Fetch user groups to filter targeted announcements
+      const { data: userGroups } = await supabase
+        .from("group_members")
+        .select("group_id")
+        .eq("user_id", user.id)
+        .eq("status", "active");
+
+      const userGroupIds = new Set(userGroups?.map(g => g.group_id) || []);
+
+      return allAnnouncements.filter(a => {
+        if (!a.target_group_id) return true; // Global
+        return userGroupIds.has(a.target_group_id); // Specific to user's group
+      });
     },
   });
 }
+
 
 export function useSiteSetting<T = any>(key: string, defaultValue?: T) {
   return useQuery({
@@ -143,13 +160,14 @@ export function useCreateAnnouncement() {
       audience: Announcement["audience"];
       scheduledAt?: Date;
       expiresAt?: Date;
+      target_group_id?: string | null;
     }) => {
       const { scheduledAt, expiresAt, ...rest } = input;
       const created_at = scheduledAt ? scheduledAt.toISOString() : new Date().toISOString();
       const expires_at = expiresAt ? expiresAt.toISOString() : null;
       const { error } = await supabase
         .from("announcements")
-        .insert({ ...rest, created_by: user?.id, created_at, expires_at });
+        .insert({ ...rest, is_active: true, created_by: user?.id, created_at, expires_at });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -196,7 +214,7 @@ export function useUpdateFaq() {
 export function useUpdateAnnouncement() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Announcement> }) => {
+    mutationFn: async ({ id, patch }: { id: string; patch: any }) => {
       const { error } = await supabase.from("announcements").update(patch).eq("id", id);
       if (error) throw error;
     },
@@ -234,3 +252,4 @@ export function useDeleteFaq() {
     },
   });
 }
+

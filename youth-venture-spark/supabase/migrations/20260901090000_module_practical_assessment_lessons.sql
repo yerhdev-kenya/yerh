@@ -1,7 +1,86 @@
 -- ============================================================================
+-- Re-create can_complete_lesson in case it's missing on remote
+CREATE OR REPLACE FUNCTION public.can_complete_lesson(p_user_id UUID, p_lesson_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  WITH ordered_lessons AS (
+    SELECT
+      cl.id,
+      cm.course_id,
+      lag(cl.id) OVER (
+        PARTITION BY cm.course_id
+        ORDER BY cm.order_index, cl.order_index, cl.id
+      ) AS previous_lesson_id
+    FROM public.course_lessons cl
+    JOIN public.course_modules cm ON cm.id = cl.module_id
+  ), current_lesson AS (
+    SELECT * FROM ordered_lessons WHERE id = p_lesson_id
+  )
+  SELECT EXISTS (
+    SELECT 1
+    FROM current_lesson current_row
+    JOIN public.course_enrollments ce
+      ON ce.course_id = current_row.course_id
+     AND ce.user_id = p_user_id
+    WHERE current_row.previous_lesson_id IS NULL
+       OR EXISTS (
+         SELECT 1 FROM public.lesson_completions lc
+         WHERE lc.user_id = p_user_id
+           AND lc.lesson_id = current_row.previous_lesson_id
+       )
+  );
+$$;
+
+-- Fix group_members DELETE policy so users can cancel requests
+DROP POLICY IF EXISTS "Users can delete their own pending memberships" ON public.group_members;
+CREATE POLICY "Users can delete their own pending memberships" ON public.group_members
+  FOR DELETE USING (user_id = auth.uid() AND status = 'pending');
+
+-- RPC to bypass RLS and securely fetch pending group approvals for Admins
+CREATE OR REPLACE FUNCTION get_pending_group_approvals()
+RETURNS TABLE (
+  id UUID,
+  group_id UUID,
+  user_id UUID,
+  role TEXT,
+  status TEXT,
+  created_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ,
+  group_name TEXT,
+  applicant_name TEXT,
+  applicant_email TEXT
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM user_roles ur
+    JOIN roles r ON ur.role_id = r.id
+    WHERE ur.user_id = auth.uid() AND r.name IN ('platform_admin', 'content_manager')
+  ) THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+
+  RETURN QUERY
+  SELECT 
+    gm.id, gm.group_id, gm.user_id, gm.role, gm.status, gm.created_at, gm.updated_at,
+    g.name AS group_name, p.full_name AS applicant_name, p.email AS applicant_email
+  FROM group_members gm
+  JOIN groups g ON gm.group_id = g.id
+  JOIN profiles p ON gm.user_id = p.id
+  WHERE gm.status = 'pending'
+  ORDER BY gm.created_at DESC;
+END;
+$$;
+
 -- MODULE-LEVEL PRACTICAL EXECUTION + ASSESSMENT LESSONS
 --
--- Until now a lesson could only be 'video' | 'reading' | 'file', and the only
 -- graded artefact in a course was the single course-level final quiz
 -- (public.quizzes -> submit_quiz_attempt). This migration adds two new lesson
 -- content types that live INSIDE a module:

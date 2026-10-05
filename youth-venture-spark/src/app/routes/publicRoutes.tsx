@@ -29,6 +29,7 @@ import PublicProductDetail from "@/pages/public/PublicProductDetail";
 import PublicVentureProfile from "@/pages/public/PublicVentureProfile";
 import PublicOpportunitiesList from "@/pages/opportunities/PublicOpportunitiesList";
 import PublicOpportunityDetail from "@/pages/opportunities/PublicOpportunityDetail";
+import PublicAnnouncementDetail from "@/pages/announcements/PublicAnnouncementDetail";
 
 export const publicRoutes: RouteObject[] = [
   { path: "/", element: <Landing /> },
@@ -45,6 +46,7 @@ export const publicRoutes: RouteObject[] = [
   { path: "/newsletter", element: <Newsletter /> },
   { path: "/opportunities", element: <PublicOpportunitiesList /> },
   { path: "/opportunities/:slug", element: <PublicOpportunityDetail /> },
+  { path: "/announcements/:id", element: <PublicAnnouncementDetail /> },
   { path: "/accelerators", element: <Accelerators /> },
   { path: "/pre-accelerator", element: <PreAccelerator /> },
   { path: "/help", element: <Help /> },

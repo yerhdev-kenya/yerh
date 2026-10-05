@@ -85,7 +85,7 @@ const NAV_DATA = [
     links: [
       { label: "Our Story", href: "/about" },
       { label: "How it works", href: "/how-it-works" },
-      { label: "Opportunities", href: "/hub-opportunities" },
+      { label: "Opportunities", href: "/opportunities" },
       { label: "Contact", href: "/contact" },
     ],
   },

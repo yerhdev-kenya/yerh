@@ -122,7 +122,7 @@ export default function MentorshipWorkspacePage() {
                   <h1 className="font-display text-2xl font-bold tracking-tight">
                     {partner?.full_name ?? "Partner"}
                   </h1>
-                  <Pill tone={isMentor ? "info" : "gold"} className="text-xs py-0.5 px-2.5 font-semibold">
+                  <Pill tone={isMentor ? "navy" : "gold"} className="text-xs py-0.5 px-2.5 font-semibold">
                     {isMentor ? "Mentee / Founder" : "Your Mentor"}
                   </Pill>
                   <Pill
@@ -130,7 +130,7 @@ export default function MentorshipWorkspacePage() {
                       match.status === "active"
                         ? "success"
                         : match.status === "completed"
-                        ? "primary"
+                        ? "navy"
                         : "warning"
                     }
                     className="text-xs py-0.5 px-2.5 uppercase font-bold tracking-wider"
@@ -153,10 +153,10 @@ export default function MentorshipWorkspacePage() {
                       </span>
                     </>
                   )}
-                  {match.ventures?.sector && (
+                  {(match.ventures as any)?.sector && (
                     <>
                       <span className="text-white/40">·</span>
-                      <span className="text-white/70">{match.ventures.sector}</span>
+                      <span className="text-white/70">{(match.ventures as any).sector}</span>
                     </>
                   )}
                 </div>
