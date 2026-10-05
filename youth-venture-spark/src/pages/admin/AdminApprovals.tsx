@@ -122,9 +122,10 @@ export default function AdminApprovals() {
     entityType: ApprovalEntityType,
     id: string,
     status: "approved" | "rejected" | "revision_requested" | "pending",
+    notes?: string,
   ) => {
     try {
-      await setApproval.mutateAsync({ entityType, id, status });
+      await setApproval.mutateAsync({ entityType, id, status, notes });
     } catch (err) {
       toast.error("Couldn't update", { description: (err as Error).message });
       throw err;
@@ -545,6 +546,7 @@ function PreviewDialog({
     entityType: ApprovalEntityType,
     id: string,
     status: "approved" | "rejected" | "revision_requested" | "pending",
+    notes?: string,
   ) => Promise<void>;
   isPending: boolean;
 }) {
@@ -604,63 +606,12 @@ function PreviewDialog({
     if (!item) return;
 
     try {
-      if (status === "approved" && data && detectedImages.length > 0) {
-        // Image moderation logic
-        const approvedCount = detectedImages.filter(
-          (img) => imageApprovals[img.id] === true,
-        ).length;
-        const rejectedList = detectedImages.filter((img) => imageApprovals[img.id] === false);
-
-        // RULE: An image can never be a barrier for accepting a venture or a marketplace listing.
-        // If NO images are checked by the admin, all of them are automatically approved!
-        // Only if the admin selectively unchecks specific images are those rejected images excluded.
-        if (approvedCount > 0 && rejectedList.length > 0) {
-          // Exclude rejected images from public pages
-          if (item.type === "marketplace_listing") {
-            const approvedUrls = detectedImages
-              .filter((img) => img.field === "image_urls" && imageApprovals[img.id] === true)
-              .map((img) => img.url);
-
-            await supabase
-              .from("marketplace_listings")
-              .update({ image_urls: approvedUrls.length > 0 ? approvedUrls : null })
-              .eq("id", item.id);
-          } else if (item.type === "venture") {
-            if (imageApprovals["logo_url"] === false) {
-              await supabase.from("ventures").update({ logo_url: null }).eq("id", item.id);
-            }
-          }
-
-          // Notify the entrepreneur that the submission was approved, but specific images were moderated
-          let ownerUserId: string | null =
-            (data as any).owner_id || (data as any).user_id || (data as any).created_by || null;
-          if (!ownerUserId && item.type === "marketplace_listing" && (data as any).venture_id) {
-            const { data: v } = await supabase
-              .from("ventures")
-              .select("owner_id")
-              .eq("id", (data as any).venture_id)
-              .single();
-            if (v?.owner_id) ownerUserId = v.owner_id;
-          }
-
-          if (ownerUserId) {
-            await supabase.rpc("notify", {
-              p_user_id: ownerUserId,
-              p_type: "images_moderated",
-              p_title: "Images Moderated",
-              p_body: `Your ${ENTITY_LABEL[item.type] || "submission"} "${item.title}" was approved, but ${rejectedList.length} image(s) were excluded from public display.`,
-              p_link_path:
-                item.type === "marketplace_listing"
-                  ? "/dashboard/marketplace"
-                  : "/dashboard/ventures",
-            });
-          }
-        }
-      }
-
-      await onDecide(item.type, item.id, status);
-      if (notes) console.log("Admin feedback:", notes);
-      toast.success(`Marked as ${status}${notes ? " (feedback recorded)" : ""}`);
+      await onDecide(item.type, item.id, status, notes);
+      toast.success(
+        status === "revision_requested"
+          ? "Revision requested — the submitter has been emailed"
+          : `Marked as ${status.replace("_", " ")}`,
+      );
       onClose();
     } catch (err) {
       // toast is handled in decide mutation
