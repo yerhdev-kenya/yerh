@@ -176,34 +176,6 @@ export function HeroSection() {
               </DynamicActionButton>
             </Link>
           </div>
-
-          {/* Animated Stats */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-6 max-w-lg">
-            <div>
-              <div className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-navy">
-                {youthCount.toLocaleString()}+
-              </div>
-              <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Youth Supported
-              </div>
-            </div>
-            <div>
-              <div className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-navy">
-                {coursesCount}+
-              </div>
-              <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Courses
-              </div>
-            </div>
-            <div>
-              <div className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-navy">
-                {mentorsCount}
-              </div>
-              <div className="mt-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Mentors
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Right Side Overlay Layout for Pagination and Vertical Text */}
