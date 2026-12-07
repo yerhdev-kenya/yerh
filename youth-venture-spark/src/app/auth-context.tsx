@@ -105,11 +105,25 @@ async function loadAppUser(session: Session): Promise<AppUser> {
     throw new SuspendedAccountError();
   }
 
+  const meta = session.user.user_metadata ?? {};
+  const backfill: { profile_photo_url?: string; phone?: string; gender?: string } = {};
+
   // Sync Google avatar if missing in profile
-  if (!profile.profile_photo_url && session.user.user_metadata?.avatar_url) {
-    const avatar_url = session.user.user_metadata.avatar_url;
-    profile.profile_photo_url = avatar_url;
-    supabase.from("profiles").update({ profile_photo_url: avatar_url }).eq("id", uid).then();
+  if (!profile.profile_photo_url && meta.avatar_url) {
+    backfill.profile_photo_url = meta.avatar_url;
+  }
+  // Accounts pre-created by an admin carry phone/gender in user metadata;
+  // copy them onto the profile the first time the user signs in.
+  if (!profile.phone && typeof meta.phone === "string" && meta.phone) {
+    backfill.phone = meta.phone;
+  }
+  const GENDERS = ["male", "female", "other", "prefer_not_to_say"];
+  if (!profile.gender && GENDERS.includes(meta.gender)) {
+    backfill.gender = meta.gender;
+  }
+  if (Object.keys(backfill).length) {
+    Object.assign(profile, backfill);
+    supabase.from("profiles").update(backfill).eq("id", uid).then();
   }
 
   const roleId = roleRows?.[0]?.role_id ?? null;
@@ -200,6 +214,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: { data: { full_name: fullName } },
     });
     if (error) throw error;
+    // With email confirmations on, Supabase does not error for an existing email:
+    // it returns a placeholder user with no identities and sends no email.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw Object.assign(new Error("User already registered"), { code: "user_already_exists" });
+    }
     if (!data.session) return null; // email confirmation required
     const appUser = await loadAppUser(data.session);
     setUser(appUser);

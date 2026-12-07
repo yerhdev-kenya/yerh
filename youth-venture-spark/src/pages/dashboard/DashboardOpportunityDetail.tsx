@@ -1,16 +1,13 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DynamicActionButton } from "@/components/shared";
-import { OpportunityCaptureDialog } from "@/components/opportunities/OpportunityCaptureDialog";
 import ReactMarkdown from "react-markdown";
-// @ts-expect-error — no bundled @types for remark-gfm; Vite resolves it fine at runtime
 import remarkGfm from "remark-gfm";
-// @ts-expect-error — no bundled @types for rehype-raw; Vite resolves it fine at runtime
 import rehypeRaw from "rehype-raw";
 import {
   AlertCircle,
@@ -30,6 +27,11 @@ import {
 } from "lucide-react";
 import type { PublicOpportunity } from "@/pages/opportunities/PublicOpportunitiesList";
 import { useAuth } from "@/app/auth-context";
+import {
+  executeOpportunityApplication,
+  useMyOpportunityInteractions,
+  useTrackOpportunityDetailView,
+} from "@/hooks/useOpportunityTracking";
 
 function StatusBadge({ opp }: { opp: PublicOpportunity }) {
   const isClosed =
@@ -56,9 +58,11 @@ function StatusBadge({ opp }: { opp: PublicOpportunity }) {
 export default function DashboardOpportunityDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const { appliedIds, byOpportunityId } = useMyOpportunityInteractions();
 
   const { data: opp, isLoading, isError } = useQuery<PublicOpportunity>({
     queryKey: ["opportunity_detail", slug],
@@ -74,6 +78,8 @@ export default function DashboardOpportunityDetail() {
       return data as PublicOpportunity;
     },
   });
+
+  useTrackOpportunityDetailView(opp?.id, user?.id, "dashboard_detail");
 
   useEffect(() => {
     if (!opp?.id) return;
@@ -144,13 +150,19 @@ export default function DashboardOpportunityDetail() {
     opp.status === "archived" ||
     (!opp.is_rolling && opp.deadline_at && new Date(opp.deadline_at) <= new Date());
 
+  const hasApplied = appliedIds.has(opp.id);
+  const myInteraction = byOpportunityId.get(opp.id);
+  const hasExternalDestination = !!opp.external_url?.trim() && opp.external_url.trim() !== "#";
+
   const handleApply = () => {
-    if (isClosed) return;
-    if (opp.capture_mode !== "none" || !opp.external_url) {
-      setIsCaptureOpen(true);
-    } else {
-      window.open(opp.external_url, "_blank", "noopener,noreferrer");
-    }
+    executeOpportunityApplication({
+      opp,
+      user,
+      source: "dashboard_detail",
+      currentPath: `${location.pathname}${location.search}`,
+      navigate,
+      queryClient,
+    });
   };
 
   return (
@@ -292,28 +304,50 @@ export default function DashboardOpportunityDetail() {
             <div className="sticky top-24 space-y-5">
               {/* Action card */}
               <div className="bg-white border border-border rounded-2xl p-5 shadow-sm">
-                <h3 className="font-display text-lg font-bold text-navy mb-4">Interested?</h3>
+                <h3 className="font-display text-lg font-bold text-navy mb-3">
+                  {hasApplied ? "Application Status" : "Ready to Apply?"}
+                </h3>
+
+                {hasApplied && (
+                  <div className="mb-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-start gap-2 text-xs text-emerald-800">
+                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold">You applied to this opportunity</p>
+                      {myInteraction?.last_applied_at && (
+                        <p className="text-emerald-700/80 mt-0.5">
+                          {new Date(myInteraction.last_applied_at).toLocaleDateString()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {isClosed ? (
                   <Button disabled className="w-full h-11 text-sm font-bold bg-muted text-muted-foreground">
                     Application Closed
                   </Button>
                 ) : (
                   <DynamicActionButton onClick={handleApply} className="w-full h-12 text-base font-bold">
-                    {opp.capture_mode === "none" ? "Go to Application" : "Apply / Register Interest"}
-                    <ArrowRight className="ml-2 size-4" />
+                    {hasApplied
+                      ? hasExternalDestination
+                        ? "Open Application Again"
+                        : "Apply Again"
+                      : "Apply Now"}
+                    {hasExternalDestination ? (
+                      <ExternalLink className="ml-2 size-4" />
+                    ) : (
+                      <ArrowRight className="ml-2 size-4" />
+                    )}
                   </DynamicActionButton>
                 )}
 
-                {opp.external_url && !isClosed && (
-                  <a
-                    href={opp.external_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-navy transition-colors"
-                  >
-                    <ExternalLink className="size-3.5" />
-                    Open official page
-                  </a>
+                {user && !isClosed && (
+                  <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
+                    One-click apply as{" "}
+                    <span className="font-semibold text-navy">
+                      {user.profile?.full_name || user.email}
+                    </span>
+                  </p>
                 )}
 
                 <Button
@@ -415,12 +449,6 @@ export default function DashboardOpportunityDetail() {
           </aside>
         </div>
       </div>
-
-      <OpportunityCaptureDialog
-        open={isCaptureOpen}
-        onOpenChange={setIsCaptureOpen}
-        opportunity={opp}
-      />
     </AppShell>
   );
 }

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatCard, SectionTitle, EmptyHint } from "@/components/shared";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/lib/client";
 import { useMeDashboard } from "@/hooks/useMe";
@@ -17,7 +19,7 @@ import {
   Cell,
   Legend,
 } from "recharts";
-import { Users, GraduationCap, FolderKanban, ShoppingBag, Award, CalendarDays } from "lucide-react";
+import { Users, GraduationCap, FolderKanban, ShoppingBag, Award, CalendarDays, BarChart3 } from "lucide-react";
 
 const PIE_COLORS = ["#1a2a52", "#cfa84b", "#3b6fa0", "#7d9b76", "#a0522d"];
 const STAGE_LABELS: Record<string, string> = {
@@ -123,7 +125,18 @@ export default function AdminAnalytics() {
   }
 
   return (
-    <AppShell title="Admin · Analytics" subtitle="Real platform-wide participation and outcomes.">
+    <AppShell
+      title="Admin · Analytics"
+      subtitle="Real platform-wide participation and outcomes."
+      actions={
+        <Button asChild variant="outline" size="sm" className="gap-2 font-semibold">
+          <Link to="/admin/opportunities?tab=analytics">
+            <BarChart3 className="size-4 text-gold" />
+            Opportunity Analytics
+          </Link>
+        </Button>
+      }
+    >
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label="Total users"

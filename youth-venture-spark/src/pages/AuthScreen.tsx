@@ -32,6 +32,9 @@ export default function AuthScreen() {
     setSubmitting(true);
     setLoginError(null);
     try {
+      try {
+        localStorage.removeItem("yerh_post_auth_redirect");
+      } catch {}
       const user = await signInWithPassword(email, password);
       // Guests have no dashboard — ROLE_HOME.guest_public sends them to /apply.
       navigate(safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public));
@@ -46,6 +49,9 @@ export default function AuthScreen() {
     setSubmitting(true);
     setRegisterError(null);
     try {
+      try {
+        localStorage.removeItem("yerh_post_auth_redirect");
+      } catch {}
       const user = await signUpWithPassword(data.email, data.password, data.name || "YERH Member");
       if (!user) {
         toast.info("Check your email to confirm your account, then sign in.");
@@ -72,6 +78,13 @@ export default function AuthScreen() {
   }
 
   function handleGoogle() {
+    try {
+      if (safeRedirect) {
+        localStorage.setItem("yerh_post_auth_redirect", safeRedirect);
+      } else {
+        localStorage.removeItem("yerh_post_auth_redirect");
+      }
+    } catch {}
     signInWithGoogle(isLogin ? "login" : "signup").catch((err) => {
       reportError(err, isLogin ? setLoginError : setRegisterError);
     });
@@ -89,9 +102,9 @@ export default function AuthScreen() {
     toast.error(message);
   }, []);
 
-  // Authenticated users shouldn't land on the registration page.
-  if (user && location.pathname === "/register") {
-    return <Navigate to={user.hasDashboard ? ROLE_HOME[user.role] : "/apply"} replace />;
+  // Authenticated users shouldn't stay on /register (or /login when a redirect target is waiting).
+  if (!submitting && user && (location.pathname === "/register" || (location.pathname === "/login" && safeRedirect))) {
+    return <Navigate to={safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : "/apply")} replace />;
   }
 
   return (

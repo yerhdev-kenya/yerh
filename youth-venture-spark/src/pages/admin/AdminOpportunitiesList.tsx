@@ -1,10 +1,13 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { AppShell } from "@/components/layout/AppShell";
 import { SectionTitle, Pill, EmptyHint, DynamicActionButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OpportunitiesAnalyticsTab } from "@/components/opportunities/OpportunitiesAnalyticsTab";
+import { useOpportunityAnalyticsEvents } from "@/hooks/useOpportunityTracking";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,13 +38,76 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
+  BarChart3,
+  MousePointerClick,
+  ListFilter,
 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function AdminOpportunitiesList() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [deletingOpp, setDeletingOpp] = useState<any | null>(null);
+  const [selectedAnalyticsOppId, setSelectedAnalyticsOppId] = useState<string | undefined>(
+    () => searchParams.get("opp") || undefined,
+  );
+  const activeTab = searchParams.get("tab") === "analytics" ? "analytics" : "manage";
+
+  const setActiveTab = (tab: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === "analytics") {
+      next.set("tab", "analytics");
+    } else {
+      next.delete("tab");
+      next.delete("opp");
+      setSelectedAnalyticsOppId(undefined);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const openAnalyticsForOpp = (oppId: string) => {
+    setSelectedAnalyticsOppId(oppId);
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "analytics");
+    next.set("opp", oppId);
+    setSearchParams(next, { replace: true });
+  };
+
+  const { data: analyticsEvents = [] } = useOpportunityAnalyticsEvents(true);
+
+  const oppQuickMetrics = useMemo(() => {
+    const stats = new Map<
+      string,
+      { cardClickers: Set<string>; applicants: Set<string> }
+    >();
+    for (const ev of analyticsEvents) {
+      let bucket = stats.get(ev.opportunity_id);
+      if (!bucket) {
+        bucket = { cardClickers: new Set<string>(), applicants: new Set<string>() };
+        stats.set(ev.opportunity_id, bucket);
+      }
+      const actor = ev.user_id
+        ? `u:${ev.user_id}`
+        : ev.user_email
+          ? `e:${ev.user_email.toLowerCase()}`
+          : `s:${ev.session_id || ev.event_id}`;
+      if (ev.event_type === "card_click") bucket.cardClickers.add(actor);
+      if (ev.event_type === "apply_click") bucket.applicants.add(actor);
+    }
+
+    const result = new Map<
+      string,
+      { uniqueCardClickers: number; uniqueApplicants: number; conversionPct: number }
+    >();
+    for (const [oppId, bucket] of stats.entries()) {
+      const c = bucket.cardClickers.size;
+      const a = bucket.applicants.size;
+      const pct = c > 0 ? Math.min(100, Math.round((a / c) * 100)) : a > 0 ? 100 : 0;
+      result.set(oppId, { uniqueCardClickers: c, uniqueApplicants: a, conversionPct: pct });
+    }
+    return result;
+  }, [analyticsEvents]);
 
   const { data: opportunities, isLoading } = useQuery({
     queryKey: ["admin_opportunities"],
@@ -185,9 +251,12 @@ export default function AdminOpportunitiesList() {
 
   return (
     <AppShell>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <SectionTitle title="Opportunities CMS" />
+          <SectionTitle
+            title="Opportunities CMS & Analytics"
+            subtitle="Manage published opportunities, monitor card-click interest vs. apply clicks, filter from all angles, and export reports."
+          />
         </div>
         <Link to="/admin/opportunities/new">
           <DynamicActionButton className="px-4 py-2 font-bold h-10">
@@ -197,7 +266,20 @@ export default function AdminOpportunitiesList() {
         </Link>
       </div>
 
-      <div className="card-soft p-5">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="h-auto p-1 bg-slate-100 rounded-xl">
+          <TabsTrigger value="manage" className="px-4 py-2 text-xs sm:text-sm font-semibold">
+            <ListFilter className="size-4 mr-2" />
+            Manage Opportunities ({opportunities?.length ?? 0})
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="px-4 py-2 text-xs sm:text-sm font-semibold">
+            <BarChart3 className="size-4 mr-2" />
+            Analytics &amp; Exports
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="manage" className="mt-0">
+          <div className="card-soft p-5">
         {isLoading ? (
           <div className="py-12 flex justify-center">
             <Loader2 className="size-8 animate-spin text-muted-foreground" />
@@ -302,10 +384,41 @@ export default function AdminOpportunitiesList() {
                           {opp.category}
                         </span>
                       )}
+                      {(() => {
+                        const qm = oppQuickMetrics.get(opp.id);
+                        const cardClicks = qm?.uniqueCardClickers ?? 0;
+                        const applies = qm?.uniqueApplicants ?? 0;
+                        const conv = qm?.conversionPct ?? 0;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => openAnalyticsForOpp(opp.id)}
+                            className="inline-flex items-center gap-1.5 bg-gold/10 hover:bg-gold/20 text-navy px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors"
+                            title="Inspect detailed analytics for this opportunity"
+                          >
+                            <MousePointerClick className="size-3 text-gold" />
+                            <span>{cardClicks} card clicks</span>
+                            <span className="text-muted-foreground">·</span>
+                            <span className="text-emerald-700">{applies} applies</span>
+                            <span className="text-muted-foreground">·</span>
+                            <span>{conv}% conv</span>
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openAnalyticsForOpp(opp.id)}
+                      className="h-9 px-3 text-xs text-navy hover:bg-navy/5"
+                      title="View user clicks & applications for this opportunity"
+                    >
+                      <BarChart3 className="size-4 mr-1.5 text-gold" /> Analytics
+                    </Button>
+
                     {/* Quick Toggle Button: Publish / Unpublish */}
                     <Button
                       size="sm"
@@ -360,7 +473,24 @@ export default function AdminOpportunitiesList() {
             })}
           </div>
         )}
-      </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="mt-0">
+          <OpportunitiesAnalyticsTab
+            opportunities={opportunities ?? []}
+            initialOpportunityId={selectedAnalyticsOppId}
+            onClearInitialOpportunity={() => {
+              setSelectedAnalyticsOppId(undefined);
+              if (searchParams.has("opp")) {
+                const next = new URLSearchParams(searchParams);
+                next.delete("opp");
+                setSearchParams(next, { replace: true });
+              }
+            }}
+          />
+        </TabsContent>
+      </Tabs>
 
       <AlertDialog open={!!deletingOpp} onOpenChange={(open) => !open && setDeletingOpp(null)}>
         <AlertDialogContent>

@@ -26,10 +26,11 @@ export default function AdminOpportunityEditor() {
     slug: "",
     summary: "",
     description_md: "",
+    category: "",
     organizer_name: "YERH",
     cover_image_url: "",
     opportunity_type: "external",
-    capture_mode: "gate_details",
+    capture_mode: "none",
     status: "draft",
     is_featured: false,
     external_url: "",
@@ -65,6 +66,8 @@ export default function AdminOpportunityEditor() {
 
       // Always mark opportunities created/updated via Admin CMS as approved
       payload.approval_status = "approved";
+      // Login-only application model: never gate with an email-typing dialog
+      payload.capture_mode = "none";
 
       if (payload.status === "published") {
         if (!payload.published_at) payload.published_at = new Date().toISOString();
@@ -197,6 +200,28 @@ export default function AdminOpportunityEditor() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
+                <Label>Category</Label>
+                <Input
+                  name="category"
+                  list="opportunity-category-suggestions"
+                  value={formData.category || ""}
+                  onChange={handleChange}
+                  placeholder="e.g. Grant, Fellowship, Hackathon, Accelerator, Competition..."
+                />
+                <datalist id="opportunity-category-suggestions">
+                  <option value="Grant" />
+                  <option value="Fellowship" />
+                  <option value="Hackathon" />
+                  <option value="Competition" />
+                  <option value="Accelerator" />
+                  <option value="Incubation" />
+                  <option value="Summit & Event" />
+                  <option value="Scholarship" />
+                  <option value="Internship" />
+                </datalist>
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
                 <Label>Summary (160 chars) *</Label>
                 <Textarea name="summary" value={formData.summary || ""} onChange={handleChange} rows={2} required />
               </div>
@@ -244,12 +269,10 @@ export default function AdminOpportunityEditor() {
               </div>
 
               <div className="space-y-2">
-                <Label>Capture Mode</Label>
-                <select name="capture_mode" value={formData.capture_mode} onChange={handleChange} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
-                  <option value="none">None (Direct Link)</option>
-                  <option value="gate_details">Gate Details (Require Email)</option>
-                  <option value="gate_apply_only">Gate Apply Button Only</option>
-                </select>
+                <Label>Application Flow</Label>
+                <div className="rounded-md border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-xs text-emerald-900">
+                  <span className="font-semibold">Signed-in 1-Click Apply:</span> Anyone can read details; users only need to be signed in to apply (card clicks &amp; apply clicks are tracked automatically).
+                </div>
               </div>
               
               <div className="flex items-center gap-2 pt-8">

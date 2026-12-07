@@ -121,11 +121,11 @@ export const platformRoutes: RouteObject[] = [
   { path: "/projects", element: <Projects /> },
   { path: "/projects/:id", element: <ProjectDetail /> },
 
-  // Dashboard-internal: Opportunities (authenticated entrepreneurs stay in-app)
+  // Dashboard-internal: Opportunities (reachable by any signed-in user)
   {
     path: "/dashboard/opportunities",
     element: (
-      <ProtectedRoute roles={["youth_entrepreneur"]}>
+      <ProtectedRoute requiresDashboard={false}>
         <DashboardOpportunities />
       </ProtectedRoute>
     ),
@@ -133,7 +133,7 @@ export const platformRoutes: RouteObject[] = [
   {
     path: "/dashboard/opportunities/:slug",
     element: (
-      <ProtectedRoute roles={["youth_entrepreneur"]}>
+      <ProtectedRoute requiresDashboard={false}>
         <DashboardOpportunityDetail />
       </ProtectedRoute>
     ),

@@ -61,7 +61,8 @@ export function mapAuthError(error: unknown): MappedAuthError {
   ) {
     return {
       field: "email",
-      message: "An account with this email already exists. Try signing in instead.",
+      message:
+        "An account with this email already exists. Sign in instead — if your account was created for you, your password is your phone number. You can also use Forgot password.",
     };
   }
 

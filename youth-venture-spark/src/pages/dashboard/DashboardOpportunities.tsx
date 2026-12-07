@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 import type { PublicOpportunity } from "@/pages/opportunities/PublicOpportunitiesList";
 import { useAuth } from "@/app/auth-context";
+import {
+  trackOpportunityCardClick,
+  useMyOpportunityInteractions,
+} from "@/hooks/useOpportunityTracking";
 
 const DAYS_NEW = 14;
 
@@ -71,7 +75,10 @@ function OppCard({
 
   return (
     <div
-      onClick={() => nav(`/dashboard/opportunities/${opp.slug || opp.id}`)}
+      onClick={() => {
+        trackOpportunityCardClick(opp.id, "dashboard_grid");
+        nav(`/dashboard/opportunities/${encodeURIComponent(opp.slug || opp.id)}`);
+      }}
       className={`group flex flex-col rounded-xl overflow-hidden border transition-all duration-300 text-left w-full cursor-pointer relative ${
         _isClosed
           ? "bg-slate-50/80 border-slate-200 opacity-65 grayscale-[30%] hover:opacity-90 shadow-none"
@@ -223,9 +230,10 @@ export default function DashboardOpportunities() {
     }
   });
 
-  const [appliedIds, setAppliedIds] = useState<Set<string>>(new Set());
+  const { appliedIds: dbAppliedIds } = useMyOpportunityInteractions();
+  const [legacyAppliedIds, setLegacyAppliedIds] = useState<Set<string>>(new Set());
 
-  // Check which opportunities have been applied to from lead tokens in localStorage
+  // Preserve any legacy localStorage markers alongside database-tracked applications
   useEffect(() => {
     const applied = new Set<string>();
     try {
@@ -239,8 +247,14 @@ export default function DashboardOpportunities() {
     } catch {
       // ignore
     }
-    setAppliedIds(applied);
+    setLegacyAppliedIds(applied);
   }, []);
+
+  const appliedIds = useMemo(() => {
+    const merged = new Set<string>(dbAppliedIds);
+    legacyAppliedIds.forEach((id) => merged.add(id));
+    return merged;
+  }, [dbAppliedIds, legacyAppliedIds]);
 
   const handleToggleSave = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();

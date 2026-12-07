@@ -4,8 +4,12 @@ import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { ArrowRight, Calendar, MapPin, Building2, Search, Briefcase, Sparkles, Clock, Star } from "lucide-react";
+import { ArrowRight, Calendar, MapPin, Building2, Search, Briefcase, Sparkles, Star, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  trackOpportunityCardClick,
+  useMyOpportunityInteractions,
+} from "@/hooks/useOpportunityTracking";
 
 export interface PublicOpportunity {
   id: string;
@@ -44,6 +48,7 @@ export interface PublicOpportunity {
   closed_at: string | null;
   external_url: string | null;
   application_method: string | null;
+  application_email?: string | null;
   external_disclaimer: string | null;
   internal_target_type: string | null;
   internal_target_id: string | null;
@@ -72,12 +77,21 @@ function isClosed(opp: PublicOpportunity) {
 }
 
 /** Large featured card for the top opportunity */
-function HeroOpportunityCard({ opp, isNew }: { opp: PublicOpportunity; isNew: boolean }) {
+function HeroOpportunityCard({
+  opp,
+  isNew,
+  hasApplied,
+}: {
+  opp: PublicOpportunity;
+  isNew: boolean;
+  hasApplied: boolean;
+}) {
   const _isClosed = isClosed(opp);
 
   return (
     <Link
-      to={`/opportunities/${opp.slug}`}
+      to={`/opportunities/${encodeURIComponent(opp.slug)}`}
+      onClick={() => trackOpportunityCardClick(opp.id, "public_hero")}
       className={`group relative flex flex-col md:flex-row gap-0 rounded-2xl overflow-hidden border transition-all duration-300 ${
         _isClosed
           ? "bg-slate-50/80 border-slate-200 opacity-70 grayscale-[25%] shadow-none hover:opacity-90"
@@ -114,6 +128,11 @@ function HeroOpportunityCard({ opp, isNew }: { opp: PublicOpportunity; isNew: bo
           {_isClosed && (
             <span className="bg-slate-700 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow">
               Past Deadline / Closed
+            </span>
+          )}
+          {hasApplied && (
+            <span className="bg-navy text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow inline-flex items-center gap-1">
+              <CheckCircle2 className="size-3.5 text-emerald-400" /> Applied
             </span>
           )}
         </div>
@@ -169,12 +188,21 @@ function HeroOpportunityCard({ opp, isNew }: { opp: PublicOpportunity; isNew: bo
 }
 
 /** Standard card for the grid */
-function OpportunityCard({ opp, isNew: _isNew }: { opp: PublicOpportunity; isNew: boolean }) {
+function OpportunityCard({
+  opp,
+  isNew: _isNew,
+  hasApplied,
+}: {
+  opp: PublicOpportunity;
+  isNew: boolean;
+  hasApplied: boolean;
+}) {
   const _isClosed = isClosed(opp);
 
   return (
     <Link
-      to={`/opportunities/${opp.slug}`}
+      to={`/opportunities/${encodeURIComponent(opp.slug)}`}
+      onClick={() => trackOpportunityCardClick(opp.id, "public_grid")}
       className={`group flex flex-col rounded-xl overflow-hidden border transition-all duration-300 ${
         _isClosed
           ? "bg-slate-50/80 border-slate-200 opacity-65 grayscale-[30%] shadow-none hover:opacity-90"
@@ -209,6 +237,11 @@ function OpportunityCard({ opp, isNew: _isNew }: { opp: PublicOpportunity; isNew
           {_isClosed && (
             <div className="bg-slate-700 text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm shadow-sm">
               Past Deadline
+            </div>
+          )}
+          {hasApplied && (
+            <div className="bg-navy text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm shadow-sm inline-flex items-center gap-1">
+              <CheckCircle2 className="size-2.5 text-emerald-400" /> Applied
             </div>
           )}
         </div>
@@ -253,6 +286,7 @@ function OpportunityCard({ opp, isNew: _isNew }: { opp: PublicOpportunity; isNew
 export default function PublicOpportunitiesList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const { appliedIds } = useMyOpportunityInteractions();
 
   const { data: opportunities, isLoading } = useQuery<PublicOpportunity[]>({
     queryKey: ["public_opportunities"],
@@ -369,7 +403,11 @@ export default function PublicOpportunitiesList() {
                     {hero.is_featured ? "Featured Opportunity" : "Latest Opportunity"}
                   </span>
                 </div>
-                <HeroOpportunityCard opp={hero} isNew={getIsNew(hero, 0)} />
+                <HeroOpportunityCard
+                  opp={hero}
+                  isNew={getIsNew(hero, 0)}
+                  hasApplied={appliedIds.has(hero.id)}
+                />
               </div>
             )}
 
@@ -383,7 +421,12 @@ export default function PublicOpportunitiesList() {
                 )}
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {rest.map((opp, idx) => (
-                    <OpportunityCard key={opp.id} opp={opp} isNew={getIsNew(opp, idx + 1)} />
+                    <OpportunityCard
+                      key={opp.id}
+                      opp={opp}
+                      isNew={getIsNew(opp, idx + 1)}
+                      hasApplied={appliedIds.has(opp.id)}
+                    />
                   ))}
                 </div>
               </div>

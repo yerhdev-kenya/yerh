@@ -28,7 +28,25 @@ export function ProtectedRoute({
   if (loading) return null;
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    const redirectTarget = `${location.pathname}${location.search}`;
+    return (
+      <Navigate
+        to={`/login?redirect=${encodeURIComponent(redirectTarget)}`}
+        state={{ from: location.pathname }}
+        replace
+      />
+    );
+  }
+
+  // Resume pending post-OAuth redirect (e.g. returning from Google sign-in to an opportunity)
+  try {
+    const pendingRedirect = localStorage.getItem("yerh_post_auth_redirect");
+    if (pendingRedirect && pendingRedirect.startsWith("/") && pendingRedirect !== location.pathname) {
+      localStorage.removeItem("yerh_post_auth_redirect");
+      return <Navigate to={pendingRedirect} replace />;
+    }
+  } catch {
+    // ignore storage access issues
   }
 
   // Guests can browse the public site but have no dashboard until they apply

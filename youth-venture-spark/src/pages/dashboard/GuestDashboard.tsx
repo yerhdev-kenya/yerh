@@ -10,6 +10,7 @@ import {
   MapPin,
   GraduationCap,
   Award,
+  Briefcase,
 } from "lucide-react";
 import { useEvents } from "@/hooks/useEvents";
 import { format } from "date-fns";
@@ -99,7 +100,19 @@ export default function GuestDashboard() {
             title="Explore as a Guest"
             subtitle="Here is what you can access right now."
           />
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
+            <Link to="/opportunities">
+              <div className="card-soft p-5 hover:border-gold/50 transition-colors cursor-pointer h-full flex flex-col">
+                <div className="bg-gold/10 w-11 h-11 rounded-full flex items-center justify-center mb-3 text-gold">
+                  <Briefcase className="size-5" />
+                </div>
+                <h3 className="font-bold text-navy text-lg mb-1">Opportunities</h3>
+                <p className="text-muted-foreground text-xs flex-grow">
+                  Browse grants, fellowships, hackathons, and programs — apply in one click.
+                </p>
+              </div>
+            </Link>
+
             <Link to="/courses">
               <div className="card-soft p-5 hover:border-gold/50 transition-colors cursor-pointer h-full flex flex-col">
                 <div className="bg-gold/10 w-11 h-11 rounded-full flex items-center justify-center mb-3 text-gold">
