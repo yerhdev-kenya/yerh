@@ -186,16 +186,50 @@ export function useAdminUsers() {
   return useQuery({
     queryKey: ["admin", "users"],
     queryFn: async (): Promise<(AdminListedUser & { is_active?: boolean })[]> => {
-      const [{ data, error }, { data: profiles, error: pErr }] = await Promise.all([
-        supabase.rpc("admin_list_users"),
-        supabase.from("profiles").select("id, is_active"),
+      const pageSize = 1000;
+
+      const fetchAllRpcUsers = async () => {
+        const seen = new Map<string, AdminListedUser>();
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase
+            .rpc("admin_list_users")
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
+            .range(from, from + pageSize - 1);
+          if (error) throw error;
+          const batch = (data ?? []) as AdminListedUser[];
+          for (const row of batch) {
+            if (!seen.has(row.id)) seen.set(row.id, row);
+          }
+          if (batch.length < pageSize) break;
+        }
+        return Array.from(seen.values());
+      };
+
+      const fetchAllProfileStatuses = async () => {
+        const statusMap = new Map<string, boolean>();
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase
+            .from("profiles")
+            .select("id, is_active")
+            .order("id", { ascending: true })
+            .range(from, from + pageSize - 1);
+          if (error) throw error;
+          const batch = (data ?? []) as { id: string; is_active: boolean }[];
+          for (const row of batch) {
+            statusMap.set(row.id, row.is_active);
+          }
+          if (batch.length < pageSize) break;
+        }
+        return statusMap;
+      };
+
+      const [listedUsers, pMap] = await Promise.all([
+        fetchAllRpcUsers(),
+        fetchAllProfileStatuses(),
       ]);
 
-      if (error) throw error;
-      if (pErr) throw pErr;
-
-      const pMap = new Map((profiles ?? []).map((p: any) => [p.id, p.is_active]));
-      return (data ?? []).map((u: any) => ({ ...u, is_active: pMap.get(u.id) ?? true }));
+      return listedUsers.map((u) => ({ ...u, is_active: pMap.get(u.id) ?? true }));
     },
   });
 }

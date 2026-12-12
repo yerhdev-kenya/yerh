@@ -124,6 +124,13 @@ export interface MeDashboardData {
   revenueGenerated: number;
 }
 
+const GENDER_DISPLAY: Record<string, string> = {
+  male: "Male",
+  female: "Female",
+  other: "Other",
+  prefer_not_to_say: "Prefer not to say",
+};
+
 /**
  * Powers the admin M&E dashboard (YERH-ME-005) directly off live tables —
  * every number here is a real count, not a mock stat.
@@ -132,8 +139,25 @@ export function useMeDashboard() {
   return useQuery({
     queryKey: ["admin", "me_dashboard"],
     queryFn: async (): Promise<MeDashboardData> => {
+      const fetchAllProfileGenders = async () => {
+        const allProfiles: { gender: string | null }[] = [];
+        const pageSize = 1000;
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase
+            .from("profiles")
+            .select("gender")
+            .order("id", { ascending: true })
+            .range(from, from + pageSize - 1);
+          if (error) throw error;
+          const batch = (data ?? []) as { gender: string | null }[];
+          allProfiles.push(...batch);
+          if (batch.length < pageSize) break;
+        }
+        return allProfiles;
+      };
+
       const [
-        profiles,
+        profileRows,
         enrollments,
         registrations,
         matches,
@@ -143,7 +167,7 @@ export function useMeDashboard() {
         certificates,
         meRecords,
       ] = await Promise.all([
-        supabase.from("profiles").select("gender"),
+        fetchAllProfileGenders(),
         supabase.from("course_enrollments").select("status"),
         supabase.from("event_registrations").select("attended"),
         supabase.from("mentorship_matches").select("id"),
@@ -155,13 +179,14 @@ export function useMeDashboard() {
       ]);
 
       const genderCounts = new Map<string, number>();
-      for (const p of profiles.data ?? []) {
-        const key = p.gender ?? "not stated";
+      for (const p of profileRows) {
+        const raw = (p.gender ?? "").trim().toLowerCase();
+        const key = raw ? (GENDER_DISPLAY[raw] ?? p.gender!) : "Not stated";
         genderCounts.set(key, (genderCounts.get(key) ?? 0) + 1);
       }
 
       return {
-        totalParticipants: profiles.data?.length ?? 0,
+        totalParticipants: profileRows.length,
         genderBreakdown: Array.from(genderCounts.entries()).map(([gender, count]) => ({
           gender,
           count,

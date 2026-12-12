@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useGroups } from "@/hooks/useGroups";
 
@@ -96,6 +96,8 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { EmailRequestsView } from "./EmailRequestsView";
 
+const USERS_PAGE_SIZE = 50;
+
 function AdminUsersList() {
   const { data: users = [], isLoading } = useAdminUsers();
   const { data: roles = [] } = useRoles();
@@ -103,8 +105,13 @@ function AdminUsersList() {
   const setStatus = useSetUserStatus();
   const [tab, setTab] = useState("All");
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<(typeof users)[0] | null>(null);
   const [managingGroupsUser, setManagingGroupsUser] = useState<any>(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [q, tab]);
 
   const tabs = useMemo(
     () => [
@@ -119,6 +126,13 @@ function AdminUsersList() {
     (u) =>
       (tab === "All" || u.role_name === tab) &&
       ((u.full_name ?? "") + " " + (u.email ?? "")).toLowerCase().includes(q.toLowerCase()),
+  );
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / USERS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () => rows.slice((currentPage - 1) * USERS_PAGE_SIZE, currentPage * USERS_PAGE_SIZE),
+    [rows, currentPage],
   );
 
   const handleRoleChange = (userId: string, roleIdStr: string) => {
@@ -141,7 +155,7 @@ function AdminUsersList() {
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Consent");
-    XLSX.writeFile(wb, "yerh_user_consent_${new Date().toISOString().slice(0, 10)}.xlsx");
+    XLSX.writeFile(wb, `yerh_user_consent_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const handleExportUsers = () => {
@@ -233,116 +247,147 @@ function AdminUsersList() {
         {tab === "Email Requests" ? (
           <EmailRequestsView />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3 text-left">User</th>
-                  <th className="px-4 py-3 text-left">Role</th>
-                  <th className="px-4 py-3 text-left">Email confirmed</th>
-                  <th className="px-4 py-3 text-left">Consent</th>
-                  <th className="px-4 py-3 text-left">Groups</th>
-                  <th className="px-4 py-3 text-left">Joined</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {isLoading ? (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    <td colSpan={4} className="px-4 py-8">
-                      <Skeleton className="h-32 w-full" />
-                    </td>
+                    <th className="px-4 py-3 text-left">User</th>
+                    <th className="px-4 py-3 text-left">Role</th>
+                    <th className="px-4 py-3 text-left">Email confirmed</th>
+                    <th className="px-4 py-3 text-left">Consent</th>
+                    <th className="px-4 py-3 text-left">Groups</th>
+                    <th className="px-4 py-3 text-left">Joined</th>
+                    <th className="px-4 py-3"></th>
                   </tr>
-                ) : rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
-                      No users found.
-                    </td>
-                  </tr>
-                ) : (
-                  rows.map((u) => (
-                    <tr
-                      key={u.id}
-                      className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${selectedUser?.id === u.id ? "bg-muted/50" : ""}`}
-                    >
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-white"}`}
-                          >
-                            {(u.full_name ?? "?").charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div
-                              className={`font-medium ${u.is_active === false ? "text-muted-foreground line-through" : "text-foreground"}`}
-                            >
-                              {u.full_name ?? "Unnamed"}
-                            </div>
-                            <div className="text-xs text-muted-foreground">{u.email ?? ""}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4">
-                        <Select
-                          value={u.role_id != null ? String(u.role_id) : undefined}
-                          disabled={setRole.isPending}
-                          onValueChange={(v) => handleRoleChange(u.id, v)}
-                        >
-                          <SelectTrigger className="h-8 w-44 bg-white">
-                            <SelectValue placeholder="No role" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {roles.map((r) => (
-                              <SelectItem key={r.id} value={String(r.id)}>
-                                {r.name.replace(/_/g, " ")}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="px-4 py-4">
-                        {u.is_active === false ? (
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full w-fit border border-red-200">
-                            <Ban className="size-3" /> Suspended
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full w-fit border border-emerald-200">
-                            <CheckCircle className="size-3" /> Active
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-4">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setManagingGroupsUser(u)}
-                        >
-                          Manage Groups
-                        </Button>
-                      </td>
-                      <td className="px-4 py-4 text-right">
-                        <div className="flex items-center justify-end gap-3">
-                          {u.is_active === false && (
-                            <div className="text-red-500 animate-pulse" title="Account Suspended">
-                              <Ban className="size-5" />
-                            </div>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-xs"
-                            onClick={() => setSelectedUser(u)}
-                          >
-                            View
-                          </Button>
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8">
+                        <Skeleton className="h-32 w-full" />
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                        No users found.
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedRows.map((u) => (
+                      <tr
+                        key={u.id}
+                        className={`hover:bg-muted/30 transition-colors border-b border-border/50 ${selectedUser?.id === u.id ? "bg-muted/50" : ""}`}
+                      >
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`grid size-9 place-items-center rounded-full text-sm font-bold shadow-sm ${u.is_active === false ? "bg-red-100 text-red-700" : "bg-navy text-white"}`}
+                            >
+                              {(u.full_name ?? "?").charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <div
+                                className={`font-medium ${u.is_active === false ? "text-muted-foreground line-through" : "text-foreground"}`}
+                              >
+                                {u.full_name ?? "Unnamed"}
+                              </div>
+                              <div className="text-xs text-muted-foreground">{u.email ?? ""}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4">
+                          <Select
+                            value={u.role_id != null ? String(u.role_id) : undefined}
+                            disabled={setRole.isPending}
+                            onValueChange={(v) => handleRoleChange(u.id, v)}
+                          >
+                            <SelectTrigger className="h-8 w-44 bg-white">
+                              <SelectValue placeholder="No role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {roles.map((r) => (
+                                <SelectItem key={r.id} value={String(r.id)}>
+                                  {r.name.replace(/_/g, " ")}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                        <td className="px-4 py-4">
+                          {u.is_active === false ? (
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full w-fit border border-red-200">
+                              <Ban className="size-3" /> Suspended
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full w-fit border border-emerald-200">
+                              <CheckCircle className="size-3" /> Active
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-4">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setManagingGroupsUser(u)}
+                          >
+                            Manage Groups
+                          </Button>
+                        </td>
+                        <td className="px-4 py-4 text-right">
+                          <div className="flex items-center justify-end gap-3">
+                            {u.is_active === false && (
+                              <div className="text-red-500 animate-pulse" title="Account Suspended">
+                                <Ban className="size-5" />
+                              </div>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="border-navy/20 text-navy font-bold tracking-wide hover:bg-navy hover:text-white transition-colors uppercase text-xs"
+                              onClick={() => setSelectedUser(u)}
+                            >
+                              View
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {rows.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                <span>
+                  Showing {(currentPage - 1) * USERS_PAGE_SIZE + 1}–
+                  {Math.min(currentPage * USERS_PAGE_SIZE, rows.length)} of {rows.length} users
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage <= 1}
+                  >
+                    Previous
+                  </Button>
+                  <span className="font-medium text-foreground">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage >= totalPages}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -382,7 +427,9 @@ function AdminUsersList() {
                   <span className="text-muted-foreground block mb-1">Data Consent</span>
                   <span className="font-medium text-navy">
                     {selectedUser.data_consent
-                      ? "Given (${new Date(selectedUser.data_consent_at).toLocaleDateString()})"
+                      ? selectedUser.data_consent_at
+                        ? `Given (${new Date(selectedUser.data_consent_at).toLocaleDateString()})`
+                        : "Yes"
                       : "No"}
                   </span>
                 </div>
@@ -390,7 +437,9 @@ function AdminUsersList() {
                   <span className="text-muted-foreground block mb-1">Story Consent</span>
                   <span className="font-medium text-navy">
                     {selectedUser.story_consent
-                      ? "Given (${new Date(selectedUser.story_consent_at).toLocaleDateString()})"
+                      ? selectedUser.story_consent_at
+                        ? `Given (${new Date(selectedUser.story_consent_at).toLocaleDateString()})`
+                        : "Yes"
                       : "No"}
                   </span>
                 </div>
@@ -469,4 +518,3 @@ export default function AdminUsers() {
     </AppShell>
   );
 }
-
