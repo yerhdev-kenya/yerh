@@ -240,7 +240,7 @@ host = "smtp-relay.brevo.com"
 port = 465
 user = "c81f76001@smtp-brevo.com"
 pass = "env(SMTP_PASS)"
-admin_email = "noreply@yerh.org"
+admin_email = "info@yerh.org"
 sender_name = "YERH"
 
 # Uncomment to customize email template
