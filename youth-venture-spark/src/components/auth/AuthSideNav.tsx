@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/yerh/Logo";
 import { Button } from "@/components/ui/button";
@@ -40,14 +39,13 @@ export function AuthSideNav({ isLogin, onSwitchToLogin, onSwitchToRegister }: Au
           </Button>
         </div>
 
-        {/* Hello, Innovator panel (visible when on Sign In mode) */}
+        {/* Sign Up prompt panel (visible when on Sign In mode) */}
         <div
           className={`absolute right-0 w-1/2 h-full flex flex-col items-center justify-center px-16 text-center text-white transition-transform duration-700 ease-in-out ${isLogin ? "translate-x-0 opacity-100" : "translate-x-[20%] opacity-0 pointer-events-none"}`}
         >
           <Link to="/" className="mb-8 group inline-block">
             <Logo size={150} withWordmark={false} />
           </Link>
-          <h2 className="text-4xl font-display font-bold mb-6">Hello, Innovator!</h2>
           <p className="text-white/80 mb-10 leading-relaxed max-w-[280px]">
             Enter your personal details and start your entrepreneurial journey with us.
           </p>
