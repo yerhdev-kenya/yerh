@@ -19,7 +19,15 @@ import {
   Cell,
   Legend,
 } from "recharts";
-import { Users, GraduationCap, FolderKanban, ShoppingBag, Award, CalendarDays, BarChart3 } from "lucide-react";
+import {
+  Users,
+  GraduationCap,
+  FolderKanban,
+  ShoppingBag,
+  Award,
+  CalendarDays,
+  BarChart3,
+} from "lucide-react";
 
 const PIE_COLORS = ["#1a2a52", "#cfa84b", "#3b6fa0", "#7d9b76", "#a0522d"];
 const STAGE_LABELS: Record<string, string> = {
@@ -49,27 +57,93 @@ function useVenturesByStage() {
   });
 }
 
-function useSignupsByMonth() {
+function getWeekStartUtc(date: Date): Date {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const offset = (d.getUTCDay() + 6) % 7; // Monday = 0 .. Sunday = 6
+  d.setUTCDate(d.getUTCDate() - offset);
+  return d;
+}
+
+function formatWeekRange(start: Date): string {
+  const end = new Date(start.getTime());
+  end.setUTCDate(end.getUTCDate() + 6);
+  const startLabel = start.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const endLabel = end.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return `${startLabel} – ${endLabel}`;
+}
+
+function useSignupsByWeek() {
   return useQuery({
-    queryKey: ["admin", "signups_by_month"],
+    queryKey: ["admin", "signups_by_week"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("created_at")
-        .order("created_at");
-      if (error) {
-        console.warn("Failed to fetch signups by month:", error);
-        return [];
+      const rows: { created_at: string }[] = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("created_at")
+          .order("created_at", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error) {
+          console.warn("Failed to fetch signups by week:", error);
+          return [];
+        }
+        const batch = (data as { created_at: string }[]) ?? [];
+        rows.push(...batch);
+        if (batch.length < pageSize) break;
       }
+
+      if (rows.length === 0) return [];
+
       const counts = new Map<string, number>();
-      for (const p of (data as any[]) ?? []) {
-        const key = new Date(p.created_at).toLocaleDateString("en-US", {
-          month: "short",
-          year: "2-digit",
-        });
+      let earliestWeek: Date | null = null;
+      const currentWeek = getWeekStartUtc(new Date());
+
+      for (const p of rows) {
+        const created = new Date(p.created_at);
+        if (Number.isNaN(created.getTime())) continue;
+        const weekStart = getWeekStartUtc(created);
+        if (!earliestWeek || weekStart < earliestWeek) {
+          earliestWeek = weekStart;
+        }
+        const key = weekStart.toISOString().slice(0, 10);
         counts.set(key, (counts.get(key) ?? 0) + 1);
       }
-      return Array.from(counts.entries()).map(([month, signups]) => ({ month, signups }));
+
+      if (!earliestWeek) return [];
+      const lastWeek = currentWeek > earliestWeek ? currentWeek : earliestWeek;
+      const spansYears = earliestWeek.getUTCFullYear() !== lastWeek.getUTCFullYear();
+
+      const result: { week: string; range: string; signups: number }[] = [];
+      for (
+        const cursor = new Date(earliestWeek.getTime());
+        cursor <= lastWeek;
+        cursor.setUTCDate(cursor.getUTCDate() + 7)
+      ) {
+        const key = cursor.toISOString().slice(0, 10);
+        const weekLabel = cursor.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          ...(spansYears ? { year: "2-digit" } : {}),
+          timeZone: "UTC",
+        });
+        result.push({
+          week: weekLabel,
+          range: formatWeekRange(cursor),
+          signups: counts.get(key) ?? 0,
+        });
+      }
+
+      return result;
     },
   });
 }
@@ -77,7 +151,7 @@ function useSignupsByMonth() {
 export default function AdminAnalytics() {
   const { data: dash, isLoading, error } = useMeDashboard();
   const { data: byStage = [] } = useVenturesByStage();
-  const { data: byMonth = [] } = useSignupsByMonth();
+  const { data: byWeek = [] } = useSignupsByWeek();
 
   if (isLoading) {
     return (
@@ -175,18 +249,29 @@ export default function AdminAnalytics() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="card-soft p-5 min-w-0">
-          <SectionTitle title="Signups over time" />
-          {byMonth.length === 0 ? (
+          <SectionTitle title="Signups over time" subtitle="Weekly registrations (Mon–Sun)" />
+          {byWeek.length === 0 ? (
             <EmptyHint>No signups recorded yet.</EmptyHint>
           ) : (
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={byMonth}>
+                <BarChart data={byWeek}>
                   <CartesianGrid stroke="#e5e5ef" strokeDasharray="4 4" />
-                  <XAxis dataKey="month" stroke="#6b6b80" fontSize={12} />
+                  <XAxis dataKey="week" stroke="#6b6b80" fontSize={12} />
                   <YAxis stroke="#6b6b80" fontSize={12} allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="signups" fill="#02112C" radius={[6, 6, 0, 0]} />
+                  <Tooltip
+                    formatter={(value) => [value, "Signups"]}
+                    labelFormatter={(_, payload) =>
+                      payload?.[0]?.payload?.range ? `Week of ${payload[0].payload.range}` : ""
+                    }
+                  />
+                  <Bar
+                    dataKey="signups"
+                    name="Signups"
+                    fill="#02112C"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={48}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -18,6 +18,15 @@ export type DbRoleName =
 const ADMIN_PORTAL_ROLES: DbRoleName[] = ["platform_admin", "content_manager"];
 
 /** Roles that have a dashboard. Guests browse only until an application is approved. */
+const ROLE_PRIORITY: Record<DbRoleName, number> = {
+  platform_admin: 6,
+  content_manager: 5,
+  mentor: 4,
+  complementor: 3,
+  youth_entrepreneur: 2,
+  guest_public: 1,
+};
+
 const DASHBOARD_ROLES: DbRoleName[] = [
   "youth_entrepreneur",
   "mentor",
@@ -77,6 +86,12 @@ function clearLegacySupabaseStorage() {
   } catch {
     // ignore storage access issues
   }
+}
+
+function hasOAuthCallbackParams(): boolean {
+  if (typeof window === "undefined") return false;
+  const search = new URLSearchParams(window.location.search);
+  return search.has("code") || window.location.hash.includes("access_token=");
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -157,17 +172,31 @@ async function loadAppUser(session: Session): Promise<AppUser> {
     supabase.from("profiles").update(backfill).eq("id", uid).then();
   }
 
-  const roleId = roleRows?.[0]?.role_id ?? null;
+  const assignedRoles = (roleRows ?? [])
+    .map((r) => ({
+      roleId: r.role_id,
+      roleName: r.roles?.name as DbRoleName | undefined,
+    }))
+    .filter(
+      (r): r is { roleId: number; roleName: DbRoleName } =>
+        !!r.roleName && r.roleName in ROLE_PRIORITY,
+    );
+
+  // Pick the highest-priority role deterministically so multi-role accounts
+  // never downgrade due to arbitrary row order.
+  assignedRoles.sort((a, b) => ROLE_PRIORITY[b.roleName] - ROLE_PRIORITY[a.roleName]);
+
   // Default to guest_public: an unrecognised or missing role should grant the
   // least access, never a dashboard.
-  const roleName = (roleRows?.[0]?.roles?.name as DbRoleName | undefined) ?? "guest_public";
+  const roleName: DbRoleName = assignedRoles[0]?.roleName ?? "guest_public";
+  const roleIds = Array.from(new Set(assignedRoles.map((r) => r.roleId)));
 
   let permissions = new Set<string>();
-  if (roleId != null) {
+  if (roleIds.length > 0) {
     const { data: permRows } = await supabase
       .from("role_permissions")
       .select("permissions(name)")
-      .eq("role_id", roleId);
+      .in("role_id", roleIds);
     permissions = new Set(
       (permRows ?? []).map((r) => r.permissions?.name).filter((n): n is string => !!n),
     );
@@ -192,16 +221,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     let reqSeq = 0;
+    let oauthFallbackTimer: number | null = null;
 
     clearLegacySupabaseStorage();
 
-    async function syncSession(session: Session | null) {
+    function clearOAuthFallback() {
+      if (oauthFallbackTimer !== null) {
+        window.clearTimeout(oauthFallbackTimer);
+        oauthFallbackTimer = null;
+      }
+    }
+
+    async function syncSession(session: Session | null, keepLoadingOnOAuth = false) {
       const seq = ++reqSeq;
+      let deferredForOAuth = false;
       try {
         if (!session) {
+          if (keepLoadingOnOAuth && hasOAuthCallbackParams()) {
+            deferredForOAuth = true;
+            clearOAuthFallback();
+            oauthFallbackTimer = window.setTimeout(() => {
+              if (active && seq === reqSeq) setLoading(false);
+            }, AUTH_INIT_TIMEOUT_MS);
+            return;
+          }
           if (active && seq === reqSeq) setUser(null);
           return;
         }
+        clearOAuthFallback();
         if (await rejectNewGoogleLogin(session)) {
           if (active && seq === reqSeq) setUser(null);
           return;
@@ -211,14 +258,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         if (active && seq === reqSeq) setUser(null);
       } finally {
-        if (active && seq === reqSeq) setLoading(false);
+        if (active && seq === reqSeq && !deferredForOAuth) {
+          clearOAuthFallback();
+          setLoading(false);
+        }
       }
     }
 
     withTimeout(supabase.auth.getSession(), AUTH_INIT_TIMEOUT_MS)
-      .then(({ data: { session } }) => syncSession(session))
+      .then(({ data: { session } }) => syncSession(session, true))
       .catch(() => {
         if (active) {
+          clearOAuthFallback();
           setUser(null);
           setLoading(false);
         }
@@ -227,6 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || !session) {
         reqSeq++;
+        clearOAuthFallback();
         if (active) {
           setUser(null);
           setLoading(false);
@@ -241,6 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      clearOAuthFallback();
       subscription.subscription.unsubscribe();
     };
   }, []);

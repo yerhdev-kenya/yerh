@@ -7,11 +7,17 @@ import { ADMIN_PORTAL_ROLES, DASHBOARD_ROLES } from "@/app/routes/shared";
 import EntrepreneurDashboard from "@/pages/dashboard/EntrepreneurDashboard";
 import GuestDashboard from "@/pages/dashboard/GuestDashboard";
 import { useAuth } from "@/app/auth-context";
+import { ROLE_HOME } from "@/config/roles";
 
 function DashboardRouter() {
   const { user } = useAuth();
-  if (user?.role === "guest_public") {
+  if (!user) return null;
+  if (user.role === "guest_public") {
     return <GuestDashboard />;
+  }
+  const roleHome = ROLE_HOME[user.role];
+  if (roleHome && roleHome !== "/dashboard") {
+    return <Navigate to={roleHome} replace />;
   }
   return <EntrepreneurDashboard />;
 }
@@ -117,7 +123,7 @@ export const platformRoutes: RouteObject[] = [
   },
 
   { path: "/community", element: <SmartCommunity /> },
-    { path: "/affiliations", element: <Affiliations /> },
+  { path: "/affiliations", element: <Affiliations /> },
   { path: "/projects", element: <Projects /> },
   { path: "/projects/:id", element: <ProjectDetail /> },
 

@@ -34,7 +34,9 @@ export default function AuthScreen() {
     try {
       try {
         localStorage.removeItem("yerh_post_auth_redirect");
-      } catch {}
+      } catch {
+        // ignore storage access issues
+      }
       const user = await signInWithPassword(email, password);
       // Guests have no dashboard — ROLE_HOME.guest_public sends them to /apply.
       navigate(safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : ROLE_HOME.guest_public));
@@ -51,7 +53,9 @@ export default function AuthScreen() {
     try {
       try {
         localStorage.removeItem("yerh_post_auth_redirect");
-      } catch {}
+      } catch {
+        // ignore storage access issues
+      }
       const user = await signUpWithPassword(data.email, data.password, data.name || "YERH Member");
       if (!user) {
         toast.info("Check your email to confirm your account, then sign in.");
@@ -84,7 +88,9 @@ export default function AuthScreen() {
       } else {
         localStorage.removeItem("yerh_post_auth_redirect");
       }
-    } catch {}
+    } catch {
+      // ignore storage access issues
+    }
     signInWithGoogle(isLogin ? "login" : "signup").catch((err) => {
       reportError(err, isLogin ? setLoginError : setRegisterError);
     });
@@ -102,9 +108,18 @@ export default function AuthScreen() {
     toast.error(message);
   }, []);
 
-  // Authenticated users shouldn't stay on /register (or /login when a redirect target is waiting).
-  if (!submitting && user && (location.pathname === "/register" || (location.pathname === "/login" && safeRedirect))) {
-    return <Navigate to={safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : "/apply")} replace />;
+  // Authenticated users shouldn't stay on /login or /register once signed in.
+  if (
+    !submitting &&
+    user &&
+    (location.pathname === "/register" || location.pathname === "/login")
+  ) {
+    return (
+      <Navigate
+        to={safeRedirect ?? (user.hasDashboard ? ROLE_HOME[user.role] : "/apply")}
+        replace
+      />
+    );
   }
 
   return (
