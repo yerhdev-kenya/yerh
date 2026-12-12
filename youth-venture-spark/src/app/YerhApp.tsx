@@ -1,7 +1,7 @@
 // Frozen after Phase 0 — do not add routes or imports here. New routes go
 // in publicRoutes.tsx, learningRoutes.tsx (Andrew), or platformRoutes.tsx
 // (Stephen), whichever owns the page; this file only composes them.
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BrowserRouter, useLocation, useRoutes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAutoClearNotifications } from "@/hooks/useNotifications";
@@ -50,15 +50,6 @@ function AppRoutes() {
 }
 
 export function YerhApp() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="size-10 animate-pulse rounded-full bg-gold" />
-      </div>
-    );
-  }
   return (
     <QueryClientProvider client={queryClient}>
       <AccessibilityProvider>

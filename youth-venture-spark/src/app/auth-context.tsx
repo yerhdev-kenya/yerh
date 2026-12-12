@@ -63,6 +63,37 @@ export const GOOGLE_NO_ACCOUNT_KEY = "yerh_google_no_account";
 
 /** An auth user created this recently arrived via the OAuth round-trip just now. */
 const NEW_ACCOUNT_WINDOW_MS = 2 * 60 * 1000;
+const AUTH_INIT_TIMEOUT_MS = 6000;
+const LEGACY_PROJECT_REF = "bxkeegvzuzbkykluaxzp";
+
+function clearLegacySupabaseStorage() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.includes(LEGACY_PROJECT_REF)) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // ignore storage access issues
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error("Auth initialization timed out")), ms);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
 
 function isBrandNewAuthUser(session: Session): boolean {
   const created = session.user.created_at ? Date.parse(session.user.created_at) : 0;
@@ -160,37 +191,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let reqSeq = 0;
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    clearLegacySupabaseStorage();
+
+    async function syncSession(session: Session | null) {
+      const seq = ++reqSeq;
       try {
-        if (session && (await rejectNewGoogleLogin(session))) {
-          if (active) setUser(null);
+        if (!session) {
+          if (active && seq === reqSeq) setUser(null);
           return;
         }
-        const appUser = session ? await loadAppUser(session) : null;
-        if (active) setUser(appUser);
+        if (await rejectNewGoogleLogin(session)) {
+          if (active && seq === reqSeq) setUser(null);
+          return;
+        }
+        const appUser = await withTimeout(loadAppUser(session), AUTH_INIT_TIMEOUT_MS);
+        if (active && seq === reqSeq) setUser(appUser);
       } catch {
-        if (active) setUser(null);
+        if (active && seq === reqSeq) setUser(null);
       } finally {
-        if (active) setLoading(false);
+        if (active && seq === reqSeq) setLoading(false);
       }
-    });
+    }
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, session) => {
-      try {
-        if (event === "SIGNED_OUT" || !session) {
-          if (active) setUser(null);
-          return;
+    withTimeout(supabase.auth.getSession(), AUTH_INIT_TIMEOUT_MS)
+      .then(({ data: { session } }) => syncSession(session))
+      .catch(() => {
+        if (active) {
+          setUser(null);
+          setLoading(false);
         }
-        if (session && (await rejectNewGoogleLogin(session))) {
-          if (active) setUser(null);
-          return;
+      });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        reqSeq++;
+        if (active) {
+          setUser(null);
+          setLoading(false);
         }
-        const appUser = await loadAppUser(session);
-        if (active) setUser(appUser);
-      } catch {
-        if (active) setUser(null);
+        return;
       }
+      // Defer Supabase queries out of the auth lock callback to prevent client deadlocks.
+      window.setTimeout(() => {
+        if (active) void syncSession(session);
+      }, 0);
     });
 
     return () => {
@@ -204,6 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
     const appUser = await loadAppUser(data.session);
     setUser(appUser);
+    setLoading(false);
     return appUser;
   };
 
@@ -222,6 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!data.session) return null; // email confirmation required
     const appUser = await loadAppUser(data.session);
     setUser(appUser);
+    setLoading(false);
     return appUser;
   };
 
@@ -256,7 +304,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             localStorage.removeItem(key);
           }
         }
-      } catch {}
+      } catch {
+        // ignore storage access issues
+      }
     }
   };
 
@@ -295,14 +345,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="size-10 animate-pulse rounded-full bg-gold" />
-      </div>
-    );
-  }
-
   return (
     <Ctx.Provider
       value={{
@@ -327,5 +369,3 @@ export function useAuth() {
   if (!v) throw new Error("useAuth must be inside AuthProvider");
   return v;
 }
-
-
