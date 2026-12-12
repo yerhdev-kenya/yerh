@@ -6,6 +6,7 @@
 //
 // Required secrets (Edge Function environment):
 //   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_NAME, SITE_URL
+//   SMTP_FROM_EMAIL (optional, defaults to SMTP_USER)
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (provided automatically)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
   const user = Deno.env.get("SMTP_USER")!;
   const pass = Deno.env.get("SMTP_PASS")!;
   const fromName = Deno.env.get("SMTP_FROM_NAME") ?? "YERH";
+  const fromEmail = Deno.env.get("SMTP_FROM_EMAIL") ?? user;
   const siteUrl = Deno.env.get("SITE_URL") ?? "https://yerh.org";
 
   const { data: rows, error } = await supabase
@@ -111,7 +113,7 @@ Deno.serve(async (req) => {
 
     try {
       await client.send({
-        from: `${fromName} <${user}>`,
+        from: `${fromName} <${fromEmail}>`,
         to: row.recipient_email,
         subject: row.subject,
         content: row.body_text,

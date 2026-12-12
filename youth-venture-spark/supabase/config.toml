@@ -233,14 +233,14 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Temporary production SMTP via Gmail App Password (yerhdev@gmail.com) until @yerh.org SMTP is wired:
+# Production SMTP via Brevo (authenticated yerh.org domain, 300/day free):
 [auth.email.smtp]
 enabled = true
-host = "smtp.gmail.com"
+host = "smtp-relay.brevo.com"
 port = 465
-user = "yerhdev@gmail.com"
+user = "c81f76001@smtp-brevo.com"
 pass = "env(SMTP_PASS)"
-admin_email = "yerhdev@gmail.com"
+admin_email = "noreply@yerh.org"
 sender_name = "YERH"
 
 # Uncomment to customize email template
