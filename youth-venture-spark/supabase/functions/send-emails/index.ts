@@ -29,6 +29,22 @@ interface OutboxRow {
   attempts: number;
 }
 
+function sanitizeSubjectHeader(value: string): string {
+  const normalized = value
+    .replace(/[\r\n]+/g, " ")
+    .replace(/[\u2013\u2014\u2212]/g, "-")
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/\u2026/g, "...")
+    .replace(/\u00A0/g, " ")
+    .normalize("NFKD")
+    .replace(/[^\x20-\x7E]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const safe = normalized.startsWith("=?") ? normalized.slice(2).trim() : normalized;
+  return safe || "YERH Notification";
+}
+
 function htmlBody(row: OutboxRow, siteUrl: string): string {
   const link = row.link_path ? `${siteUrl.replace(/\/$/, "")}${row.link_path}` : null;
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -115,7 +131,7 @@ Deno.serve(async (req) => {
       await client.send({
         from: `${fromName} <${fromEmail}>`,
         to: row.recipient_email,
-        subject: row.subject,
+        subject: sanitizeSubjectHeader(row.subject),
         content: row.body_text,
         html: htmlBody(row, siteUrl),
       });

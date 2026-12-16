@@ -41,6 +41,8 @@ import {
   BarChart3,
   MousePointerClick,
   ListFilter,
+  Mail,
+  MailX,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -77,10 +79,7 @@ export default function AdminOpportunitiesList() {
   const { data: analyticsEvents = [] } = useOpportunityAnalyticsEvents(true);
 
   const oppQuickMetrics = useMemo(() => {
-    const stats = new Map<
-      string,
-      { cardClickers: Set<string>; applicants: Set<string> }
-    >();
+    const stats = new Map<string, { cardClickers: Set<string>; applicants: Set<string> }>();
     for (const ev of analyticsEvents) {
       let bucket = stats.get(ev.opportunity_id);
       if (!bucket) {
@@ -123,7 +122,10 @@ export default function AdminOpportunitiesList() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase.from("opportunities" as any).delete().eq("id", id) as any);
+      const { error } = await (supabase
+        .from("opportunities" as any)
+        .delete()
+        .eq("id", id) as any);
       if (error) {
         if (error.message?.includes("row-level security")) {
           throw new Error("Permission denied. Your account may not have the required admin role.");
@@ -211,11 +213,14 @@ export default function AdminOpportunitiesList() {
             }
 
             if (existing) {
-              await supabase.from("announcements").update({
-                is_active: true,
-                body: opp.summary || opp.title,
-                expires_at: expiresObj.toISOString(),
-              }).eq("id", existing.id);
+              await supabase
+                .from("announcements")
+                .update({
+                  is_active: true,
+                  body: opp.summary || opp.title,
+                  expires_at: expiresObj.toISOString(),
+                })
+                .eq("id", existing.id);
             } else {
               await supabase.from("announcements").insert({
                 title: opp.title,
@@ -280,199 +285,222 @@ export default function AdminOpportunitiesList() {
 
         <TabsContent value="manage" className="mt-0">
           <div className="card-soft p-5">
-        {isLoading ? (
-          <div className="py-12 flex justify-center">
-            <Loader2 className="size-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : !opportunities?.length ? (
-          <EmptyHint>
-            <div className="flex flex-col items-center">
-              <Building2 className="size-8 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold text-navy">No opportunities found</h3>
-              <p className="text-sm text-muted-foreground mt-2 text-center max-w-sm">
-                Create your first opportunity to feature it on the public directory.
-              </p>
-            </div>
-          </EmptyHint>
-        ) : (
-          <div className="divide-y divide-border/60">
-            {opportunities.map((opp) => {
-              const isPastDeadline =
-                !opp.is_rolling && opp.deadline_at && new Date(opp.deadline_at) < new Date();
-              const isClosedOrPast = isPastDeadline || opp.status === "closed";
-
-              return (
-                <div
-                  key={opp.id}
-                  className={`py-4 px-3 rounded-xl flex flex-col md:flex-row gap-4 justify-between group transition-all duration-200 ${
-                    isClosedOrPast
-                      ? "bg-slate-100/70 border border-slate-200/90 opacity-70 grayscale-[20%]"
-                      : "hover:bg-slate-50/50"
-                  }`}
-                >
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <h3
-                        className={`font-display font-semibold text-lg ${
-                          isClosedOrPast ? "text-slate-700 line-through decoration-slate-400" : "text-navy"
-                        }`}
-                      >
-                        {opp.title}
-                      </h3>
-
-                      {/* Interactive Status Selector Dropdown */}
-                      <Select
-                        value={opp.status}
-                        onValueChange={(val: any) =>
-                          updateStatusMutation.mutate({ id: opp.id, newStatus: val, opp })
-                        }
-                        disabled={updateStatusMutation.isPending}
-                      >
-                        <SelectTrigger className="h-6 w-28 text-[11px] font-semibold border-border bg-white shadow-2xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="published">
-                            <span className="flex items-center gap-1.5 text-emerald-600 font-semibold text-xs">
-                              <CheckCircle2 className="size-3" /> Published
-                            </span>
-                          </SelectItem>
-                          <SelectItem value="draft">
-                            <span className="flex items-center gap-1.5 text-slate-600 font-semibold text-xs">
-                              <AlertCircle className="size-3" /> Draft
-                            </span>
-                          </SelectItem>
-                          <SelectItem value="closed">
-                            <span className="flex items-center gap-1.5 text-rose-600 font-semibold text-xs">
-                              <XCircle className="size-3" /> Closed
-                            </span>
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-
-                      {/* Past Deadline Badge */}
-                      {isPastDeadline && (
-                        <span className="bg-rose-100 text-rose-700 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
-                          <Clock className="size-3" /> Past Deadline
-                        </span>
-                      )}
-
-                      {opp.is_featured && <Pill tone="gold" className="text-[10px]">Featured</Pill>}
-                    </div>
-
-                    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground mt-2">
-                      <span className="flex items-center gap-1">
-                        <Building2 className="size-3.5 text-muted-foreground/70" />
-                        {opp.organizer_name}
-                      </span>
-                      {(opp.deadline_at || opp.is_rolling) && (
-                        <span
-                          className={`flex items-center gap-1 font-medium ${
-                            isPastDeadline ? "text-rose-600 font-semibold" : ""
-                          }`}
-                        >
-                          <Calendar className="size-3.5" />
-                          {opp.is_rolling
-                            ? "Rolling"
-                            : `Due ${new Date(opp.deadline_at).toLocaleDateString()}${
-                                isPastDeadline ? " (Expired)" : ""
-                              }`}
-                        </span>
-                      )}
-                      {opp.category && (
-                        <span className="bg-navy/5 text-navy px-2 py-0.5 rounded text-[10px] font-medium">
-                          {opp.category}
-                        </span>
-                      )}
-                      {(() => {
-                        const qm = oppQuickMetrics.get(opp.id);
-                        const cardClicks = qm?.uniqueCardClickers ?? 0;
-                        const applies = qm?.uniqueApplicants ?? 0;
-                        const conv = qm?.conversionPct ?? 0;
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => openAnalyticsForOpp(opp.id)}
-                            className="inline-flex items-center gap-1.5 bg-gold/10 hover:bg-gold/20 text-navy px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors"
-                            title="Inspect detailed analytics for this opportunity"
-                          >
-                            <MousePointerClick className="size-3 text-gold" />
-                            <span>{cardClicks} card clicks</span>
-                            <span className="text-muted-foreground">·</span>
-                            <span className="text-emerald-700">{applies} applies</span>
-                            <span className="text-muted-foreground">·</span>
-                            <span>{conv}% conv</span>
-                          </button>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openAnalyticsForOpp(opp.id)}
-                      className="h-9 px-3 text-xs text-navy hover:bg-navy/5"
-                      title="View user clicks & applications for this opportunity"
-                    >
-                      <BarChart3 className="size-4 mr-1.5 text-gold" /> Analytics
-                    </Button>
-
-                    {/* Quick Toggle Button: Publish / Unpublish */}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        updateStatusMutation.mutate({
-                          id: opp.id,
-                          newStatus: opp.status === "published" ? "draft" : "published",
-                          opp,
-                        })
-                      }
-                      className="h-9 px-3 text-xs"
-                      disabled={updateStatusMutation.isPending}
-                      title={
-                        opp.status === "published"
-                          ? "Revert to draft"
-                          : "Publish to public directory"
-                      }
-                    >
-                      {opp.status === "published" ? (
-                        <>
-                          <EyeOff className="size-4 text-amber-600 mr-1.5" /> Unpublish
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="size-4 text-emerald-600 mr-1.5" /> Publish
-                        </>
-                      )}
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => navigate(`/admin/opportunities/${opp.id}`)}
-                      className="h-9 px-3 text-xs"
-                    >
-                      <Edit2 className="size-4 mr-1.5" /> Edit
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setDeletingOpp(opp)}
-                      className="h-9 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                      title="Delete opportunity"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
+            {isLoading ? (
+              <div className="py-12 flex justify-center">
+                <Loader2 className="size-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : !opportunities?.length ? (
+              <EmptyHint>
+                <div className="flex flex-col items-center">
+                  <Building2 className="size-8 text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold text-navy">No opportunities found</h3>
+                  <p className="text-sm text-muted-foreground mt-2 text-center max-w-sm">
+                    Create your first opportunity to feature it on the public directory.
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </EmptyHint>
+            ) : (
+              <div className="divide-y divide-border/60">
+                {opportunities.map((opp) => {
+                  const isPastDeadline =
+                    !opp.is_rolling && opp.deadline_at && new Date(opp.deadline_at) < new Date();
+                  const isClosedOrPast = isPastDeadline || opp.status === "closed";
+
+                  return (
+                    <div
+                      key={opp.id}
+                      className={`py-4 px-3 rounded-xl flex flex-col md:flex-row gap-4 justify-between group transition-all duration-200 ${
+                        isClosedOrPast
+                          ? "bg-slate-100/70 border border-slate-200/90 opacity-70 grayscale-[20%]"
+                          : "hover:bg-slate-50/50"
+                      }`}
+                    >
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                          <h3
+                            className={`font-display font-semibold text-lg ${
+                              isClosedOrPast
+                                ? "text-slate-700 line-through decoration-slate-400"
+                                : "text-navy"
+                            }`}
+                          >
+                            {opp.title}
+                          </h3>
+
+                          {/* Interactive Status Selector Dropdown */}
+                          <Select
+                            value={opp.status}
+                            onValueChange={(val: any) =>
+                              updateStatusMutation.mutate({ id: opp.id, newStatus: val, opp })
+                            }
+                            disabled={updateStatusMutation.isPending}
+                          >
+                            <SelectTrigger className="h-6 w-28 text-[11px] font-semibold border-border bg-white shadow-2xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="published">
+                                <span className="flex items-center gap-1.5 text-emerald-600 font-semibold text-xs">
+                                  <CheckCircle2 className="size-3" /> Published
+                                </span>
+                              </SelectItem>
+                              <SelectItem value="draft">
+                                <span className="flex items-center gap-1.5 text-slate-600 font-semibold text-xs">
+                                  <AlertCircle className="size-3" /> Draft
+                                </span>
+                              </SelectItem>
+                              <SelectItem value="closed">
+                                <span className="flex items-center gap-1.5 text-rose-600 font-semibold text-xs">
+                                  <XCircle className="size-3" /> Closed
+                                </span>
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+
+                          {/* Past Deadline Badge */}
+                          {isPastDeadline && (
+                            <span className="bg-rose-100 text-rose-700 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
+                              <Clock className="size-3" /> Past Deadline
+                            </span>
+                          )}
+
+                          {opp.is_featured && (
+                            <Pill tone="gold" className="text-[10px]">
+                              Featured
+                            </Pill>
+                          )}
+
+                          {opp.broadcast_email_sent_at ? (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
+                              title={`Broadcast email queued on ${new Date(opp.broadcast_email_sent_at).toLocaleString()}`}
+                            >
+                              <Mail className="size-3" /> Email Sent
+                            </span>
+                          ) : opp.send_broadcast_email ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                              <Mail className="size-3" /> Email Broadcast On
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                              <MailX className="size-3" /> Email Off
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-4 text-xs text-muted-foreground mt-2">
+                          <span className="flex items-center gap-1">
+                            <Building2 className="size-3.5 text-muted-foreground/70" />
+                            {opp.organizer_name}
+                          </span>
+                          {(opp.deadline_at || opp.is_rolling) && (
+                            <span
+                              className={`flex items-center gap-1 font-medium ${
+                                isPastDeadline ? "text-rose-600 font-semibold" : ""
+                              }`}
+                            >
+                              <Calendar className="size-3.5" />
+                              {opp.is_rolling
+                                ? "Rolling"
+                                : `Due ${new Date(opp.deadline_at).toLocaleDateString()}${
+                                    isPastDeadline ? " (Expired)" : ""
+                                  }`}
+                            </span>
+                          )}
+                          {opp.category && (
+                            <span className="bg-navy/5 text-navy px-2 py-0.5 rounded text-[10px] font-medium">
+                              {opp.category}
+                            </span>
+                          )}
+                          {(() => {
+                            const qm = oppQuickMetrics.get(opp.id);
+                            const cardClicks = qm?.uniqueCardClickers ?? 0;
+                            const applies = qm?.uniqueApplicants ?? 0;
+                            const conv = qm?.conversionPct ?? 0;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => openAnalyticsForOpp(opp.id)}
+                                className="inline-flex items-center gap-1.5 bg-gold/10 hover:bg-gold/20 text-navy px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors"
+                                title="Inspect detailed analytics for this opportunity"
+                              >
+                                <MousePointerClick className="size-3 text-gold" />
+                                <span>{cardClicks} card clicks</span>
+                                <span className="text-muted-foreground">·</span>
+                                <span className="text-emerald-700">{applies} applies</span>
+                                <span className="text-muted-foreground">·</span>
+                                <span>{conv}% conv</span>
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openAnalyticsForOpp(opp.id)}
+                          className="h-9 px-3 text-xs text-navy hover:bg-navy/5"
+                          title="View user clicks & applications for this opportunity"
+                        >
+                          <BarChart3 className="size-4 mr-1.5 text-gold" /> Analytics
+                        </Button>
+
+                        {/* Quick Toggle Button: Publish / Unpublish */}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            updateStatusMutation.mutate({
+                              id: opp.id,
+                              newStatus: opp.status === "published" ? "draft" : "published",
+                              opp,
+                            })
+                          }
+                          className="h-9 px-3 text-xs"
+                          disabled={updateStatusMutation.isPending}
+                          title={
+                            opp.status === "published"
+                              ? "Revert to draft"
+                              : "Publish to public directory"
+                          }
+                        >
+                          {opp.status === "published" ? (
+                            <>
+                              <EyeOff className="size-4 text-amber-600 mr-1.5" /> Unpublish
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="size-4 text-emerald-600 mr-1.5" /> Publish
+                            </>
+                          )}
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate(`/admin/opportunities/${opp.id}`)}
+                          className="h-9 px-3 text-xs"
+                        >
+                          <Edit2 className="size-4 mr-1.5" /> Edit
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDeletingOpp(opp)}
+                          className="h-9 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          title="Delete opportunity"
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </TabsContent>
 
@@ -497,8 +525,8 @@ export default function AdminOpportunitiesList() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Opportunity?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &ldquo;{deletingOpp?.title}&rdquo;? This will permanently
-              remove it and all related interests and campaign data.
+              Are you sure you want to delete &ldquo;{deletingOpp?.title}&rdquo;? This will
+              permanently remove it and all related interests and campaign data.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
