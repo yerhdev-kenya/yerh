@@ -172,6 +172,18 @@ export default function DashboardOpportunityDetail() {
     });
   };
 
+  const handleDescriptionLinkClick = (href: string) => {
+    executeOpportunityApplication({
+      opp,
+      user,
+      source: "dashboard_detail",
+      currentPath: `${location.pathname}${location.search}`,
+      navigate,
+      queryClient,
+      overrideUrl: href,
+    });
+  };
+
   return (
     <AppShell title={opp.title}>
       <div className="max-w-5xl mx-auto">
@@ -249,7 +261,11 @@ export default function DashboardOpportunityDetail() {
                 <h2 className="font-display text-xl font-bold text-navy mb-4">
                   About this Opportunity
                 </h2>
-                <OpportunityRichContent content={opp.description_md} size="base" />
+                <OpportunityRichContent
+                  content={opp.description_md}
+                  size="base"
+                  onLinkClick={handleDescriptionLinkClick}
+                />
               </section>
             )}
 
@@ -259,7 +275,11 @@ export default function DashboardOpportunityDetail() {
                 <h2 className="font-display text-xl font-bold text-navy mb-4">
                   Eligibility Criteria
                 </h2>
-                <OpportunityRichContent content={opp.eligibility_md} size="base" />
+                <OpportunityRichContent
+                  content={opp.eligibility_md}
+                  size="base"
+                  onLinkClick={handleDescriptionLinkClick}
+                />
               </section>
             )}
 
@@ -267,7 +287,11 @@ export default function DashboardOpportunityDetail() {
             {opp.benefits_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-navy mb-4">Benefits & Value</h2>
-                <OpportunityRichContent content={opp.benefits_md} size="base" />
+                <OpportunityRichContent
+                  content={opp.benefits_md}
+                  size="base"
+                  onLinkClick={handleDescriptionLinkClick}
+                />
               </section>
             )}
 
@@ -275,7 +299,11 @@ export default function DashboardOpportunityDetail() {
             {opp.how_to_apply_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-navy mb-4">How to Apply</h2>
-                <OpportunityRichContent content={opp.how_to_apply_md} size="base" />
+                <OpportunityRichContent
+                  content={opp.how_to_apply_md}
+                  size="base"
+                  onLinkClick={handleDescriptionLinkClick}
+                />
               </section>
             )}
 
@@ -283,7 +311,11 @@ export default function DashboardOpportunityDetail() {
             {opp.selection_process_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-navy mb-4">Selection Process</h2>
-                <OpportunityRichContent content={opp.selection_process_md} size="base" />
+                <OpportunityRichContent
+                  content={opp.selection_process_md}
+                  size="base"
+                  onLinkClick={handleDescriptionLinkClick}
+                />
               </section>
             )}
           </div>

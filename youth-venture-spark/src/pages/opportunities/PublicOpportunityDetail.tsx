@@ -105,6 +105,18 @@ export default function PublicOpportunityDetail() {
     });
   };
 
+  const handleDescriptionLinkClick = (href: string) => {
+    executeOpportunityApplication({
+      opp,
+      user,
+      source: "public_detail",
+      currentPath,
+      navigate,
+      queryClient,
+      overrideUrl: href,
+    });
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <PublicNav />
@@ -176,34 +188,54 @@ export default function PublicOpportunityDetail() {
             <h2 className="font-display text-2xl font-bold text-navy mb-6">
               About the Opportunity
             </h2>
-            <OpportunityRichContent content={opp.description_md || ""} size="lg" />
+            <OpportunityRichContent
+              content={opp.description_md || ""}
+              size="lg"
+              onLinkClick={handleDescriptionLinkClick}
+            />
           </section>
 
           {opp.benefits_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">Benefits & Value</h2>
-              <OpportunityRichContent content={opp.benefits_md} size="lg" />
+              <OpportunityRichContent
+                content={opp.benefits_md}
+                size="lg"
+                onLinkClick={handleDescriptionLinkClick}
+              />
             </section>
           )}
 
           {opp.eligibility_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">Eligibility</h2>
-              <OpportunityRichContent content={opp.eligibility_md} size="lg" />
+              <OpportunityRichContent
+                content={opp.eligibility_md}
+                size="lg"
+                onLinkClick={handleDescriptionLinkClick}
+              />
             </section>
           )}
 
           {opp.how_to_apply_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">How to Apply</h2>
-              <OpportunityRichContent content={opp.how_to_apply_md} size="lg" />
+              <OpportunityRichContent
+                content={opp.how_to_apply_md}
+                size="lg"
+                onLinkClick={handleDescriptionLinkClick}
+              />
             </section>
           )}
 
           {opp.selection_process_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">Selection Process</h2>
-              <OpportunityRichContent content={opp.selection_process_md} size="lg" />
+              <OpportunityRichContent
+                content={opp.selection_process_md}
+                size="lg"
+                onLinkClick={handleDescriptionLinkClick}
+              />
             </section>
           )}
         </div>

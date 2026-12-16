@@ -514,14 +514,16 @@ body.a11y-saturation {
 }
 
 .yerh-rich-content a {
-  color: var(--gold);
+  color: #2563eb;
+  font-style: italic;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
   font-weight: 500;
+  cursor: pointer;
 }
 
 .yerh-rich-content a:hover {
-  opacity: 0.85;
+  color: #1d4ed8;
 }
 
 .yerh-rich-content hr {

@@ -61,12 +61,86 @@ function isSafeHref(raw: string | null): string | null {
   return trimmed;
 }
 
-function sanitizeNodeList(nodes: NodeListOf<ChildNode>, doc: Document): Node[] {
+const BARE_URL_RE = /((?:https?:\/\/|www\.)[^\s<>"'`]+)/gi;
+
+function linkifyTextNode(text: string, doc: Document): Node[] {
+  const nodes: Node[] = [];
+  let lastIndex = 0;
+
+  BARE_URL_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = BARE_URL_RE.exec(text)) !== null) {
+    const start = match.index;
+    if (start > lastIndex) {
+      nodes.push(doc.createTextNode(text.slice(lastIndex, start)));
+    }
+
+    let urlText = match[1];
+    let suffix = "";
+
+    while (urlText.length > 0) {
+      const last = urlText[urlText.length - 1];
+      if (/[.,;:!?\]}]/.test(last)) {
+        suffix = last + suffix;
+        urlText = urlText.slice(0, -1);
+        continue;
+      }
+      if (last === ")") {
+        const opens = (urlText.match(/\(/g) ?? []).length;
+        const closes = (urlText.match(/\)/g) ?? []).length;
+        if (closes > opens) {
+          suffix = ")" + suffix;
+          urlText = urlText.slice(0, -1);
+          continue;
+        }
+      }
+      break;
+    }
+
+    const candidateHref = /^www\./i.test(urlText) ? `https://${urlText}` : urlText;
+    const safe = isSafeHref(candidateHref);
+
+    if (safe && urlText.length > 0) {
+      const anchor = doc.createElement("a");
+      anchor.setAttribute("href", safe);
+      anchor.setAttribute("target", "_blank");
+      anchor.setAttribute("rel", "noopener noreferrer");
+      anchor.appendChild(doc.createTextNode(urlText));
+      nodes.push(anchor);
+    } else {
+      nodes.push(doc.createTextNode(match[1]));
+      suffix = "";
+    }
+
+    if (suffix) {
+      nodes.push(doc.createTextNode(suffix));
+    }
+    lastIndex = start + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(doc.createTextNode(text.slice(lastIndex)));
+  }
+
+  return nodes;
+}
+
+function sanitizeNodeList(
+  nodes: NodeListOf<ChildNode>,
+  doc: Document,
+  insideAnchor = false,
+): Node[] {
   const out: Node[] = [];
 
   nodes.forEach((node) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      out.push(doc.createTextNode(node.textContent ?? ""));
+      const text = node.textContent ?? "";
+      if (!insideAnchor && text) {
+        out.push(...linkifyTextNode(text, doc));
+      } else {
+        out.push(doc.createTextNode(text));
+      }
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -82,7 +156,7 @@ function sanitizeNodeList(nodes: NodeListOf<ChildNode>, doc: Document): Node[] {
     else if (tag === "h5" || tag === "h6") tag = "h4";
     else if (tag === "div") tag = "p";
 
-    const cleanChildren = sanitizeNodeList(el.childNodes, doc);
+    const cleanChildren = sanitizeNodeList(el.childNodes, doc, insideAnchor || tag === "a");
 
     if (!ALLOWED_TAGS.has(tag)) {
       out.push(...cleanChildren);

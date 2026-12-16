@@ -148,6 +148,7 @@ export function executeOpportunityApplication({
   currentPath,
   navigate,
   queryClient,
+  overrideUrl,
 }: {
   opp: PublicOpportunity & { application_email?: string | null };
   user: AppUser | null;
@@ -155,6 +156,7 @@ export function executeOpportunityApplication({
   currentPath: string;
   navigate: NavigateFunction;
   queryClient: QueryClient;
+  overrideUrl?: string;
 }): void {
   const isClosed =
     opp.status === "closed" ||
@@ -172,11 +174,52 @@ export function executeOpportunityApplication({
     return;
   }
 
+  const clickedLinkUrl = overrideUrl?.trim();
+  if (clickedLinkUrl) {
+    if (clickedLinkUrl.startsWith("mailto:")) {
+      void recordOpportunityEvent(opp.id, "apply_click", source, {
+        destination: "description_link",
+        link_url: clickedLinkUrl,
+      }).then(() => {
+        queryClient.invalidateQueries({ queryKey: ["my_opportunity_interactions", user.id] });
+        queryClient.invalidateQueries({ queryKey: ["opportunity_analytics_events"] });
+      });
+      window.location.href = clickedLinkUrl;
+      toast.success("Application click recorded — opening your email client.");
+      return;
+    }
+
+    if (clickedLinkUrl.startsWith("/")) {
+      void recordOpportunityEvent(opp.id, "apply_click", source, {
+        destination: "description_link",
+        link_url: clickedLinkUrl,
+      }).then(() => {
+        queryClient.invalidateQueries({ queryKey: ["my_opportunity_interactions", user.id] });
+        queryClient.invalidateQueries({ queryKey: ["opportunity_analytics_events"] });
+      });
+      toast.success("Application click recorded!");
+      navigate(clickedLinkUrl);
+      return;
+    }
+
+    window.open(clickedLinkUrl, "_blank", "noopener,noreferrer");
+    void recordOpportunityEvent(opp.id, "apply_click", source, {
+      destination: "description_link",
+      link_url: clickedLinkUrl,
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ["my_opportunity_interactions", user.id] });
+      queryClient.invalidateQueries({ queryKey: ["opportunity_analytics_events"] });
+    });
+    toast.success("Application opened in a new tab. Your application click has been recorded!");
+    return;
+  }
+
   const externalUrl = opp.external_url?.trim();
   const hasExternalUrl = !!externalUrl && externalUrl !== "#";
   const targetEmail = (opp.application_email || opp.contact_email || "").trim();
   const hasEmailApply =
-    !hasExternalUrl && (opp.application_method === "email" || !!opp.application_email || !!targetEmail);
+    !hasExternalUrl &&
+    (opp.application_method === "email" || !!opp.application_email || !!targetEmail);
   const internalPath = opp.internal_path?.trim();
 
   // Open external destination synchronously inside user click event to avoid popup blockers

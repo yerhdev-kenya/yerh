@@ -1,5 +1,5 @@
-import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -21,9 +21,13 @@ import { formatDistanceToNow, format } from "date-fns";
 import type { Announcement } from "@/lib/rows";
 import { useAuth } from "@/app/auth-context";
 import { OpportunityRichContent } from "@/components/opportunities/OpportunityRichContent";
+import { executeOpportunityApplication } from "@/hooks/useOpportunityTracking";
 
 export default function PublicAnnouncementDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
 
   const {
@@ -207,7 +211,21 @@ export default function PublicAnnouncementDetail() {
                     <h4 className="font-bold text-sm text-navy mb-1 flex items-center gap-1.5">
                       <CheckCircle2 className="size-4 text-emerald-600" /> Eligibility Criteria
                     </h4>
-                    <OpportunityRichContent content={relatedOpp.eligibility_md} size="sm" />
+                    <OpportunityRichContent
+                      content={relatedOpp.eligibility_md}
+                      size="sm"
+                      onLinkClick={(href) =>
+                        executeOpportunityApplication({
+                          opp: relatedOpp,
+                          user,
+                          source: "public_announcement_detail",
+                          currentPath: `${location.pathname}${location.search}`,
+                          navigate,
+                          queryClient,
+                          overrideUrl: href,
+                        })
+                      }
+                    />
                   </div>
                 )}
 
@@ -216,7 +234,21 @@ export default function PublicAnnouncementDetail() {
                     <h4 className="font-bold text-sm text-navy mb-1 flex items-center gap-1.5">
                       <FileText className="size-4 text-gold" /> Application Instructions
                     </h4>
-                    <OpportunityRichContent content={relatedOpp.how_to_apply_md} size="sm" />
+                    <OpportunityRichContent
+                      content={relatedOpp.how_to_apply_md}
+                      size="sm"
+                      onLinkClick={(href) =>
+                        executeOpportunityApplication({
+                          opp: relatedOpp,
+                          user,
+                          source: "public_announcement_detail",
+                          currentPath: `${location.pathname}${location.search}`,
+                          navigate,
+                          queryClient,
+                          overrideUrl: href,
+                        })
+                      }
+                    />
                   </div>
                 )}
 

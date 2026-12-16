@@ -1,5 +1,5 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -21,10 +21,15 @@ import {
 import { formatDistanceToNow, format } from "date-fns";
 import type { Announcement } from "@/lib/rows";
 import { OpportunityRichContent } from "@/components/opportunities/OpportunityRichContent";
+import { useAuth } from "@/app/auth-context";
+import { executeOpportunityApplication } from "@/hooks/useOpportunityTracking";
 
 export default function DashboardAnnouncementDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const {
     data: announcement,
@@ -205,7 +210,21 @@ export default function DashboardAnnouncementDetail() {
                       <h4 className="font-bold text-sm text-navy mb-1 flex items-center gap-1.5">
                         <CheckCircle2 className="size-4 text-emerald-600" /> Eligibility Criteria
                       </h4>
-                      <OpportunityRichContent content={relatedOpp.eligibility_md} size="sm" />
+                      <OpportunityRichContent
+                        content={relatedOpp.eligibility_md}
+                        size="sm"
+                        onLinkClick={(href) =>
+                          executeOpportunityApplication({
+                            opp: relatedOpp,
+                            user,
+                            source: "dashboard_announcement_detail",
+                            currentPath: `${location.pathname}${location.search}`,
+                            navigate,
+                            queryClient,
+                            overrideUrl: href,
+                          })
+                        }
+                      />
                     </div>
                   )}
 
@@ -215,7 +234,21 @@ export default function DashboardAnnouncementDetail() {
                       <h4 className="font-bold text-sm text-navy mb-1 flex items-center gap-1.5">
                         <FileText className="size-4 text-gold" /> Application Instructions
                       </h4>
-                      <OpportunityRichContent content={relatedOpp.how_to_apply_md} size="sm" />
+                      <OpportunityRichContent
+                        content={relatedOpp.how_to_apply_md}
+                        size="sm"
+                        onLinkClick={(href) =>
+                          executeOpportunityApplication({
+                            opp: relatedOpp,
+                            user,
+                            source: "dashboard_announcement_detail",
+                            currentPath: `${location.pathname}${location.search}`,
+                            navigate,
+                            queryClient,
+                            overrideUrl: href,
+                          })
+                        }
+                      />
                     </div>
                   )}
 

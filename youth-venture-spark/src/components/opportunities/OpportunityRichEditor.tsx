@@ -267,7 +267,8 @@ export function OpportunityRichEditor({
     }
 
     if (plainData) {
-      document.execCommand("insertHTML", false, plainTextToHtmlFragment(plainData));
+      const linkified = sanitizeRichHtml(plainTextToHtmlFragment(plainData));
+      document.execCommand("insertHTML", false, linkified || plainTextToHtmlFragment(plainData));
       emitChange();
     }
   };

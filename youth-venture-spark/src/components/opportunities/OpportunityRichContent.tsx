@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import ReactMarkdown from "react-markdown";
 // @ts-expect-error — no bundled @types for remark-gfm
 import remarkGfm from "remark-gfm";
@@ -54,6 +55,7 @@ interface OpportunityRichContentProps {
   content?: string | null;
   size?: "lg" | "base" | "sm";
   className?: string;
+  onLinkClick?: (href: string, event: MouseEvent<HTMLDivElement>) => void;
 }
 
 const SIZE_CLASSES: Record<"lg" | "base" | "sm", string> = {
@@ -66,18 +68,36 @@ export function OpportunityRichContent({
   content,
   size = "base",
   className,
+  onLinkClick,
 }: OpportunityRichContentProps) {
   const raw = (content ?? "").trim();
   if (!raw) return null;
 
   const classes = cn("yerh-rich-content", SIZE_CLASSES[size], className);
 
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!onLinkClick) return;
+    const target = event.target as HTMLElement | null;
+    const anchor = target?.closest("a");
+    if (!anchor) return;
+    const href = anchor.getAttribute("href")?.trim();
+    if (!href) return;
+    event.preventDefault();
+    onLinkClick(href, event);
+  };
+
   if (isRichHtml(raw)) {
-    return <div className={classes} dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(raw) }} />;
+    return (
+      <div
+        className={classes}
+        onClick={handleClick}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(raw) }}
+      />
+    );
   }
 
   return (
-    <div className={classes}>
+    <div className={classes} onClick={handleClick}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkSoftBreaks]}
         rehypePlugins={[rehypeRaw]}
