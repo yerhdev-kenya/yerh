@@ -15,9 +15,7 @@ import {
   LogIn,
   ExternalLink,
 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { OpportunityRichContent } from "@/components/opportunities/OpportunityRichContent";
 import { useAuth } from "@/app/auth-context";
 import {
   executeOpportunityApplication,
@@ -34,7 +32,11 @@ export default function PublicOpportunityDetail() {
   const { user } = useAuth();
   const { appliedIds, byOpportunityId } = useMyOpportunityInteractions();
 
-  const { data: opp, isLoading, isError } = useQuery<PublicOpportunity>({
+  const {
+    data: opp,
+    isLoading,
+    isError,
+  } = useQuery<PublicOpportunity>({
     queryKey: ["opportunity_detail", slug],
     enabled: !!slug,
     queryFn: async () => {
@@ -42,9 +44,8 @@ export default function PublicOpportunityDetail() {
         slug || "",
       );
       const query = supabase.from("public_opportunities" as any).select("*");
-      const { data, error } = await ((isUuid
-        ? query.or(`id.eq.${slug},slug.eq.${slug}`)
-        : query.eq("slug", slug)
+      const { data, error } = await ((
+        isUuid ? query.or(`id.eq.${slug},slug.eq.${slug}`) : query.eq("slug", slug)
       ).maybeSingle() as any);
 
       if (error) throw error;
@@ -157,7 +158,9 @@ export default function PublicOpportunityDetail() {
               {(opp.location_mode !== "online" || opp.location_text) && (
                 <div className="flex items-center gap-2">
                   <MapPin className="size-5 text-gold" />
-                  {opp.location_mode === "online" ? "Online" : opp.location_text || opp.location_mode}
+                  {opp.location_mode === "online"
+                    ? "Online"
+                    : opp.location_text || opp.location_mode}
                 </div>
               )}
             </div>
@@ -173,54 +176,34 @@ export default function PublicOpportunityDetail() {
             <h2 className="font-display text-2xl font-bold text-navy mb-6">
               About the Opportunity
             </h2>
-            <div className="prose prose-lg max-w-none text-muted-foreground prose-headings:font-display prose-headings:text-navy prose-a:text-gold hover:prose-a:text-gold/80">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                {opp.description_md || ""}
-              </ReactMarkdown>
-            </div>
+            <OpportunityRichContent content={opp.description_md || ""} size="lg" />
           </section>
 
           {opp.benefits_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">Benefits & Value</h2>
-              <div className="prose prose-lg max-w-none text-muted-foreground">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                  {opp.benefits_md}
-                </ReactMarkdown>
-              </div>
+              <OpportunityRichContent content={opp.benefits_md} size="lg" />
             </section>
           )}
 
           {opp.eligibility_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">Eligibility</h2>
-              <div className="prose prose-lg max-w-none text-muted-foreground">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                  {opp.eligibility_md}
-                </ReactMarkdown>
-              </div>
+              <OpportunityRichContent content={opp.eligibility_md} size="lg" />
             </section>
           )}
 
           {opp.how_to_apply_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">How to Apply</h2>
-              <div className="prose prose-lg max-w-none text-muted-foreground">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                  {opp.how_to_apply_md}
-                </ReactMarkdown>
-              </div>
+              <OpportunityRichContent content={opp.how_to_apply_md} size="lg" />
             </section>
           )}
 
           {opp.selection_process_md && (
             <section>
               <h2 className="font-display text-2xl font-bold text-navy mb-6">Selection Process</h2>
-              <div className="prose prose-lg max-w-none text-muted-foreground">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                  {opp.selection_process_md}
-                </ReactMarkdown>
-              </div>
+              <OpportunityRichContent content={opp.selection_process_md} size="lg" />
             </section>
           )}
         </div>

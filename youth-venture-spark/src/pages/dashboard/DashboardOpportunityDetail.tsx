@@ -6,9 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DynamicActionButton } from "@/components/shared";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { OpportunityRichContent } from "@/components/opportunities/OpportunityRichContent";
 import {
   AlertCircle,
   ArrowLeft,
@@ -64,16 +62,21 @@ export default function DashboardOpportunityDetail() {
   const [isSaved, setIsSaved] = useState(false);
   const { appliedIds, byOpportunityId } = useMyOpportunityInteractions();
 
-  const { data: opp, isLoading, isError } = useQuery<PublicOpportunity>({
+  const {
+    data: opp,
+    isLoading,
+    isError,
+  } = useQuery<PublicOpportunity>({
     queryKey: ["opportunity_detail", slug],
     enabled: !!slug,
     queryFn: async () => {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug || "");
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        slug || "",
+      );
       const query = supabase.from("public_opportunities" as any).select("*");
-      const { data, error } = await (isUuid
-        ? query.or(`id.eq.${slug},slug.eq.${slug}`)
-        : query.eq("slug", slug)
-      ).maybeSingle() as any;
+      const { data, error } = (await (
+        isUuid ? query.or(`id.eq.${slug},slug.eq.${slug}`) : query.eq("slug", slug)
+      ).maybeSingle()) as any;
       if (error) throw error;
       return data as PublicOpportunity;
     },
@@ -136,7 +139,11 @@ export default function DashboardOpportunityDetail() {
           <p className="text-muted-foreground mt-2 max-w-sm">
             This opportunity may have been removed or the link is incorrect.
           </p>
-          <Button variant="outline" className="mt-6" onClick={() => navigate("/dashboard/opportunities")}>
+          <Button
+            variant="outline"
+            className="mt-6"
+            onClick={() => navigate("/dashboard/opportunities")}
+          >
             <ArrowLeft className="mr-2 size-4" />
             Back to Opportunities
           </Button>
@@ -181,11 +188,7 @@ export default function DashboardOpportunityDetail() {
         {/* Cover image */}
         {opp.cover_image_url && (
           <div className="w-full h-56 md:h-72 rounded-2xl overflow-hidden mb-8 relative">
-            <img
-              src={opp.cover_image_url}
-              alt={opp.title}
-              className="w-full h-full object-cover"
-            />
+            <img src={opp.cover_image_url} alt={opp.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-navy/60 to-transparent" />
           </div>
         )}
@@ -232,7 +235,9 @@ export default function DashboardOpportunityDetail() {
                 {opp.location_mode && (
                   <div className="flex items-center gap-1.5">
                     <MapPin className="size-4 text-gold" />
-                    {opp.location_mode === "online" ? "Online" : opp.location_text || opp.location_mode}
+                    {opp.location_mode === "online"
+                      ? "Online"
+                      : opp.location_text || opp.location_mode}
                   </div>
                 )}
               </div>
@@ -241,24 +246,20 @@ export default function DashboardOpportunityDetail() {
             {/* About */}
             {opp.description_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
-                <h2 className="font-display text-xl font-bold text-navy mb-4">About this Opportunity</h2>
-                <div className="prose prose-base max-w-none text-muted-foreground prose-headings:font-display prose-headings:text-navy prose-a:text-gold">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                    {opp.description_md}
-                  </ReactMarkdown>
-                </div>
+                <h2 className="font-display text-xl font-bold text-navy mb-4">
+                  About this Opportunity
+                </h2>
+                <OpportunityRichContent content={opp.description_md} size="base" />
               </section>
             )}
 
             {/* Eligibility */}
             {opp.eligibility_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
-                <h2 className="font-display text-xl font-bold text-navy mb-4">Eligibility Criteria</h2>
-                <div className="prose prose-base max-w-none text-muted-foreground">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                    {opp.eligibility_md}
-                  </ReactMarkdown>
-                </div>
+                <h2 className="font-display text-xl font-bold text-navy mb-4">
+                  Eligibility Criteria
+                </h2>
+                <OpportunityRichContent content={opp.eligibility_md} size="base" />
               </section>
             )}
 
@@ -266,11 +267,7 @@ export default function DashboardOpportunityDetail() {
             {opp.benefits_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-navy mb-4">Benefits & Value</h2>
-                <div className="prose prose-base max-w-none text-muted-foreground">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                    {opp.benefits_md}
-                  </ReactMarkdown>
-                </div>
+                <OpportunityRichContent content={opp.benefits_md} size="base" />
               </section>
             )}
 
@@ -278,11 +275,7 @@ export default function DashboardOpportunityDetail() {
             {opp.how_to_apply_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-navy mb-4">How to Apply</h2>
-                <div className="prose prose-base max-w-none text-muted-foreground">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                    {opp.how_to_apply_md}
-                  </ReactMarkdown>
-                </div>
+                <OpportunityRichContent content={opp.how_to_apply_md} size="base" />
               </section>
             )}
 
@@ -290,11 +283,7 @@ export default function DashboardOpportunityDetail() {
             {opp.selection_process_md && (
               <section className="bg-white border border-border rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-navy mb-4">Selection Process</h2>
-                <div className="prose prose-base max-w-none text-muted-foreground">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                    {opp.selection_process_md}
-                  </ReactMarkdown>
-                </div>
+                <OpportunityRichContent content={opp.selection_process_md} size="base" />
               </section>
             )}
           </div>
@@ -323,11 +312,17 @@ export default function DashboardOpportunityDetail() {
                 )}
 
                 {isClosed ? (
-                  <Button disabled className="w-full h-11 text-sm font-bold bg-muted text-muted-foreground">
+                  <Button
+                    disabled
+                    className="w-full h-11 text-sm font-bold bg-muted text-muted-foreground"
+                  >
                     Application Closed
                   </Button>
                 ) : (
-                  <DynamicActionButton onClick={handleApply} className="w-full h-12 text-base font-bold">
+                  <DynamicActionButton
+                    onClick={handleApply}
+                    className="w-full h-12 text-base font-bold"
+                  >
                     {hasApplied
                       ? hasExternalDestination
                         ? "Open Application Again"
@@ -355,7 +350,9 @@ export default function DashboardOpportunityDetail() {
                   type="button"
                   onClick={toggleSave}
                   className={`w-full mt-3 h-10 text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
-                    isSaved ? "border-gold text-navy bg-gold/15 hover:bg-gold/25" : "text-navy hover:bg-navy/5"
+                    isSaved
+                      ? "border-gold text-navy bg-gold/15 hover:bg-gold/25"
+                      : "text-navy hover:bg-navy/5"
                   }`}
                 >
                   {isSaved ? (

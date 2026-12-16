@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ArrowLeft, Save, Mail, MailX, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import MDEditor from "@uiw/react-md-editor";
+import { OpportunityRichEditor } from "@/components/opportunities/OpportunityRichEditor";
+import { richHtmlToPlainText } from "@/lib/richText";
 import { useAuth } from "@/app/auth-context";
 
 export default function AdminOpportunityEditor() {
@@ -81,7 +82,7 @@ export default function AdminOpportunityEditor() {
       if (!payload.deadline_at) payload.deadline_at = null;
       else payload.deadline_at = new Date(payload.deadline_at).toISOString();
 
-      payload.description = payload.description_md || "";
+      payload.description = richHtmlToPlainText(payload.description_md || "");
 
       // Always mark opportunities created/updated via Admin CMS as approved
       payload.approval_status = "approved";
@@ -299,20 +300,11 @@ export default function AdminOpportunityEditor() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label>Full Description (Markdown) *</Label>
-                <div
-                  data-color-mode="light"
-                  className="border border-border rounded-md overflow-hidden"
-                >
-                  <MDEditor
-                    value={formData.description_md || ""}
-                    onChange={(val) =>
-                      setFormData((prev: any) => ({ ...prev, description_md: val || "" }))
-                    }
-                    height={400}
-                    preview="edit"
-                  />
-                </div>
+                <Label>Full Description *</Label>
+                <OpportunityRichEditor
+                  value={formData.description_md || ""}
+                  onChange={(val) => setFormData((prev: any) => ({ ...prev, description_md: val }))}
+                />
               </div>
             </div>
           </div>

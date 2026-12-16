@@ -60,8 +60,8 @@
   --radius: 0rem;
 
   /* KCAU Brand Tokens */
-  --kcau-navy: #192C57;
-  --kcau-gold: #CBAE2D;
+  --kcau-navy: #192c57;
+  --kcau-gold: #cbae2d;
 
   /* Theme aliases for the app */
   --navy: var(--kcau-navy);
@@ -408,4 +408,130 @@ body.a11y-saturation {
 
 [data-sonner-toaster] {
   z-index: 999999 !important;
+}
+
+/* Shared rich-text styles for both OpportunityRichEditor and live published opportunity views */
+.yerh-rich-content {
+  color: var(--muted-foreground);
+  line-height: 1.75;
+  word-break: break-word;
+}
+
+.yerh-rich-content-lg {
+  font-size: 1.0625rem;
+}
+
+.yerh-rich-content-base {
+  font-size: 1rem;
+}
+
+.yerh-rich-content-sm {
+  font-size: 0.875rem;
+}
+
+.yerh-rich-content p {
+  margin: 0 0 0.75em;
+}
+
+.yerh-rich-content p:last-child {
+  margin-bottom: 0;
+}
+
+.yerh-rich-content p:empty,
+.yerh-rich-content p:has(> br:only-child) {
+  min-height: 1.4em;
+}
+
+.yerh-rich-content strong,
+.yerh-rich-content b {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.yerh-rich-content em,
+.yerh-rich-content i {
+  font-style: italic;
+}
+
+.yerh-rich-content u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.yerh-rich-content h2,
+.yerh-rich-content h3,
+.yerh-rich-content h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.3;
+  margin: 1.15em 0 0.45em;
+}
+
+.yerh-rich-content h2:first-child,
+.yerh-rich-content h3:first-child,
+.yerh-rich-content h4:first-child {
+  margin-top: 0;
+}
+
+.yerh-rich-content h2 {
+  font-size: 1.35em;
+}
+
+.yerh-rich-content h3 {
+  font-size: 1.18em;
+}
+
+.yerh-rich-content h4 {
+  font-size: 1.05em;
+}
+
+.yerh-rich-content ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.45em 0 0.85em;
+}
+
+.yerh-rich-content ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.45em 0 0.85em;
+}
+
+.yerh-rich-content li {
+  margin: 0.2em 0;
+}
+
+.yerh-rich-content li > p {
+  margin: 0;
+}
+
+.yerh-rich-content blockquote {
+  border-left: 3px solid var(--gold);
+  padding-left: 0.9rem;
+  margin: 0.75em 0;
+  color: var(--foreground);
+}
+
+.yerh-rich-content a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.yerh-rich-content a:hover {
+  opacity: 0.85;
+}
+
+.yerh-rich-content hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.25em 0;
+}
+
+.yerh-rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  pointer-events: none;
 }

@@ -20,17 +20,17 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import type { Announcement } from "@/lib/rows";
-import ReactMarkdown from "react-markdown";
-// @ts-expect-error — no bundled @types for remark-gfm
-import remarkGfm from "remark-gfm";
-// @ts-expect-error — no bundled @types for rehype-raw
-import rehypeRaw from "rehype-raw";
+import { OpportunityRichContent } from "@/components/opportunities/OpportunityRichContent";
 
 export default function DashboardAnnouncementDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: announcement, isLoading, isError } = useQuery<Announcement>({
+  const {
+    data: announcement,
+    isLoading,
+    isError,
+  } = useQuery<Announcement>({
     queryKey: ["announcement_detail", id],
     enabled: !!id,
     queryFn: async () => {
@@ -110,7 +110,9 @@ export default function DashboardAnnouncementDetail() {
               <span className="flex size-9 items-center justify-center rounded-full bg-gold/20">
                 <Megaphone className="size-4 text-gold" />
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-gold">Announcement</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-gold">
+                Announcement
+              </span>
             </div>
             <h1 className="font-display text-2xl md:text-3xl font-bold text-white leading-tight">
               {announcement.title}
@@ -119,13 +121,16 @@ export default function DashboardAnnouncementDetail() {
               <div className="flex items-center gap-1.5">
                 <Calendar className="size-3.5 text-gold" />
                 <span>
-                  {format(created, "MMMM d, yyyy")} &mdash; {formatDistanceToNow(created, { addSuffix: true })}
+                  {format(created, "MMMM d, yyyy")} &mdash;{" "}
+                  {formatDistanceToNow(created, { addSuffix: true })}
                 </span>
               </div>
               {announcement.expires_at && (
                 <div className="flex items-center gap-1.5">
                   <Clock className="size-3.5 text-gold" />
-                  <span>Active until {format(new Date(announcement.expires_at), "MMMM d, yyyy")}</span>
+                  <span>
+                    Active until {format(new Date(announcement.expires_at), "MMMM d, yyyy")}
+                  </span>
                 </div>
               )}
             </div>
@@ -149,36 +154,47 @@ export default function DashboardAnnouncementDetail() {
                     {relatedOpp.title}
                   </h3>
                   {relatedOpp.summary && (
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {relatedOpp.summary}
-                    </p>
+                    <p className="text-sm text-muted-foreground mb-4">{relatedOpp.summary}</p>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-navy/80 mb-5">
                     {relatedOpp.organizer_name && (
                       <div className="flex items-center gap-2">
                         <Building2 className="size-4 text-gold shrink-0" />
-                        <span><strong>Organizer:</strong> {relatedOpp.organizer_name}</span>
+                        <span>
+                          <strong>Organizer:</strong> {relatedOpp.organizer_name}
+                        </span>
                       </div>
                     )}
                     {(relatedOpp.deadline_at || relatedOpp.is_rolling) && (
                       <div className="flex items-center gap-2">
                         <Calendar className="size-4 text-gold shrink-0" />
                         <span>
-                          <strong>Deadline:</strong> {relatedOpp.is_rolling ? "Rolling Basis" : format(new Date(relatedOpp.deadline_at), "MMMM d, yyyy")}
+                          <strong>Deadline:</strong>{" "}
+                          {relatedOpp.is_rolling
+                            ? "Rolling Basis"
+                            : format(new Date(relatedOpp.deadline_at), "MMMM d, yyyy")}
                         </span>
                       </div>
                     )}
                     {relatedOpp.location_mode && (
                       <div className="flex items-center gap-2">
                         <MapPin className="size-4 text-gold shrink-0" />
-                        <span><strong>Location:</strong> {relatedOpp.location_mode === "online" ? "Online" : relatedOpp.location_text || relatedOpp.location_mode}</span>
+                        <span>
+                          <strong>Location:</strong>{" "}
+                          {relatedOpp.location_mode === "online"
+                            ? "Online"
+                            : relatedOpp.location_text || relatedOpp.location_mode}
+                        </span>
                       </div>
                     )}
                     {relatedOpp.value_amount && (
                       <div className="flex items-center gap-2">
                         <Sparkles className="size-4 text-gold shrink-0" />
-                        <span><strong>Value:</strong> {relatedOpp.value_currency} {relatedOpp.value_amount.toLocaleString()}</span>
+                        <span>
+                          <strong>Value:</strong> {relatedOpp.value_currency}{" "}
+                          {relatedOpp.value_amount.toLocaleString()}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -189,11 +205,7 @@ export default function DashboardAnnouncementDetail() {
                       <h4 className="font-bold text-sm text-navy mb-1 flex items-center gap-1.5">
                         <CheckCircle2 className="size-4 text-emerald-600" /> Eligibility Criteria
                       </h4>
-                      <div className="prose prose-sm max-w-none text-muted-foreground">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                          {relatedOpp.eligibility_md}
-                        </ReactMarkdown>
-                      </div>
+                      <OpportunityRichContent content={relatedOpp.eligibility_md} size="sm" />
                     </div>
                   )}
 
@@ -203,11 +215,7 @@ export default function DashboardAnnouncementDetail() {
                       <h4 className="font-bold text-sm text-navy mb-1 flex items-center gap-1.5">
                         <FileText className="size-4 text-gold" /> Application Instructions
                       </h4>
-                      <div className="prose prose-sm max-w-none text-muted-foreground">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                          {relatedOpp.how_to_apply_md}
-                        </ReactMarkdown>
-                      </div>
+                      <OpportunityRichContent content={relatedOpp.how_to_apply_md} size="sm" />
                     </div>
                   )}
 
