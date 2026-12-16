@@ -124,7 +124,7 @@ export function useEnrollInCourse() {
     mutationFn: async (courseId: string) => {
       if (!user) throw new Error("Sign in to enroll.");
       const { data, error } = await supabase.functions.invoke("process-enrollment", {
-        body: { course_id: courseId }
+        body: { course_id: courseId },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -136,7 +136,6 @@ export function useEnrollInCourse() {
     },
   });
 }
-
 
 /*
  * There is deliberately no "update my progress" mutation.
@@ -629,8 +628,6 @@ export function useUpdateCourse() {
         delete (safePatch as any).price_currency;
         delete (safePatch as any).certificate_fee_amount;
         delete (safePatch as any).materials;
-          
-          
 
         const { data: retryData, error: retryError } = await supabase
           .from("courses")
@@ -1147,5 +1144,3 @@ export function useCourseFeedbackReport(courseId: string | undefined) {
     },
   });
 }
-
-

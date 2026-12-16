@@ -360,7 +360,6 @@ export default function Marketplace() {
       actions={
         user ? (
           <div className="flex items-center gap-2">
-            
             <SubmitListingDialog />
           </div>
         ) : undefined

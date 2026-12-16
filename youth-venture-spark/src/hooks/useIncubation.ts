@@ -558,10 +558,7 @@ export function useResetIncubation() {
       broadcastIncubationSync("incubation_reset", { ventureId });
     },
     onSuccess: (_, ventureId) => {
-      queryClient.setQueryData<IncubationSubmission[]>(
-        ["incubation_submissions", ventureId],
-        [],
-      );
+      queryClient.setQueryData<IncubationSubmission[]>(["incubation_submissions", ventureId], []);
       queryClient.invalidateQueries({ queryKey: ["incubation_submissions"] });
       queryClient.invalidateQueries({ queryKey: ["completed_incubation_milestones"] });
       queryClient.invalidateQueries({ queryKey: ["mentorship_matches"] });
@@ -710,7 +707,7 @@ export function useValidateMilestone() {
           }
         }
 
-        const updateRecord: Record<string, any> = {
+        const updateRecord = {
           status: input.status,
           mentor_notes: input.mentorNotes ?? null,
           mentor_recommendations: input.mentorRecommendations ?? null,
@@ -1000,7 +997,7 @@ export function useAddMilestone() {
         program_id: targetProgramId,
       };
 
-      let { data, error } = await supabase
+      const { data, error } = await supabase
         .from("incubation_milestones")
         .insert(payload as any)
         .select("*")
@@ -1125,7 +1122,7 @@ export function useUpdateMilestone() {
     }) => {
       const { id, patch, ...flatUpdates } = input;
       const updates = patch ?? flatUpdates;
-      let { data, error } = await supabase
+      const { data, error } = await supabase
         .from("incubation_milestones")
         .update(updates as any)
         .eq("id", id)

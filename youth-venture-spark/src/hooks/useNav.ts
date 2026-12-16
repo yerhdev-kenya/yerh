@@ -52,7 +52,9 @@ function toNavItem(row: NavItemRow): NavItem {
   // than the public-facing /opportunities page or legacy /hub-opportunities.
   if (
     row.nav_group === "entrepreneur" &&
-    (path === "/opportunities" || path === "/hub-opportunities" || path === "/directory/opportunities")
+    (path === "/opportunities" ||
+      path === "/hub-opportunities" ||
+      path === "/directory/opportunities")
   ) {
     path = "/dashboard/opportunities";
   }
@@ -142,7 +144,7 @@ export function useNavItems(navGroup: NavGroup | null) {
           r.path === "/dashboard/opportunities" ||
           r.path === "/opportunities" ||
           r.path === "/hub-opportunities" ||
-          r.path === "/directory/opportunities"
+          r.path === "/directory/opportunities",
       );
       if (navGroup === "entrepreneur" && !hasOpportunitiesLink) {
         rows = [
@@ -199,8 +201,11 @@ export function useNavItems(navGroup: NavGroup | null) {
           },
         ];
       }
-      
-      if ((navGroup === "admin" || navGroup === "content_manager") && !rows.some((r) => r.path === "/admin/opportunities")) {
+
+      if (
+        (navGroup === "admin" || navGroup === "content_manager") &&
+        !rows.some((r) => r.path === "/admin/opportunities")
+      ) {
         rows = [
           ...rows,
           {
@@ -297,8 +302,6 @@ export function useNavItems(navGroup: NavGroup | null) {
 
       return rows
         .filter((row) => {
-          
-
           if (row.nav_group === "admin" && row.path === "/admin/site-content") return false;
 
           if (user?.role === "guest_public") {
@@ -437,4 +440,3 @@ export function usePermissionNames() {
     },
   });
 }
-

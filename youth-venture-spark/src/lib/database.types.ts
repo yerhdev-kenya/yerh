@@ -60,8 +60,11 @@ export type Database = {
           name: string;
           category_id: string;
           description: string | null;
+          email_domain_rule: string | null;
           is_open_for_applications: boolean | null;
           parent_group_id: string | null;
+          require_email_domain: boolean | null;
+          whatsapp_link: string | null;
           created_at: string | null;
           updated_at: string | null;
         };
@@ -70,8 +73,11 @@ export type Database = {
           name: string;
           category_id: string;
           description?: string | null;
+          email_domain_rule?: string | null;
           is_open_for_applications?: boolean | null;
           parent_group_id?: string | null;
+          require_email_domain?: boolean | null;
+          whatsapp_link?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
         };
@@ -80,8 +86,11 @@ export type Database = {
           name?: string;
           category_id?: string;
           description?: string | null;
+          email_domain_rule?: string | null;
           is_open_for_applications?: boolean | null;
           parent_group_id?: string | null;
+          require_email_domain?: boolean | null;
+          whatsapp_link?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
         };
@@ -209,6 +218,7 @@ export type Database = {
           expires_at: string | null;
           id: string;
           is_active: boolean;
+          target_group_id: string | null;
           title: string;
         };
         Insert: {
@@ -219,6 +229,7 @@ export type Database = {
           expires_at?: string | null;
           id?: string;
           is_active?: boolean;
+          target_group_id?: string | null;
           title: string;
         };
         Update: {
@@ -229,6 +240,7 @@ export type Database = {
           expires_at?: string | null;
           id?: string;
           is_active?: boolean;
+          target_group_id?: string | null;
           title?: string;
         };
         Relationships: [
@@ -762,6 +774,33 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      course_pricing_rules: {
+        Row: {
+          course_id: string;
+          created_at: string | null;
+          discount_percentage: number | null;
+          group_id: string;
+          id: string;
+          override_price: number | null;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string | null;
+          discount_percentage?: number | null;
+          group_id: string;
+          id?: string;
+          override_price?: number | null;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string | null;
+          discount_percentage?: number | null;
+          group_id?: string;
+          id?: string;
+          override_price?: number | null;
+        };
+        Relationships: [];
       };
       courses: {
         Row: {
@@ -1649,6 +1688,7 @@ export type Database = {
           created_at: string;
           id: string;
           mentor_notes: string | null;
+          mentor_recommendations: string | null;
           milestone_id: string;
           status: string;
           submission_file_url: string | null;
@@ -1659,6 +1699,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           mentor_notes?: string | null;
+          mentor_recommendations?: string | null;
           milestone_id: string;
           status?: string;
           submission_file_url?: string | null;
@@ -1669,6 +1710,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           mentor_notes?: string | null;
+          mentor_recommendations?: string | null;
           milestone_id?: string;
           status?: string;
           submission_file_url?: string | null;

@@ -134,12 +134,14 @@ function OppCard({
           onClick={(e) => onToggleSave(e, opp.id)}
           title={isSaved ? "Remove from saved" : "Save for later"}
           className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur transition-all ${
-            isSaved
-              ? "bg-gold text-navy shadow"
-              : "bg-black/30 text-white hover:bg-black/50"
+            isSaved ? "bg-gold text-navy shadow" : "bg-black/30 text-white hover:bg-black/50"
           }`}
         >
-          {isSaved ? <BookmarkCheck className="size-3.5 fill-current" /> : <Bookmark className="size-3.5" />}
+          {isSaved ? (
+            <BookmarkCheck className="size-3.5 fill-current" />
+          ) : (
+            <Bookmark className="size-3.5" />
+          )}
         </button>
       </div>
 
@@ -161,7 +163,9 @@ function OppCard({
           {(opp.deadline_at || opp.is_rolling) && (
             <div className="flex items-center gap-1.5 text-xs text-navy/70 font-medium">
               <Calendar className="size-3 text-gold shrink-0" />
-              {opp.is_rolling ? "Rolling Basis" : `Due ${new Date(opp.deadline_at!).toLocaleDateString()}`}
+              {opp.is_rolling
+                ? "Rolling Basis"
+                : `Due ${new Date(opp.deadline_at!).toLocaleDateString()}`}
             </div>
           )}
           {opp.location_mode && (
@@ -268,7 +272,7 @@ export default function DashboardOpportunities() {
       try {
         localStorage.setItem(
           `yerh_saved_opportunities_${user?.id ?? "anon"}`,
-          JSON.stringify(Array.from(next))
+          JSON.stringify(Array.from(next)),
         );
       } catch {
         // ignore
@@ -299,7 +303,7 @@ export default function DashboardOpportunities() {
         o.title.toLowerCase().includes(q) ||
         o.summary?.toLowerCase().includes(q) ||
         o.organizer_name?.toLowerCase().includes(q) ||
-        o.category?.toLowerCase().includes(q)
+        o.category?.toLowerCase().includes(q),
     );
   }, [opportunities, search]);
 
@@ -312,9 +316,24 @@ export default function DashboardOpportunities() {
   const applied = filtered.filter((o) => appliedIds.has(o.id));
 
   const stats = [
-    { label: "Total Opportunities", value: (opportunities ?? []).length, icon: Briefcase, color: "text-navy" },
-    { label: "Active & Open", value: (opportunities ?? []).filter(isActive).length, icon: CheckCircle2, color: "text-emerald-600" },
-    { label: "Closing Soon", value: (opportunities ?? []).filter(isClosingSoon).length, icon: Clock, color: "text-amber-600" },
+    {
+      label: "Total Opportunities",
+      value: (opportunities ?? []).length,
+      icon: Briefcase,
+      color: "text-navy",
+    },
+    {
+      label: "Active & Open",
+      value: (opportunities ?? []).filter(isActive).length,
+      icon: CheckCircle2,
+      color: "text-emerald-600",
+    },
+    {
+      label: "Closing Soon",
+      value: (opportunities ?? []).filter(isClosingSoon).length,
+      icon: Clock,
+      color: "text-amber-600",
+    },
     { label: "Saved by You", value: saved.length, icon: Bookmark, color: "text-gold" },
   ];
 
@@ -326,7 +345,10 @@ export default function DashboardOpportunities() {
       {/* Stats row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {stats.map((s) => (
-          <div key={s.label} className="bg-white border border-border rounded-xl p-4 flex items-center gap-3 shadow-xs">
+          <div
+            key={s.label}
+            className="bg-white border border-border rounded-xl p-4 flex items-center gap-3 shadow-xs"
+          >
             <s.icon className={`size-5 shrink-0 ${s.color}`} />
             <div>
               <p className="font-display font-bold text-xl text-navy leading-none">{s.value}</p>

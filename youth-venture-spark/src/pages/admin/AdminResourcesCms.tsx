@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import {
-  Pill,
-  EmptyHint,
-  SectionTitle,
-  DocumentUploadField,
-} from "@/components/shared";
+import { Pill, EmptyHint, SectionTitle, DocumentUploadField } from "@/components/shared";
 import {
   Dialog,
   DialogContent,
@@ -345,7 +340,9 @@ export default function AdminResourcesCms() {
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-40">
-              <Label className="text-xs text-muted-foreground mb-1 block">…or provide an external URL</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">
+                …or provide an external URL
+              </Label>
               <Input
                 placeholder="https://example.com/guide.pdf"
                 value={externalUrl}
@@ -384,13 +381,18 @@ export default function AdminResourcesCms() {
           {uploadedFilePath && (
             <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5 flex items-center gap-1.5">
               <CheckCircle className="size-3.5 text-emerald-600 shrink-0" />
-              <span>Ready to post uploaded file: <strong className="font-mono">{uploadedFilePath}</strong></span>
+              <span>
+                Ready to post uploaded file:{" "}
+                <strong className="font-mono">{uploadedFilePath}</strong>
+              </span>
             </div>
           )}
           {externalUrl && (
             <div className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5 flex items-center gap-1.5">
               <ExternalLink className="size-3.5 text-blue-600 shrink-0" />
-              <span>Ready to post external link: <strong className="break-all">{externalUrl}</strong></span>
+              <span>
+                Ready to post external link: <strong className="break-all">{externalUrl}</strong>
+              </span>
             </div>
           )}
         </div>
@@ -422,7 +424,9 @@ export default function AdminResourcesCms() {
                           <FileText className="size-4" />
                         </div>
                         <div>
-                          <div className="font-semibold text-navy text-sm leading-tight">{r.title}</div>
+                          <div className="font-semibold text-navy text-sm leading-tight">
+                            {r.title}
+                          </div>
                           <div className="text-xs text-muted-foreground">{r.category}</div>
                         </div>
                       </div>
@@ -439,12 +443,18 @@ export default function AdminResourcesCms() {
 
                     <div className="mt-2 flex flex-wrap gap-1">
                       {r.sdg_tags?.slice(0, 2).map((sdg) => (
-                        <span key={sdg} className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] text-navy font-medium">
+                        <span
+                          key={sdg}
+                          className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] text-navy font-medium"
+                        >
                           {sdg}
                         </span>
                       ))}
                       {r.sector_tags?.slice(0, 1).map((sector) => (
-                        <span key={sector} className="rounded bg-navy/10 px-1.5 py-0.5 text-[10px] text-navy">
+                        <span
+                          key={sector}
+                          className="rounded bg-navy/10 px-1.5 py-0.5 text-[10px] text-navy"
+                        >
                           {sector}
                         </span>
                       ))}
@@ -515,7 +525,9 @@ export default function AdminResourcesCms() {
         <DialogContent className="max-w-lg max-h-[90vh] flex flex-col overflow-hidden p-6">
           <DialogHeader className="shrink-0 pb-2">
             <DialogTitle>Edit Resource</DialogTitle>
-            <DialogDescription>Update details, file path, or category for this resource.</DialogDescription>
+            <DialogDescription>
+              Update details, file path, or category for this resource.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 overflow-y-auto pr-2 flex-1">
@@ -584,13 +596,18 @@ export default function AdminResourcesCms() {
             {editUploadedFilePath && (
               <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5 flex items-center gap-1.5">
                 <CheckCircle className="size-3.5 text-emerald-600 shrink-0" />
-                <span>Selected document file: <strong className="font-mono">{editUploadedFilePath}</strong></span>
+                <span>
+                  Selected document file:{" "}
+                  <strong className="font-mono">{editUploadedFilePath}</strong>
+                </span>
               </div>
             )}
             {editExternalUrl && (
               <div className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5 flex items-center gap-1.5">
                 <ExternalLink className="size-3.5 text-blue-600 shrink-0" />
-                <span>Selected external link: <strong className="break-all">{editExternalUrl}</strong></span>
+                <span>
+                  Selected external link: <strong className="break-all">{editExternalUrl}</strong>
+                </span>
               </div>
             )}
 
@@ -624,13 +641,16 @@ export default function AdminResourcesCms() {
       </Dialog>
 
       {/* Delete Confirmation Alert Dialog */}
-      <AlertDialog open={!!deletingResource} onOpenChange={(open) => !open && setDeletingResource(null)}>
+      <AlertDialog
+        open={!!deletingResource}
+        onOpenChange={(open) => !open && setDeletingResource(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Resource?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &ldquo;{deletingResource?.title}&rdquo;? This action cannot be
-              undone.
+              Are you sure you want to delete &ldquo;{deletingResource?.title}&rdquo;? This action
+              cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

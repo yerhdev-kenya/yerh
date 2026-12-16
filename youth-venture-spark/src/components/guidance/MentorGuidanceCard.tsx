@@ -72,7 +72,8 @@ export function MentorGuidanceCard() {
               <span>Matchmaking Requests</span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              Review entrepreneur requests in the <strong>Requests</strong> tab. Accept matches that align with your industry expertise and availability.
+              Review entrepreneur requests in the <strong>Requests</strong> tab. Accept matches that
+              align with your industry expertise and availability.
             </p>
           </div>
 
@@ -84,7 +85,8 @@ export function MentorGuidanceCard() {
               <span>Validate Stage Milestones</span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              When mentees submit deliverables, review them in the <strong>Milestones</strong> tab. Approve quality work to unlock their next stage or request revisions.
+              When mentees submit deliverables, review them in the <strong>Milestones</strong> tab.
+              Approve quality work to unlock their next stage or request revisions.
             </p>
           </div>
 
@@ -96,7 +98,8 @@ export function MentorGuidanceCard() {
               <span>1:1 Sessions & Workspace</span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              Use the <strong>Mentorship Workspace</strong> to schedule meeting links, log discussion notes, and exchange private strategic guidance.
+              Use the <strong>Mentorship Workspace</strong> to schedule meeting links, log
+              discussion notes, and exchange private strategic guidance.
             </p>
           </div>
         </div>

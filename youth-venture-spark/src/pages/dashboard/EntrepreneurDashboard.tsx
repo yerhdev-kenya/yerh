@@ -344,7 +344,6 @@ export default function EntrepreneurDashboard() {
       subtitle="Here's what's happening in your hub today."
       actions={
         <div className="flex items-center gap-2">
-          
           <Link to="/projects">
             <Button size="sm" className="bg-navy text-navy-foreground hover:bg-navy/90">
               List a venture
@@ -384,7 +383,10 @@ export default function EntrepreneurDashboard() {
 
       {/* Founder Launchpad (Interactive Onboarding Checklist) */}
       <FounderLaunchpad
-        profileCompleted={profileCompleteness >= 80 || (!!user?.profile?.interests && user.profile.interests.length > 0)}
+        profileCompleted={
+          profileCompleteness >= 80 ||
+          (!!user?.profile?.interests && user.profile.interests.length > 0)
+        }
         hasVentures={ventures.length > 0}
         hasIncubationMatch={!!incubationMatch}
       />
@@ -420,7 +422,8 @@ export default function EntrepreneurDashboard() {
               <div>
                 <h3 className="font-bold text-navy">Mentor Matched — Awaiting Confirmation</h3>
                 <p className="text-sm text-muted-foreground">
-                  An expert mentor has been assigned to your venture. We will notify you once they confirm acceptance.
+                  An expert mentor has been assigned to your venture. We will notify you once they
+                  confirm acceptance.
                 </p>
               </div>
             </div>
@@ -489,8 +492,8 @@ export default function EntrepreneurDashboard() {
                     i + 1 <= completedStagesCount
                       ? "text-emerald-600"
                       : i + 1 === nextStageNumber
-                      ? "text-gold"
-                      : undefined
+                        ? "text-gold"
+                        : undefined
                   }
                 >
                   Stage {i + 1}

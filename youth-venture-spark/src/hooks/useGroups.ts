@@ -53,6 +53,7 @@ export const useGroups = () => {
   });
 
   const getUserGroups = (userId: string | undefined) =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     useQuery({
       queryKey: ["user_groups", userId],
       queryFn: async () => {
@@ -333,16 +334,17 @@ ${
 
 Best,
 YERH Team`;
-          await supabase
-            .from("email_outbox")
-            .insert({
+          try {
+            await supabase.from("email_outbox").insert({
               user_id: userId,
               recipient_email: email,
               subject: `Application Approved: ${groupName}`,
               body_text: bodyText,
               status: "pending",
-            })
-            .catch(console.error);
+            });
+          } catch (err) {
+            console.error(err);
+          }
         }
       }
       return data;

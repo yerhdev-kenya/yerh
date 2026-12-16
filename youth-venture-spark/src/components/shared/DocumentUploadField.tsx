@@ -32,7 +32,7 @@ export function DocumentUploadField({
 }: DocumentUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  
+
   const bucket: UploadBucket = acceptType === "image" ? "public-images" : "documents";
   const acceptTypes = acceptType === "image" ? IMAGE_MIME_TYPES : DOCUMENT_MIME_TYPES;
 
@@ -71,7 +71,11 @@ export function DocumentUploadField({
       >
         {value && (
           <div className="mb-2 flex items-center gap-2 rounded-md bg-background px-2.5 py-1.5">
-            {acceptType === "image" ? <ImageIcon className="size-4 shrink-0 text-gold" /> : <FileText className="size-4 shrink-0 text-gold" />}
+            {acceptType === "image" ? (
+              <ImageIcon className="size-4 shrink-0 text-gold" />
+            ) : (
+              <FileText className="size-4 shrink-0 text-gold" />
+            )}
             <span className="min-w-0 flex-1 truncate text-sm text-navy">{displayName(value)}</span>
           </div>
         )}

@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
     // Rate limit check (basic IP-based, using a generic map for this edge function instance)
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       .eq("id", opportunity_id)
       .single();
 
-    if (oppError || !opp || opp.status === 'draft') {
+    if (oppError || !opp || opp.status === "draft") {
       return new Response(JSON.stringify({ error: "Opportunity not found" }), {
         status: 404,
         headers: { ...cors, "Content-Type": "application/json" },
@@ -71,14 +71,14 @@ Deno.serve(async (req) => {
     const { data: contact, error: contactError } = await supabase
       .from("contacts")
       .upsert(
-        { 
-          email: email, 
+        {
+          email: email,
           full_name: name,
           consent_given_at: new Date().toISOString(),
           consent_source: "lead_capture",
-          last_seen_at: new Date().toISOString()
+          last_seen_at: new Date().toISOString(),
         },
-        { onConflict: "email", ignoreDuplicates: false }
+        { onConflict: "email", ignoreDuplicates: false },
       )
       .select("id")
       .single();
@@ -92,19 +92,17 @@ Deno.serve(async (req) => {
     }
 
     // 3. Upsert interest
-    const { error: interestError } = await supabase
-      .from("opportunity_interests")
-      .upsert(
-        {
-          contact_id: contact.id,
-          opportunity_id: opp.id,
-          source: "landing_capture",
-          utm: utm || null,
-          last_interaction_at: new Date().toISOString(),
-          interaction_count: 1 // If exists, ideally we increment, but upsert might overwrite. We can do an RPC for increment if needed.
-        },
-        { onConflict: "contact_id,opportunity_id", ignoreDuplicates: true }
-      );
+    const { error: interestError } = await supabase.from("opportunity_interests").upsert(
+      {
+        contact_id: contact.id,
+        opportunity_id: opp.id,
+        source: "landing_capture",
+        utm: utm || null,
+        last_interaction_at: new Date().toISOString(),
+        interaction_count: 1, // If exists, ideally we increment, but upsert might overwrite. We can do an RPC for increment if needed.
+      },
+      { onConflict: "contact_id,opportunity_id", ignoreDuplicates: true },
+    );
 
     if (interestError) {
       console.error("Interest upsert error:", interestError);
@@ -114,7 +112,7 @@ Deno.serve(async (req) => {
     await supabase.from("opportunity_events").insert({
       opportunity_id: opp.id,
       contact_id: contact.id,
-      event_type: "capture_submitted"
+      event_type: "capture_submitted",
     });
 
     // Generate a short-lived signed token to remember the visitor
@@ -124,20 +122,23 @@ Deno.serve(async (req) => {
       new TextEncoder().encode(jwtSecret.slice(0, 32).padEnd(32, "0")), // Ensure 32 bytes for HMAC
       { name: "HMAC", hash: "SHA-256" },
       false,
-      ["sign"]
+      ["sign"],
     );
-    
+
     const token = await jwt.create(
       { alg: "HS256", typ: "JWT" },
-      { contact_id: contact.id, email: email, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 }, // 30 days
-      key
+      {
+        contact_id: contact.id,
+        email: email,
+        exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
+      }, // 30 days
+      key,
     );
 
     return new Response(JSON.stringify({ success: true, token }), {
       status: 200,
       headers: { ...cors, "Content-Type": "application/json" },
     });
-
   } catch (err) {
     console.error("Capture error:", err);
     return new Response(JSON.stringify({ error: "Bad request" }), {

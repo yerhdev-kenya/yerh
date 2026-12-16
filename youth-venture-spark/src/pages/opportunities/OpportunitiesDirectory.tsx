@@ -27,10 +27,7 @@ import {
 import { useAuth } from "@/app/auth-context";
 import { complementorDescriptor } from "@/config/roles";
 import type { ComplementorProfile, Opportunity } from "@/lib/rows";
-import {
-  recordOpportunityEvent,
-  trackOpportunityCardClick,
-} from "@/hooks/useOpportunityTracking";
+import { recordOpportunityEvent, trackOpportunityCardClick } from "@/hooks/useOpportunityTracking";
 
 type OpportunityWithComplementor = Opportunity & { complementor_profiles: ComplementorProfile };
 
@@ -283,7 +280,11 @@ export default function OpportunitiesDirectory() {
                     selectedOpp.complementor_profiles?.user_id !== user?.id && (
                       <DynamicActionButton
                         onClick={() => {
-                          void recordOpportunityEvent(selectedOpp.id, "apply_click", "directory_apply");
+                          void recordOpportunityEvent(
+                            selectedOpp.id,
+                            "apply_click",
+                            "directory_apply",
+                          );
                           setIsApplyOpen(true);
                         }}
                         disabled={hasApplied}

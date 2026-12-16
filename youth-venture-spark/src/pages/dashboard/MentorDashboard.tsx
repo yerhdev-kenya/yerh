@@ -101,7 +101,9 @@ export default function MentorDashboard() {
   const myMatches = (matches ?? []).filter((m) => m.mentor_id === user?.id);
   const pending = myMatches.filter((m) => m.status === "pending" || m.status === "assigned");
   const active = myMatches.filter((m) => m.status === "active");
-  const history = myMatches.filter((m) => m.status === "completed" || m.status === "terminated" || m.status === "declined");
+  const history = myMatches.filter(
+    (m) => m.status === "completed" || m.status === "terminated" || m.status === "declined",
+  );
   const pendingSubmissions = submissionQueue.filter((s) => s.status === "pending");
   const [activeTab, setActiveTab] = useState<string>("requests");
   const [showPendingModal, setShowPendingModal] = useState(false);
@@ -143,7 +145,7 @@ export default function MentorDashboard() {
       title: "Log a mentorship session",
       description: `You're supporting ${active.length} active mentee${active.length === 1 ? "" : "s"} right now.`,
       onClick: () => {
-        if (active.length === 1) setWorkspaceMatch(active[0]);
+        if (active.length === 1) navigate(`/workspace/${active[0].id}`);
         else document.getElementById("active-mentees")?.scrollIntoView({ behavior: "smooth" });
       },
     },
@@ -161,207 +163,209 @@ export default function MentorDashboard() {
         <>
           <MentorGuidanceCard />
           <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-          <TabsList className="mb-8 flex w-full max-w-4xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
-            <TabsTrigger
-              value="requests"
-              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
-            >
-              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
-              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
-                Requests {pending.length > 0 && `(${pending.length})`}
-              </span>
-            </TabsTrigger>
+            <TabsList className="mb-8 flex w-full max-w-4xl bg-transparent gap-2 border-b-2 border-navy p-0 h-14 overflow-x-auto overflow-y-hidden no-scrollbar">
+              <TabsTrigger
+                value="requests"
+                className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              >
+                <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+                <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                  Requests {pending.length > 0 && `(${pending.length})`}
+                </span>
+              </TabsTrigger>
 
-            <TabsTrigger
-              value="deliverables"
-              className="group relative flex-1 min-w-[150px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
-            >
-              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
-              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors flex items-center justify-center gap-2">
-                Deliverables
-                {pendingSubmissions.length > 0 && (
-                  <span className="size-5 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
-                    {pendingSubmissions.length}
-                  </span>
+              <TabsTrigger
+                value="deliverables"
+                className="group relative flex-1 min-w-[150px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              >
+                <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+                <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors flex items-center justify-center gap-2">
+                  Deliverables
+                  {pendingSubmissions.length > 0 && (
+                    <span className="size-5 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+                      {pendingSubmissions.length}
+                    </span>
+                  )}
+                </span>
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="founders"
+                className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              >
+                <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+                <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                  Founders
+                </span>
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="mentees"
+                className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              >
+                <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+                <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                  Mentees
+                </span>
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="courses"
+                className="group relative flex-1 min-w-[160px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
+              >
+                <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
+                <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
+                  Courses & Bootcamps
+                </span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
+              <NextActionsCard actions={nextActions.filter((a) => a.key === "requests")} />
+              <div>
+                <div id="incoming-requests">
+                  <SectionTitle
+                    title="Incoming requests"
+                    subtitle="Founders requesting your mentorship"
+                  />
+                </div>
+                {displayedRequests.length === 0 ? (
+                  <EmptyHint>No pending requests right now.</EmptyHint>
+                ) : (
+                  <div className="space-y-3">
+                    {displayedRequests.map((r) => (
+                      <RequestRow
+                        key={r.id}
+                        match={r}
+                        activeCount={active.length}
+                        capacity={profile.mentorship_capacity}
+                        onOpenWorkspace={(m) => navigate(`/mentorship/workspace/${m.id}`)}
+                        onHandled={(id, status, m) =>
+                          setHandledMatches((prev) => ({ ...prev, [id]: { status, match: m } }))
+                        }
+                        onDismiss={(id) =>
+                          setHandledMatches((prev) => {
+                            const n = { ...prev };
+                            delete n[id];
+                            return n;
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
                 )}
-              </span>
-            </TabsTrigger>
+              </div>
+            </TabsContent>
 
-            <TabsTrigger
-              value="founders"
-              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
-            >
-              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
-              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
-                Founders
-              </span>
-            </TabsTrigger>
+            <TabsContent value="deliverables" className="space-y-8 mt-0 focus:outline-none">
+              <NextActionsCard actions={nextActions.filter((a) => a.key === "milestones")} />
+              <MentorDeliverablesReview />
+            </TabsContent>
 
-            <TabsTrigger
-              value="mentees"
-              className="group relative flex-1 min-w-[120px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
-            >
-              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
-              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
-                Mentees
-              </span>
-            </TabsTrigger>
+            <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
+              <NextActionsCard
+                actions={nextActions.filter((a) => a.key === "session" || a.key === "milestones")}
+              />
 
-            <TabsTrigger
-              value="courses"
-              className="group relative flex-1 min-w-[160px] h-full rounded-none bg-transparent data-[state=active]:shadow-none overflow-visible"
-            >
-              <div className="absolute inset-0 -skew-x-12 border-2 border-b-0 border-navy bg-white group-data-[state=active]:bg-navy transition-colors rounded-tl-md rounded-tr-md origin-bottom"></div>
-              <span className="relative z-10 text-navy font-semibold text-lg group-data-[state=active]:text-white transition-colors">
-                Courses & Bootcamps
-              </span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="requests" className="space-y-8 mt-0 focus:outline-none">
-            <NextActionsCard actions={nextActions.filter((a) => a.key === "requests")} />
-            <div>
-              <div id="incoming-requests">
-                <SectionTitle
-                  title="Incoming requests"
-                  subtitle="Founders requesting your mentorship"
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:max-w-2xl">
+                <StatCard
+                  label="Active founders"
+                  value={active.length}
+                  icon={<CheckCircle2 className="size-5" />}
+                />
+                <StatCard
+                  label="Past mentorships"
+                  value={history.length}
+                  icon={<Clock className="size-5" />}
                 />
               </div>
-              {displayedRequests.length === 0 ? (
-                <EmptyHint>No pending requests right now.</EmptyHint>
-              ) : (
-                <div className="space-y-3">
-                  {displayedRequests.map((r) => (
-                    <RequestRow
-                      key={r.id}
-                      match={r}
-                      activeCount={active.length}
-                      capacity={profile.mentorship_capacity}
-                      onOpenWorkspace={(m) => navigate(`/mentorship/workspace/${m.id}`)}
-                      onHandled={(id, status, m) =>
-                        setHandledMatches((prev) => ({ ...prev, [id]: { status, match: m } }))
-                      }
-                      onDismiss={(id) =>
-                        setHandledMatches((prev) => {
-                          const n = { ...prev };
-                          delete n[id];
-                          return n;
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </TabsContent>
 
-          <TabsContent value="deliverables" className="space-y-8 mt-0 focus:outline-none">
-            <NextActionsCard actions={nextActions.filter((a) => a.key === "milestones")} />
-            <MentorDeliverablesReview />
-          </TabsContent>
-
-          <TabsContent value="founders" className="space-y-8 mt-0 focus:outline-none">
-            <NextActionsCard
-              actions={nextActions.filter((a) => a.key === "session" || a.key === "milestones")}
-            />
-
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:max-w-2xl">
-              <StatCard
-                label="Active founders"
-                value={active.length}
-                icon={<CheckCircle2 className="size-5" />}
-              />
-              <StatCard
-                label="Past mentorships"
-                value={history.length}
-                icon={<Clock className="size-5" />}
-              />
-            </div>
-
-            <div id="active-mentees">
-              <SectionTitle
-                title="Founders you support"
-                subtitle="Access workspaces and track progress"
-              />
-              {active.length === 0 ? (
-                <EmptyHint>No active founders yet.</EmptyHint>
-              ) : (
-                <div className="space-y-3 lg:max-w-3xl">
-                  {active.map((m) => (
-                    <div key={m.id} className="card-soft flex items-center justify-between p-4">
-                      <div className="flex items-center gap-4">
-                        <div className="grid size-10 place-items-center rounded-none bg-accent text-navy">
-                          <CheckCircle2 className="size-5" />
+              <div id="active-mentees">
+                <SectionTitle
+                  title="Founders you support"
+                  subtitle="Access workspaces and track progress"
+                />
+                {active.length === 0 ? (
+                  <EmptyHint>No active founders yet.</EmptyHint>
+                ) : (
+                  <div className="space-y-3 lg:max-w-3xl">
+                    {active.map((m) => (
+                      <div key={m.id} className="card-soft flex items-center justify-between p-4">
+                        <div className="flex items-center gap-4">
+                          <div className="grid size-10 place-items-center rounded-none bg-accent text-navy">
+                            <CheckCircle2 className="size-5" />
+                          </div>
+                          <div>
+                            <div className="font-semibold text-navy">
+                              {m.mentee?.full_name ?? "Founder"}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {m.pathway === "virtual_incubation"
+                                ? "Virtual incubation"
+                                : "Career growth"}
+                            </div>
+                          </div>
                         </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="rounded-none"
+                          onClick={() => navigate(`/mentorship/workspace/${m.id}`)}
+                        >
+                          <MessageSquare className="size-4 mr-2" /> Workspace
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="mentees" className="space-y-8 mt-0 focus:outline-none">
+              <div className="mb-6">
+                <SectionTitle
+                  title="Mentees Progress & Validation"
+                  subtitle="Review your mentees' incubation milestones and track their progress"
+                />
+              </div>
+              <MilestoneReviewSection />
+
+              {history.length > 0 && (
+                <section className="mt-8">
+                  <SectionTitle title="Past mentorships" />
+                  <div className="grid gap-3 md:grid-cols-2 lg:max-w-3xl">
+                    {history.map((m) => (
+                      <div key={m.id} className="card-soft flex items-center justify-between p-4">
                         <div>
                           <div className="font-semibold text-navy">
                             {m.mentee?.full_name ?? "Founder"}
                           </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
+                          <div className="text-xs text-muted-foreground">
                             {m.pathway === "virtual_incubation"
                               ? "Virtual incubation"
                               : "Career growth"}
                           </div>
                         </div>
+                        <Pill tone={m.status === "completed" ? "success" : "danger"}>
+                          {m.status}
+                        </Pill>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="rounded-none"
-                        onClick={() => navigate(`/mentorship/workspace/${m.id}`)}
-                      >
-                        <MessageSquare className="size-4 mr-2" /> Workspace
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </section>
               )}
-            </div>
-          </TabsContent>
+            </TabsContent>
 
-          <TabsContent value="mentees" className="space-y-8 mt-0 focus:outline-none">
-            <div className="mb-6">
-              <SectionTitle
-                title="Mentees Progress & Validation"
-                subtitle="Review your mentees' incubation milestones and track their progress"
-              />
-            </div>
-            <MilestoneReviewSection />
-
-            {history.length > 0 && (
-              <section className="mt-8">
-                <SectionTitle title="Past mentorships" />
-                <div className="grid gap-3 md:grid-cols-2 lg:max-w-3xl">
-                  {history.map((m) => (
-                    <div key={m.id} className="card-soft flex items-center justify-between p-4">
-                      <div>
-                        <div className="font-semibold text-navy">
-                          {m.mentee?.full_name ?? "Founder"}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {m.pathway === "virtual_incubation"
-                            ? "Virtual incubation"
-                            : "Career growth"}
-                        </div>
-                      </div>
-                      <Pill tone={m.status === "completed" ? "success" : "danger"}>{m.status}</Pill>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </TabsContent>
-
-          <TabsContent value="courses" className="space-y-8 mt-0 focus:outline-none">
-            {profile.approval_status === "approved" ? (
-              <MentorContentSection />
-            ) : (
-              <EmptyHint>
-                Your profile needs to be approved before you can propose courses or bootcamps.
-              </EmptyHint>
-            )}
-          </TabsContent>
-        </Tabs>
+            <TabsContent value="courses" className="space-y-8 mt-0 focus:outline-none">
+              {profile.approval_status === "approved" ? (
+                <MentorContentSection />
+              ) : (
+                <EmptyHint>
+                  Your profile needs to be approved before you can propose courses or bootcamps.
+                </EmptyHint>
+              )}
+            </TabsContent>
+          </Tabs>
         </>
       )}
 
@@ -378,7 +382,9 @@ export default function MentorDashboard() {
               <div className="py-8 text-center space-y-2">
                 <CheckCircle2 className="size-9 text-emerald-600 mx-auto" />
                 <p className="text-sm font-semibold text-navy">All pending requests reviewed!</p>
-                <p className="text-xs text-muted-foreground">Your active mentees are listed on your dashboard.</p>
+                <p className="text-xs text-muted-foreground">
+                  Your active mentees are listed on your dashboard.
+                </p>
               </div>
             ) : (
               displayedRequests.map((r) => (
@@ -447,9 +453,12 @@ function RequestRow({
   const [showDeclineDialog, setShowDeclineDialog] = useState(false);
   const [showCapacityAlert, setShowCapacityAlert] = useState(false);
   const [declineReason, setDeclineReason] = useState("");
-  const [actionState, setActionState] = useState<"idle" | "accepting" | "accepted" | "declining" | "declined">("idle");
+  const [actionState, setActionState] = useState<
+    "idle" | "accepting" | "accepted" | "declining" | "declined"
+  >("idle");
 
-  const isWorking = actionState === "accepting" || actionState === "declining" || updateStatus.isPending;
+  const isWorking =
+    actionState === "accepting" || actionState === "declining" || updateStatus.isPending;
 
   function doAccept() {
     setActionState("accepting");
@@ -583,7 +592,9 @@ function RequestRow({
       <div className="card-soft flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-navy text-base">{match.mentee?.full_name ?? "Mentee"}</span>
+            <span className="font-semibold text-navy text-base">
+              {match.mentee?.full_name ?? "Mentee"}
+            </span>
             {match.status === "assigned" && (
               <Pill tone="gold" className="text-[10px] uppercase font-bold">
                 Assigned by Admin
@@ -642,7 +653,9 @@ function RequestRow({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <Label htmlFor="decline-reason">Reason for declining <span className="text-rose-500">*</span></Label>
+            <Label htmlFor="decline-reason">
+              Reason for declining <span className="text-rose-500">*</span>
+            </Label>
             <Textarea
               id="decline-reason"
               placeholder="e.g. Schedule at full capacity, mismatch in domain expertise, on leave..."
@@ -687,8 +700,9 @@ function RequestRow({
           <AlertDialogHeader>
             <AlertDialogTitle>Capacity Headroom Warning</AlertDialogTitle>
             <AlertDialogDescription>
-              You're already supporting {activeCount} of your stated {capacity} active mentee capacity.
-              Accepting this request will put you over capacity. You can still accept if you have the bandwidth!
+              You're already supporting {activeCount} of your stated {capacity} active mentee
+              capacity. Accepting this request will put you over capacity. You can still accept if
+              you have the bandwidth!
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -802,7 +816,9 @@ function MentorContentSection() {
       sessionStorage.setItem("yerh_mentor_draft_discount_end", discountEndsAt);
       sessionStorage.setItem("yerh_mentor_draft_stage", stage);
       sessionStorage.setItem("yerh_mentor_draft_sector", sector);
-    } catch {}
+    } catch {
+      // ignore storage access issues
+    }
   }, [title, description, pricingType, price, discountPercent, discountEndsAt, stage, sector]);
 
   const clearFieldError = (key: string) => {
@@ -838,7 +854,9 @@ function MentorContentSection() {
       sessionStorage.removeItem("yerh_mentor_draft_discount_end");
       sessionStorage.removeItem("yerh_mentor_draft_stage");
       sessionStorage.removeItem("yerh_mentor_draft_sector");
-    } catch {}
+    } catch {
+      // ignore storage access issues
+    }
   };
 
   const submit = async () => {

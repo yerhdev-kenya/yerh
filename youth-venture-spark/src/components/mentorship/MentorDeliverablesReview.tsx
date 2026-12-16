@@ -73,7 +73,9 @@ export function MentorDeliverablesReview({
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "complete" | "needs_revision">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "pending" | "complete" | "needs_revision"
+  >("all");
   const [ventureFilter, setVentureFilter] = useState<string>("all");
   const [stageFilter, setStageFilter] = useState<string>("all");
 
@@ -85,7 +87,9 @@ export function MentorDeliverablesReview({
   const [decidingAction, setDecidingAction] = useState<"complete" | "needs_revision" | null>(null);
 
   // Full-screen / Modal inspector state
-  const [inspectingSubmission, setInspectingSubmission] = useState<IncubationSubmission | null>(null);
+  const [inspectingSubmission, setInspectingSubmission] = useState<IncubationSubmission | null>(
+    null,
+  );
 
   const isLoading = queueLoading || matchesLoading;
   const myMatches = (matches ?? []).filter((m) => m.mentor_id === user?.id);
@@ -147,7 +151,8 @@ export function MentorDeliverablesReview({
 
       // Stage filter
       if (stageFilter !== "all") {
-        const stageNum = sub.stage_number || sub.incubation_milestones?.stage_number || resolveStageNumber(sub);
+        const stageNum =
+          sub.stage_number || sub.incubation_milestones?.stage_number || resolveStageNumber(sub);
         if (String(stageNum) !== stageFilter) return false;
       }
 
@@ -166,10 +171,7 @@ export function MentorDeliverablesReview({
     });
   }, [scopedQueue, statusFilter, ventureFilter, stageFilter, searchQuery]);
 
-  const handleDecision = async (
-    submissionId: string,
-    status: "complete" | "needs_revision",
-  ) => {
+  const handleDecision = async (submissionId: string, status: "complete" | "needs_revision") => {
     const feedback = notes[submissionId]?.trim() || "";
     const recs = recommendations[submissionId]?.trim() || "";
 
@@ -246,7 +248,9 @@ export function MentorDeliverablesReview({
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                 <span className="relative inline-flex rounded-full size-2 bg-amber-500" />
               </span>
-              <span>{counts.pending} deliverable{counts.pending === 1 ? "" : "s"} awaiting review</span>
+              <span>
+                {counts.pending} deliverable{counts.pending === 1 ? "" : "s"} awaiting review
+              </span>
             </div>
           )}
         </div>
@@ -296,7 +300,9 @@ export function MentorDeliverablesReview({
         </div>
 
         <div
-          onClick={() => setStatusFilter(statusFilter === "needs_revision" ? "all" : "needs_revision")}
+          onClick={() =>
+            setStatusFilter(statusFilter === "needs_revision" ? "all" : "needs_revision")
+          }
           className={`cursor-pointer rounded-xl border p-4 transition-all shadow-2xs ${
             statusFilter === "needs_revision"
               ? "border-rose-400 bg-rose-50/80 ring-2 ring-rose-400/20"
@@ -309,7 +315,9 @@ export function MentorDeliverablesReview({
             </span>
             <AlertCircle className="size-4 text-rose-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-display text-navy">{counts.needs_revision}</div>
+          <div className="mt-2 text-2xl font-bold font-display text-navy">
+            {counts.needs_revision}
+          </div>
         </div>
 
         <div
@@ -388,7 +396,10 @@ export function MentorDeliverablesReview({
             </SelectContent>
           </Select>
 
-          {(searchQuery || statusFilter !== "all" || ventureFilter !== "all" || stageFilter !== "all") && (
+          {(searchQuery ||
+            statusFilter !== "all" ||
+            ventureFilter !== "all" ||
+            stageFilter !== "all") && (
             <Button
               size="sm"
               variant="ghost"
@@ -445,9 +456,9 @@ export function MentorDeliverablesReview({
             const isPending = sub.status === "pending";
             const isCompleted = sub.status === "complete";
             const isRevision = sub.status === "needs_revision";
-            const currentNotes = notes[sub.id] ?? (isPending ? "" : sub.mentor_notes ?? "");
+            const currentNotes = notes[sub.id] ?? (isPending ? "" : (sub.mentor_notes ?? ""));
             const currentRecommendations =
-              recommendations[sub.id] ?? (isPending ? "" : sub.mentor_recommendations ?? "");
+              recommendations[sub.id] ?? (isPending ? "" : (sub.mentor_recommendations ?? ""));
 
             return (
               <div
@@ -477,7 +488,10 @@ export function MentorDeliverablesReview({
                       </div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <span className="text-xs font-semibold text-navy">
-                          Stage {stageNum}: {sub.incubation_milestones?.stage_name || stageMeta?.stage_name || "Milestone"}
+                          Stage {stageNum}:{" "}
+                          {sub.incubation_milestones?.stage_name ||
+                            stageMeta?.stage_name ||
+                            "Milestone"}
                         </span>
                         {sub.ventures?.sector && (
                           <Pill tone="navy" className="text-[10px] py-0 px-2 font-normal">
@@ -519,8 +533,12 @@ export function MentorDeliverablesReview({
                 {/* Stage Requirement / Context Callout */}
                 {stageMeta?.required_output_description && (
                   <div className="px-5 py-2.5 bg-blue-50/50 border-b border-blue-100/60 text-xs text-blue-950 flex items-center justify-between gap-3">
-                    <span className="font-semibold text-blue-900 shrink-0">Expected Deliverables:</span>
-                    <span className="text-blue-900/80 truncate">{stageMeta.required_output_description}</span>
+                    <span className="font-semibold text-blue-900 shrink-0">
+                      Expected Deliverables:
+                    </span>
+                    <span className="text-blue-900/80 truncate">
+                      {stageMeta.required_output_description}
+                    </span>
                   </div>
                 )}
 
@@ -549,7 +567,10 @@ export function MentorDeliverablesReview({
                     {/* Constructive Feedback Input */}
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <Label htmlFor={`feedback-${sub.id}`} className="text-xs font-bold text-navy flex items-center gap-1.5">
+                        <Label
+                          htmlFor={`feedback-${sub.id}`}
+                          className="text-xs font-bold text-navy flex items-center gap-1.5"
+                        >
                           Mentor Feedback
                           {isPending && (
                             <span className="text-rose-500 font-normal">
@@ -566,7 +587,9 @@ export function MentorDeliverablesReview({
                         rows={2}
                         placeholder="Write feedback for the founder..."
                         value={notes[sub.id] ?? ""}
-                        onChange={(e) => setNotes((prev) => ({ ...prev, [sub.id]: e.target.value }))}
+                        onChange={(e) =>
+                          setNotes((prev) => ({ ...prev, [sub.id]: e.target.value }))
+                        }
                         className="text-xs focus-visible:ring-navy"
                       />
                     </div>
@@ -583,7 +606,8 @@ export function MentorDeliverablesReview({
                         </Pill>
                       </div>
                       <p className="text-[11px] text-amber-900/80 leading-normal">
-                        Share voluntary tips, partner introductions, recommended reading, or venture opportunities. These suggestions will not block the founder from proceeding.
+                        Share voluntary tips, partner introductions, recommended reading, or venture
+                        opportunities. These suggestions will not block the founder from proceeding.
                       </p>
                       <Textarea
                         rows={2}
@@ -715,7 +739,8 @@ function DeliverableInspectionModal({
             {submission.status === "needs_revision" && <Pill tone="danger">Needs Revision</Pill>}
           </div>
           <DialogTitle className="text-xl font-display text-navy">
-            {submission.ventures?.business_name || "Venture"} — {stageMeta?.stage_name || "Milestone Deliverable"}
+            {submission.ventures?.business_name || "Venture"} —{" "}
+            {stageMeta?.stage_name || "Milestone Deliverable"}
           </DialogTitle>
           <DialogDescription className="text-xs">
             Founder: <strong>{submission.mentee?.full_name || "Entrepreneur"}</strong> · Sector:{" "}
@@ -751,9 +776,7 @@ function DeliverableInspectionModal({
           {parsed.notes && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
               <div className="font-semibold text-navy">Founder's Context & Notes:</div>
-              <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
-                {parsed.notes}
-              </p>
+              <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">{parsed.notes}</p>
             </div>
           )}
 

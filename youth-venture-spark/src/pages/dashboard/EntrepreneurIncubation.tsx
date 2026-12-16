@@ -162,9 +162,7 @@ function StageDeliverablesSection({
                       <div className="text-[10px] text-muted-foreground uppercase flex items-center gap-1">
                         <span
                           className={
-                            isVideo
-                              ? "text-purple-600 font-semibold"
-                              : "text-gold font-semibold"
+                            isVideo ? "text-purple-600 font-semibold" : "text-gold font-semibold"
                           }
                         >
                           {mat.file_type ?? "FILE"}
@@ -258,9 +256,7 @@ function SubmissionChecklistSection({ milestoneId }: { milestoneId: string }) {
   if (items.length === 0) return null;
 
   const toggleCheck = (id: string) => {
-    setCheckedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   return (
@@ -377,7 +373,14 @@ export default function EntrepreneurIncubation() {
         doStephenRestart();
       }
     }
-  }, [user?.id, primaryVenture?.id, user?.profile?.full_name, matchesLoading, submissionsLoading, resetIncubation]);
+  }, [
+    user?.id,
+    primaryVenture?.id,
+    user?.profile?.full_name,
+    matchesLoading,
+    submissionsLoading,
+    resetIncubation,
+  ]);
 
   const handleRestartJourney = async () => {
     if (!primaryVenture?.id) return;
@@ -414,12 +417,13 @@ export default function EntrepreneurIncubation() {
 
     const existing = submissions.find((s) => {
       const sStage =
-        (s as any)?.stage_number ??
-        s.incubation_milestones?.stage_number ??
-        resolveStageNumber(s);
+        (s as any)?.stage_number ?? s.incubation_milestones?.stage_number ?? resolveStageNumber(s);
       if (sStage === stageNum) return true;
       if (rawId && s.milestone_id === rawId) return true;
-      if (resolvedId && (s.milestone_id === resolvedId || resolveMilestoneId(s.milestone_id) === resolvedId)) {
+      if (
+        resolvedId &&
+        (s.milestone_id === resolvedId || resolveMilestoneId(s.milestone_id) === resolvedId)
+      ) {
         return true;
       }
       return false;
@@ -588,8 +592,6 @@ export default function EntrepreneurIncubation() {
       toast.error("Please register a venture first before submitting milestones.");
       return;
     }
-
-    
 
     const curMilestone =
       milestones.find((m) => m.id === selectedMilestone) ||
@@ -852,13 +854,7 @@ export default function EntrepreneurIncubation() {
   }
 
   return (
-    <AppShell
-      actions={
-        <div className="flex items-center gap-2">
-          
-        </div>
-      }
-    >
+    <AppShell actions={<div className="flex items-center gap-2"></div>}>
       <Breadcrumb className="mb-6">
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -953,8 +949,8 @@ export default function EntrepreneurIncubation() {
                   <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
                     You have been paired with mentor{" "}
                     <strong>{matchedMentorProfile?.full_name ?? "an Expert Mentor"}</strong>. They
-                    have been notified to review and accept the pairing. You can prepare and upload your{" "}
-                    <strong>Stage 1 deliverables</strong> below in the meantime.
+                    have been notified to review and accept the pairing. You can prepare and upload
+                    your <strong>Stage 1 deliverables</strong> below in the meantime.
                   </p>
                 </div>
               </div>
@@ -967,16 +963,14 @@ export default function EntrepreneurIncubation() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-navy text-base">
-                      Finding a New Mentor Match
-                    </h3>
+                    <h3 className="font-bold text-navy text-base">Finding a New Mentor Match</h3>
                     <Pill tone="gold" className="text-[10px] uppercase font-bold tracking-wider">
                       Reassigning
                     </Pill>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
-                    The programme team is currently reassigning your venture to another expert mentor.
-                    Your Stage 1 progress is preserved and remains active.
+                    The programme team is currently reassigning your venture to another expert
+                    mentor. Your Stage 1 progress is preserved and remains active.
                   </p>
                 </div>
               </div>
@@ -1195,10 +1189,7 @@ export default function EntrepreneurIncubation() {
                         </p>
                       )}
 
-                      <StageDeliverablesSection
-                        milestoneId={milestone.id}
-                        milestone={milestone}
-                      />
+                      <StageDeliverablesSection milestoneId={milestone.id} milestone={milestone} />
 
                       {!isUnlocked && lockReason && (
                         <div className="mt-3">
@@ -1232,8 +1223,12 @@ export default function EntrepreneurIncubation() {
                           <Lightbulb className="size-4 text-amber-600 shrink-0 mt-0.5" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="font-semibold text-amber-900">Mentor Recommendations</span>
-                              <Pill tone="gold" className="text-[10px] py-0 px-1.5 font-medium">Optional</Pill>
+                              <span className="font-semibold text-amber-900">
+                                Mentor Recommendations
+                              </span>
+                              <Pill tone="gold" className="text-[10px] py-0 px-1.5 font-medium">
+                                Optional
+                              </Pill>
                             </div>
                             <p className="text-amber-950/90 leading-relaxed whitespace-pre-wrap">
                               {sub.mentor_recommendations}
@@ -1257,15 +1252,13 @@ export default function EntrepreneurIncubation() {
               Submit Milestone Deliverable
             </DialogTitle>
             <DialogDescription>
-              Upload any optional deliverable files or videos, and add any live links (Figma, GitHub,
-              Loom, Drive) for your mentor.
+              Upload any optional deliverable files or videos, and add any live links (Figma,
+              GitHub, Loom, Drive) for your mentor.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 py-2">
-            {selectedMilestone && (
-              <SubmissionChecklistSection milestoneId={selectedMilestone} />
-            )}
+            {selectedMilestone && <SubmissionChecklistSection milestoneId={selectedMilestone} />}
 
             {/* Required Files / Videos Dropzone */}
             <div className="space-y-2">
@@ -1399,8 +1392,6 @@ export default function EntrepreneurIncubation() {
                   </div>
                 </div>
               )}
-
-              
             </div>
 
             {/* Optional Links Section */}
@@ -1470,19 +1461,27 @@ export default function EntrepreneurIncubation() {
             {/* Optional Mentor Recommendations Display */}
             {(() => {
               const activeStageSubmission = submissions.find((s) => {
-                const sStage = (s as any)?.stage_number ?? s.incubation_milestones?.stage_number ?? resolveStageNumber(s);
+                const sStage =
+                  (s as any)?.stage_number ??
+                  s.incubation_milestones?.stage_number ??
+                  resolveStageNumber(s);
                 return sStage === selectedStageNumber;
               });
 
-              const prevStageSubmission = selectedStageNumber && selectedStageNumber > 1
-                ? submissions.find((s) => {
-                    const sStage = (s as any)?.stage_number ?? s.incubation_milestones?.stage_number ?? resolveStageNumber(s);
-                    return sStage === selectedStageNumber - 1;
-                  })
-                : null;
+              const prevStageSubmission =
+                selectedStageNumber && selectedStageNumber > 1
+                  ? submissions.find((s) => {
+                      const sStage =
+                        (s as any)?.stage_number ??
+                        s.incubation_milestones?.stage_number ??
+                        resolveStageNumber(s);
+                      return sStage === selectedStageNumber - 1;
+                    })
+                  : null;
 
               const relevantRecommendation =
-                activeStageSubmission?.mentor_recommendations || prevStageSubmission?.mentor_recommendations;
+                activeStageSubmission?.mentor_recommendations ||
+                prevStageSubmission?.mentor_recommendations;
               const sourceLabel = activeStageSubmission?.mentor_recommendations
                 ? `Stage ${selectedStageNumber}`
                 : `Stage ${(selectedStageNumber ?? 2) - 1}`;
@@ -1496,13 +1495,16 @@ export default function EntrepreneurIncubation() {
                       <Lightbulb className="size-4 text-amber-600 shrink-0" />
                       <span>Mentor Recommendations ({sourceLabel})</span>
                     </div>
-                    <Pill tone="gold" className="text-[10px] py-0 px-1.5 font-medium">Optional Guidance</Pill>
+                    <Pill tone="gold" className="text-[10px] py-0 px-1.5 font-medium">
+                      Optional Guidance
+                    </Pill>
                   </div>
                   <p className="text-amber-950/90 leading-relaxed whitespace-pre-wrap pl-5.5">
                     {relevantRecommendation}
                   </p>
                   <p className="text-[11px] text-amber-800/80 italic pl-5.5 pt-0.5">
-                    These recommendations are voluntary growth suggestions. Feel free to adopt them or mention in your notes how you've addressed them.
+                    These recommendations are voluntary growth suggestions. Feel free to adopt them
+                    or mention in your notes how you've addressed them.
                   </p>
                 </div>
               );
@@ -1514,7 +1516,9 @@ export default function EntrepreneurIncubation() {
                 <Label htmlFor="notes" className="text-sm font-bold text-navy">
                   Notes for Mentor (Optional)
                 </Label>
-                <span className="text-[11px] text-muted-foreground">Context, questions, or recommendation updates</span>
+                <span className="text-[11px] text-muted-foreground">
+                  Context, questions, or recommendation updates
+                </span>
               </div>
               <textarea
                 id="notes"
@@ -1579,4 +1583,3 @@ export default function EntrepreneurIncubation() {
     </AppShell>
   );
 }
-

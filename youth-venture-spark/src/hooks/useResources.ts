@@ -52,7 +52,7 @@ export function useCreateResource() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: CreateResourceInput) => {
-      let payload = { ...input };
+      const payload = { ...input };
       if (!payload.uploaded_by) {
         const { data: authData } = await supabase.auth.getUser();
         if (authData?.user?.id) {
@@ -61,7 +61,7 @@ export function useCreateResource() {
       }
 
       // 1. Try insert with full schema payload
-      let { data, error } = await supabase
+      const { data, error } = await supabase
         .from("resources")
         .insert(payload as any)
         .select("*")
@@ -97,14 +97,8 @@ export function useCreateResource() {
 export function useUpdateResource() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      patch,
-    }: {
-      id: string;
-      patch: Partial<CreateResourceInput>;
-    }) => {
-      let { data, error } = await supabase
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<CreateResourceInput> }) => {
+      const { data, error } = await supabase
         .from("resources")
         .update(patch as any)
         .eq("id", id)

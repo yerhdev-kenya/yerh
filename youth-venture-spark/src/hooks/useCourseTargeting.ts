@@ -35,7 +35,7 @@ export function useCourseTargeting(courseId: string) {
     onMutate: async ({ groupId, isLinked }) => {
       await queryClient.cancelQueries({ queryKey: ["course_groups", courseId] });
       const previous = queryClient.getQueryData(["course_groups", courseId]);
-      
+
       queryClient.setQueryData(["course_groups", courseId], (old: any) => {
         if (!old) return [];
         if (isLinked) {
@@ -44,15 +44,21 @@ export function useCourseTargeting(courseId: string) {
           return old.filter((cg: any) => cg.group_id !== groupId);
         }
       });
-      
+
       return { previous };
     },
     mutationFn: async ({ groupId, isLinked }: { groupId: string; isLinked: boolean }) => {
       if (isLinked) {
-        const { error } = await supabase.from("course_groups").insert({ course_id: courseId, group_id: groupId });
+        const { error } = await supabase
+          .from("course_groups")
+          .insert({ course_id: courseId, group_id: groupId });
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("course_groups").delete().eq("course_id", courseId).eq("group_id", groupId);
+        const { error } = await supabase
+          .from("course_groups")
+          .delete()
+          .eq("course_id", courseId)
+          .eq("group_id", groupId);
         if (error) throw error;
       }
     },
@@ -67,21 +73,31 @@ export function useCourseTargeting(courseId: string) {
     },
   });
 
-
   const upsertPricingRule = useMutation({
-    mutationFn: async ({ groupId, discount_percentage }: { groupId: string; discount_percentage: number }) => {
+    mutationFn: async ({
+      groupId,
+      discount_percentage,
+    }: {
+      groupId: string;
+      discount_percentage: number;
+    }) => {
       const { data: existing } = await (supabase as any)
         .from("course_pricing_rules")
         .select("id")
         .eq("course_id", courseId)
         .eq("group_id", groupId)
         .maybeSingle();
-        
+
       if (existing) {
-        const { error } = await (supabase as any).from("course_pricing_rules").update({ discount_percentage }).eq("id", existing.id);
+        const { error } = await (supabase as any)
+          .from("course_pricing_rules")
+          .update({ discount_percentage })
+          .eq("id", existing.id);
         if (error) throw error;
       } else {
-        const { error } = await (supabase as any).from("course_pricing_rules").insert({ course_id: courseId, group_id: groupId, discount_percentage });
+        const { error } = await (supabase as any)
+          .from("course_pricing_rules")
+          .insert({ course_id: courseId, group_id: groupId, discount_percentage });
         if (error) throw error;
       }
     },
@@ -91,17 +107,21 @@ export function useCourseTargeting(courseId: string) {
     },
     onError: (err: any) => toast.error("Failed to save pricing rule", { description: err.message }),
   });
-  
+
   const deletePricingRule = useMutation({
     mutationFn: async (ruleId: string) => {
-      const { error } = await (supabase as any).from("course_pricing_rules").delete().eq("id", ruleId);
+      const { error } = await (supabase as any)
+        .from("course_pricing_rules")
+        .delete()
+        .eq("id", ruleId);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course_pricing_rules", courseId] });
       toast.success("Pricing rule deleted");
     },
-    onError: (err: any) => toast.error("Failed to delete pricing rule", { description: err.message }),
+    onError: (err: any) =>
+      toast.error("Failed to delete pricing rule", { description: err.message }),
   });
 
   return {
@@ -109,7 +129,6 @@ export function useCourseTargeting(courseId: string) {
     getCoursePricingRules,
     toggleCourseGroup,
     upsertPricingRule,
-    deletePricingRule
+    deletePricingRule,
   };
 }
-

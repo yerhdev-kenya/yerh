@@ -145,7 +145,11 @@ export interface UserOpportunityFunnelRow {
   lastApplyAt: string | null;
   lastActivityAt: string;
   sources: string[];
-  funnelStatus: "Converted (Card → Apply)" | "Applied (Direct Link)" | "Interested (Card Click Only)" | "Viewed Detail Only";
+  funnelStatus:
+    | "Converted (Card → Apply)"
+    | "Applied (Direct Link)"
+    | "Interested (Card Click Only)"
+    | "Viewed Detail Only";
 }
 
 export interface OpportunityPerformanceRow {
@@ -442,7 +446,9 @@ export function OpportunitiesAnalyticsTab({
       }
     }
 
-    rows.sort((a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime());
+    rows.sort(
+      (a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime(),
+    );
     return rows;
   }, [baseFilteredEvents]);
 
@@ -502,10 +508,7 @@ export function OpportunitiesAnalyticsTab({
         if (categoryFilter !== "all" && cat !== categoryFilter) continue;
         if (oppStatusFilter !== "all" && o.status !== oppStatusFilter) continue;
         if (oppTypeFilter !== "all" && o.opportunity_type !== oppTypeFilter) continue;
-        if (
-          q &&
-          !`${o.title} ${o.organizer_name} ${cat}`.toLowerCase().includes(q)
-        ) {
+        if (q && !`${o.title} ${o.organizer_name} ${cat}`.toLowerCase().includes(q)) {
           continue;
         }
         byOpp.set(o.id, {
@@ -655,7 +658,10 @@ export function OpportunitiesAnalyticsTab({
 
   // Step 5: Chart datasets
   const dailyTrendData = useMemo(() => {
-    const buckets = new Map<string, { dateKey: string; label: string; cardClicks: number; applyClicks: number }>();
+    const buckets = new Map<
+      string,
+      { dateKey: string; label: string; cardClicks: number; applyClicks: number }
+    >();
     for (const ev of filteredEventRows) {
       if (ev.event_type !== "card_click" && ev.event_type !== "apply_click") continue;
       const d = new Date(ev.created_at);
@@ -866,7 +872,9 @@ export function OpportunitiesAnalyticsTab({
     XLSX.utils.book_append_sheet(
       wb,
       XLSX.utils.json_to_sheet(
-        funnelData.length ? funnelData : [{ Note: "No user funnel activity matches active filters" }],
+        funnelData.length
+          ? funnelData
+          : [{ Note: "No user funnel activity matches active filters" }],
       ),
       "User Interest & Applies",
     );
@@ -897,7 +905,10 @@ export function OpportunitiesAnalyticsTab({
               : opportunities.find((o) => o.id === opportunityFilter)?.title || opportunityFilter,
         },
         { Filter: "Funnel Filter", Value: funnelFilter },
-        { Filter: "Date Window", Value: datePreset === "custom" ? `${dateFrom} to ${dateTo}` : datePreset },
+        {
+          Filter: "Date Window",
+          Value: datePreset === "custom" ? `${dateFrom} to ${dateTo}` : datePreset,
+        },
         { Filter: "Category", Value: categoryFilter },
         { Filter: "Account State", Value: authFilter },
         { Filter: "Gender", Value: genderFilter },
@@ -1053,7 +1064,8 @@ export function OpportunitiesAnalyticsTab({
               </div>
               {!filtersOpen && (
                 <p className="text-[11px] text-muted-foreground">
-                  Click to expand search, funnel stage, date range, gender, role, category, institution, and location filters.
+                  Click to expand search, funnel stage, date range, gender, role, category,
+                  institution, and location filters.
                 </p>
               )}
             </div>
@@ -1402,9 +1414,7 @@ export function OpportunitiesAnalyticsTab({
             <ShieldCheck className="size-4 text-navy" />
           </div>
           <p className="font-display font-bold text-2xl text-navy">{kpis.identifiedPct}%</p>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            Identified member records
-          </p>
+          <p className="text-[11px] text-muted-foreground mt-1">Identified member records</p>
         </div>
       </div>
 
@@ -1623,7 +1633,9 @@ export function OpportunitiesAnalyticsTab({
                               </div>
                             </div>
                           ) : (
-                            <span className="text-muted-foreground">Direct link (no card click)</span>
+                            <span className="text-muted-foreground">
+                              Direct link (no card click)
+                            </span>
                           )}
                         </td>
 
@@ -1699,11 +1711,15 @@ export function OpportunitiesAnalyticsTab({
                     </td>
                     <td className="py-3 px-3 text-right font-medium text-navy">
                       <span className="font-bold">{s.uniqueCardClickers}</span> users
-                      <span className="text-muted-foreground ml-1">({s.totalCardClicks} clicks)</span>
+                      <span className="text-muted-foreground ml-1">
+                        ({s.totalCardClicks} clicks)
+                      </span>
                     </td>
                     <td className="py-3 px-3 text-right font-medium text-emerald-700">
                       <span className="font-bold">{s.uniqueApplicants}</span> applicants
-                      <span className="text-muted-foreground ml-1">({s.totalApplyClicks} clicks)</span>
+                      <span className="text-muted-foreground ml-1">
+                        ({s.totalApplyClicks} clicks)
+                      </span>
                     </td>
                     <td className="py-3 px-3 text-right font-medium text-amber-700">
                       {s.interestedNotApplied}

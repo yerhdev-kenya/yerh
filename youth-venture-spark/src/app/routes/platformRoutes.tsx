@@ -160,7 +160,7 @@ export const platformRoutes: RouteObject[] = [
   {
     path: "/mentorship/workspace/:matchId",
     element: (
-      <ProtectedRoute roles={["youth_entrepreneur", "mentor", "admin", "super_admin"]}>
+      <ProtectedRoute roles={["youth_entrepreneur", "mentor", "platform_admin", "content_manager"]}>
         <MentorshipWorkspacePage />
       </ProtectedRoute>
     ),
@@ -168,7 +168,7 @@ export const platformRoutes: RouteObject[] = [
   {
     path: "/workspace/:matchId",
     element: (
-      <ProtectedRoute roles={["youth_entrepreneur", "mentor", "admin", "super_admin"]}>
+      <ProtectedRoute roles={["youth_entrepreneur", "mentor", "platform_admin", "content_manager"]}>
         <MentorshipWorkspacePage />
       </ProtectedRoute>
     ),

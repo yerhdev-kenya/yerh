@@ -181,7 +181,9 @@ export function useRequestMentor() {
       // Check if user already has an active or assigned mentor
       const { data: existingActive } = await supabase
         .from("mentorship_matches")
-        .select("id, status, mentor_id, mentor:profiles!mentorship_matches_mentor_id_fkey(full_name)")
+        .select(
+          "id, status, mentor_id, mentor:profiles!mentorship_matches_mentor_id_fkey(full_name)",
+        )
         .eq("mentee_id", user.id)
         .in("status", ["active", "assigned"])
         .maybeSingle();
@@ -273,7 +275,12 @@ export function useAdminNoteHistory(matchId: string | undefined) {
         .eq("match_id", matchId)
         .order("superseded_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as { id: string; note: string; superseded_at: string; created_at: string }[];
+      return (data ?? []) as {
+        id: string;
+        note: string;
+        superseded_at: string;
+        created_at: string;
+      }[];
     },
     enabled: !!matchId,
   });
@@ -302,7 +309,10 @@ export function useTransitionMatch() {
       );
       if (!error) return data;
 
-      console.warn("transition_match RPC not available, using robust client fallback:", error.message);
+      console.warn(
+        "transition_match RPC not available, using robust client fallback:",
+        error.message,
+      );
 
       // 2. Safe mapping for pre-migration schemas where 'declined'/'assigned' may not be in CHECK constraint
       let targetStatus: string = toStatus;
@@ -321,7 +331,10 @@ export function useTransitionMatch() {
 
       // 4. If extended update failed (e.g. unknown column), fallback to bare status update
       if (extendedErr) {
-        console.warn("Extended fallback update failed, falling back to minimal status update:", extendedErr.message);
+        console.warn(
+          "Extended fallback update failed, falling back to minimal status update:",
+          extendedErr.message,
+        );
         const { error: minimalErr } = await (supabase as unknown as SupabaseClient)
           .from("mentorship_matches")
           .update({ status: targetStatus })

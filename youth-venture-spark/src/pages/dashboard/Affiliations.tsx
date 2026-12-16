@@ -321,8 +321,8 @@ export default function Affiliations() {
                           onClick={() =>
                             handleJoinClick(
                               parent.id,
-                              parent.require_email_domain,
-                              parent.email_domain_rule,
+                              Boolean(parent.require_email_domain),
+                              parent.email_domain_rule ?? undefined,
                             )
                           }
                         >
@@ -448,5 +448,3 @@ export default function Affiliations() {
     </AppShell>
   );
 }
-
-

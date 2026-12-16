@@ -66,7 +66,9 @@ export default function MentorshipWorkspacePage() {
           <div className="grid size-12 place-items-center rounded-full bg-slate-100 text-slate-500 mx-auto">
             <User className="size-6" />
           </div>
-          <h2 className="text-xl font-bold font-display text-navy">Mentorship Workspace Not Found</h2>
+          <h2 className="text-xl font-bold font-display text-navy">
+            Mentorship Workspace Not Found
+          </h2>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
             We couldn't locate this mentorship match. It may have been archived or reassigned.
           </p>
@@ -103,9 +105,7 @@ export default function MentorshipWorkspacePage() {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>
-                Workspace with {partner?.full_name ?? "Partner"}
-              </BreadcrumbPage>
+              <BreadcrumbPage>Workspace with {partner?.full_name ?? "Partner"}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -122,7 +122,10 @@ export default function MentorshipWorkspacePage() {
                   <h1 className="font-display text-2xl font-bold tracking-tight">
                     {partner?.full_name ?? "Partner"}
                   </h1>
-                  <Pill tone={isMentor ? "navy" : "gold"} className="text-xs py-0.5 px-2.5 font-semibold">
+                  <Pill
+                    tone={isMentor ? "navy" : "gold"}
+                    className="text-xs py-0.5 px-2.5 font-semibold"
+                  >
                     {isMentor ? "Mentee / Founder" : "Your Mentor"}
                   </Pill>
                   <Pill
@@ -130,8 +133,8 @@ export default function MentorshipWorkspacePage() {
                       match.status === "active"
                         ? "success"
                         : match.status === "completed"
-                        ? "navy"
-                        : "warning"
+                          ? "navy"
+                          : "warning"
                     }
                     className="text-xs py-0.5 px-2.5 uppercase font-bold tracking-wider"
                   >
@@ -274,7 +277,8 @@ export default function MentorshipWorkspacePage() {
                     ) : (
                       <div className="space-y-3">
                         <p className="text-xs text-muted-foreground">
-                          Track, complete, and submit your 8 incubation milestones. Your mentor reviews each deliverable and provides guidance.
+                          Track, complete, and submit your 8 incubation milestones. Your mentor
+                          reviews each deliverable and provides guidance.
                         </p>
                         <Button asChild size="sm" className="bg-navy text-white hover:bg-navy/90">
                           <Link to="/incubation">Go to Incubation Milestones</Link>
@@ -323,7 +327,10 @@ export default function MentorshipWorkspacePage() {
 
                 {!isMentor && (match.status === "active" || match.status === "assigned") && (
                   <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-                    <MenteeDropSection match={match} onCloseWorkspace={() => navigate("/mentorship")} />
+                    <MenteeDropSection
+                      match={match}
+                      onCloseWorkspace={() => navigate("/mentorship")}
+                    />
                   </div>
                 )}
               </div>
@@ -351,7 +358,8 @@ export default function MentorshipWorkspacePage() {
                         Full Incubation Pathway Access
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Access your step-by-step incubation pathway, upload deliverables, and view feedback from your mentor.
+                        Access your step-by-step incubation pathway, upload deliverables, and view
+                        feedback from your mentor.
                       </p>
                       <Button asChild className="bg-navy text-white hover:bg-navy/90 text-xs">
                         <Link to="/incubation">
@@ -415,10 +423,14 @@ export default function MentorshipWorkspacePage() {
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-2">
                     <span className="font-semibold text-navy">Need help with your mentorship?</span>
                     <p className="text-muted-foreground leading-relaxed">
-                      If you're experiencing scheduling issues or feel this mentor isn't the right fit for your venture, you can change your mentor or contact platform support.
+                      If you're experiencing scheduling issues or feel this mentor isn't the right
+                      fit for your venture, you can change your mentor or contact platform support.
                     </p>
                   </div>
-                  <MenteeDropSection match={match} onCloseWorkspace={() => navigate("/mentorship")} />
+                  <MenteeDropSection
+                    match={match}
+                    onCloseWorkspace={() => navigate("/mentorship")}
+                  />
                 </div>
               )}
             </div>

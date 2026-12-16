@@ -16,7 +16,7 @@ function useHasNewOpportunities() {
         .limit(1);
       if (error) return false;
       return (data?.length ?? 0) > 0;
-    }
+    },
   });
   return data ?? false;
 }
@@ -120,21 +120,28 @@ export function Navbar() {
   const orderedTopNav = [
     { kind: "dropdown" as const, item: NAV_DATA.find((entry) => entry.title === "About Us")! },
     { kind: "link" as const, label: "Events", href: "/events" },
-    
-    ...(opportunities_nav ? [
-      { kind: "link" as const, label: "Opportunities", href: "/opportunities", isNew: hasNewOpportunities }
-    ] : []),
-    
-    ...(!opportunities_nav ? [
-      { kind: "link" as const, label: "Community", href: "/community" }
-    ] : []),
-    
-    ...(opportunities_nav ? [
-      { kind: "dropdown" as const, item: dynamicResources }
-    ] : []),
+
+    ...(opportunities_nav
+      ? [
+          {
+            kind: "link" as const,
+            label: "Opportunities",
+            href: "/opportunities",
+            isNew: hasNewOpportunities,
+          },
+        ]
+      : []),
+
+    ...(!opportunities_nav
+      ? [{ kind: "link" as const, label: "Community", href: "/community" }]
+      : []),
+
+    ...(opportunities_nav ? [{ kind: "dropdown" as const, item: dynamicResources }] : []),
 
     { kind: "link" as const, label: "Marketplace", href: "/marketplace" },
-    ...NAV_DATA.filter((entry) => entry.title !== "About Us" && (!opportunities_nav || entry.title !== "Resources")).map((item) => ({
+    ...NAV_DATA.filter(
+      (entry) => entry.title !== "About Us" && (!opportunities_nav || entry.title !== "Resources"),
+    ).map((item) => ({
       kind: "dropdown" as const,
       item,
     })),
@@ -653,44 +660,44 @@ export function Navbar() {
               .map((entry: any) => {
                 const item = entry.item;
                 return (
-              <div key={item.title} className="border-b border-gold/30">
-                <button
-                  className="flex justify-between items-center w-full py-4 text-left font-display font-bold text-white text-lg hover:text-gold transition-colors"
-                  onClick={() =>
-                    setExpandedMobileMenu(expandedMobileMenu === item.title ? null : item.title)
-                  }
-                >
-                  {item.title}
-                  <ChevronDown
-                    className={`size-5 text-gold transition-transform duration-300 ${
-                      expandedMobileMenu === item.title ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                <div
-                  className={`overflow-hidden transition-all duration-300 ${
-                    expandedMobileMenu === item.title
-                      ? "max-h-125 pb-4 opacity-100"
-                      : "max-h-0 opacity-0"
-                  }`}
-                >
-                  <ul className="flex flex-col gap-3 pl-4 border-l-2 border-gold/50">
-                    {item.links.map((link: any) => (
-                      <li key={link.label}>
-                        <Link
-                          to={link.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="text-white/80 hover:text-gold font-medium block py-1 transition-colors"
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            );
-          })}
+                  <div key={item.title} className="border-b border-gold/30">
+                    <button
+                      className="flex justify-between items-center w-full py-4 text-left font-display font-bold text-white text-lg hover:text-gold transition-colors"
+                      onClick={() =>
+                        setExpandedMobileMenu(expandedMobileMenu === item.title ? null : item.title)
+                      }
+                    >
+                      {item.title}
+                      <ChevronDown
+                        className={`size-5 text-gold transition-transform duration-300 ${
+                          expandedMobileMenu === item.title ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className={`overflow-hidden transition-all duration-300 ${
+                        expandedMobileMenu === item.title
+                          ? "max-h-125 pb-4 opacity-100"
+                          : "max-h-0 opacity-0"
+                      }`}
+                    >
+                      <ul className="flex flex-col gap-3 pl-4 border-l-2 border-gold/50">
+                        {item.links.map((link: any) => (
+                          <li key={link.label}>
+                            <Link
+                              to={link.href}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="text-white/80 hover:text-gold font-medium block py-1 transition-colors"
+                            >
+                              {link.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                );
+              })}
 
             <div className="pt-8">
               <Link to="/apply" onClick={() => setMobileMenuOpen(false)}>

@@ -386,7 +386,9 @@ export default function CourseDetail() {
 
   const beginEnrollment = () => {
     if (access && !access.hasAccess) {
-      toast.error("Restricted Access", { description: "This course is restricted to specific cohorts or organizations." });
+      toast.error("Restricted Access", {
+        description: "This course is restricted to specific cohorts or organizations.",
+      });
       return;
     }
     if (!requireAuth(`/courses/${id}`)) return;
@@ -923,10 +925,7 @@ export default function CourseDetail() {
               <SubtopicFeedback lessonId={activeLesson.id} courseId={course.id} />
 
               {/* Sub-topic Discussion Forum Card */}
-              <SubtopicForum
-                lessonId={activeLesson.id}
-                courseId={course.id}
-              />
+              <SubtopicForum lessonId={activeLesson.id} courseId={course.id} />
             </main>
           </div>
         </div>
@@ -937,15 +936,18 @@ export default function CourseDetail() {
   // =========================================================================
   // VIEW MODE 2: COURSE OVERVIEW & SYLLABUS (For Unenrolled or Overview Toggle)
   // =========================================================================
-  const primaryLabel = (access && !access.hasAccess) ? "Access Restricted" : !isEnrolled
-    ? "Enroll now"
-    : isCompleted
-      ? "Course complete"
-      : outOfQuizAttempts
-        ? "Redo Whole Course"
-        : allLessonsDone
-          ? "Take final quiz"
-          : "Continue learning";
+  const primaryLabel =
+    access && !access.hasAccess
+      ? "Access Restricted"
+      : !isEnrolled
+        ? "Enroll now"
+        : isCompleted
+          ? "Course complete"
+          : outOfQuizAttempts
+            ? "Redo Whole Course"
+            : allLessonsDone
+              ? "Take final quiz"
+              : "Continue learning";
 
   return (
     <AppShell

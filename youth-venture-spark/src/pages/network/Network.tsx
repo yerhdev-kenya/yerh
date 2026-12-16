@@ -11,7 +11,6 @@ import { MarketplaceChat } from "./MarketplaceChat";
 import { MentorshipCircle } from "./MentorshipCircle";
 import { AdminNetworkingHub } from "./AdminNetworkingHub";
 
-
 export default function Network() {
   const { user } = useAuth();
   const location = useLocation();
@@ -117,9 +116,7 @@ export default function Network() {
               )}
             </TabsList>
           )}
-          <div className="ml-auto">
-            
-          </div>
+          <div className="ml-auto"></div>
         </div>
 
         <div className="flex-1 w-full h-full">
@@ -163,7 +160,6 @@ export default function Network() {
     <AppShell
       title="Networking"
       subtitle="Connect, collaborate, and grow with peers, mentors, and partners"
-      
     >
       {PageContent}
     </AppShell>

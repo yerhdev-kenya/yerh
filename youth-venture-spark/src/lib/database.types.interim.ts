@@ -207,5 +207,13 @@ export interface IncubationMilestoneChecklistItemRowInterim {
 
 export interface IncubationSubmissionInterim {
   mentor_recommendations?: string | null;
+  stage_number?: number;
+  incubation_milestones?: { stage_number?: number; title?: string; [key: string]: any } | null;
+  ventures?: {
+    id?: string;
+    business_name?: string;
+    sector?: string | null;
+    [key: string]: any;
+  } | null;
+  mentee?: { id: string; full_name?: string; [key: string]: any } | null;
 }
-

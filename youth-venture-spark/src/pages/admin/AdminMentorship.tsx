@@ -237,9 +237,7 @@ export default function AdminMentorship() {
 
   // Calculate pending matchmaking requests (pathway is virtual_incubation, and status is pending, declined, or no mentor_id)
   const pendingMatchQueue = useMemo(() => {
-    return cohort.filter(
-      (c) => c.status === "pending" || c.status === "declined" || !c.mentor_id,
-    );
+    return cohort.filter((c) => c.status === "pending" || c.status === "declined" || !c.mentor_id);
   }, [cohort]);
 
   // Calculate assigned pairings (has assigned mentor)
@@ -301,7 +299,11 @@ export default function AdminMentorship() {
       actions={
         <div className="flex items-center gap-2">
           <Link to="/admin/pathway">
-            <Button size="sm" variant="outline" className="font-semibold text-navy hover:bg-gold/10">
+            <Button
+              size="sm"
+              variant="outline"
+              className="font-semibold text-navy hover:bg-gold/10"
+            >
               <Layers className="mr-1.5 size-4 text-gold" /> Pathway CMS
             </Button>
           </Link>
@@ -459,7 +461,8 @@ export default function AdminMentorship() {
                         <div className="text-xs text-navy font-medium bg-muted/40 px-2.5 py-1 rounded">
                           Preferred Mentor:{" "}
                           <span className="text-muted-foreground font-normal">
-                            {mentors.find((m) => m.user_id === req.mentor_id)?.profiles?.full_name ?? "Selected Mentor"}
+                            {mentors.find((m) => m.user_id === req.mentor_id)?.profiles
+                              ?.full_name ?? "Selected Mentor"}
                           </span>
                         </div>
                       )}
@@ -645,7 +648,11 @@ export default function AdminMentorship() {
             action={
               <div className="flex items-center gap-2">
                 <Link to="/admin/pathway">
-                  <Button size="sm" variant="outline" className="font-semibold text-navy hover:bg-gold/10">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="font-semibold text-navy hover:bg-gold/10"
+                  >
                     <Layers className="size-3.5 mr-1 text-gold" /> Visual Pathway Builder
                   </Button>
                 </Link>

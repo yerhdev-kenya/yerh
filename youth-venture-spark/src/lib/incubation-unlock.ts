@@ -1,8 +1,4 @@
-import type {
-  IncubationMilestone,
-  IncubationSubmission,
-  MentorshipMatch,
-} from "@/lib/rows";
+import type { IncubationMilestone, IncubationSubmission, MentorshipMatch } from "@/lib/rows";
 import { resolveStageNumber } from "@/lib/incubation-store";
 
 export type StageLockState = "locked" | "unlocked" | "pending_review" | "approved" | "rejected";
@@ -110,7 +106,10 @@ export function calculateJourneyProgress(
     stageStatuses.set(m.id, status);
     if (status === "approved") {
       completedCount++;
-    } else if (!activeMilestone && (status === "unlocked" || status === "pending_review" || status === "rejected")) {
+    } else if (
+      !activeMilestone &&
+      (status === "unlocked" || status === "pending_review" || status === "rejected")
+    ) {
       activeMilestone = m;
     }
   }

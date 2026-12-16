@@ -4,7 +4,17 @@ import { Navbar as PublicNav, Footer as PublicFooter } from "@/components/layout
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/client";
 import { ScrollReveal } from "@/components/yerh/ScrollReveal";
-import { ArrowRight, Calendar, MapPin, Building2, Search, Briefcase, Sparkles, Star, CheckCircle2 } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  MapPin,
+  Building2,
+  Search,
+  Briefcase,
+  Sparkles,
+  Star,
+  CheckCircle2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   trackOpportunityCardClick,
@@ -17,7 +27,7 @@ export interface PublicOpportunity {
   title: string;
   summary: string | null;
   description_md: string | null;
-  opportunity_type: 'internal' | 'external';
+  opportunity_type: "internal" | "external";
   category: string | null;
   organizer_name: string;
   organizer_logo_url: string | null;
@@ -31,7 +41,7 @@ export interface PublicOpportunity {
   stage_tags: string[] | null;
   sector_tags: string[] | null;
   sdg_tags: string[] | null;
-  location_mode: 'online' | 'in_person' | 'hybrid';
+  location_mode: "online" | "in_person" | "hybrid";
   location_text: string | null;
   country_scope: string | null;
   opens_at: string | null;
@@ -41,9 +51,9 @@ export interface PublicOpportunity {
   ends_at: string | null;
   contact_name: string | null;
   contact_email: string | null;
-  status: 'draft' | 'published' | 'closed' | 'archived';
+  status: "draft" | "published" | "closed" | "archived";
   is_featured: boolean;
-  capture_mode: 'gate_details' | 'gate_apply_only' | 'none';
+  capture_mode: "gate_details" | "gate_apply_only" | "none";
   published_at: string | null;
   closed_at: string | null;
   external_url: string | null;
@@ -162,13 +172,15 @@ function HeroOpportunityCard({
           {(opp.deadline_at || opp.is_rolling) && (
             <div className="flex items-center gap-2">
               <Calendar className="size-4 text-gold shrink-0" />
-              {opp.is_rolling ? "Rolling Basis" : `Due ${new Date(opp.deadline_at!).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`}
+              {opp.is_rolling
+                ? "Rolling Basis"
+                : `Due ${new Date(opp.deadline_at!).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`}
             </div>
           )}
           {opp.location_mode && (
             <div className="flex items-center gap-2">
               <MapPin className="size-4 text-gold shrink-0" />
-              {opp.location_mode === 'online' ? "Online" : opp.location_text || opp.location_mode}
+              {opp.location_mode === "online" ? "Online" : opp.location_text || opp.location_mode}
             </div>
           )}
           {opp.value_amount && (
@@ -260,21 +272,21 @@ function OpportunityCard({
         <h3 className="font-display font-bold text-base text-navy leading-tight mb-3 group-hover:text-gold transition-colors line-clamp-2">
           {opp.title}
         </h3>
-        <p className="text-muted-foreground text-sm line-clamp-2 mb-5 flex-1">
-          {opp.summary}
-        </p>
+        <p className="text-muted-foreground text-sm line-clamp-2 mb-5 flex-1">{opp.summary}</p>
 
         <div className="mt-auto space-y-1.5 border-t border-border pt-4">
           {(opp.deadline_at || opp.is_rolling) && (
             <div className="flex items-center gap-1.5 text-xs text-navy/70 font-medium">
               <Calendar className="size-3.5 text-gold shrink-0" />
-              {opp.is_rolling ? "Rolling Basis" : `Due ${new Date(opp.deadline_at!).toLocaleDateString()}`}
+              {opp.is_rolling
+                ? "Rolling Basis"
+                : `Due ${new Date(opp.deadline_at!).toLocaleDateString()}`}
             </div>
           )}
           {opp.location_mode && (
             <div className="flex items-center gap-1.5 text-xs text-navy/70 font-medium">
               <MapPin className="size-3.5 text-gold shrink-0" />
-              {opp.location_mode === 'online' ? "Online" : opp.location_text || opp.location_mode}
+              {opp.location_mode === "online" ? "Online" : opp.location_text || opp.location_mode}
             </div>
           )}
         </div>
@@ -303,7 +315,9 @@ export default function PublicOpportunitiesList() {
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
-    opportunities?.forEach((o) => { if (o.category) cats.add(o.category); });
+    opportunities?.forEach((o) => {
+      if (o.category) cats.add(o.category);
+    });
     return Array.from(cats).sort();
   }, [opportunities]);
 
@@ -317,7 +331,8 @@ export default function PublicOpportunitiesList() {
           !opp.title.toLowerCase().includes(q) &&
           !opp.summary?.toLowerCase().includes(q) &&
           !opp.organizer_name?.toLowerCase().includes(q)
-        ) return false;
+        )
+          return false;
       }
       return true;
     });
@@ -337,7 +352,8 @@ export default function PublicOpportunitiesList() {
             Explore Opportunities
           </h1>
           <p className="text-white/80 max-w-2xl mx-auto text-lg">
-            Discover grants, programs, competitions, and resources to accelerate your entrepreneurial journey.
+            Discover grants, programs, competitions, and resources to accelerate your
+            entrepreneurial journey.
           </p>
         </ScrollReveal>
       </section>
@@ -364,7 +380,9 @@ export default function PublicOpportunitiesList() {
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
           )}
@@ -387,7 +405,10 @@ export default function PublicOpportunitiesList() {
             <Button
               variant="outline"
               className="mt-6"
-              onClick={() => { setSearchTerm(""); setSelectedCategory("all"); }}
+              onClick={() => {
+                setSearchTerm("");
+                setSelectedCategory("all");
+              }}
             >
               Clear filters
             </Button>

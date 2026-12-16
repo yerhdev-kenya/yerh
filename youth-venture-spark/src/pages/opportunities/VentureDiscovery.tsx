@@ -74,8 +74,12 @@ export default function VentureDiscovery() {
         <div className="lg:w-72 shrink-0 space-y-6">
           <PremiumCard className="space-y-6 rounded-3xl p-6 lg:sticky lg:top-24 border border-border/60 bg-card/80 backdrop-blur-xl">
             <div className="pb-4 border-b border-border/60">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Refine</p>
-              <h3 className="font-display text-lg font-bold text-navy mt-1">Find your next venture</h3>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                Refine
+              </p>
+              <h3 className="font-display text-lg font-bold text-navy mt-1">
+                Find your next venture
+              </h3>
             </div>
             <div>
               <label className="text-sm font-semibold text-navy mb-2 block">Search</label>

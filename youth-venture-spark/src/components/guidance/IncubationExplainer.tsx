@@ -58,7 +58,8 @@ export function IncubationExplainer() {
               Sequential Stages
             </div>
             <p className="text-muted-foreground leading-relaxed">
-              Work through 8 core stages from Problem Validation to Investor Readiness. Each stage builds directly on the previous.
+              Work through 8 core stages from Problem Validation to Investor Readiness. Each stage
+              builds directly on the previous.
             </p>
           </div>
 
@@ -70,7 +71,8 @@ export function IncubationExplainer() {
               Templates & Checklist
             </div>
             <p className="text-muted-foreground leading-relaxed">
-              Download proven spreadsheets, guides, and toolkits for the stage. Complete all required checklist items before submitting.
+              Download proven spreadsheets, guides, and toolkits for the stage. Complete all
+              required checklist items before submitting.
             </p>
           </div>
 
@@ -82,7 +84,8 @@ export function IncubationExplainer() {
               Mentor Validation
             </div>
             <p className="text-muted-foreground leading-relaxed">
-              Your assigned mentor reviews your deliverable artifacts. When approved, the next stage unlocks automatically.
+              Your assigned mentor reviews your deliverable artifacts. When approved, the next stage
+              unlocks automatically.
             </p>
           </div>
 
@@ -94,7 +97,8 @@ export function IncubationExplainer() {
               Demo Day & Funding
             </div>
             <p className="text-muted-foreground leading-relaxed">
-              Founders completing all 8 stages pitch at Demo Day to prospective investors, ecosystem partners, and grant providers.
+              Founders completing all 8 stages pitch at Demo Day to prospective investors, ecosystem
+              partners, and grant providers.
             </p>
           </div>
         </div>

@@ -102,7 +102,6 @@ Deno.serve(async (req) => {
       headers: { ...cors, "Content-Type": "application/json" },
     });
   }
-  
 
   // Port 465 is implicit TLS (SSL on connect), not STARTTLS.
   const client = new SMTPClient({

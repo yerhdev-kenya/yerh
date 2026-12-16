@@ -43,7 +43,9 @@ export default function Resources() {
       if (!/^https?:\/\//i.test(targetUrl)) {
         const resolved = await resolveDocumentUrl(targetUrl);
         if (!resolved || (resolved === targetUrl && !resolved.startsWith("http"))) {
-          toast.error("Could not generate a download link. The file may have been moved or removed.");
+          toast.error(
+            "Could not generate a download link. The file may have been moved or removed.",
+          );
           return;
         }
         targetUrl = resolved;
@@ -143,7 +145,8 @@ export default function Resources() {
                   </p>
                 )}
 
-                {(r.sdg_tags && r.sdg_tags.length > 0) || (r.sector_tags && r.sector_tags.length > 0) ? (
+                {(r.sdg_tags && r.sdg_tags.length > 0) ||
+                (r.sector_tags && r.sector_tags.length > 0) ? (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {r.sdg_tags?.slice(0, 2).map((tag) => (
                       <Pill key={tag} tone="navy">
@@ -161,7 +164,11 @@ export default function Resources() {
 
               <div className="mt-5 flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
                 <span className="truncate">
-                  {r.file_type ? r.file_type.toUpperCase() : isExternal ? "External link" : "Document"}
+                  {r.file_type
+                    ? r.file_type.toUpperCase()
+                    : isExternal
+                      ? "External link"
+                      : "Document"}
                   {fileSizeFormatted ? ` • ${fileSizeFormatted}` : ""}
                 </span>
 

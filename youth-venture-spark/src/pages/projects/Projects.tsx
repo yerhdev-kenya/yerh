@@ -105,7 +105,6 @@ export default function Projects() {
       subtitle="Your venture workspaces — from idea to incubation."
       actions={
         <div className="flex items-center gap-2">
-          
           <CreateVentureDialog />
         </div>
       }

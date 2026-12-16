@@ -1,8 +1,6 @@
 import type { MouseEvent } from "react";
 import ReactMarkdown from "react-markdown";
-// @ts-expect-error — no bundled @types for remark-gfm
 import remarkGfm from "remark-gfm";
-// @ts-expect-error — no bundled @types for rehype-raw
 import rehypeRaw from "rehype-raw";
 import { cn } from "@/lib/utils";
 import { isRichHtml, sanitizeRichHtml } from "@/lib/richText";

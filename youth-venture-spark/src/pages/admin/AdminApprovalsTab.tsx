@@ -41,13 +41,13 @@ export function AdminApprovalsTab() {
         p.groups?.name?.toLowerCase().includes(searchQuery.toLowerCase()),
     ) || [];
 
-    const handleApprove = (p: any) => {
+  const handleApprove = (p: any) => {
     approveMember.mutate({
       id: p.id,
       userId: p.user_id,
       email: p.profiles?.email || p.applicant_email,
-      applicantName: p.profiles?.full_name || p.applicant_name || 'Applicant',
-      groupName: p.groups?.name || p.group_name || 'Group'
+      applicantName: p.profiles?.full_name || p.applicant_name || "Applicant",
+      groupName: p.groups?.name || p.group_name || "Group",
     });
   };
 

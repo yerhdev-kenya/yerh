@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -10,7 +16,11 @@ interface OpportunityCaptureDialogProps {
   opportunity: any;
 }
 
-export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: OpportunityCaptureDialogProps) {
+export function OpportunityCaptureDialog({
+  open,
+  onOpenChange,
+  opportunity,
+}: OpportunityCaptureDialogProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -45,7 +55,7 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
             consent,
             honeypot,
           }),
-        }
+        },
       );
 
       const data = await response.json();
@@ -59,7 +69,7 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
       }
 
       setIsSuccess(true);
-      
+
       // If gate_details or gate_apply_only is true, we should redirect them to the actual link after success.
       // Wait a moment so they see success.
       setTimeout(() => {
@@ -69,7 +79,6 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
         onOpenChange(false);
         setIsSuccess(false); // reset for next time
       }, 1500);
-      
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred. Please try again.");
     } finally {
@@ -82,10 +91,13 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl text-navy">
-            {opportunity?.capture_mode === 'gate_apply_only' ? 'Register to Apply' : 'Get Updates & Details'}
+            {opportunity?.capture_mode === "gate_apply_only"
+              ? "Register to Apply"
+              : "Get Updates & Details"}
           </DialogTitle>
           <DialogDescription>
-            Enter your details below to access the full application link and receive future updates about this opportunity.
+            Enter your details below to access the full application link and receive future updates
+            about this opportunity.
           </DialogDescription>
         </DialogHeader>
 
@@ -93,28 +105,42 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
           <div className="py-8 text-center text-emerald-600">
             <div className="size-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
               <svg className="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
               </svg>
             </div>
             <h3 className="text-xl font-bold mb-2">Success!</h3>
             <p className="text-muted-foreground">
-              {opportunity?.external_url ? "Redirecting to application..." : "Your interest has been recorded."}
+              {opportunity?.external_url
+                ? "Redirecting to application..."
+                : "Your interest has been recorded."}
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 py-4">
             {error && (
-              <div className="p-3 text-sm text-rose-600 bg-rose-50 rounded-lg">
-                {error}
-              </div>
+              <div className="p-3 text-sm text-rose-600 bg-rose-50 rounded-lg">{error}</div>
             )}
-            
-            <div style={{ display: 'none' }}>
-              <input type="text" name="honeypot" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
+
+            <div style={{ display: "none" }}>
+              <input
+                type="text"
+                name="honeypot"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+              />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-semibold text-navy">Full Name</label>
+              <label htmlFor="name" className="text-sm font-semibold text-navy">
+                Full Name
+              </label>
               <input
                 id="name"
                 required
@@ -125,7 +151,9 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-semibold text-navy">Email Address</label>
+              <label htmlFor="email" className="text-sm font-semibold text-navy">
+                Email Address
+              </label>
               <input
                 id="email"
                 type="email"
@@ -146,11 +174,24 @@ export function OpportunityCaptureDialog({ open, onOpenChange, opportunity }: Op
                 onChange={(e) => setConsent(e.target.checked)}
               />
               <label htmlFor="consent" className="text-xs text-muted-foreground leading-relaxed">
-                I agree to the <Link to="/privacy" className="text-navy font-semibold hover:underline" target="_blank">Privacy Policy</Link> and consent to YERH processing my details to send updates about this and similar opportunities.
+                I agree to the{" "}
+                <Link
+                  to="/privacy"
+                  className="text-navy font-semibold hover:underline"
+                  target="_blank"
+                >
+                  Privacy Policy
+                </Link>{" "}
+                and consent to YERH processing my details to send updates about this and similar
+                opportunities.
               </label>
             </div>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full h-11 bg-navy hover:bg-navy/90 text-white font-bold mt-6">
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full h-11 bg-navy hover:bg-navy/90 text-white font-bold mt-6"
+            >
               {isSubmitting ? (
                 <Loader2 className="size-5 animate-spin mx-auto" />
               ) : (

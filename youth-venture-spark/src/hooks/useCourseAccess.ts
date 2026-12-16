@@ -2,7 +2,11 @@
 import { supabase } from "@/lib/client";
 import { useAuth } from "@/app/auth-context";
 
-export function useCourseAccess(courseId: string | undefined, listPrice: number, baseEffectivePrice: number) {
+export function useCourseAccess(
+  courseId: string | undefined,
+  listPrice: number,
+  baseEffectivePrice: number,
+) {
   const { user } = useAuth();
 
   return useQuery({
@@ -51,8 +55,11 @@ export function useCourseAccess(courseId: string | undefined, listPrice: number,
             // Apply rule
             if (rule.override_price !== null && rule.override_price !== undefined) {
               bestPrice = Math.min(bestPrice, Number(rule.override_price));
-            } else if (rule.discount_percentage !== null && rule.discount_percentage !== undefined) {
-              const discounted = listPrice * (100 - Number(rule.discount_percentage)) / 100;
+            } else if (
+              rule.discount_percentage !== null &&
+              rule.discount_percentage !== undefined
+            ) {
+              const discounted = (listPrice * (100 - Number(rule.discount_percentage))) / 100;
               bestPrice = Math.min(bestPrice, discounted);
             }
           }

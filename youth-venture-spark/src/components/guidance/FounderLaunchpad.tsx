@@ -47,7 +47,8 @@ export function FounderLaunchpad({
     {
       id: "venture",
       title: "List your venture",
-      description: "Add your business or startup idea to activate tracking and showcase your venture.",
+      description:
+        "Add your business or startup idea to activate tracking and showcase your venture.",
       completed: hasVentures,
       actionText: "Register venture",
       link: "/projects",
@@ -87,9 +88,7 @@ export function FounderLaunchpad({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-display text-lg font-bold text-navy">
-                Founder Launchpad
-              </h2>
+              <h2 className="font-display text-lg font-bold text-navy">Founder Launchpad</h2>
               <Pill tone={progressPct === 100 ? "success" : "gold"}>
                 {completedCount} of {steps.length} completed
               </Pill>

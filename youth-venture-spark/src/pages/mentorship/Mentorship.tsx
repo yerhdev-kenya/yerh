@@ -107,9 +107,7 @@ export default function Mentorship() {
     );
   }
 
-  const assignedOrActiveMatch = myMatches?.find((mm) =>
-    ["active", "assigned"].includes(mm.status),
-  );
+  const assignedOrActiveMatch = myMatches?.find((mm) => ["active", "assigned"].includes(mm.status));
   const hasAssignedMentor = !!assignedOrActiveMatch;
   const [droppingMatch, setDroppingMatch] = useState<MentorshipMatchWithProfiles | null>(null);
 
@@ -291,7 +289,11 @@ export default function Mentorship() {
                     Active Mentor Assigned: {assignedOrActiveMatch.mentor?.full_name ?? "Mentor"}
                   </span>
                   <p className="text-xs text-amber-800 mt-0.5">
-                    You currently have an assigned mentor ({assignedOrActiveMatch.pathway === "virtual_incubation" ? "Virtual Incubation" : "Career Growth"}). Each entrepreneur can work with one assigned mentor at a time.
+                    You currently have an assigned mentor (
+                    {assignedOrActiveMatch.pathway === "virtual_incubation"
+                      ? "Virtual Incubation"
+                      : "Career Growth"}
+                    ). Each entrepreneur can work with one assigned mentor at a time.
                   </p>
                 </div>
               </div>
@@ -426,7 +428,9 @@ export default function Mentorship() {
                         </div>
                         <div className="mt-4 flex flex-wrap gap-1.5">
                           {m.industry_sectors.map((s) => (
-                            <Pill key={s} tone="navy">{s}</Pill>
+                            <Pill key={s} tone="navy">
+                              {s}
+                            </Pill>
                           ))}
                         </div>
                         <div className="mt-4">
@@ -473,10 +477,7 @@ export default function Mentorship() {
             }}
           />
 
-          <DropMentorDialog
-            match={droppingMatch}
-            onClose={() => setDroppingMatch(null)}
-          />
+          <DropMentorDialog match={droppingMatch} onClose={() => setDroppingMatch(null)} />
 
           <Dialog
             open={!!viewingPrograms}
@@ -574,9 +575,7 @@ function MatchStatusAction({
   }
 
   if (match.status === "needs_more_info") {
-    return (
-      <NeedsMoreInfoAction match={match} resubmit={resubmit} />
-    );
+    return <NeedsMoreInfoAction match={match} resubmit={resubmit} />;
   }
 
   if (match.status === "assigned") {
@@ -686,9 +685,7 @@ function NeedsMoreInfoAction({
       >
         <AlertCircle className="mr-1 size-3.5" /> More info requested
       </Pill>
-      {match.admin_notes && (
-        <p className="text-xs text-muted-foreground">{match.admin_notes}</p>
-      )}
+      {match.admin_notes && <p className="text-xs text-muted-foreground">{match.admin_notes}</p>}
       {noteHistory.length > 0 && (
         <div>
           <button
@@ -717,8 +714,7 @@ function NeedsMoreInfoAction({
         disabled={resubmit.isPending}
         onClick={() =>
           resubmit.mutate(match.id, {
-            onSuccess: () =>
-              toast.success("Resubmitted — the incubation team will review again."),
+            onSuccess: () => toast.success("Resubmitted — the incubation team will review again."),
             onError: (err: Error) => toast.error(err.message || "Could not resubmit."),
           })
         }
@@ -798,7 +794,8 @@ function RequestMentorDialog({
                 <p className="mt-0.5 leading-relaxed text-amber-900">
                   You already have an active mentorship with{" "}
                   <span className="font-bold">{assignedMentorName ?? "an assigned mentor"}</span>.
-                  Entrepreneurs can only have one assigned mentor at a time to ensure focused guidance.
+                  Entrepreneurs can only have one assigned mentor at a time to ensure focused
+                  guidance.
                 </p>
               </div>
             </div>
@@ -981,10 +978,18 @@ function DropMentorDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="schedule_conflict">Scheduling / availability conflict</SelectItem>
-                <SelectItem value="domain_mismatch">Need different industry / domain expertise</SelectItem>
-                <SelectItem value="scope_changed">Venture direction or project scope changed</SelectItem>
-                <SelectItem value="communication_style">Communication cadence or style mismatch</SelectItem>
+                <SelectItem value="schedule_conflict">
+                  Scheduling / availability conflict
+                </SelectItem>
+                <SelectItem value="domain_mismatch">
+                  Need different industry / domain expertise
+                </SelectItem>
+                <SelectItem value="scope_changed">
+                  Venture direction or project scope changed
+                </SelectItem>
+                <SelectItem value="communication_style">
+                  Communication cadence or style mismatch
+                </SelectItem>
                 <SelectItem value="personal_or_other">Other / Personal reasons</SelectItem>
               </SelectContent>
             </Select>
@@ -992,7 +997,8 @@ function DropMentorDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="drop-notes">
-              Additional context or feedback <span className="text-muted-foreground font-normal">(optional)</span>
+              Additional context or feedback{" "}
+              <span className="text-muted-foreground font-normal">(optional)</span>
             </Label>
             <Textarea
               id="drop-notes"
@@ -1004,7 +1010,8 @@ function DropMentorDialog({
           </div>
 
           <div className="rounded-md border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-900">
-            <strong>Important:</strong> Once confirmed, this action cannot be undone. Any scheduled sessions will be marked as ended.
+            <strong>Important:</strong> Once confirmed, this action cannot be undone. Any scheduled
+            sessions will be marked as ended.
           </div>
         </div>
 

@@ -28,7 +28,12 @@ export function AnnouncementPreviewSection() {
         .order("published_at", { ascending: false })
         .limit(3) as any);
       if (error) return [];
-      return (data || []) as Array<{ id: string; slug: string; title: string; summary: string | null }>;
+      return (data || []) as Array<{
+        id: string;
+        slug: string;
+        title: string;
+        summary: string | null;
+      }>;
     },
   });
 
@@ -41,7 +46,7 @@ export function AnnouncementPreviewSection() {
   rawAnnouncements.forEach((a) => {
     // Check if announcement title matches any known opportunity
     const matchingOpp = opportunities.find(
-      (o) => o.title.toLowerCase().trim() === a.title.toLowerCase().trim()
+      (o) => o.title.toLowerCase().trim() === a.title.toLowerCase().trim(),
     );
     items.push({
       id: a.id,
@@ -56,13 +61,14 @@ export function AnnouncementPreviewSection() {
   // Also include recent published opportunities that aren't already represented
   opportunities.forEach((opp) => {
     const alreadyIncluded = items.some(
-      (it) => it.title.toLowerCase().trim() === opp.title.toLowerCase().trim()
+      (it) => it.title.toLowerCase().trim() === opp.title.toLowerCase().trim(),
     );
     if (!alreadyIncluded) {
       items.push({
         id: opp.id,
         title: opp.title,
-        body: opp.summary || "New opportunity now available on YERH. Click to learn more and apply.",
+        body:
+          opp.summary || "New opportunity now available on YERH. Click to learn more and apply.",
         link: `/opportunities/${opp.slug}`,
         isOpportunity: true,
       });
@@ -159,7 +165,7 @@ export function AnnouncementPreviewSection() {
                       key={idx}
                       onClick={() => setActiveIndex(idx)}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        (activeIndex % items.length) === idx
+                        activeIndex % items.length === idx
                           ? "bg-gold w-5"
                           : "bg-white/20 hover:bg-white/40 w-1.5"
                       }`}

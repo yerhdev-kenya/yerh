@@ -27,7 +27,11 @@ class TabErrorBoundary extends React.Component {
   }
   render() {
     if (this.state.hasError) {
-      return <div className="p-8 text-red-500 font-bold border border-red-500 rounded-lg">TAB CRASHED: {String(this.state.error)}</div>;
+      return (
+        <div className="p-8 text-red-500 font-bold border border-red-500 rounded-lg">
+          TAB CRASHED: {String(this.state.error)}
+        </div>
+      );
     }
     return this.props.children;
   }
@@ -789,7 +793,8 @@ export function CourseEditor({
     currentStepIndex < EDITOR_TABS.length - 1 ? EDITOR_TABS[currentStepIndex + 1].id : null;
   const prevTab = currentStepIndex > 0 ? EDITOR_TABS[currentStepIndex - 1].id : null;
 
-  const goToNext = () => { alert("goToNext called! nextTab is: " + nextTab);
+  const goToNext = () => {
+    alert("goToNext called! nextTab is: " + nextTab);
     console.log("goToNext called", { nextTab });
     if (nextTab) {
       setTab(nextTab);
@@ -901,7 +906,11 @@ export function CourseEditor({
           <AssessmentTab course={course} onNext={goToNext} onPrev={goToPrev} />
         )}
         {tab === "publish" && <PublishTab course={course} onNext={goToNext} onPrev={goToPrev} />}
-        {tab === "audience" && <TabErrorBoundary><CourseTargetingTab course={course} onNext={goToNext} onPrev={goToPrev} /></TabErrorBoundary>}
+        {tab === "audience" && (
+          <TabErrorBoundary>
+            <CourseTargetingTab course={course} onNext={goToNext} onPrev={goToPrev} />
+          </TabErrorBoundary>
+        )}
       </div>
     </div>
   );
@@ -1004,7 +1013,15 @@ function PricingTab({
         price_amount: pricingType === "free" ? null : list,
         price_currency: currency,
         discount_percent: pricingType === "discounted" ? pct : null,
-        discount_ends_at: pricingType === "discounted" && discountEndsAt ? (() => { const d = new Date(discountEndsAt); if (isNaN(d.getTime())) return null; d.setUTCHours(23, 59, 59, 999); return d.toISOString(); })() : null,
+        discount_ends_at:
+          pricingType === "discounted" && discountEndsAt
+            ? (() => {
+                const d = new Date(discountEndsAt);
+                if (isNaN(d.getTime())) return null;
+                d.setUTCHours(23, 59, 59, 999);
+                return d.toISOString();
+              })()
+            : null,
         certificate_fee_amount: Number(certFeeAmount) >= 0 ? Number(certFeeAmount) : 500,
       } as never);
       setErrors({});
@@ -1017,7 +1034,7 @@ function PricingTab({
   };
 
   const handleSaveAndContinue = async (e?: React.MouseEvent) => {
-      if (e) e.preventDefault();
+    if (e) e.preventDefault();
     const ok = await save();
     if (ok && onNext) {
       onNext();
@@ -1239,7 +1256,9 @@ function AdminCreateCourseDialog({
       sessionStorage.setItem("yerh_admin_draft_pricing", pricingType);
       sessionStorage.setItem("yerh_admin_draft_price", priceAmount);
       sessionStorage.setItem("yerh_admin_draft_discount", discountPercent);
-    } catch {}
+    } catch {
+      // ignore storage access issues
+    }
   }, [title, description, pricingType, priceAmount, discountPercent]);
 
   const clearFieldError = (key: string) => {
@@ -1265,7 +1284,9 @@ function AdminCreateCourseDialog({
       sessionStorage.removeItem("yerh_admin_draft_pricing");
       sessionStorage.removeItem("yerh_admin_draft_price");
       sessionStorage.removeItem("yerh_admin_draft_discount");
-    } catch {}
+    } catch {
+      // ignore storage access issues
+    }
   };
 
   const submit = async () => {
@@ -1544,7 +1565,7 @@ function DetailsTab({ course, onNext }: { course: CourseDetail; onNext?: () => v
   };
 
   const handleSaveAndContinue = async (e?: React.MouseEvent) => {
-      if (e) e.preventDefault();
+    if (e) e.preventDefault();
     const ok = await save();
     if (ok && onNext) {
       onNext();
@@ -2906,7 +2927,7 @@ function AssessmentTab({
   };
 
   const handleSaveAndContinue = async (e?: React.MouseEvent) => {
-      if (e) e.preventDefault();
+    if (e) e.preventDefault();
     if (questions.length === 0) {
       toast.error("Please add at least one question before continuing", {
         description: "Courses require a quiz assessment with questions.",
@@ -3208,7 +3229,7 @@ function PublishTab({
   };
 
   const handleSaveAndContinue = async (e?: React.MouseEvent) => {
-      if (e) e.preventDefault();
+    if (e) e.preventDefault();
     const ok = await save();
     if (ok && onNext) {
       onNext();
@@ -3591,8 +3612,3 @@ function CohortsTab({
     </div>
   );
 }
-
-
-
-
-

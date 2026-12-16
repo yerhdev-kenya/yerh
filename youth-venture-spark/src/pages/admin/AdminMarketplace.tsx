@@ -159,7 +159,6 @@ export default function AdminMarketplace() {
       subtitle="Organize and review all ventures and listings directly."
       actions={
         <div className="flex items-center gap-2">
-          
           <Link to="/admin/approvals">
             <Button
               size="sm"

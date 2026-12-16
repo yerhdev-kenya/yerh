@@ -604,7 +604,7 @@ export function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles 
   const approvedCourses = myCourses.filter((c) => c.approval_status === "approved");
 
   async function handleSchedule() {
-    if (!when || !courseId) return;
+    if (!when || !courseId || !match.mentor_id) return;
     setLoading(true);
     try {
       const selectedCourse = myCourses.find((c) => c.id === courseId);
@@ -613,11 +613,10 @@ export function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles 
         title: `Demo Day: ${selectedCourse?.title}`,
         start_time: new Date(when).toISOString(),
         end_time: new Date(new Date(when).getTime() + 60 * 60 * 1000).toISOString(),
-        location_type: "online",
-        meeting_url: link.trim() || undefined,
+        delivery_mode: "online",
+        meeting_link: link.trim() || undefined,
         description: `Mandatory Demo Day for ${match.mentee?.full_name}`,
         is_published: true,
-        visibility: "public",
       });
 
       // 1.5 Register mentor and mentee to the event
@@ -729,7 +728,7 @@ export function DemoDaysSection({ match }: { match: MentorshipMatchWithProfiles 
               <div className="text-sm font-semibold text-navy">Demo Day</div>
               <div className="text-xs text-muted-foreground">Event ID: {dd.event_id}</div>
             </div>
-            {dd.completed ? (
+            {dd.status === "completed" ? (
               <Pill tone="success">Completed</Pill>
             ) : (
               <Button size="sm" onClick={() => markComplete(dd.id)} variant="outline">
@@ -801,7 +800,8 @@ export function MenteeDropSection({
             Mentorship Status & Allocation
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Need to change or drop your mentor? You can release your current match to request someone else.
+            Need to change or drop your mentor? You can release your current match to request
+            someone else.
           </p>
         </div>
         {!showConfirm && (
@@ -825,10 +825,18 @@ export function MenteeDropSection({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="schedule_conflict">Scheduling / availability conflict</SelectItem>
-                <SelectItem value="domain_mismatch">Need different industry / domain expertise</SelectItem>
-                <SelectItem value="scope_changed">Venture direction or project scope changed</SelectItem>
-                <SelectItem value="communication_style">Communication cadence or style mismatch</SelectItem>
+                <SelectItem value="schedule_conflict">
+                  Scheduling / availability conflict
+                </SelectItem>
+                <SelectItem value="domain_mismatch">
+                  Need different industry / domain expertise
+                </SelectItem>
+                <SelectItem value="scope_changed">
+                  Venture direction or project scope changed
+                </SelectItem>
+                <SelectItem value="communication_style">
+                  Communication cadence or style mismatch
+                </SelectItem>
                 <SelectItem value="personal_or_other">Other / Personal reasons</SelectItem>
               </SelectContent>
             </Select>
@@ -836,7 +844,8 @@ export function MenteeDropSection({
 
           <div className="space-y-1">
             <Label className="text-xs font-semibold">
-              Additional context <span className="text-muted-foreground font-normal">(optional)</span>
+              Additional context{" "}
+              <span className="text-muted-foreground font-normal">(optional)</span>
             </Label>
             <Textarea
               className="text-xs min-h-[60px]"

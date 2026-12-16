@@ -87,7 +87,8 @@ export default function AdminPathwayBuilder() {
   const activeProgram = programs.find((p) => p.id === selectedProgramId) ?? programs[0];
   const programId = activeProgram?.id;
 
-  const { data: milestones = [], isLoading: milestonesLoading } = useIncubationMilestones(programId);
+  const { data: milestones = [], isLoading: milestonesLoading } =
+    useIncubationMilestones(programId);
   const { data: allResources = [] } = useAdminResources();
 
   const createMilestone = useCreateMilestone();
@@ -279,7 +280,8 @@ export default function AdminPathwayBuilder() {
           <Layers className="mx-auto size-10 text-muted-foreground/40 mb-3" />
           <h3 className="font-display text-lg font-bold text-navy">No Stages In This Pathway</h3>
           <p className="mt-1 text-sm text-muted-foreground max-w-md mx-auto">
-            You can initialize the standard 8-stage YERH incubation pathway with one click, or add custom stages sequentially.
+            You can initialize the standard 8-stage YERH incubation pathway with one click, or add
+            custom stages sequentially.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button
@@ -791,20 +793,24 @@ function DeliverablesManagerDialog({
             <span>{milestone.stage_name} · Stage Content & Materials</span>
           </DialogTitle>
           <DialogDescription>
-            Upload stage learning materials, video guides, spreadsheets, deliverable checklists, and templates.
+            Upload stage learning materials, video guides, spreadsheets, deliverable checklists, and
+            templates.
           </DialogDescription>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-2">
           <TabsList className="grid grid-cols-3 mb-4">
             <TabsTrigger value="materials" className="text-xs font-semibold">
-              <FolderArchive className="size-3.5 mr-1.5 text-gold" /> Stage Materials ({materials.length})
+              <FolderArchive className="size-3.5 mr-1.5 text-gold" /> Stage Materials (
+              {materials.length})
             </TabsTrigger>
             <TabsTrigger value="checklist" className="text-xs font-semibold">
-              <CheckCircle2 className="size-3.5 mr-1.5 text-emerald-600" /> Deliverables ({checklistItems.length})
+              <CheckCircle2 className="size-3.5 mr-1.5 text-emerald-600" /> Deliverables (
+              {checklistItems.length})
             </TabsTrigger>
             <TabsTrigger value="templates" className="text-xs font-semibold">
-              <Paperclip className="size-3.5 mr-1.5 text-navy" /> Library Templates ({attachedResources.length})
+              <Paperclip className="size-3.5 mr-1.5 text-navy" /> Library Templates (
+              {attachedResources.length})
             </TabsTrigger>
           </TabsList>
 
@@ -813,10 +819,13 @@ function DeliverablesManagerDialog({
             <div className="rounded-xl border border-border/80 bg-muted/10 p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <FolderArchive className="size-4 text-gold" />
-                <h4 className="text-sm font-semibold text-navy">Add Stage Material or Video Link</h4>
+                <h4 className="text-sm font-semibold text-navy">
+                  Add Stage Material or Video Link
+                </h4>
               </div>
               <p className="text-xs text-muted-foreground">
-                Upload files (PDF, spreadsheets, templates) or paste direct links to videos (YouTube, Loom, Vimeo) or interactive tools.
+                Upload files (PDF, spreadsheets, templates) or paste direct links to videos
+                (YouTube, Loom, Vimeo) or interactive tools.
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -904,7 +913,8 @@ function DeliverablesManagerDialog({
               {materials.length === 0 ? (
                 <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
                   <FolderArchive className="mx-auto size-8 text-muted-foreground/30 mb-2" />
-                  No materials attached directly to this stage yet. Upload a video walkthrough, framework worksheet, or spreadsheet above.
+                  No materials attached directly to this stage yet. Upload a video walkthrough,
+                  framework worksheet, or spreadsheet above.
                 </div>
               ) : (
                 <div className="grid gap-2">
@@ -920,9 +930,13 @@ function DeliverablesManagerDialog({
                             {getMaterialIcon(m.file_type)}
                           </div>
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-navy truncate">{m.title}</div>
+                            <div className="text-xs font-semibold text-navy truncate">
+                              {m.title}
+                            </div>
                             <div className="flex items-center gap-2 text-[11px] text-muted-foreground uppercase">
-                              <span className="font-semibold text-gold">{m.file_type ?? "FILE"}</span>
+                              <span className="font-semibold text-gold">
+                                {m.file_type ?? "FILE"}
+                              </span>
                               {m.file_size && <span>· {m.file_size}</span>}
                             </div>
                           </div>
@@ -967,10 +981,12 @@ function DeliverablesManagerDialog({
           <TabsContent value="checklist" className="space-y-4 focus:outline-none">
             <div>
               <h4 className="flex items-center gap-2 text-sm font-bold text-navy mb-1.5">
-                <CheckCircle2 className="size-4 text-emerald-600" /> Deliverable Checklist Requirements
+                <CheckCircle2 className="size-4 text-emerald-600" /> Deliverable Checklist
+                Requirements
               </h4>
               <p className="text-xs text-muted-foreground mb-3">
-                Founders must fulfill these items when submitting deliverables for Stage {milestone.stage_number}.
+                Founders must fulfill these items when submitting deliverables for Stage{" "}
+                {milestone.stage_number}.
               </p>
 
               <div className="space-y-2">
@@ -1046,7 +1062,8 @@ function DeliverablesManagerDialog({
                 <Paperclip className="size-4 text-gold" /> Attach Platform Library Resources
               </h4>
               <p className="text-xs text-muted-foreground mb-3">
-                Link existing templates from the platform-wide resource library to Stage {milestone.stage_number}.
+                Link existing templates from the platform-wide resource library to Stage{" "}
+                {milestone.stage_number}.
               </p>
 
               <div className="space-y-2">
@@ -1060,7 +1077,9 @@ function DeliverablesManagerDialog({
                       <div className="flex items-center gap-2.5">
                         <FileText className="size-4 text-gold" />
                         <div>
-                          <div className="font-semibold text-navy">{res?.title ?? "Attached File"}</div>
+                          <div className="font-semibold text-navy">
+                            {res?.title ?? "Attached File"}
+                          </div>
                           <div className="text-xs text-muted-foreground">{res?.category}</div>
                         </div>
                       </div>

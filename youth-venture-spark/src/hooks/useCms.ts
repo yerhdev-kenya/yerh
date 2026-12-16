@@ -34,10 +34,10 @@ export function useAnnouncements() {
       if (error) throw error;
       if (!allAnnouncements) return [];
 
-      const targetSpecific = allAnnouncements.filter(a => a.target_group_id);
-      
+      const targetSpecific = allAnnouncements.filter((a) => a.target_group_id);
+
       if (targetSpecific.length === 0 || !user) {
-        return allAnnouncements.filter(a => !a.target_group_id);
+        return allAnnouncements.filter((a) => !a.target_group_id);
       }
 
       // Fetch user groups to filter targeted announcements
@@ -47,16 +47,15 @@ export function useAnnouncements() {
         .eq("user_id", user.id)
         .eq("status", "active");
 
-      const userGroupIds = new Set(userGroups?.map(g => g.group_id) || []);
+      const userGroupIds = new Set(userGroups?.map((g) => g.group_id) || []);
 
-      return allAnnouncements.filter(a => {
+      return allAnnouncements.filter((a) => {
         if (!a.target_group_id) return true; // Global
         return userGroupIds.has(a.target_group_id); // Specific to user's group
       });
     },
   });
 }
-
 
 export function useSiteSetting<T = any>(key: string, defaultValue?: T) {
   return useQuery({
@@ -252,4 +251,3 @@ export function useDeleteFaq() {
     },
   });
 }
-

@@ -140,9 +140,11 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
       counts["/admin/users"] = (counts["/admin/users"] ?? 0) + groupApps.length;
     }
   }
-  
+
   if (isAdmin && navPaths.includes("/admin/approvals")) {
-    const genericApprovals = approvalItems.filter((i) => i.status === "pending").length + roleApps.filter((a) => a.status === "pending").length;
+    const genericApprovals =
+      approvalItems.filter((i) => i.status === "pending").length +
+      roleApps.filter((a) => a.status === "pending").length;
     if (genericApprovals > 0) {
       counts["/admin/approvals"] = (counts["/admin/approvals"] ?? 0) + genericApprovals;
     }
@@ -170,4 +172,3 @@ export function useNavUnreadCounts(navPaths: string[]): Record<string, number> {
 
   return counts;
 }
-

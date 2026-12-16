@@ -136,7 +136,6 @@ export default function AdminApprovals() {
     <AppShell
       title="Approvals"
       subtitle="Review pending applications, venture profiles, and content."
-      
     >
       <RoleApplicationsSection />
 

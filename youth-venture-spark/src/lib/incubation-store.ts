@@ -635,7 +635,7 @@ export function parseSubmissionsFromMatchGoals(
  */
 export function extractCleanGoalsText(goalsText: string | null | undefined): string {
   if (!goalsText) return "";
-  let text = goalsText.trim();
+  const text = goalsText.trim();
   if (!text) return "";
   if (text.startsWith("{") && text.endsWith("}")) {
     try {

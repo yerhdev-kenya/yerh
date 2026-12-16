@@ -15,7 +15,8 @@ interface ShareButtonProps {
   text?: string;
   variant?: "ghost" | "outline";
   size?: "sm" | "icon";
-  label?: string; className?: string;
+  label?: string;
+  className?: string;
 }
 
 /**
@@ -30,7 +31,8 @@ export function ShareButton({
   text,
   variant = "ghost",
   size = "sm",
-  label, className,
+  label,
+  className,
 }: ShareButtonProps) {
   const absoluteUrl = /^https?:\/\//i.test(url)
     ? url
@@ -64,7 +66,8 @@ export function ShareButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className={className}
+        <Button
+          className={className}
           variant={variant}
           size={size}
           aria-label={`Share ${title}`}
