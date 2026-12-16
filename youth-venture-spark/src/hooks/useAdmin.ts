@@ -185,7 +185,13 @@ export function useSetApproval() {
 export function useAdminUsers() {
   return useQuery({
     queryKey: ["admin", "users"],
-    queryFn: async (): Promise<(AdminListedUser & { is_active?: boolean })[]> => {
+    queryFn: async (): Promise<
+      (AdminListedUser & {
+        is_active?: boolean;
+        gender?: string | null;
+        last_sign_in_at?: string | null;
+      })[]
+    > => {
       const pageSize = 1000;
 
       const fetchAllRpcUsers = async () => {
@@ -206,30 +212,38 @@ export function useAdminUsers() {
         return Array.from(seen.values());
       };
 
-      const fetchAllProfileStatuses = async () => {
-        const statusMap = new Map<string, boolean>();
+      const fetchAllProfileInfo = async () => {
+        const infoMap = new Map<string, { is_active: boolean; gender: string | null }>();
         for (let from = 0; ; from += pageSize) {
           const { data, error } = await supabase
             .from("profiles")
-            .select("id, is_active")
+            .select("id, is_active, gender")
             .order("id", { ascending: true })
             .range(from, from + pageSize - 1);
           if (error) throw error;
-          const batch = (data ?? []) as { id: string; is_active: boolean }[];
+          const batch = (data ?? []) as {
+            id: string;
+            is_active: boolean;
+            gender: string | null;
+          }[];
           for (const row of batch) {
-            statusMap.set(row.id, row.is_active);
+            infoMap.set(row.id, { is_active: row.is_active, gender: row.gender });
           }
           if (batch.length < pageSize) break;
         }
-        return statusMap;
+        return infoMap;
       };
 
-      const [listedUsers, pMap] = await Promise.all([
-        fetchAllRpcUsers(),
-        fetchAllProfileStatuses(),
-      ]);
+      const [listedUsers, pMap] = await Promise.all([fetchAllRpcUsers(), fetchAllProfileInfo()]);
 
-      return listedUsers.map((u) => ({ ...u, is_active: pMap.get(u.id) ?? true }));
+      return listedUsers.map((u) => {
+        const pInfo = pMap.get(u.id);
+        return {
+          ...u,
+          is_active: pInfo?.is_active ?? true,
+          gender: (u as any).gender ?? pInfo?.gender ?? null,
+        };
+      });
     },
   });
 }

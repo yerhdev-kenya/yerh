@@ -92,7 +92,7 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "group_categories";
             referencedColumns: ["id"];
-          }
+          },
         ];
       };
       group_members: {
@@ -137,7 +137,7 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
-          }
+          },
         ];
       };
       event_groups: {
@@ -167,7 +167,7 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "groups";
             referencedColumns: ["id"];
-          }
+          },
         ];
       };
       course_groups: {
@@ -197,7 +197,7 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "groups";
             referencedColumns: ["id"];
-          }
+          },
         ];
       };
       announcements: {
@@ -2993,7 +2993,9 @@ export type Database = {
           email: string;
           email_confirmed_at: string;
           full_name: string;
+          gender: string | null;
           id: string;
+          last_sign_in_at: string | null;
           role_id: number;
           role_name: string;
           story_consent: boolean;

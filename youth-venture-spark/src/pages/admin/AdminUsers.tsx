@@ -92,11 +92,25 @@ import {
 } from "@/components/ui/select";
 import { useAdminUsers, useRoles, useSetUserRole, useSetUserStatus } from "@/hooks/useAdmin";
 import { Search, Ban, CheckCircle, Download } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { EmailRequestsView } from "./EmailRequestsView";
 
 const USERS_PAGE_SIZE = 50;
+
+const GENDER_LABELS: Record<string, string> = {
+  male: "Male",
+  female: "Female",
+  other: "Other",
+  prefer_not_to_say: "Prefer not to say",
+};
+
+function formatGender(gender: string | null | undefined): string {
+  const key = (gender ?? "").trim().toLowerCase();
+  if (!key) return "Not stated";
+  return GENDER_LABELS[key] ?? gender!;
+}
 
 function AdminUsersList() {
   const { data: users = [], isLoading } = useAdminUsers();
@@ -162,6 +176,7 @@ function AdminUsersList() {
     const data = rows.map((u) => ({
       "Full Name": u.full_name ?? "Unnamed",
       Email: u.email ?? "",
+      Gender: formatGender(u.gender),
       Role: u.role_name ?? "User",
       Status: u.is_active ? "Active" : "Suspended",
       "Email Confirmed": u.email_confirmed_at ? "Yes" : "No",
@@ -176,6 +191,16 @@ function AdminUsersList() {
             hour12: true,
           })
         : "",
+      "Last Access": u.last_sign_in_at
+        ? new Date(u.last_sign_in_at).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "numeric",
+            minute: "numeric",
+            hour12: true,
+          })
+        : "Never",
       "Data Consent": u.data_consent ? "Yes" : "No",
     }));
     const ws = XLSX.utils.json_to_sheet(data);
@@ -422,6 +447,34 @@ function AdminUsersList() {
                       hour12: true,
                     })}
                   </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground block mb-1">Gender</span>
+                  <span className="font-medium text-navy">{formatGender(selectedUser.gender)}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground block mb-1">Last Access</span>
+                  {selectedUser.last_sign_in_at ? (
+                    <div>
+                      <span className="font-medium text-navy block">
+                        {new Date(selectedUser.last_sign_in_at).toLocaleString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          hour: "numeric",
+                          minute: "numeric",
+                          hour12: true,
+                        })}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(selectedUser.last_sign_in_at), {
+                          addSuffix: true,
+                        })}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="font-medium text-muted-foreground">Never</span>
+                  )}
                 </div>
                 <div>
                   <span className="text-muted-foreground block mb-1">Data Consent</span>
